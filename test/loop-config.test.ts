@@ -74,9 +74,12 @@ describe('loop config loading', () => {
       ...rest,
       trustedLogins: ['example-user'],
       stateDir: '/var/state',
+      labels: { automation: 'automation', needsHuman: 'needs-human' },
       eventWait: { hookHarness: '0.3.5', timeout: '30m' },
       sweepCap: { issues: 0 },
     })
+    expect(config.labels).toEqual({ needsHuman: 'needs-human' })
+    expect(applyDefaults({ ...rest, labels: { automation: 'automation' } }).labels).toEqual({})
     expect('trustedLogins' in config).toBe(false)
     expect(config.scheduledPrompts).toBeUndefined()
     expect(config.staleRuns).toEqual({ olderThan: '6h', cancelAfter: '24h' })

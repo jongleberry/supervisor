@@ -40,11 +40,14 @@ export function applyDefaults(raw: SupervisorConfig): LoopConfig {
     stateDir,
     eventWait,
     sweepCap,
+    labels,
     ...rest
   } = raw
   const { hookHarness: _ignored, ...wait } = eventWait ?? {}
+  const { automation: _ignoredAutomation, ...activeLabels } = labels ?? {}
   return {
     ...rest,
+    ...(labels === undefined ? {} : { labels: activeLabels }),
     scopes: raw.scopes.map((scope) =>
       scope.checkoutRoot === undefined
         ? scope
