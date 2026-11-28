@@ -20,7 +20,8 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    return for re-review. Run `pr-shepherd`; exit 17 (`WATCHED`) means another live `pr-shepherd`
    already watches the PR, so leave it.
 3. **Steer (optional).** Post the reviewed steering file as an ordinary comment with
-   `gh pr comment <N> --repo <owner>/<repo> --body-file <path>`. Reject an empty file.
+   `gh pr comment <N> --repo <owner>/<repo> --body-file <path>`, a file written and checked per the
+   [body-file rule](../../supervisor-sweep/SKILL.md#rules-for-every-phase). Reject an empty file.
 4. **Mark ready.** Run `gh pr ready <N> --repo <owner>/<repo>` for a draft (the supervisor
    does this itself: `pr-shepherd` marks ready only clean drafts with auto mark-ready on). Do not
    apply any label here; Phase B selects open PRs by their supervisor provenance comment.

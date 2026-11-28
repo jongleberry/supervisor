@@ -41,7 +41,8 @@ re-read the issue (`gh issue view <ISSUE_N> --repo <owner>/<repo> --json state,l
 confirm it is still open and still classified as automation-created; then apply the
 [no-open-PR checks](#no-open-pr-checks), excluding the PR just closed.
 
-Write the comment (`Closing alongside PR #<N>: <reason>`) to a file, then:
+Write the comment (`Closing alongside PR #<N>: <reason>`) to a file, following the
+[body-file rule](../../supervisor-sweep/SKILL.md#rules-for-every-phase), then:
 
 ```bash
 gh issue comment <ISSUE_N> --repo <owner>/<repo> --body-file <comment-file>

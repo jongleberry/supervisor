@@ -44,13 +44,15 @@ summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Reposit
    `LOOP_RUN_ID` set to the run id. When the wrapper needs a repository-bound tool the supervisor's
    launch directory cannot provide, prompt an idle workspace agent launched in that repository
    instead; otherwise the worker opens the draft PR through the `supervisor-pr` flow (`pr_create`
-   with `draft: true`, posting the provenance comment) and notes the tool was unavailable. It opens
+   with `draft: true`, posting the provenance comment; any body file follows the
+   [body-file rule](../SKILL.md#rules-for-every-phase)) and notes the tool was unavailable. It opens
    at most one draft PR (with no label applied at creation), never shepherds, never merges, and
    reports one outcome: `draft PR`, `verified no-op`, or `incomplete`.
    Issue mode opens no PR: it reports the outcome its issue wrapper defines, plus the issues it
    touched.
-4. **Review:** the supervisor session or a separate reviewer subagent at the review tier, never the
-   author, checks every run. It checks the outcome report and, for a PR, its diff against the
+4. **Review:** code-reviewer, never the author, checks every run (see
+   [Reviews go to code-reviewer](../SKILL.md#rules-for-every-phase); a draft PR gets a review-tier
+   subagent until code-reviewer can review a draft). It checks the outcome report and, for a PR, its diff against the
    prompt's scope and the [Phase B](../SKILL.md#phase-b---automation-prs) gate (no business-behavior
    change; bounded). A claimed no-op gets a spot-check of its reported audited scope. Reviewers
    return findings only.
