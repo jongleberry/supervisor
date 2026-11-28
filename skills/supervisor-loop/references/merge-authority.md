@@ -143,10 +143,11 @@ These are procedure. Each applies even when the check says merge.
   `gh workflow run <lockfileDedupe.workflow> --repo <owner>/<repo> --ref <default branch>` to
   regenerate it and shepherd the new head. Close it when the regenerated diff is empty or no clean
   lockfile can be produced.
-- **Always-human check.** Before every merge, a reviewer at the implementation tier or above reads
-  the diff of the current head against the always-human list: workflow permissions, secrets, release
-  and signing paths, locks and isolation levels, payments, privacy, irreversible deletes. The
-  reviewer returns findings only. A match escalates, whatever else the policy says.
+- **Always-human check.** Before every merge, code-reviewer reads the diff of the current head
+  against the always-human list: workflow permissions, secrets, release and signing paths, locks and
+  isolation levels, payments, privacy, irreversible deletes (see
+  [Reviews go to code-reviewer](../../supervisor-sweep/SKILL.md#rules-for-every-phase); a draft gets
+  a review-tier subagent). The reviewer returns findings only. A match escalates, whatever else the policy says.
 - **Test-only or docs-only.** Documentation does not include agent instructions or skills that steer
   automation. The same reviewer confirms on the reviewed head that a PR merging as test-only or
   docs-only changes no production code, CI workflow, build, dependency, or configuration.

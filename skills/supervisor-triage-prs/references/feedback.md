@@ -14,7 +14,9 @@ updates the draft feedback PR from the plan in the issue, and returns its number
 
 Every feedback PR and source issue created or reused here joins the run's exclusion set, which
 applies to the merge, close, linked-issue, and orphan passes. Verify its head before updating it.
-Pass generated titles, bodies, and comments to `gh` only through files (`--body-file`).
+Pass generated titles, bodies, and comments to `gh` only through files (`--body-file`), following
+the [body-file rule](../../supervisor-sweep/SKILL.md#rules-for-every-phase); the worker's brief
+passes that rule on.
 
 Before publication, verify at action time:
 

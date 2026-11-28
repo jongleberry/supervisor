@@ -30,8 +30,9 @@ procedure.
   `report` to `enforce`, follow [staged rollout](references/rollout.md) one scope at a time.
 - **Model tiers:** the mechanical tier lists, classifies, and harvests comments, one subagent per
   owner rather than per repository; the implementation
-  tier fixes, judges changelogs and migrations, and verifies; the review tier reviews work it did
-  not write. Use them wherever possible. The supervisor session itself only orchestrates and
+  tier fixes, judges changelogs and migrations, and verifies; the review tier is a second opinion on
+  work it did not write; reviews go to code-reviewer by default (see
+  [Reviews go to code-reviewer](../supervisor-sweep/SKILL.md#rules-for-every-phase)). Use them wherever possible. The supervisor session itself only orchestrates and
   decides.
 - **State:** `state.json`, which also holds the sweep claim, lives in `stateDir`, outside any repository. Change
   `state.json` only through `supervisor state`, which checks field shapes, holds a lock for each
@@ -93,7 +94,8 @@ branches, commit, push, or create PRs itself. Every PR (fixes, flake fixes, `/fi
 prompts, skill changes) is opened by an implementation-tier worker or a dispatch-target agent. The
 supervisor's own PR mutations are limited to review comments, labels, marking ready, and merges the
 merge authority allows. A fix that `pr-shepherd`'s `[TRIAGE]` asks for is pushed by an
-implementation-tier worker, never the supervisor session.
+implementation-tier worker, never the supervisor session. Every worker brief passes on the
+[body-file rule](../supervisor-sweep/SKILL.md#rules-for-every-phase).
 
 ## Step 1 - Preflight
 
