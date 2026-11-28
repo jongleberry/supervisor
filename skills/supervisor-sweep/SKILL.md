@@ -118,9 +118,13 @@ Requires `@jongleberry/supervisor` 0.5.1 or newer (`pnpm add -g @jongleberry/sup
   review-tier subagent is only a second opinion, used when code-reviewer's result looks doubtful (a
   finding that contradicts the diff, or an approval of something plainly wrong). When the second
   opinion catches something code-reviewer missed, message the code-reviewer session with the PR, the
-  head, and the finding. code-reviewer cannot yet review a draft PR without claiming it (see
-  [code-reviewer#261](https://github.com/jongleberry/code-reviewer/issues/261)); until that ships, a
-  draft gets a review-tier subagent.
+  head, and the finding. A draft PR, or any review that must not touch GitHub, is reviewed without a
+  claim: `code-reviewer prepare --out <dir> --tree <checkout>`, then
+  `code-reviewer review --out <dir> --tree <checkout> --no-claim`, and read `review.json` and
+  `preview.md` from `<dir>`. It posts nothing, changes no label, and writes no check run or tracker
+  row. `--no-claim` needs code-reviewer at
+  [code-reviewer#265](https://github.com/jongleberry/code-reviewer/pull/265) or later; with an older
+  code-reviewer, a draft gets a review-tier subagent.
 - **Escalate** anything the merge authority does not allow, anything uncertain, and every subagent
   ESCALATE.
 
