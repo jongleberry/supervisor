@@ -1,4 +1,4 @@
-import { readdir, readFile, readlink, realpath } from 'node:fs/promises'
+import { readdir, readFile, readlink, realpath, stat } from 'node:fs/promises'
 import { join, sep } from 'node:path'
 import type { RunProcess } from '../state/process.js'
 
@@ -7,6 +7,10 @@ export type GitProcessCheck = (repo: string, lockPath: string) => Promise<boolea
 
 function inside(cwd: string, repo: string): boolean {
   return cwd === repo || cwd.startsWith(repo + sep)
+}
+
+function isGitComm(comm: string): boolean {
+  return comm === 'git' || comm.startsWith('git-')
 }
 
 /**
@@ -29,7 +33,7 @@ export async function scanProc(repo: string, procRoot: string): Promise<boolean 
     } catch {
       continue // the process exited while the scan ran
     }
-    if (comm !== 'git' && !comm.startsWith('git-')) continue
+    if (!isGitComm(comm)) continue
     try {
       if (inside(await readlink(join(procRoot, pid, 'cwd')), repo)) return true
     } catch {
@@ -48,22 +52,36 @@ async function scanLsof(repo: string, run: RunProcess): Promise<boolean> {
     .some((line) => line.startsWith('n') && inside(line.slice(1), repo))
 }
 
-/** True when some process holds an open descriptor on the lock file (git keeps it until commit). */
-export async function scanFds(lock: string, procRoot: string): Promise<boolean> {
+async function isGitProcess(procRoot: string, pid: string): Promise<boolean> {
+  try {
+    return isGitComm((await readFile(join(procRoot, pid, 'comm'), 'utf8')).trim())
+  } catch {
+    return true // cannot tell what it is: it may be git
+  }
+}
+
+/**
+ * True when a process of user `uid` holds an open descriptor on the lock file (git keeps it until
+ * commit). Other users' processes are skipped: a lock in the user's checkout is held by the user's
+ * own processes, and root's fds are unreadable. A process that exited mid-scan is skipped. A
+ * process of `uid` whose fds cannot be read (a privilege-dropped helper such as sshd) is skipped
+ * unless it is a git process, which then counts as holding the lock.
+ */
+export async function scanFds(
+  lock: string,
+  procRoot: string,
+  uid = process.getuid!(),
+): Promise<boolean> {
   for (const pid of (await readdir(procRoot)).filter((name) => /^\d+$/.test(name))) {
-    let fds: string[]
     try {
-      fds = await readdir(join(procRoot, pid, 'fd'))
+      if ((await stat(join(procRoot, pid))).uid !== uid) continue
+      const fdDir = join(procRoot, pid, 'fd')
+      for (const fd of await readdir(fdDir)) {
+        if ((await readlink(join(fdDir, fd))) === lock) return true
+      }
     } catch (error) {
       if ((error as { code?: string }).code === 'ENOENT') continue // the process exited
-      return true // unreadable: it may hold the lock
-    }
-    for (const fd of fds) {
-      try {
-        if ((await readlink(join(procRoot, pid, 'fd', fd))) === lock) return true
-      } catch {
-        return true // unreadable: it may hold the lock
-      }
+      if (await isGitProcess(procRoot, pid)) return true
     }
   }
   return false

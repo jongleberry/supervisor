@@ -101,9 +101,9 @@ describe('git process detection', () => {
     expect(await defaultGitProcessCheck(neverRun, proc)(repo, lock)).toBe(true)
   })
 
-  it('treats an unreadable fd directory or entry as holding the lock', async () => {
+  it('counts an unreadable fd directory or entry of a git process as holding the lock', async () => {
     const { proc, process, lock } = await fakeProc()
-    await process('1', 'node')
+    await process('1', 'git-remote-http')
     await writeFile(join(proc, '1', 'fd'), '')
     expect(await scanFds(lock, proc)).toBe(true)
     await rm(join(proc, '1', 'fd'))
@@ -113,6 +113,25 @@ describe('git process detection', () => {
     await rm(join(proc, '1', 'fd', '3'))
     await symlink(join(proc, 'nowhere'), join(proc, '1', 'fd', '3'))
     expect(await scanFds(lock, proc)).toBe(false)
+  })
+
+  it('skips an unreadable non-git process, but not one it cannot identify', async () => {
+    const { proc, process, lock } = await fakeProc()
+    await process('1', 'sshd')
+    await writeFile(join(proc, '1', 'fd'), '')
+    expect(await scanFds(lock, proc)).toBe(false)
+    await process('2', undefined)
+    await writeFile(join(proc, '2', 'fd'), '')
+    expect(await scanFds(lock, proc)).toBe(true)
+  })
+
+  it("skips other users' processes, whose fds are unreadable", async () => {
+    const { proc, process, lock } = await fakeProc()
+    await process('1', 'git')
+    await writeFile(join(proc, '1', 'fd'), '')
+    const other = globalThis.process.getuid!() + 1
+    expect(await scanFds(lock, proc, other)).toBe(false)
+    expect(await scanFds(lock, proc)).toBe(true)
   })
 
   it('asks lsof who holds the lock file without /proc', async () => {

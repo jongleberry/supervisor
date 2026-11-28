@@ -10,7 +10,7 @@ const GIT_LOCKS_HELP = `Usage: supervisor git-locks [--remove-safe] [--json]
 
 Lists the top-level .git/*.lock files of every configured checkout (each scope's
 <checkoutRoot>/<name>, limited to the scope's repos and excludedRepos). A lock is removable when
-no git process has its working directory in the repository, no process holds the lock file open
+no git process has its working directory in the repository, none of the current user's processes holds the lock file open
 (git does until it commits), AND the lock is old enough: a 0-byte lock at least
 ${EMPTY_STALE_SECONDS} seconds old, or a non-empty lock at least ${STALE_SECONDS / 60} minutes old.
 When processes cannot be inspected, the lock is treated as in use.
