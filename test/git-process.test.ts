@@ -79,6 +79,23 @@ describe('git process detection', () => {
     )
   })
 
+  it('does not read an empty lsof status 1 as idle when it printed a diagnostic', async () => {
+    const { repo, root, lock } = await fakeProc()
+    const noProc = join(root, 'no-proc')
+    const warn = async () => done('', 1, 'lsof: WARNING: cannot stat file system')
+    expect(await defaultGitProcessCheck(warn, noProc)(repo, lock)).toBe(true)
+    const lockWarn = async (_: string, args: string[]) =>
+      args[0] === '-t' ? done('', 1, 'lsof: WARNING') : done('', 1)
+    expect(await defaultGitProcessCheck(lockWarn, noProc)(repo, lock)).toBe(true)
+  })
+
+  it('fails closed when a process name cannot be read', async () => {
+    const { repo, proc, process } = await fakeProc()
+    await process('9', undefined)
+    await mkdir(join(proc, '9', 'comm'))
+    expect(await scanProc(repo, proc)).toBe(true)
+  })
+
   it('fails closed when /proc cannot be listed', async () => {
     const { repo, root, lock } = await fakeProc()
     const notADirectory = join(root, 'file')

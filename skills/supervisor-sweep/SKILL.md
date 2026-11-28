@@ -333,9 +333,16 @@ point is not reported, and is never removed.
 
 - Every entry with `removed: true` goes in the summary with `<owner>/<repo>`, path, size, and
   mtime (the mtime lets a person match it to sandboxed command runs).
-- Every entry with `removed: false` is escalated once per path, deduped on `escalations`, through
-  the Phase H steps. Leave the lock alone; the reason is a git process or a recent non-empty lock.
-- In a `report` scope, list what `--remove-safe` would remove as `would remove` and escalate nothing.
+  A removal is the user's standing decision, so it is reported but not escalated.
+- Every entry with `removed: false` and `removable: false` is escalated once per path. Leave the
+  lock alone; the reason is a git process or a lock too young to be stale. A lock has no PR or
+  issue, so skip Phase H steps 1 and 2 and send step 3's notification, with the repository, path,
+  size, and mtime, deduped on `escalations` under the key `git-lock:<owner>/<repo>:<path>`
+  (`supervisor state show escalations`, then `supervisor state set escalations '<key>' --json
+  '"<ISO time>"'`).
+- The command never deletes in a checkout that a `report` scope selects: it reports such a lock
+  with `removable: true, removed: false`. List it as `would remove`, and escalate nothing in a
+  `report` scope.
 
 ## Phase H - Report and escalate
 

@@ -36,9 +36,14 @@ async function listDir(path: string): Promise<string[]> {
   }
 }
 
-/** Each `<checkoutRoot>/<name>` that is a git checkout and that a scope's repos select. */
-export async function findCheckouts(scopes: LoopConfig['scopes']): Promise<Map<string, string>> {
-  const found = new Map<string, string>()
+/**
+ * Each `<checkoutRoot>/<name>` that is a git checkout and that a scope's repos select. A checkout
+ * that any selecting scope has in `report` mode is `report`: nothing in it is deleted.
+ */
+export async function findCheckouts(
+  scopes: LoopConfig['scopes'],
+): Promise<Map<string, { repo: string; report: boolean }>> {
+  const found = new Map<string, { repo: string; report: boolean }>()
   for (const scope of scopes) {
     if (scope.checkoutRoot === undefined) continue
     const wanted = scope.repos === '*' ? undefined : scope.repos.map((name) => name.toLowerCase())
@@ -47,7 +52,9 @@ export async function findCheckouts(scopes: LoopConfig['scopes']): Promise<Map<s
       const lower = name.toLowerCase()
       if ((wanted && !wanted.includes(lower)) || excluded.includes(lower)) continue
       const dir = join(scope.checkoutRoot, name)
-      if (await isDir(join(dir, '.git'))) found.set(dir, `${scope.owner}/${name}`)
+      if (!(await isDir(join(dir, '.git')))) continue
+      const report = scope.mode === 'report' || found.get(dir)?.report === true
+      found.set(dir, { repo: `${scope.owner}/${name}`, report })
     }
   }
   return found
@@ -61,7 +68,7 @@ export async function checkGitLocks(
   remove: boolean,
 ): Promise<LockReport[]> {
   const reports: LockReport[] = []
-  for (const [dir, repo] of await findCheckouts(scopes)) {
+  for (const [dir, { repo, report }] of await findCheckouts(scopes)) {
     const gitDir = join(dir, '.git')
     const locks: { path: string; size: number; mtimeMs: number }[] = []
     for (const name of (await listDir(gitDir)).filter((entry) => entry.endsWith('.lock')).sort()) {
@@ -81,7 +88,8 @@ export async function checkGitLocks(
       const ageSeconds = Math.max(0, Math.floor((now.getTime() - lock.mtimeMs) / 1000))
       const removable =
         !active && ageSeconds >= (lock.size === 0 ? EMPTY_STALE_SECONDS : STALE_SECONDS)
-      if (remove && removable) await rm(lock.path, { force: true })
+      const deleted = remove && removable && !report
+      if (deleted) await rm(lock.path, { force: true })
       reports.push({
         repo,
         path: lock.path,
@@ -90,7 +98,7 @@ export async function checkGitLocks(
         ageSeconds,
         gitProcess: active,
         removable,
-        removed: remove && removable,
+        removed: deleted,
       })
     }
   }

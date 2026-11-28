@@ -1,6 +1,6 @@
 import { readdir, readFile, readlink, realpath, stat } from 'node:fs/promises'
 import { join, sep } from 'node:path'
-import type { RunProcess } from '../state/process.js'
+import type { ProcessResult, RunProcess } from '../state/process.js'
 
 /** Answers whether git may be using the lock (a git process in the repository, or any holder of the file). */
 export type GitProcessCheck = (repo: string, lockPath: string) => Promise<boolean>
@@ -30,8 +30,9 @@ export async function scanProc(repo: string, procRoot: string): Promise<boolean 
     let comm: string
     try {
       comm = (await readFile(join(procRoot, pid, 'comm'), 'utf8')).trim()
-    } catch {
-      continue // the process exited while the scan ran
+    } catch (error) {
+      if ((error as { code?: string }).code === 'ENOENT') continue // the process exited
+      return true // cannot tell what it is: it may be git
     }
     if (!isGitComm(comm)) continue
     try {
@@ -43,9 +44,14 @@ export async function scanProc(repo: string, procRoot: string): Promise<boolean 
   return false
 }
 
+/** lsof exits 1 with no output when nothing matches; any diagnostic means it could not tell. */
+function noMatch(result: ProcessResult): boolean {
+  return result.code === 1 && result.stdout === '' && result.stderr === ''
+}
+
 async function scanLsof(repo: string, run: RunProcess): Promise<boolean> {
   const result = await run('lsof', ['-a', '-c', 'git', '-d', 'cwd', '-Fn'])
-  if (result.code === 1 && result.stdout === '') return false // lsof exits 1 when nothing matches
+  if (noMatch(result)) return false
   if (result.code !== 0) throw new Error(`lsof exited ${result.code}`)
   return result.stdout
     .split('\n')
@@ -89,7 +95,7 @@ export async function scanFds(
 
 async function lsofHoldsLock(lock: string, run: RunProcess): Promise<boolean> {
   const result = await run('lsof', ['-t', '--', lock])
-  if (result.code === 1 && result.stdout === '') return false
+  if (noMatch(result)) return false
   if (result.code !== 0) throw new Error(`lsof exited ${result.code}`)
   return result.stdout.trim() !== ''
 }

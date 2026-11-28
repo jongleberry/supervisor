@@ -101,12 +101,33 @@ describe('supervisor git-locks', () => {
     const result = await loop.cli(['git-locks', '--remove-safe'], undefined, now, GIT_RUNNING)
     expect(result).toEqual({
       code: 0,
-      stdout: `kept ${path}: 0 bytes, 9999s old (2026-06-01T09:13:21.000Z)\n`,
+      stdout: `kept ${path}: 0 bytes, 9999s old (2026-06-01T09:13:21.000Z), git process active\n`,
       stderr: '',
     })
     expect((await loop.cli(['git-locks', '--json'], undefined, now, GIT_RUNNING)).stdout).toContain(
       '"gitProcess": true',
     )
+  })
+
+  it('never deletes in a checkout that a report-mode scope selects', async () => {
+    const { lock, scope } = await setup()
+    const path = await lock('a', 'config.lock', '', 61)
+    const other = await lock('b', 'config.lock', '', 61)
+    const loop = await makeLoop({
+      scopes: [
+        scope({ repos: ['a'], mode: 'report' }),
+        scope({ mode: 'enforce' }),
+        scope({ repos: ['a'] }),
+      ],
+    })
+    const result = await loop.cli(['git-locks', '--remove-safe', '--json'], undefined, now, noGit)
+    expect(
+      JSON.parse(result.stdout).locks.map((l: any) => [l.path, l.removable, l.removed]),
+    ).toEqual([
+      [path, true, false],
+      [other, true, true],
+    ])
+    expect(await readdir(join(path, '..'))).toEqual(['config.lock'])
   })
 
   it('prints human lines using the default process check on a fake proc root', async () => {
@@ -126,7 +147,7 @@ describe('supervisor git-locks', () => {
     await rm(join(procRoot, '42', 'cwd'))
     await symlink(join(root, 'a'), join(procRoot, '42', 'cwd'))
     expect((await loop.cli(['git-locks', '--remove-safe'], undefined, now, extra)).stdout).toBe(
-      line('kept'),
+      line('kept').replace('\n', ', git process active\n'),
     )
     await rm(join(procRoot, '42'), { recursive: true })
     const removed = await loop.cli(['git-locks', '--remove-safe'], undefined, now, extra)

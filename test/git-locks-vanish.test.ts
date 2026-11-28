@@ -41,8 +41,8 @@ describe('a lock that disappears while the checkout is scanned', () => {
 
   it('does not hide other read errors', async () => {
     const scopes = await checkout('denied.lock')
-    await expect(checkGitLocks(scopes, new Date(), async () => false, false)).rejects.toThrow(
-      'denied',
+    await expect(checkGitLocks(scopes, new Date(), async () => false, false)).rejects.toMatchObject(
+      { code: 'EACCES' },
     )
   })
 })

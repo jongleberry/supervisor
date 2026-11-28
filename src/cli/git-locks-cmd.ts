@@ -16,7 +16,8 @@ ${EMPTY_STALE_SECONDS} seconds old, or a non-empty lock at least ${STALE_SECONDS
 When processes cannot be inspected, the lock is treated as in use.
 
 Without --remove-safe nothing is deleted. With it, only removable locks are, and each is reported
-with removed true. A lock that is not removable is left alone for the caller to escalate.
+with removed true, except in a checkout that a scope in report mode selects: nothing there is ever
+deleted (a removable lock shows removable true, removed false). A lock that is not removable is left alone for the caller to escalate.
 
 Run it as a whole command line so it sees the host filesystem: inside the Claude Code sandbox,
 .git/config.lock is a mount point that looks like a lock, but it is not a file on the host and is
@@ -53,8 +54,9 @@ export async function runGitLocksCommand(args: string[], io: CliIo): Promise<num
     } else {
       for (const lock of locks) {
         const state = lock.removed ? 'removed' : lock.removable ? 'removable' : 'kept'
+        const active = lock.gitProcess ? ', git process active' : ''
         io.stdout(
-          `${state} ${lock.path}: ${lock.size} bytes, ${lock.ageSeconds}s old (${lock.mtime})\n`,
+          `${state} ${lock.path}: ${lock.size} bytes, ${lock.ageSeconds}s old (${lock.mtime})${active}\n`,
         )
       }
     }
