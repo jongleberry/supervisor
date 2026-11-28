@@ -62,6 +62,7 @@ export interface SupervisorConfig {
     status?: string
   }
   harness: string
+  /** @deprecated Ignored; comment commands are authorized live by collaborator permission. */
   trustedLogins?: string[]
   stateDir?: string
   modelTiers?: { mechanical?: string; implementation?: string; review?: string }
@@ -78,11 +79,11 @@ export interface SupervisorConfig {
   scheduledPrompts?: ScheduledPrompts
   staleRuns?: false | StaleRuns
   eventWait?: EventWait
-  distill?: { retroDays?: number; sessionDays?: number; archive?: boolean }
+  distill?: { sessionDays?: number; archive?: boolean }
 }
 
 /** The configuration after `~/` expansion, with every documented default filled in. */
-export interface LoopConfig extends SupervisorConfig {
+export interface LoopConfig extends Omit<SupervisorConfig, 'trustedLogins'> {
   fallbackCron: string
   lateReviewDays: number
   fullRescanDays: number

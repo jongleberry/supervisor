@@ -33,7 +33,16 @@ export function expandHome(value: string): string {
 
 /** Expand `~/` in the path values and fill in every documented default. */
 export function applyDefaults(raw: SupervisorConfig): LoopConfig {
-  const { scheduledPrompts, staleRuns, stateDir, eventWait, sweepCap, labels, ...rest } = raw
+  const {
+    trustedLogins: _ignoredTrustedLogins,
+    scheduledPrompts,
+    staleRuns,
+    stateDir,
+    eventWait,
+    sweepCap,
+    labels,
+    ...rest
+  } = raw
   const { hookHarness: _ignored, ...wait } = eventWait ?? {}
   const { automation: _ignoredAutomation, ...activeLabels } = labels ?? {}
   return {

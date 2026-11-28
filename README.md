@@ -41,6 +41,8 @@ The supervisor loop keeps its state, waits for events, and is stopped through th
 
 `supervisor pr list <owner>/<repo> [--json]` lists open pull requests in `<owner>/<repo>` that carry a supervisor provenance comment posted by the pull request's author (whose first line is `<!-- supervisor:provenance v1 -->`), paginating both pull requests and comments through the GitHub GraphQL API. Phase B and the default `supervisor-triage-prs` scope use it to select their queue.
 
+`supervisor auth check <owner>/<repo> <login> [--json]` checks live whether `<login>` may run comment commands (`/shepherd`, `/plan`, `/fix`) on `<owner>/<repo>` by reading `GET /repos/<owner>/<repo>/collaborators/<login>/permission` through `gh api`. It allows only non-bot `User` accounts with push access or higher (`write`, `maintain`, or `admin`), exits 0 when allowed and 1 when denied or on any API error (failing closed), reads no configuration file, and stores nothing in state.
+
 ## Policy commands
 
 What may merge without a person is written in a [merge policy](docs/merge-policy.md). Two commands read it:

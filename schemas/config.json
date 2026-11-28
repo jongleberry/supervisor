@@ -169,6 +169,8 @@
     },
     "trustedLogins": {
       "type": "array",
+      "deprecated": true,
+      "description": "Deprecated and ignored; comment commands are authorized live by collaborator permission (push access or higher, never a bot).",
       "items": {
         "type": "string",
         "minLength": 1
@@ -372,6 +374,7 @@
       "additionalProperties": false,
       "properties": {
         "retroDays": {
+          "description": "Deprecated and ignored: nothing reads it. Accepted so existing configs still load. Remove it.",
           "type": "number",
           "minimum": 0
         },

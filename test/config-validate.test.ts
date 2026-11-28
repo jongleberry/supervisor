@@ -92,8 +92,17 @@ describe('config validation', () => {
         labels: { automation: 'automation', needsHuman: 'needs-human' },
       }),
     ).toEqual({ valid: true })
+    expect(validateConfigData({ ...config, trustedLogins: ['example-user'] })).toEqual({
+      valid: true,
+    })
     expect(validateConfigData({ ...config, sweepCap: { issues: 0 } })).toEqual({ valid: true })
     expect(validateConfigData({ ...config, sweepCap: { dispatches: 3 } })).toEqual({ valid: true })
+  })
+
+  it('still accepts the deprecated distill.retroDays', () => {
+    const config = loadExampleConfig()
+    config.distill = { retroDays: 1, sessionDays: 7, archive: true }
+    expect(validateConfigData(config)).toEqual({ valid: true })
   })
 
   it('rejects loop keys of the wrong type or with unknown members', () => {
