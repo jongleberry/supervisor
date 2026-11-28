@@ -130,8 +130,8 @@ At the start of every sweep, not only at loop startup, verify each dependency th
 Run `supervisor preflight --json` first. It reports the checks `supervisor`, `config`, `gh`,
 `pr-shepherd`, `hook-harness`, `stop`, and `labels`, each as `{name, ok, detail}`, and exits 0 when
 all are ok and 1 otherwise. The `supervisor` check compares the CLI against its own minimum, so an
-older CLI can pass it: also compare `supervisor --version` with 0.5.1 yourself. If the check fails
-or the version is older than 0.5.1, stop and upgrade the CLI with
+older CLI can pass it: also check yourself that `supervisor --version` is 0.5.1 or newer. If the
+check fails or `supervisor --version` is older than 0.5.1, stop and upgrade the CLI with
 `pnpm add -g @jongleberry/supervisor` before running any
 phase. It checks `hook-harness` only when `eventWait` is configured, verifying the saved or
 environment hook-harness relay URL (`https:`, or `http:` only for loopback) and token without
