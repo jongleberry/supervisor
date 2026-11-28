@@ -112,6 +112,14 @@ Requires `@jongleberry/supervisor` 0.5.1 or newer (`pnpm add -g @jongleberry/sup
   - After `gh pr create`, `gh pr edit`, `gh issue create`, or a comment, fetch the body back and
     check that it matches the file, including any closing keyword. Fix a mismatch at once with an
     edit from the right file.
+- **Git config writes (worker briefs):** every worker brief repeats this rule. Run a git command
+  that writes config (`switch -c` with tracking, `branch --set-upstream`, `push -u`, `remote`,
+  `config`) as a standalone, unchained command, never in a pipe, an `&&` chain, or a `$(...)`.
+  Inside the Claude Code sandbox `.git/config.lock` is a mount point that looks like an existing
+  lock, so a chained command fails with a "stale lock" error that is not a file on the host. A
+  worker that hits a "stale lock" reports it and stops that step: it never deletes the lock, never
+  retries around it, and never hides git in a wrapper script. The sweep's
+  [stale lock cleanup](#stale-git-locks) handles real lock files.
 - **Reviews go to code-reviewer:** every review in this workflow (the final review in Phase A, the
   Phase B gate, the scheduled-prompt review, the always-human check) goes to code-reviewer:
   `code-reviewer run --repo <repo> --pr <n>`, or a message to the code-reviewer session. A
@@ -309,6 +317,24 @@ When `scheduledPrompts` is configured, each full sweep, never `--dry-run`, runs 
 scheduled prompts (default exactly one), following
 [references/scheduled-prompts.md](references/scheduled-prompts.md).
 
+## Stale git locks
+
+Each full sweep, never `--dry-run` (which runs it without `--remove-safe`), runs
+`supervisor git-locks --remove-safe --json` as a standalone command, once per sweep, after
+preflight. It reads the config, finds each scope's `<checkoutRoot>/<name>/.git/*.lock` (top level of
+`.git` only), and removes a lock without asking only when it is 0 bytes or at least 10 minutes old
+AND no git process has its working directory in that repository (when git processes cannot be
+inspected it assumes one is running). Each entry has `repo`, `path`, `size`, `mtime`, `ageSeconds`,
+`gitProcess`, `removable`, and `removed`. Because `supervisor` is in the sandbox's excluded
+commands, a standalone run sees the host filesystem: a lock that exists only as a sandbox mount
+point is not reported, and is never removed.
+
+- Every entry with `removed: true` goes in the summary with `<owner>/<repo>`, path, size, and
+  mtime (the mtime lets a person match it to sandboxed command runs).
+- Every entry with `removed: false` is escalated once per path, deduped on `escalations`, through
+  the Phase H steps. Leave the lock alone; the reason is a git process or a recent non-empty lock.
+- In a `report` scope, list what `--remove-safe` would remove as `would remove` and escalate nothing.
+
 ## Phase H - Report and escalate
 
 Before exiting, keep the schedule alive (see supervisor-loop
@@ -356,6 +382,7 @@ these actions, each prefixed with `would` in a `report` scope:
 - milestone created
 - needs decision
 - held back
+- removed stale git lock (path, size, and mtime in the reason)
 
 When `sweepCap` held back work, report the held-back counts for new issues and dispatches (by phase
 and repository, and total) so the user knows how much work waits for the next sweep. When preflight

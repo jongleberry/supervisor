@@ -95,7 +95,8 @@ prompts, skill changes) is opened by an implementation-tier worker or a dispatch
 supervisor's own PR mutations are limited to review comments, labels, marking ready, and merges the
 merge authority allows. A fix that `pr-shepherd`'s `[TRIAGE]` asks for is pushed by an
 implementation-tier worker, never the supervisor session. Every worker brief passes on the
-[body-file rule](../supervisor-sweep/SKILL.md#rules-for-every-phase).
+[body-file rule](../supervisor-sweep/SKILL.md#rules-for-every-phase) and the rule to run git
+commands that write config as standalone commands (same section).
 
 ## Step 1 - Preflight
 

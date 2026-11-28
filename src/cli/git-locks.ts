@@ -1,0 +1,89 @@
+import { lstat, readdir, rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { LoopConfig } from '../config/types.js'
+import type { GitProcessCheck } from './git-process.js'
+
+/** A lock at least this old, with no git process in its repository, is stale. */
+export const STALE_SECONDS = 600
+
+export interface LockReport {
+  repo: string
+  path: string
+  size: number
+  mtime: string
+  ageSeconds: number
+  gitProcess: boolean
+  removable: boolean
+  removed: boolean
+}
+
+async function isDir(path: string): Promise<boolean> {
+  try {
+    return (await lstat(path)).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+async function listDir(path: string): Promise<string[]> {
+  try {
+    return await readdir(path)
+  } catch (error) {
+    if ((error as { code?: string }).code === 'ENOENT') return []
+    throw error
+  }
+}
+
+/** Each `<checkoutRoot>/<name>` that is a git checkout and that a scope's repos select. */
+export async function findCheckouts(scopes: LoopConfig['scopes']): Promise<Map<string, string>> {
+  const found = new Map<string, string>()
+  for (const scope of scopes) {
+    if (scope.checkoutRoot === undefined) continue
+    const wanted = scope.repos === '*' ? undefined : scope.repos.map((name) => name.toLowerCase())
+    const excluded = (scope.excludedRepos ?? []).map((name) => name.toLowerCase())
+    for (const name of (await listDir(scope.checkoutRoot)).sort()) {
+      const lower = name.toLowerCase()
+      if ((wanted && !wanted.includes(lower)) || excluded.includes(lower)) continue
+      const dir = join(scope.checkoutRoot, name)
+      if (await isDir(join(dir, '.git'))) found.set(dir, `${scope.owner}/${name}`)
+    }
+  }
+  return found
+}
+
+/** Reports (and with `remove`, deletes the safe ones among) the `.git/*.lock` files of the checkouts. */
+export async function checkGitLocks(
+  scopes: LoopConfig['scopes'],
+  now: Date,
+  gitProcess: GitProcessCheck,
+  remove: boolean,
+): Promise<LockReport[]> {
+  const reports: LockReport[] = []
+  for (const [dir, repo] of await findCheckouts(scopes)) {
+    const gitDir = join(dir, '.git')
+    const locks: { path: string; size: number; mtimeMs: number }[] = []
+    for (const name of (await listDir(gitDir)).filter((entry) => entry.endsWith('.lock')).sort()) {
+      const path = join(gitDir, name)
+      const info = await lstat(path)
+      if (info.isFile()) locks.push({ path, size: info.size, mtimeMs: info.mtimeMs })
+    }
+    if (locks.length === 0) continue
+    const active = await gitProcess(dir)
+    for (const lock of locks) {
+      const ageSeconds = Math.max(0, Math.floor((now.getTime() - lock.mtimeMs) / 1000))
+      const removable = !active && (lock.size === 0 || ageSeconds >= STALE_SECONDS)
+      if (remove && removable) await rm(lock.path, { force: true })
+      reports.push({
+        repo,
+        path: lock.path,
+        size: lock.size,
+        mtime: new Date(lock.mtimeMs).toISOString(),
+        ageSeconds,
+        gitProcess: active,
+        removable,
+        removed: remove && removable,
+      })
+    }
+  }
+  return reports
+}
