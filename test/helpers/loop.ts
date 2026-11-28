@@ -17,7 +17,10 @@ export interface CliResult {
   stderr: string
 }
 
-export type LoopCliExtra = Pick<CliIo, 'fetch' | 'sleep' | 'timeoutSignal'>
+export type LoopCliExtra = Pick<
+  CliIo,
+  'fetch' | 'sleep' | 'timeoutSignal' | 'gitProcessRunning' | 'procRoot'
+>
 
 export interface Loop {
   stateDir: string

@@ -3,6 +3,8 @@ import type { ShepherdStatus } from '../policy/facts-readiness.js'
 import { runProcess, type RunProcess } from '../state/process.js'
 import { runAuthCommand } from './auth-cmd.js'
 import { validateConfigFile } from './config-validate.js'
+import { runGitLocksCommand } from './git-locks-cmd.js'
+import type { GitProcessCheck } from './git-process.js'
 import { runPolicyCommand } from './policy-cmd.js'
 import { runPreflightCommand } from './preflight-cmd.js'
 import { runPrepushCommand } from './prepush-cmd.js'
@@ -22,6 +24,10 @@ export interface CliIo {
   runProcess: RunProcess
   /** pr-shepherd's read-only status; tests replace it so nothing is read from GitHub. */
   shepherdStatus: ShepherdStatus
+  /** Whether a git process may be working in a repository; tests replace it so none is scanned. */
+  gitProcessRunning?: GitProcessCheck
+  /** Where the default git-process check reads processes from; defaults to `/proc`. */
+  procRoot?: string
   now: () => Date
   /** HTTP transport for in-process relay polling; defaults to global `fetch`. */
   fetch?: typeof fetch
@@ -68,6 +74,7 @@ Commands:
   resume                               Clear the stop switch
   preflight [--json] [--enforce-scope <owner>...]
                                        Check supervisor, config, gh, pr-shepherd, hook-harness, stop, and labels
+  git-locks [--remove-safe] [--json]   List .git/*.lock files in configured checkouts; remove stale ones
   pr list <owner>/<repo> [--json]      List open PRs carrying a supervisor provenance comment
   mcp                                  Start the stdio MCP server
 
@@ -139,6 +146,9 @@ export async function runCli(argv: string[], io: CliIo = defaultCliIo): Promise<
   }
   if (command === 'preflight') {
     return await runPreflightCommand(rest, io)
+  }
+  if (command === 'git-locks') {
+    return await runGitLocksCommand(rest, io)
   }
   if (command === 'pr') {
     return await runPrCommand(rest, io)
