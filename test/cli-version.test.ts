@@ -64,8 +64,8 @@ describe('CLI semver helpers', () => {
 describe('minimum CLI version consistency', () => {
   afterEach(cleanupLoops)
 
-  it('uses a valid semver minimum of 0.5.1', () => {
-    expect(MIN_CLI_VERSION).toBe('0.5.1')
+  it('uses a valid semver minimum of 0.5.2', () => {
+    expect(MIN_CLI_VERSION).toBe('0.5.2')
     expect(parseVersion(MIN_CLI_VERSION)).toBeDefined()
   })
 
