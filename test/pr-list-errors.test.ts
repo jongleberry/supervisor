@@ -24,8 +24,15 @@ function pageWithMoreComments(number: number, endCursor: string) {
   })
 }
 
+function singlePull(node: Record<string, unknown>) {
+  return okJson({
+    data: { repository: { pullRequests: { pageInfo: { hasNextPage: false }, nodes: [node] } } },
+  })
+}
+
 describe('supervisor pr list errors', () => {
   it('exits 1 and reports gh and malformed GraphQL payloads cleanly', async () => {
+    const basePull = { number: 1, title: 't', url: 'u', isDraft: false, author: { login: 'a' } }
     const errorPayloads: Array<[string, ProcessResult, string]> = [
       ['gh exit', { code: 1, stdout: '', stderr: 'HTTP 403 rate limit' }, 'HTTP 403 rate limit'],
       ['non-object json', { code: 0, stdout: 'null', stderr: '' }, 'unexpected response'],
@@ -50,52 +57,28 @@ describe('supervisor pr list errors', () => {
         okJson({ data: { repository: { pullRequests: null } } }),
         'unexpected pullRequests payload',
       ],
+      ['bad pull node', singlePull({ number: 'x' }), 'unexpected pull request node'],
       [
-        'bad pull node',
-        okJson({
-          data: {
-            repository: {
-              pullRequests: { pageInfo: { hasNextPage: false }, nodes: [{ number: 'x' }] },
-            },
-          },
-        }),
-        'unexpected pull request node',
+        'bad pull author',
+        singlePull({ ...basePull, author: { login: '' } }),
+        'pull request author',
       ],
-      [
-        'bad comments payload',
-        okJson({
-          data: {
-            repository: {
-              pullRequests: {
-                pageInfo: { hasNextPage: false },
-                nodes: [{ number: 1, title: 't', url: 'u', isDraft: false, comments: null }],
-              },
-            },
-          },
-        }),
-        'unexpected comments',
-      ],
+      ['bad comments payload', singlePull({ ...basePull, comments: null }), 'unexpected comments'],
       [
         'bad comment node',
-        okJson({
-          data: {
-            repository: {
-              pullRequests: {
-                pageInfo: { hasNextPage: false },
-                nodes: [
-                  {
-                    number: 1,
-                    title: 't',
-                    url: 'u',
-                    isDraft: false,
-                    comments: { pageInfo: { hasNextPage: false }, nodes: [{ body: 42 }] },
-                  },
-                ],
-              },
-            },
-          },
+        singlePull({
+          ...basePull,
+          comments: { pageInfo: { hasNextPage: false }, nodes: [{ body: 42 }] },
         }),
         'unexpected comment node',
+      ],
+      [
+        'bad comment author',
+        singlePull({
+          ...basePull,
+          comments: { pageInfo: { hasNextPage: false }, nodes: [{ body: 'ok', author: 'bad' }] },
+        }),
+        'comment author',
       ],
       [
         'bad pageInfo',

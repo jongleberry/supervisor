@@ -8,6 +8,13 @@ export interface CommentRef {
   url: string
 }
 
+/** True when a comment body's first line is the exact supervisor provenance marker. */
+export function hasProvenanceMarker(body: string): boolean {
+  const newline = body.indexOf('\n')
+  const firstLine = (newline === -1 ? body : body.slice(0, newline)).replace(/\r$/, '')
+  return firstLine === PROVENANCE_MARKER
+}
+
 function parseCommentRef(raw: unknown, label: string): CommentRef {
   if (!isObject(raw) || typeof raw.id !== 'number' || typeof raw.url !== 'string') {
     throw new PrToolError(
@@ -41,7 +48,7 @@ export async function upsertProvenanceComment(
       (entry) =>
         typeof entry.id === 'number' &&
         typeof entry.body === 'string' &&
-        entry.body.trimStart().startsWith(PROVENANCE_MARKER),
+        hasProvenanceMarker(entry.body),
     )
     if (existing !== undefined) {
       const id = existing.id as number

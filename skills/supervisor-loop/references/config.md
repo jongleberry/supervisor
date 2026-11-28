@@ -210,7 +210,7 @@ All read the configuration file and need `gh`.
   selected by `enforce` scopes, plus any scope owner named with `--enforce-scope` for
   [staged rollout](rollout.md) pre-checks).
 - `supervisor pr list <owner>/<repo> [--json]` lists open pull requests in `<owner>/<repo>` that
-  carry a supervisor provenance comment (one whose body begins with
+  carry a supervisor provenance comment posted by the pull request's author (whose first line is
   `<!-- supervisor:provenance v1 -->`), paginating both pull requests and comments. Phase B and
   `supervisor-triage-prs`'s default scope use it to select their queue.
 - `supervisor policy check <owner>/<repo> <N> --json` reads a PR from GitHub (head, files,

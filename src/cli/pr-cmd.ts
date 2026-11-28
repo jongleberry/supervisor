@@ -8,8 +8,9 @@ import type { CliIo } from './run.js'
 const PR_HELP = `Usage: supervisor pr list <owner>/<repo> [--json]
 
 Lists open pull requests in <owner>/<repo> that carry a supervisor provenance comment
-(a comment whose body begins with "<!-- supervisor:provenance v1 -->"). Paginates both
-pull requests and comments through the GitHub GraphQL API.
+posted by the pull request's author (a comment whose first line is
+"<!-- supervisor:provenance v1 -->"). Paginates both pull requests and comments through
+the GitHub GraphQL API.
 
 Output is one line per pull request ("<owner>/<repo>#<N>  <title>", with "[draft] " for
 drafts) sorted by pull request number, or one JSON array with --json.

@@ -56,8 +56,9 @@ review is requested.
 
 ## Step 1 - Resolve scope
 
-With no argument, target every open PR carrying a supervisor provenance comment (a comment whose
-body begins with `<!-- supervisor:provenance v1 -->`), paginating both pull requests and comments:
+With no argument, target every open PR carrying a supervisor provenance comment posted by the PR's
+author (a comment whose first line is `<!-- supervisor:provenance v1 -->`), paginating both pull
+requests and comments:
 
 ```bash
 supervisor pr list <owner>/<repo> --json

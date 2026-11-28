@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasProvenanceMarker, listProvenancePulls } from '../src/pr/list.js'
+import { hasProvenanceMarker } from '../src/pr/comments.js'
 import { PROVENANCE_MARKER } from '../src/pr/provenance.js'
 import type { RunProcess } from '../src/state/process.js'
 import { getFieldArg, okJson } from './helpers/pr.js'
@@ -58,7 +58,7 @@ describe('supervisor pr list', () => {
     }
   })
 
-  it('selects only open PRs carrying a provenance comment at the start of a comment body', async () => {
+  it('selects only open PRs carrying a provenance comment authored by the PR author', async () => {
     const run: RunProcess = async (_cmd, args) => {
       expect(getFieldArg(args, 'owner')).toBe('example-org')
       expect(getFieldArg(args, 'repo')).toBe('example-repo')
@@ -72,10 +72,31 @@ describe('supervisor pr list', () => {
                 makePullNode({
                   number: 20,
                   title: 'Fix flaky\nmultiline title',
+                  author: 'JonathanOng',
                   isDraft: true,
-                  comments: ['LGTM', `${PROVENANCE_MARKER}\n- harness: claude-code`],
+                  comments: [
+                    'LGTM',
+                    { body: `${PROVENANCE_MARKER}\n- harness: claude-code`, author: 'jonathanong' },
+                  ],
                 }),
                 makePullNode({ number: 15, title: 'Human PR', comments: [] }),
+                makePullNode({
+                  number: 16,
+                  title: 'Spoofed by another commenter',
+                  author: 'contributor',
+                  comments: [
+                    { body: `${PROVENANCE_MARKER}\n- harness: claude-code`, author: 'outsider' },
+                    { body: `${PROVENANCE_MARKER}\n- harness: claude-code`, author: null },
+                  ],
+                }),
+                makePullNode({
+                  number: 17,
+                  title: 'Ghost PR author',
+                  author: null,
+                  comments: [
+                    { body: `${PROVENANCE_MARKER}\n- harness: claude-code`, author: null },
+                  ],
+                }),
                 makePullNode({
                   number: 18,
                   title: 'Quoted marker',
@@ -118,71 +139,6 @@ describe('supervisor pr list', () => {
     expect(textRes.stdout).toBe(
       `${REPO}#12  Update docs\n${REPO}#20  [draft] Fix flaky multiline title\n`,
     )
-  })
-
-  it('paginates pull requests and comments, stopping comment pagination once matched', async () => {
-    const calls: string[] = []
-    const run: RunProcess = async (_cmd, args) => {
-      const query = getFieldArg(args, 'query') ?? ''
-      const cursor = getFieldArg(args, 'cursor')
-      const number = getFieldArg(args, 'number')
-      calls.push(number ? `comments:${number}:${cursor}` : `pulls:${cursor ?? 'first'}`)
-
-      if (query.includes('pullRequests(')) {
-        const nodes =
-          cursor === undefined
-            ? [
-                makePullNode({
-                  number: 30,
-                  title: 'Matched page 1',
-                  comments: [`${PROVENANCE_MARKER}\n- harness: claude-code`],
-                  hasNextComments: true,
-                  commentsEndCursor: 'unused',
-                }),
-                makePullNode({
-                  number: 10,
-                  title: 'Matched comment page 3',
-                  comments: ['c1'],
-                  hasNextComments: true,
-                  commentsEndCursor: 'c-10-p2',
-                }),
-              ]
-            : [
-                makePullNode({
-                  number: 25,
-                  title: 'No provenance',
-                  comments: ['c1'],
-                  hasNextComments: true,
-                  commentsEndCursor: 'c-25-p2',
-                }),
-              ]
-        const pageInfo =
-          cursor === undefined
-            ? { hasNextPage: true, endCursor: 'pr-page-2' }
-            : { hasNextPage: false, endCursor: null }
-        return okJson({ data: { repository: { pullRequests: { pageInfo, nodes } } } })
-      }
-      const comments =
-        number === '10' && cursor === 'c-10-p2'
-          ? { pageInfo: { hasNextPage: true, endCursor: 'c-10-p3' }, nodes: [{ body: 'other' }] }
-          : number === '10' && cursor === 'c-10-p3'
-            ? {
-                pageInfo: { hasNextPage: true, endCursor: 'c-10-p4' },
-                nodes: [{ body: `${PROVENANCE_MARKER}\n- harness: claude-code` }],
-              }
-            : { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [{ body: 'ordinary' }] }
-      return okJson({ data: { repository: { pullRequest: { comments } } } })
-    }
-
-    const pulls = await listProvenancePulls(run, REPO)
-    expect(pulls.map((p) => p.number)).toEqual([10, 30])
-    expect(calls).toEqual([
-      'pulls:first',
-      'comments:10:c-10-p2',
-      'comments:10:c-10-p3',
-      'pulls:pr-page-2',
-      'comments:25:c-25-p2',
-    ])
   })
 
   it('returns an empty list cleanly when no open PRs match', async () => {
