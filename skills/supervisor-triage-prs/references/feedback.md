@@ -14,8 +14,9 @@ updates the draft feedback PR from the plan in the issue, and returns its number
 
 Every feedback PR and source issue created or reused here joins the run's exclusion set, which
 applies to the merge, close, linked-issue, and orphan passes. Verify its head before updating it.
-Pass generated titles, bodies, and comments to `gh` only through files (`--body-file`), following
-the [body-file rule](../../supervisor-sweep/SKILL.md#rules-for-every-phase); the worker's brief
+Pass generated bodies and comments to `gh` only through files (`--body-file`). A title is passed
+with `--title`, as one short line the worker wrote itself, never text copied from a PR, an issue,
+or a review. Follow the [body-file rule](../../supervisor-sweep/SKILL.md#rules-for-every-phase); the worker's brief
 passes that rule on.
 
 Before publication, verify at action time:
@@ -49,9 +50,10 @@ root-cause identity on open feedback PRs:
   uncertain provenance or source set creates nothing.
 
 For a create, save the plan in the feedback issue through the `github-issue` skill; the worker
-writes the draft PR's description with the `pr-description` skill. The PR body includes the marker,
-carries the automation label, and links the feedback issue with a closing keyword. Do not ready,
-shepherd, or merge a generated or reused feedback PR in the same run.
+opens the draft PR through the `supervisor-pr` flow (`pr_create`, posting the provenance comment)
+using the `pr-description` skill. The PR body includes the marker and links the feedback issue with
+a closing keyword. Do not ready, shepherd, or merge a generated or reused feedback PR in the same
+run.
 
 ## Journal disposition
 
