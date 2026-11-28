@@ -129,9 +129,10 @@ Requires `@jongleberry/supervisor` 0.5.1 or newer (`pnpm add -g @jongleberry/sup
 At the start of every sweep, not only at loop startup, verify each dependency the phases need.
 Run `supervisor preflight --json` first. It reports the checks `supervisor`, `config`, `gh`,
 `pr-shepherd`, `hook-harness`, `stop`, and `labels`, each as `{name, ok, detail}`, and exits 0 when
-all are ok and 1 otherwise. The `supervisor` check verifies that `supervisor --version` is 0.5.1 or
-newer; if it fails (or if an older CLI does not report it and `supervisor --version` is older than
-0.5.1), stop and upgrade the CLI with `pnpm add -g @jongleberry/supervisor` before running any
+all are ok and 1 otherwise. The `supervisor` check compares the CLI against its own minimum, so an
+older CLI can pass it: also compare `supervisor --version` with 0.5.1 yourself. If the check fails
+or the version is older than 0.5.1, stop and upgrade the CLI with
+`pnpm add -g @jongleberry/supervisor` before running any
 phase. It checks `hook-harness` only when `eventWait` is configured, verifying the saved or
 environment hook-harness relay URL (`https:`, or `http:` only for loopback) and token without
 spawning `npx`; hook-harness does not need to be on `PATH`. It checks `labels` only when at least one scope is in `enforce` mode (or when `--enforce-scope <owner>`
