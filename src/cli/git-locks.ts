@@ -66,7 +66,13 @@ export async function checkGitLocks(
     const locks: { path: string; size: number; mtimeMs: number }[] = []
     for (const name of (await listDir(gitDir)).filter((entry) => entry.endsWith('.lock')).sort()) {
       const path = join(gitDir, name)
-      const info = await lstat(path)
+      let info
+      try {
+        info = await lstat(path)
+      } catch (error) {
+        if ((error as { code?: string }).code === 'ENOENT') continue // git removed it meanwhile
+        throw error
+      }
       if (info.isFile()) locks.push({ path, size: info.size, mtimeMs: info.mtimeMs })
     }
     if (locks.length === 0) continue

@@ -23,7 +23,7 @@ Run it as a whole command line so it sees the host filesystem: inside the Claude
 never reported here.
 
 Output is one line per lock, or with --json one object, {"locks": [{"repo", "path", "size",
-"mtime", "ageSeconds", "gitProcess", "removable", "removed"}]}. Exit 0 on success, 1 on an error.
+"mtime", "ageSeconds", "gitProcess", "removable", "removed"}]}. Exit 0 on success, 1 on an error, 2 on a bad option.
 
 Options:
   --remove-safe            Delete the removable locks
@@ -45,7 +45,7 @@ export async function runGitLocksCommand(args: string[], io: CliIo): Promise<num
   }
   try {
     const { config } = await loadConfig(io.env, process.cwd())
-    const check = io.gitProcessRunning ?? defaultGitProcessCheck(io.runProcess)
+    const check = io.gitProcessRunning ?? defaultGitProcessCheck(io.runProcess, io.procRoot)
     const remove = values['remove-safe'] === true
     const locks = await checkGitLocks(config.scopes, io.now(), check, remove)
     if (values.json === true) {

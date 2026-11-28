@@ -1,8 +1,8 @@
-import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rm, symlink, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanupLoops, done, makeLoop } from './helpers/loop.js'
+import { cleanupLoops, makeLoop } from './helpers/loop.js'
 
 const NOW = new Date('2026-06-01T12:00:00Z')
 const roots: string[] = []
@@ -109,20 +109,29 @@ describe('supervisor git-locks', () => {
     )
   })
 
-  it('prints human lines, and builds the default process check when none is injected', async () => {
-    const { lock, scope } = await setup()
+  it('prints human lines using the default process check on a fake proc root', async () => {
+    const { root, lock, scope } = await setup()
     const path = await lock('a', 'config.lock', '', 61)
     const loop = await makeLoop({ scopes: [scope({})] })
-    const lsof = async () => done('', 1)
-    // The default check reads the real /proc, so whether the lock is removable depends on the host.
-    const listed = await loop.cli(['git-locks'], lsof, now)
-    expect(listed.stdout).toMatch(
-      new RegExp(`^(kept|removable) ${path}: 0 bytes, 61s old \\(2026-06-01T11:58:59.000Z\\)\n$`),
+    const procRoot = join(root, 'proc')
+    await mkdir(join(procRoot, '42'), { recursive: true })
+    await writeFile(join(procRoot, '42', 'comm'), 'git\n')
+    const line = (state: string) =>
+      `${state} ${path}: 0 bytes, 61s old (2026-06-01T11:58:59.000Z)\n`
+    const extra = { procRoot }
+
+    await symlink(join(root, 'elsewhere'), join(procRoot, '42', 'cwd'))
+    const listed = await loop.cli(['git-locks'], undefined, now, extra)
+    expect(listed.stdout).toBe(line('removable'))
+    await rm(join(procRoot, '42', 'cwd'))
+    await symlink(join(root, 'a'), join(procRoot, '42', 'cwd'))
+    expect((await loop.cli(['git-locks', '--remove-safe'], undefined, now, extra)).stdout).toBe(
+      line('kept'),
     )
-    expect((await loop.cli(['git-locks'], undefined, now, noGit)).stdout).toMatch(/^removable /)
-    const injected = await loop.cli(['git-locks', '--remove-safe'], undefined, now, noGit)
-    expect(injected.stdout).toMatch(/^removed /)
-    expect((await loop.cli(['git-locks'], undefined, now, noGit)).stdout).toBe('')
+    await rm(join(procRoot, '42'), { recursive: true })
+    const removed = await loop.cli(['git-locks', '--remove-safe'], undefined, now, extra)
+    expect(removed.stdout).toBe(line('removed'))
+    expect((await loop.cli(['git-locks'], undefined, now, extra)).stdout).toBe('')
   })
 
   it('prints help, rejects bad options, and reports config and read errors', async () => {

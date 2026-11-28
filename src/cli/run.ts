@@ -26,6 +26,8 @@ export interface CliIo {
   shepherdStatus: ShepherdStatus
   /** Whether a git process may be working in a repository; tests replace it so none is scanned. */
   gitProcessRunning?: GitProcessCheck
+  /** Where the default git-process check reads processes from; defaults to `/proc`. */
+  procRoot?: string
   now: () => Date
   /** HTTP transport for in-process relay polling; defaults to global `fetch`. */
   fetch?: typeof fetch
