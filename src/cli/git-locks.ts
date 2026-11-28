@@ -3,8 +3,10 @@ import { join } from 'node:path'
 import type { LoopConfig } from '../config/types.js'
 import type { GitProcessCheck } from './git-process.js'
 
-/** A lock at least this old, with no git process in its repository, is stale. */
+/** A non-empty lock at least this old, with no holder, is stale. */
 export const STALE_SECONDS = 600
+/** A 0-byte lock is stale only once it is this old (git creates it empty, then fills it). */
+export const EMPTY_STALE_SECONDS = 60
 
 export interface LockReport {
   repo: string
@@ -68,10 +70,11 @@ export async function checkGitLocks(
       if (info.isFile()) locks.push({ path, size: info.size, mtimeMs: info.mtimeMs })
     }
     if (locks.length === 0) continue
-    const active = await gitProcess(dir)
     for (const lock of locks) {
+      const active = await gitProcess(dir, lock.path)
       const ageSeconds = Math.max(0, Math.floor((now.getTime() - lock.mtimeMs) / 1000))
-      const removable = !active && (lock.size === 0 || ageSeconds >= STALE_SECONDS)
+      const removable =
+        !active && ageSeconds >= (lock.size === 0 ? EMPTY_STALE_SECONDS : STALE_SECONDS)
       if (remove && removable) await rm(lock.path, { force: true })
       reports.push({
         repo,

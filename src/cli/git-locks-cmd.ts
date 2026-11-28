@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util'
 import { loadConfig } from '../config/load.js'
 import { FLAG } from '../state/context.js'
 import { dumps } from '../state/json.js'
-import { checkGitLocks, STALE_SECONDS } from './git-locks.js'
+import { checkGitLocks, EMPTY_STALE_SECONDS, STALE_SECONDS } from './git-locks.js'
 import { defaultGitProcessCheck } from './git-process.js'
 import type { CliIo } from './run.js'
 
@@ -10,8 +10,10 @@ const GIT_LOCKS_HELP = `Usage: supervisor git-locks [--remove-safe] [--json]
 
 Lists the top-level .git/*.lock files of every configured checkout (each scope's
 <checkoutRoot>/<name>, limited to the scope's repos and excludedRepos). A lock is removable when
-no git process is working in the repository (its working directory is inside it) AND the lock is
-0 bytes or at least ${STALE_SECONDS / 60} minutes old. When git processes cannot be inspected, one may be running.
+no git process has its working directory in the repository, no process holds the lock file open
+(git does until it commits), AND the lock is old enough: a 0-byte lock at least
+${EMPTY_STALE_SECONDS} seconds old, or a non-empty lock at least ${STALE_SECONDS / 60} minutes old.
+When processes cannot be inspected, the lock is treated as in use.
 
 Without --remove-safe nothing is deleted. With it, only removable locks are, and each is reported
 with removed true. A lock that is not removable is left alone for the caller to escalate.

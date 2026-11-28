@@ -2,8 +2,8 @@ import { readdir, readFile, readlink, realpath } from 'node:fs/promises'
 import { join, sep } from 'node:path'
 import type { RunProcess } from '../state/process.js'
 
-/** Answers whether a git process may be working in the repository; an error means "yes". */
-export type GitProcessCheck = (repo: string) => Promise<boolean>
+/** Answers whether git may be using the lock (a git process in the repository, or any holder of the file). */
+export type GitProcessCheck = (repo: string, lockPath: string) => Promise<boolean>
 
 function inside(cwd: string, repo: string): boolean {
   return cwd === repo || cwd.startsWith(repo + sep)
@@ -48,12 +48,46 @@ async function scanLsof(repo: string, run: RunProcess): Promise<boolean> {
     .some((line) => line.startsWith('n') && inside(line.slice(1), repo))
 }
 
-/** `/proc` on Linux, `lsof` elsewhere; when neither works a git process may be running. */
+/** True when some process holds an open descriptor on the lock file (git keeps it until commit). */
+export async function scanFds(lock: string, procRoot: string): Promise<boolean> {
+  for (const pid of (await readdir(procRoot)).filter((name) => /^\d+$/.test(name))) {
+    let fds: string[]
+    try {
+      fds = await readdir(join(procRoot, pid, 'fd'))
+    } catch (error) {
+      if ((error as { code?: string }).code === 'ENOENT') continue // the process exited
+      return true // unreadable: it may hold the lock
+    }
+    for (const fd of fds) {
+      try {
+        if ((await readlink(join(procRoot, pid, 'fd', fd))) === lock) return true
+      } catch {
+        return true // unreadable: it may hold the lock
+      }
+    }
+  }
+  return false
+}
+
+async function lsofHoldsLock(lock: string, run: RunProcess): Promise<boolean> {
+  const result = await run('lsof', ['-t', '--', lock])
+  if (result.code === 1 && result.stdout === '') return false
+  if (result.code !== 0) throw new Error(`lsof exited ${result.code}`)
+  return result.stdout.trim() !== ''
+}
+
+/**
+ * True when a git process has its working directory in the repository or any process holds the lock
+ * file open. Uses `/proc` on Linux and `lsof` elsewhere; any error counts as "in use".
+ */
 export function defaultGitProcessCheck(run: RunProcess, procRoot = '/proc'): GitProcessCheck {
-  return async (repo) => {
+  return async (repo, lockPath) => {
     try {
       const real = await realpath(repo)
-      return (await scanProc(real, procRoot)) ?? (await scanLsof(real, run))
+      const lock = await realpath(lockPath)
+      const cwd = await scanProc(real, procRoot)
+      if (cwd === undefined) return (await scanLsof(real, run)) || (await lsofHoldsLock(lock, run))
+      return cwd || (await scanFds(lock, procRoot))
     } catch {
       return true
     }

@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { defaultGitProcessCheck, scanProc } from '../src/cli/git-process.js'
+import { defaultGitProcessCheck, scanFds, scanProc } from '../src/cli/git-process.js'
 import { done } from './helpers/loop.js'
 
 const roots: string[] = []
@@ -12,6 +12,8 @@ async function fakeProc() {
   roots.push(root)
   const repo = join(root, 'repo')
   await mkdir(repo)
+  const lock = join(repo, 'config.lock')
+  await writeFile(lock, '')
   const proc = join(root, 'proc')
   await mkdir(proc)
   const process = async (pid: string, comm: string | undefined, cwd?: string) => {
@@ -19,7 +21,7 @@ async function fakeProc() {
     if (comm !== undefined) await writeFile(join(proc, pid, 'comm'), `${comm}\n`)
     if (cwd !== undefined) await symlink(cwd, join(proc, pid, 'cwd'))
   }
-  return { repo, proc, process, root }
+  return { repo, proc, process, root, lock }
 }
 
 const neverRun = async (): Promise<never> => {
@@ -50,33 +52,79 @@ describe('git process detection', () => {
   })
 
   it('matches the repository itself and uses the default check on the real path', async () => {
-    const { repo, proc, process } = await fakeProc()
+    const { repo, proc, process, lock } = await fakeProc()
     await process('8', 'git', repo)
-    expect(await defaultGitProcessCheck(neverRun, proc)(repo)).toBe(true)
+    expect(await defaultGitProcessCheck(neverRun, proc)(repo, lock)).toBe(true)
   })
 
   it('falls back to lsof without /proc and fails closed on any error', async () => {
-    const { repo, root } = await fakeProc()
+    const { repo, root, lock } = await fakeProc()
     const noProc = join(root, 'no-proc')
     const calls: string[][] = []
     const lsof = (result: ReturnType<typeof done>) => async (_: string, args: string[]) => {
       calls.push(args)
-      return result
+      return args[0] === '-t' ? done('', 1) : result
     }
-    expect(await defaultGitProcessCheck(lsof(done('', 1)), noProc)(repo)).toBe(false)
+    expect(await defaultGitProcessCheck(lsof(done('', 1)), noProc)(repo, lock)).toBe(false)
     expect(calls[0]).toEqual(['-a', '-c', 'git', '-d', 'cwd', '-Fn'])
     const listing = `p1\nfcwd\nn${join(root, 'x')}\np2\nfcwd\nn${repo}\n`
-    expect(await defaultGitProcessCheck(lsof(done(listing)), noProc)(repo)).toBe(true)
-    expect(await defaultGitProcessCheck(lsof(done(`p1\nn${root}\n`)), noProc)(repo)).toBe(false)
-    expect(await defaultGitProcessCheck(lsof(done('', 2)), noProc)(repo)).toBe(true)
-    expect(await defaultGitProcessCheck(neverRun, noProc)(repo)).toBe(true)
-    expect(await defaultGitProcessCheck(neverRun, noProc)(join(root, 'nonexistent'))).toBe(true)
+    expect(await defaultGitProcessCheck(lsof(done(listing)), noProc)(repo, lock)).toBe(true)
+    expect(await defaultGitProcessCheck(lsof(done(`p1\nn${root}\n`)), noProc)(repo, lock)).toBe(
+      false,
+    )
+    expect(await defaultGitProcessCheck(lsof(done('', 2)), noProc)(repo, lock)).toBe(true) // cwd lookup fails
+    expect(await defaultGitProcessCheck(neverRun, noProc)(repo, lock)).toBe(true)
+    expect(await defaultGitProcessCheck(neverRun, noProc)(join(root, 'nonexistent'), lock)).toBe(
+      true,
+    )
   })
 
   it('fails closed when /proc cannot be listed', async () => {
-    const { repo, root } = await fakeProc()
+    const { repo, root, lock } = await fakeProc()
     const notADirectory = join(root, 'file')
     await writeFile(notADirectory, '')
-    expect(await defaultGitProcessCheck(neverRun, notADirectory)(repo)).toBe(true)
+    expect(await defaultGitProcessCheck(neverRun, notADirectory)(repo, lock)).toBe(true)
+  })
+
+  it('finds a process that holds the lock file open, wherever its cwd is', async () => {
+    const { repo, proc, process, root, lock } = await fakeProc()
+    await process('1', 'git', root)
+    await process('2', 'node')
+    await mkdir(join(proc, '2', 'fd'))
+    await symlink(join(root, 'elsewhere'), join(proc, '2', 'fd', '0'))
+    await symlink('socket:[1]', join(proc, '2', 'fd', '1'))
+    expect(await scanFds(lock, proc)).toBe(false)
+    expect(await defaultGitProcessCheck(neverRun, proc)(repo, lock)).toBe(false)
+    await mkdir(join(proc, '1', 'fd'))
+    await symlink(lock, join(proc, '1', 'fd', '4'))
+    expect(await scanFds(lock, proc)).toBe(true)
+    expect(await defaultGitProcessCheck(neverRun, proc)(repo, lock)).toBe(true)
+  })
+
+  it('treats an unreadable fd directory or entry as holding the lock', async () => {
+    const { proc, process, lock } = await fakeProc()
+    await process('1', 'node')
+    await writeFile(join(proc, '1', 'fd'), '')
+    expect(await scanFds(lock, proc)).toBe(true)
+    await rm(join(proc, '1', 'fd'))
+    await mkdir(join(proc, '1', 'fd'))
+    await writeFile(join(proc, '1', 'fd', '3'), '')
+    expect(await scanFds(lock, proc)).toBe(true)
+    await rm(join(proc, '1', 'fd', '3'))
+    await symlink(join(proc, 'nowhere'), join(proc, '1', 'fd', '3'))
+    expect(await scanFds(lock, proc)).toBe(false)
+  })
+
+  it('asks lsof who holds the lock file without /proc', async () => {
+    const { repo, root, lock } = await fakeProc()
+    const noProc = join(root, 'no-proc')
+    const run = (holders: string) => async (_: string, args: string[]) =>
+      args[0] === '-t' ? done(holders, holders ? 0 : 1) : done('', 1)
+    expect(await defaultGitProcessCheck(run('123\n'), noProc)(repo, lock)).toBe(true)
+    expect(await defaultGitProcessCheck(run(''), noProc)(repo, lock)).toBe(false)
+    expect(await defaultGitProcessCheck(run(' \n'), noProc)(repo, lock)).toBe(false)
+    const failing = async (_: string, args: string[]) =>
+      args[0] === '-t' ? done('', 2) : done('', 1)
+    expect(await defaultGitProcessCheck(failing, noProc)(repo, lock)).toBe(true)
   })
 })

@@ -41,7 +41,8 @@ describe('supervisor git-locks', () => {
 
   it('lists locks in selected checkouts and removes only the safe ones', async () => {
     const { root, lock, scope } = await setup()
-    const empty = await lock('a', 'config.lock', '', 5)
+    const empty = await lock('a', 'config.lock', '', 61)
+    const young = await lock('a', 'shallow.lock', '', -30)
     const old = await lock('a', 'index.lock', 'x', 601)
     const fresh = await lock('a', 'HEAD.lock', 'x', 599)
     await lock('a', 'notalock', 'x', 9999)
@@ -74,6 +75,7 @@ describe('supervisor git-locks', () => {
       },
       expect.objectContaining({ path: empty, size: 0, removable: true, removed: false }),
       expect.objectContaining({ path: old, ageSeconds: 601, removable: true, removed: false }),
+      expect.objectContaining({ path: young, ageSeconds: 0, removable: false, removed: false }),
     ])
     expect(await readdir(join(root, 'a', '.git'))).toContain('config.lock')
 
@@ -82,11 +84,13 @@ describe('supervisor git-locks', () => {
       [fresh, false],
       [empty, true],
       [old, true],
+      [young, false],
     ])
     expect((await readdir(join(root, 'a', '.git'))).sort()).toEqual([
       'HEAD.lock',
       'dir.lock',
       'notalock',
+      'shallow.lock',
     ])
   })
 
@@ -105,19 +109,20 @@ describe('supervisor git-locks', () => {
     )
   })
 
-  it('prints human lines, clamps a future mtime, and falls back to lsof by default', async () => {
+  it('prints human lines, and builds the default process check when none is injected', async () => {
     const { lock, scope } = await setup()
-    const path = await lock('a', 'config.lock', '', -30)
+    const path = await lock('a', 'config.lock', '', 61)
     const loop = await makeLoop({ scopes: [scope({})] })
-    const lsof = async (command: string) => {
-      expect(command).toBe('lsof')
-      return done('', 1)
-    }
+    const lsof = async () => done('', 1)
+    // The default check reads the real /proc, so whether the lock is removable depends on the host.
     const listed = await loop.cli(['git-locks'], lsof, now)
-    expect(listed.stdout).toBe(`removable ${path}: 0 bytes, 0s old (2026-06-01T12:00:30.000Z)\n`)
-    const removed = await loop.cli(['git-locks', '--remove-safe'], lsof, now)
-    expect(removed.stdout).toMatch(/^removed /)
-    expect((await loop.cli(['git-locks'], lsof, now)).stdout).toBe('')
+    expect(listed.stdout).toMatch(
+      new RegExp(`^(kept|removable) ${path}: 0 bytes, 61s old \\(2026-06-01T11:58:59.000Z\\)\n$`),
+    )
+    expect((await loop.cli(['git-locks'], undefined, now, noGit)).stdout).toMatch(/^removable /)
+    const injected = await loop.cli(['git-locks', '--remove-safe'], undefined, now, noGit)
+    expect(injected.stdout).toMatch(/^removed /)
+    expect((await loop.cli(['git-locks'], undefined, now, noGit)).stdout).toBe('')
   })
 
   it('prints help, rejects bad options, and reports config and read errors', async () => {
