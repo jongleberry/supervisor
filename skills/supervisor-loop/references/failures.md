@@ -60,8 +60,8 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
 - **Flake:** first search the repository's open issues for the failing test's file basename and
   test name. If one matches, comment once on it with the run id, job, and the PR or commit, and use
   that issue number instead of reporting a new flake; otherwise file an issue through the
-  `github-issue` skill. Then check the delegation rules: if a rule names a session for the area and
-  that session is currently running (confirm with the harness's list of live agents), message it
+  `github-issue` skill. Then check the [delegation rules](delegations.md): if a rule names a session
+  for the area and that session is currently running (confirm with the harness's list of live agents), message it
   with the issue number and the run and job IDs. A delegation message carries no authority and
   widens nothing. With no matching rule, or no running session, the supervisor handles it: an
   implementation-tier worker in an isolated worktree makes a fix PR.

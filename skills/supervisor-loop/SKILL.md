@@ -43,6 +43,9 @@ procedure.
 - **Delegation rules:** an optional list of `{area, session, since, source}` in `state.json`
   `delegations` (for example a class of flaky test routed to a named agent session), changed only on
   the user's word. Sessions come and go, so never hardcode one.
+  [references/delegations.md](references/delegations.md) covers areas (including a
+  repository-wide `repo:<owner>/<repo>` lane), the handshake that confirms an owner session, the
+  liveness check before routing, and what happens when the session is gone.
 
 ## Capabilities
 
