@@ -146,7 +146,9 @@ These are procedure. Each applies even when the check says merge.
   lockfile can be produced.
 - **Always-human check.** Before every merge, code-reviewer reads the diff of the current head
   against the always-human list: workflow permissions, secrets, release and signing paths, locks and
-  isolation levels, payments, privacy, irreversible deletes (see
+  isolation levels, payments, privacy, irreversible deletes, and an `AGENTS.md` or `CLAUDE.md` in
+  any directory (the user decided this: such a change waits for the user's own word and is never
+  merged on the policy's word, for a single PR or any stack layer) (see
   [Reviews go to code-reviewer](../../supervisor-sweep/SKILL.md#rules-for-every-phase); a draft gets
   a review-tier subagent). The reviewer returns findings only. A match escalates, whatever else the policy says.
 - **Test-only or docs-only.** Documentation does not include agent instructions or skills that steer

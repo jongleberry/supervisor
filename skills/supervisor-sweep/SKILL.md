@@ -125,7 +125,10 @@ Requires `@jongleberry/supervisor` 0.5.3 or newer (`pnpm add -g @jongleberry/sup
   retries around it, and never hides git in a wrapper script. The sweep's
   [stale lock cleanup](#stale-git-locks) handles real lock files.
 - **Reviews go to code-reviewer:** every review in this workflow (the final review in Phase A, the
-  Phase B gate, the scheduled-prompt review, the always-human check) goes to code-reviewer:
+  Phase B gate, the scheduled-prompt review, the always-human check) goes to code-reviewer
+  (the always-human list is workflow permissions, secrets, release and signing paths, locks and
+  isolation levels, payments, privacy, irreversible deletes, and an `AGENTS.md` or `CLAUDE.md` in
+  any directory; a match waits for the user and is never merged on the policy's word):
   `code-reviewer run --repo <repo> --pr <n>`, or a message to the code-reviewer session. A
   review-tier subagent is only a second opinion, used when code-reviewer's result looks doubtful (a
   finding that contradicts the diff, or an approval of something plainly wrong). When the second
