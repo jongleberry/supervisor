@@ -113,6 +113,7 @@ merge authority allows. A fix that `pr-shepherd`'s `[TRIAGE]` asks for is pushed
 implementation-tier worker, never the supervisor session. Every worker brief passes on the
 [body-file rule](../supervisor-sweep/SKILL.md#rules-for-every-phase) and the rule to run git
 commands that write config as standalone commands (same section).
+Choose the account for each worker per the ratchet `usage-aware-dispatch` skill, and keep the merging account's reserve (see [dispatch.md](../../docs/dispatch.md)).
 
 Reports to the user are short, with blockers and decisions first. Quiet merges and progress in
 owned lanes are left out unless the user asks.
