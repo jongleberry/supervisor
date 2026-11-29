@@ -61,7 +61,15 @@ async function openLayers(pr: string, ctx: StateContext) {
 /** The layers' identity, to tell whether the stack changed between two reads. */
 function shape(layers: StackLayer[]): string {
   return dumps(
-    layers.map((l) => [l.pr, l.state, l.headRefOid.toLowerCase(), l.headRefName, l.baseRefName]),
+    layers.map((l) => [
+      l.pr,
+      l.state,
+      l.headRefOid.toLowerCase(),
+      l.headRefName,
+      l.baseRefName,
+      l.stack,
+      l.stackBase,
+    ]),
   )
 }
 
