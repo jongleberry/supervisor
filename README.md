@@ -1,6 +1,6 @@
 # supervisor
 
-`supervisor` is an autonomous supervisor for coding agents across GitHub repositories and owners. It provides a CLI for configuration validation and supervision workflows, an MCP server (`supervisor mcp`), JSON Schemas, and agent skills.
+`supervisor` is a facilitator and unblocker for coding agents across GitHub repositories and owners. Work that has an owner goes to that owner; the supervisor picks up only work no one owns (unowned repositories and areas, items between owners) and clears agents blocked outside their lane. Its reports to the user are short, with blockers and decisions first. It provides a CLI for configuration validation and supervision workflows, an MCP server (`supervisor mcp`), JSON Schemas, and agent skills.
 
 ## Install
 
