@@ -146,7 +146,9 @@ These are procedure. Each applies even when the check says merge.
   lockfile can be produced.
 - **Always-human check.** Before every merge, code-reviewer reads the diff of the current head
   against the always-human list: workflow permissions, secrets, release and signing paths, locks and
-  isolation levels, payments, privacy, irreversible deletes (see
+  isolation levels, payments, privacy, irreversible deletes, and an `AGENTS.md` or `CLAUDE.md` in
+  any directory (the user decided this: such a change waits for the user's own word and is never
+  merged on the policy's word, for a single PR or any stack layer) (see
   [Reviews go to code-reviewer](../../supervisor-sweep/SKILL.md#rules-for-every-phase); a draft gets
   a review-tier subagent). The reviewer returns findings only. A match escalates, whatever else the policy says.
 - **Test-only or docs-only.** Documentation does not include agent instructions or skills that steer
@@ -195,6 +197,28 @@ Merge only when it exits 0. It exits 1, and records nothing, when:
 It exits 3 while the [stop switch](stop-switch.md) is set. `supervisor state set` and `append`
 refuse `mergeRecords`, so the record cannot be written another way. A new head needs a new check and
 a new record.
+
+### Stacks
+
+A GitHub native stack merges only through `supervisor state merge-stack`, never through a raw
+`gh stack merge`, which takes no head SHAs, or a `pr-shepherd stack --merge`, which pins the heads
+pr-shepherd saw rather than the heads that were checked:
+
+```bash
+supervisor state merge-stack --pr <owner>/<repo>#<N> \
+  --review '<reviewer> <state>' --always-human 'clear, <who checked>' \
+  [--classifiers <dir of <layer number>.json files>]
+```
+
+- `<N>` is any layer. The command reads the stack's open layers, bottom-up, through pr-shepherd's
+  typed API, and runs the `merge-record` check on each at its live head.
+- It exits 1 and records nothing unless every layer passes, and unless the stack is unchanged
+  (no layer added, removed or pushed) when the checks are done. It exits 3 while the stop switch is
+  set, checked before the work and again under the state lock before any record is appended.
+- It then writes one merge record per layer and prints one `pr-shepherd apply merge` command whose
+  `--expected-stack` carries the recorded heads (and, as pr-shepherd builds its own guard, any
+  already merged lower layer, which is listed but not checked), so pr-shepherd refuses the merge if any layer
+  moved since. It does not merge: the attended session runs the printed command.
 
 To trace a merge, list the records, one JSON line each:
 `supervisor state merge-records [--repo <owner>/<repo>] [--rule <text in the rule's purpose>]`.

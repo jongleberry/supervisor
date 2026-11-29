@@ -1,5 +1,6 @@
 import { startMcpServer } from '../mcp/server.js'
 import type { ShepherdStatus } from '../policy/facts-readiness.js'
+import type { ShepherdStack } from '../state/merge-stack.js'
 import { runProcess, type RunProcess } from '../state/process.js'
 import { runAuthCommand } from './auth-cmd.js'
 import { validateConfigFile } from './config-validate.js'
@@ -24,6 +25,8 @@ export interface CliIo {
   runProcess: RunProcess
   /** pr-shepherd's read-only status; tests replace it so nothing is read from GitHub. */
   shepherdStatus: ShepherdStatus
+  /** pr-shepherd's read of one native stack; tests replace it so nothing is read from GitHub. */
+  shepherdStack?: ShepherdStack
   /** Whether a git process may be working in a repository; tests replace it so none is scanned. */
   gitProcessRunning?: GitProcessCheck
   /** Where the default git-process check reads processes from; defaults to `/proc`. */

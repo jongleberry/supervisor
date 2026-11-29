@@ -2,6 +2,8 @@ import { DEFAULT_PROMPT_HISTORY } from '../config/defaults.js'
 import { ConfigError, loadConfig, requireStateDir } from '../config/load.js'
 import { advanceHookHarness, lateReview, updateCheck } from '../state/commands-external.js'
 import { mergeRecord, mergeRecords } from '../state/commands-merge.js'
+import { mergeStack } from '../state/merge-stack.js'
+import { shepherdStack } from './shepherd-stack.js'
 import { appendValue, removeValue, setValue } from '../state/commands-path.js'
 import { scheduledPromptNext, scheduledPromptRecord } from '../state/commands-prompts.js'
 import { annotateRoute, reviewed, route, show, sweepDone } from '../state/commands-records.js'
@@ -37,6 +39,8 @@ const LOCKED: Record<string, Locked> = {
 const UNLOCKED: Record<string, (args: string[], ctx: StateContext) => Promise<number>> = {
   // Checks the pull request first and takes the lock only to append the record.
   'merge-record': mergeRecord,
+  // Checks every layer first and takes the lock only to append all the records at once.
+  'merge-stack': mergeStack,
   'late-review': lateReview,
   'merge-records': mergeRecords,
   'update-check-script': async (args, ctx) => {
@@ -85,6 +89,7 @@ export async function runStateCommand(args: string[], io: CliIo): Promise<number
       run: io.runProcess,
       env: io.env,
       shepherdStatus: io.shepherdStatus,
+      shepherdStack: io.shepherdStack ?? shepherdStack,
       now: () => timestamp(io.now()),
       print: (value) => {
         io.stdout(`${dumps(value)}\n`)
@@ -97,8 +102,8 @@ export async function runStateCommand(args: string[], io: CliIo): Promise<number
       return 2
     }
     const need =
-      name === 'merge-record' && error instanceof ConfigError
-        ? '\nmerge-record runs the policy check itself from the supervisor config, so it needs a valid one ($SUPERVISOR_CONFIG or .supervisor.json)'
+      (name === 'merge-record' || name === 'merge-stack') && error instanceof ConfigError
+        ? `\n${name} runs the policy check itself from the supervisor config, so it needs a valid one ($SUPERVISOR_CONFIG or .supervisor.json)`
         : ''
     io.stderr(`${(error as Error).message}${need}\n`)
     return error instanceof StoppedError ? STOPPED_EXIT : 1

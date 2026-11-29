@@ -160,9 +160,11 @@ Classify the outcome:
 - **Native GitHub stack:** follow the `pr-shepherd` skill and the supervisor's
   [Stacks](../supervisor-loop/references/ready-and-merge.md#stacks) rules, within explicit human
   approval and only as far as this run's decisions cover. Resolve the full stack against the Step 1
-  scope and Step 3 decisions first. Merge only the reviewed prefix:
-  `pr-shepherd stack <reviewed PRs> --merge-through <top reviewed layer>`, as the `pr-shepherd`
-  skill's stack-merge rule directs.
+  scope and Step 3 decisions first. Merge the stack only through
+  `supervisor state merge-stack --pr <owner>/<repo>#<N>`, which records and pins every open layer
+  and prints the merge for this attended session to run; never `pr-shepherd stack --merge-through`
+  or `gh stack merge`. It lands the whole stack, so a layer this run did not review holds the
+  stack.
 
 ## Step 5 - Execute CLOSE
 

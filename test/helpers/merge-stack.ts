@@ -1,0 +1,27 @@
+import type { StackLayer } from '../../src/state/merge-stack.js'
+
+export const REPO = 'example-org/example-repo'
+export const sha = (c: string) => c.repeat(40)
+export const layer = (
+  pr: number,
+  position: number,
+  extra: Partial<StackLayer> = {},
+): StackLayer => ({
+  pr,
+  state: 'OPEN',
+  position,
+  headRefName: `branch-${pr}`,
+  headRefOid: sha('abc'[position - 1] ?? 'd'),
+  baseRefName: position === 1 ? 'main' : `branch-${pr - 1}`,
+  stack: 3,
+  stackBase: 'main',
+  ...extra,
+})
+export const STACK = () => [layer(7, 1), layer(8, 2), layer(9, 3)]
+export const ALLOWED = {
+  rules: [{ purpose: 'p', sourceFile: 'f' }],
+  classifiers: {},
+  seats: [],
+  readiness: { ready: true, action: 'merge' },
+}
+export const WHO = ['--review', 'reviewer approved', '--always-human', 'clear, checker']
