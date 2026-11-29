@@ -1,7 +1,5 @@
 import { pullCheckResult, readClassifiers } from '../cli/policy-check.js'
 import { reviewerFromConfig } from '../config/policy.js'
-import { readReviews } from '../policy/classify-gh.js'
-import { mapFinalReview } from '../policy/code-review.js'
 import type { ClassifiersInput } from '../policy/run-check.js'
 import type { PullCheckResult } from '../policy/pull-check.js'
 import type { StateContext } from './context.js'
@@ -64,26 +62,14 @@ function allows(check: PullCheckResult): void {
 /**
  * The classifier results for the check. `repo/<name>` answers come from the file, on trust: only the
  * classifier skill's narrow subagents write them. `claude/code_review` is a fact on GitHub, so any
- * entry for it in the file is dropped and the result is mapped here from the reviews of the head.
+ * entry for it in the file is dropped; the check maps it from the reviews it reads once for the facts.
  */
-async function trustedClassifiers(
-  path: string | undefined,
-  repository: string,
-  number: string,
-  head: string,
-  ctx: StateContext,
-): Promise<ClassifiersInput> {
+async function fileClassifiers(path: string | undefined, head: string): Promise<ClassifiersInput> {
   const given = path === undefined ? { results: {} } : await readClassifiers(path)
   if (given.pull && given.pull.head.toLowerCase() !== head) {
     refuse(`--classifiers is for head ${given.pull.head}, not --head ${head}`)
   }
   const { 'claude/code_review': _forged, ...results } = given.results
-  const reviewer = await reviewerFromConfig(ctx.env, process.cwd())
-  if (reviewer) {
-    const reviews = await readReviews(ctx.run, repository, Number(number))
-    const mapped = mapFinalReview(reviews, head, reviewer)
-    if (typeof mapped !== 'string') results['claude/code_review'] = mapped
-  }
   return { ...given, results }
 }
 
@@ -98,14 +84,15 @@ export async function checkedForRecord(
   ctx: StateContext,
 ) {
   const [, owner, repo, number] = PULL_REF.exec(pr)!
-  const repository = `${owner}/${repo}`
-  const trusted = await trustedClassifiers(classifiers, repository, number!, head, ctx)
+  const given = await fileClassifiers(classifiers, head)
+  const reviewer = await reviewerFromConfig(ctx.env, process.cwd())
   const check = await pullCheckResult(
-    repository,
+    `${owner}/${repo}`,
     number!,
-    trusted,
+    given,
     { supervisorPolicy: false },
     { env: ctx.env, cwd: process.cwd(), runProcess: ctx.run, shepherdStatus: ctx.shepherdStatus },
+    reviewer,
   )
   samePull(check, pr, head)
   allows(check)

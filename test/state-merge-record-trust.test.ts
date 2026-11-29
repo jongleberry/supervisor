@@ -89,4 +89,16 @@ describe('supervisor state merge-record: what it trusts', () => {
     expect(stopped.stderr).toContain('(mid-check)')
     expect((await loop.state()).mergeRecords).toHaveLength(1)
   })
+
+  it('reads the reviews once, for the approvers and for claude/code_review', async () => {
+    const loop = await policyLoop()
+    const done = await record(loop, docs())
+    expect(done).toMatchObject({ code: 0, stderr: '' })
+    const reads = done.calls.filter((args) => args.some((arg) => arg.includes('/reviews?')))
+    expect(reads).toHaveLength(1)
+    expect(reads[0]!.at(-1)).toContain('body')
+    expect((await loop.state()).mergeRecords[0].classifiers).toEqual({
+      'claude/code_review': review,
+    })
+  })
 })

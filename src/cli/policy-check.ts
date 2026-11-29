@@ -117,11 +117,7 @@ function inputRepository(input: EvaluationInput | PullFacts): string | undefined
   return typeof candidate === 'string' && REPOSITORY.test(candidate) ? candidate : undefined
 }
 
-interface PolicyFlags {
-  dir?: string | undefined
-  repoDir?: string | undefined
-  supervisorPolicy: boolean
-}
+type PolicyFlags = Pick<CheckArgs, 'dir' | 'repoDir' | 'supervisorPolicy'>
 
 async function pullCheckRequest(
   repository: string,
@@ -129,6 +125,7 @@ async function pullCheckRequest(
   classifiers: ClassifiersInput | undefined,
   flags: PolicyFlags,
   deps: PullCheckDeps,
+  reviewer?: string,
 ): Promise<PullCheckRequest> {
   const source = await resolveCliPolicy(deps.env, deps.cwd, repository, flags)
   return {
@@ -136,6 +133,7 @@ async function pullCheckRequest(
     pr: Number(number),
     ...source,
     ...(classifiers ? { classifiers } : {}),
+    ...(reviewer ? { reviewer } : {}),
   }
 }
 
@@ -149,8 +147,9 @@ export async function pullCheckResult(
   classifiers: ClassifiersInput | undefined,
   flags: PolicyFlags,
   deps: PullCheckDeps,
+  reviewer?: string,
 ): Promise<PullCheckResult> {
-  const request = await pullCheckRequest(repository, number, classifiers, flags, deps)
+  const request = await pullCheckRequest(repository, number, classifiers, flags, deps, reviewer)
   return await runPullCheck(request, deps)
 }
 

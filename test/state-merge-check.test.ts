@@ -60,6 +60,7 @@ describe('checkedForRecord', () => {
       { results: {} },
       { supervisorPolicy: false },
       { env: {}, runProcess: ctx.run, shepherdStatus: ctx.shepherdStatus },
+      undefined,
     ])
   })
 

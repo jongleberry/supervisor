@@ -15,18 +15,8 @@ export async function readHead(
   return commitSha(pull?.head, 'head SHA')
 }
 
-/** The pull request's reviews, including bodies so a final-review marker can be mapped. */
-export async function readReviews(
-  run: RunProcess,
-  repository: string,
-  number: number,
-): Promise<PullReview[]> {
-  const raw = await ghObjects(
-    run,
-    `repos/${repository}/pulls/${number}/reviews?per_page=100`,
-    REVIEWS_JQ,
-    true,
-  )
+/** The reviews a `gh api .../reviews` read printed, as the final-review mapping reads them. */
+export function pullReviews(raw: Array<Record<string, unknown>>): PullReview[] {
   const reviews: PullReview[] = []
   for (const entry of raw) {
     const author = accountName(entry.user)
@@ -41,6 +31,21 @@ export async function readReviews(
     })
   }
   return reviews
+}
+
+/** The pull request's reviews, including bodies so a final-review marker can be mapped. */
+export async function readReviews(
+  run: RunProcess,
+  repository: string,
+  number: number,
+): Promise<PullReview[]> {
+  const raw = await ghObjects(
+    run,
+    `repos/${repository}/pulls/${number}/reviews?per_page=100`,
+    REVIEWS_JQ,
+    true,
+  )
+  return pullReviews(raw)
 }
 
 /**

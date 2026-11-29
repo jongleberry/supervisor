@@ -28,6 +28,8 @@ export interface PullCheckRequest extends PullPolicySource {
   repository: string
   pr: number
   classifiers?: ClassifiersInput
+  /** The account whose final review maps to `claude/code_review`, read with the facts. */
+  reviewer?: string
 }
 
 export interface PullCheckDeps {
@@ -108,6 +110,7 @@ export async function collectPullCheckFacts(
     status: deps.shepherdStatus,
     cwd: request.repoDir ?? deps.cwd,
     ...(request.classifiers ? { classifiers: request.classifiers.results } : {}),
+    ...(request.reviewer ? { reviewer: request.reviewer } : {}),
   })
   if (request.classifiers?.pull) sameHead(request.classifiers.pull, facts.pull)
   return { policies, facts }
