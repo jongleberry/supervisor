@@ -59,6 +59,23 @@ describe('supervisor state merge-stack', () => {
     await expect(loop.state()).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
+  it.each([
+    ['number', { stack: 4 }],
+    ['base', { stackBase: 'release' }],
+  ])(
+    'refuses a stack whose %s changed between the reads, and records nothing',
+    async (_, extra) => {
+      reads.push(
+        STACK(),
+        STACK().map((l) => ({ ...l, ...extra })),
+      )
+      const refused = await run()
+      expect(refused).toMatchObject({ code: 1, stdout: '' })
+      expect(refused.stderr).toContain('the stack changed')
+      await expect(loop.state()).rejects.toMatchObject({ code: 'ENOENT' })
+    },
+  )
+
   it('refuses a layer added after the listing, and records nothing', async () => {
     reads.push(STACK(), [...STACK(), layer(10, 4)])
     const refused = await run()
