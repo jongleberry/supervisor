@@ -89,6 +89,9 @@ Requires `@jongleberry/supervisor` 0.5.3 or newer (`pnpm add -g @jongleberry/sup
   because parallel results are easy to misattribute. Every worker brief also passes on the
   [body-file rule](#rules-for-every-phase) below. `--paginate --jq` runs the filter per page, so
   never aggregate (count, group) inside it.
+- **Worker account:** choose the account for each worker with the `ratchet-workflows:usage-aware-dispatch` skill. Workers spend the
+  other accounts first and stop at a reserve on the merging account, so the supervisor and its
+  merges always have quota.
 - **Reviewed head:** act only on the reviewed head, re-read as in
   [ready and merge](../supervisor-loop/references/ready-and-merge.md) step 2.
 - **Model tiers:** fan work out to subagents. The mechanical tier lists, classifies, and harvests,
