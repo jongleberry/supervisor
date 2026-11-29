@@ -1,6 +1,6 @@
 ---
 name: supervisor-triage-prs
-description: Use when asked to triage, review, or clean up a repository's open pull requests - by number, author, label, title, or the default provenance-comment queue - and from supervisor-sweep Phase B. Reviews each PR, merges the good ones the merge policy allows through pr-shepherd, and closes the rest.
+description: Use when asked to triage, review, or clean up a repository's open pull requests - by number, author, label, title, or the default provenance-comment queue - and from supervisor-sweep Phase B. Reviews each PR, merges the good ones the merge policy allows through pr-shepherd, and closes the rest. A PR whose owner session is known goes to that owner for fixes; the supervisor does not fix it itself.
 ---
 
 # Supervisor: triage pull requests
@@ -36,6 +36,10 @@ review is requested.
 
 - **Repository:** triage works one repository, `<owner>/<repo>`. Pass `--repo <owner>/<repo>` on
   every `gh` command. Reject a PR URL or issue reference from another repository, and report it.
+- **Owned PRs:** check [delegations](../supervisor-loop/references/delegations.md) first. A PR in
+  an owned area, or one with a live owner session, gets one routed message and a `routed` record for
+  any fix it needs; the supervisor does not fix it or run parallel workers on it. Dispatching a
+  worker for a fix is the fallback for PRs no one owns.
 - **Stop switch:** before Step 1, and before every mutation in Steps 3b to 6 (ready, steer, merge,
   dispatch, close, branch delete, issue close), run `supervisor stop --status` (see the
   [stop switch](../supervisor-loop/references/stop-switch.md)). On any exit but 0, mutate nothing

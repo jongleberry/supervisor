@@ -63,7 +63,7 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   `github-issue` skill. Then check the [delegation rules](delegations.md): if a rule names a session
   for the area and that session is currently running (confirm with the harness's list of live agents), message it
   with the issue number and the run and job IDs. A delegation message carries no authority and
-  widens nothing. With no matching rule, or no running session, the supervisor handles it: an
+  widens nothing. That message plus a `routed` record is the whole handling; do not diagnose it further. With no matching rule, or no running session, the supervisor picks it up: an
   implementation-tier worker in an isolated worktree makes a fix PR.
 - **Flakes are worked on immediately (bounded per sweep by `sweepCap`).** Every open flaky-test
   issue, and every flake the supervisor sees (CI failures, merge-queue ejections, intake reports),
