@@ -4,10 +4,6 @@ The supervisor spends quota from several accounts across several harnesses. Ther
 
 [Back to the graph](graph.md)
 
-## Decision
-
-- **User:** usage-aware dispatch is in scope, as a skill and not as dispatcher code. The procedure lives in the ratchet `usage-aware-dispatch` skill, and this page adds the supervisor's own rules below.
-
 ## Rules
 
 | Rule                         | What the supervisor does                                                                                                                                                      |
@@ -15,6 +11,18 @@ The supervisor spends quota from several accounts across several harnesses. Ther
 | A reserve for the supervisor | The supervisor itself, and every merge, need the merging account. Workers spend the other accounts first and stop at a reserve, so the supervisor is never left without quota |
 | Mid-pass usage limits        | A sweep that hits a limit waits for the reset rather than failing (see below)                                                                                                 |
 | Concurrency                  | A cap on running workers per machine. There is no spend cap: the accounts are subscriptions, with no bill per call                                                            |
+
+## The cheapest model that passes
+
+Each kind of work (a Dependabot repair, a flake fix, a docs change, a feature) goes to the cheapest model whose eval cases for that kind of work pass. The largest models are kept for hard reasoning, review and decisions.
+
+- **Recorded.** Every dispatch records the kind of work, the model and harness chosen, and the outcome: merged, revised by review, or failed.
+- **Measured.** The share of work done by small models is one of the system's numbers. It should rise as rules and static checks accumulate.
+- **Corrected.** When a kind of work sent to a small model keeps failing review, it moves up a tier, and the failures become change requests in [loop 2](skill-feedback.md). A rule that lets the small model pass moves the work back down.
+
+## Machines
+
+Machine health is an input to dispatch and clean-up: which hosts are up, disk, memory, load. Workers remove their worktrees and large build folders once their PR closes. Heavy jobs wait while a benchmark needs a quiet machine.
 
 ## Interrupted sweeps
 
