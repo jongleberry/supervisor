@@ -1,5 +1,6 @@
 import type { Json } from './json.js'
 import type { ShepherdStatus } from '../policy/facts-readiness.js'
+import type { ShepherdStack } from './merge-stack.js'
 import type { RunProcess } from './process.js'
 
 /** A subcommand called with arguments it cannot accept; the caller prints the help and exits 2. */
@@ -25,6 +26,8 @@ export interface StateContext {
   /** The environment and pr-shepherd, for the policy check `merge-record` runs itself. */
   env: Record<string, string | undefined>
   shepherdStatus: ShepherdStatus
+  /** pr-shepherd's read of one native stack, for `merge-stack`. */
+  shepherdStack: ShepherdStack
   /** The current UTC time, to the second. */
   now: () => string
   /** Print one value as a line of JSON. */

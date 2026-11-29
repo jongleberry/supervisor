@@ -196,5 +196,26 @@ It exits 3 while the [stop switch](stop-switch.md) is set. `supervisor state set
 refuse `mergeRecords`, so the record cannot be written another way. A new head needs a new check and
 a new record.
 
+### Stacks
+
+A GitHub native stack merges only through `supervisor state merge-stack`, never through a raw
+`gh stack merge`, which takes no head SHAs, or a `pr-shepherd stack --merge`, which pins the heads
+pr-shepherd saw rather than the heads that were checked:
+
+```bash
+supervisor state merge-stack --pr <owner>/<repo>#<N> \
+  --review '<reviewer> <state>' --always-human 'clear, <who checked>' \
+  [--classifiers <dir of <layer number>.json files>]
+```
+
+- `<N>` is any layer. The command reads the stack's open layers, bottom-up, through pr-shepherd's
+  typed API, and runs the `merge-record` check on each at its live head.
+- It exits 1 and records nothing unless every layer passes, and unless the stack is unchanged
+  (no layer added, removed or pushed) when the checks are done. It exits 3 while the stop switch is
+  set, checked before the work and again under the state lock before any record is appended.
+- It then writes one merge record per layer and prints one `pr-shepherd apply merge` command whose
+  `--expected-stack` carries the recorded heads, so pr-shepherd refuses the merge if any layer
+  moved since. It does not merge: the attended session runs the printed command.
+
 To trace a merge, list the records, one JSON line each:
 `supervisor state merge-records [--repo <owner>/<repo>] [--rule <text in the rule's purpose>]`.

@@ -12,7 +12,7 @@ Typed, locked, atomic updates to <stateDir>/state.json. The config file is $SUPE
 else .supervisor.json in the current directory. Each subcommand holds the state lock for its whole
 read-modify-write, checks the shape of the fields it touches, and replaces the file atomically.
 
-While the stop switch is set (see: supervisor stop --help), sweep-start and merge-record refuse
+While the stop switch is set (see: supervisor stop --help), sweep-start, merge-record and merge-stack refuse
 with one line and exit ${STOPPED_EXIT}. Every other subcommand only records facts and keeps working.
 
 Subcommands:
@@ -47,6 +47,17 @@ Subcommands:
                                           blocker, pr-shepherd ready to merge the head, no
                                           author-only warning, and a rule; ${STOPPED_EXIT} while
                                           the stop switch is set
+  merge-stack --pr <owner/repo#N> --review <text> --always-human <text> [--classifiers <dir>]
+                                          Record every open layer of the native stack of that
+                                          pull request (any layer) with the merge-record check at
+                                          its live head, then print the one "pr-shepherd apply
+                                          merge --expected-stack" command that pins those heads,
+                                          for the attended session to run (it merges nothing).
+                                          A stack merges only this way, never "gh stack merge".
+                                          <dir> holds <layer number>.json classifier files. Exits
+                                          1, recording nothing, unless every layer passes and the
+                                          stack is unchanged; ${STOPPED_EXIT} while the stop switch
+                                          is set
   merge-records [--repo <owner/repo>] [--rule <text>]
                                           Print the merge records, one JSON line each: all, or
                                           those of one repository, or those with a rule whose
