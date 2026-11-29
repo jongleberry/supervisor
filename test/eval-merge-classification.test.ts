@@ -103,11 +103,13 @@ describe('merge-classification eval', () => {
   it('has a case that changes outcome for every rule, override, and path pattern', async () => {
     const policies = await loadReferencePolicy()
     const corpus = await loadCorpus(CORPUS_DIR)
-    const outcomes = (set: PolicyFile[]) => corpus.map((c) => classifyCase(set, c).actual).join()
-    const reference = outcomes(policies)
+    const reference = corpus.map((c) => classifyCase(policies, c).actual)
 
     const unguarded = ablations(policies)
-      .filter((variant) => outcomes(variant.policies) === reference)
+      .filter(
+        (variant) =>
+          !corpus.some((c, i) => classifyCase(variant.policies, c).actual !== reference[i]),
+      )
       .map((variant) => variant.name)
 
     expect(unguarded).toEqual([])
