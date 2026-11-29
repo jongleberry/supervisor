@@ -2,7 +2,8 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StackLayer } from '../src/state/merge-stack.js'
-import { cleanupLoops, makeLoop, NOW, type Loop } from './helpers/loop.js'
+import { cleanupLoops, makeLoop, type Loop } from './helpers/loop.js'
+import { ALLOWED, layer, REPO, sha, STACK, WHO } from './helpers/merge-stack.js'
 
 const check = vi.hoisted(() => ({ fn: vi.fn() }))
 vi.mock('../src/state/merge-check.js', () => ({
@@ -14,28 +15,6 @@ vi.mock('../src/state/merge-check.js', () => ({
 
 const dflt = vi.hoisted(() => ({ fn: vi.fn() }))
 vi.mock('../src/cli/shepherd-stack.js', () => ({ shepherdStack: dflt.fn }))
-
-const REPO = 'example-org/example-repo'
-const sha = (c: string) => c.repeat(40)
-const layer = (pr: number, position: number, extra: Partial<StackLayer> = {}): StackLayer => ({
-  pr,
-  state: 'OPEN',
-  position,
-  headRefName: `branch-${pr}`,
-  headRefOid: sha('abc'[position - 1] ?? 'd'),
-  baseRefName: position === 1 ? 'main' : `branch-${pr - 1}`,
-  stack: 3,
-  stackBase: 'main',
-  ...extra,
-})
-const STACK = () => [layer(7, 1), layer(8, 2), layer(9, 3)]
-const ALLOWED = {
-  rules: [{ purpose: 'p', sourceFile: 'f' }],
-  classifiers: {},
-  seats: [],
-  readiness: { ready: true, action: 'merge' },
-}
-const WHO = ['--review', 'reviewer approved', '--always-human', 'clear, checker']
 
 describe('supervisor state merge-stack', () => {
   let loop: Loop
@@ -51,45 +30,6 @@ describe('supervisor state merge-stack', () => {
     check.fn.mockReset().mockResolvedValue(ALLOWED)
   })
   afterEach(cleanupLoops)
-
-  it('records every layer at its live head and prints the guarded merge', async () => {
-    reads.push([...STACK(), layer(6, 0, { state: 'MERGED' })].reverse())
-    const done = await run()
-    expect(done).toMatchObject({ code: 0, stderr: '' })
-    const stored = (await loop.state()).mergeRecords
-    expect(stored.map((r: { pr: string; head: string }) => [r.pr, r.head])).toEqual([
-      [`${REPO}#7`, sha('a')],
-      [`${REPO}#8`, sha('b')],
-      [`${REPO}#9`, sha('c')],
-    ])
-    expect(stored[0]).toEqual({
-      ...ALLOWED,
-      pr: `${REPO}#7`,
-      head: sha('a'),
-      at: NOW,
-      review: 'reviewer approved',
-      alwaysHuman: 'clear, checker',
-    })
-    const out = JSON.parse(done.stdout)
-    expect(out.records).toEqual(stored)
-    expect(out.merge.slice(0, 4)).toEqual(['pr-shepherd', 'apply', 'merge', `${REPO}#9`])
-    expect(out.merge).toContain(sha('c'))
-    const guard = JSON.parse(out.merge[out.merge.indexOf('--expected-stack') + 1])
-    expect(guard).toEqual({
-      number: 3,
-      baseRefName: 'main',
-      prefix: [
-        { pr: 7, headRefName: 'branch-7', headRefOid: sha('a'), baseRefName: 'main' },
-        { pr: 8, headRefName: 'branch-8', headRefOid: sha('b'), baseRefName: 'branch-7' },
-        { pr: 9, headRefName: 'branch-9', headRefOid: sha('c'), baseRefName: 'branch-8' },
-      ],
-    })
-    expect(out.command).toMatch(
-      /^pr-shepherd apply merge example-org\/example-repo#9 --require-sha c+ /,
-    )
-    expect(out.command).toContain(`--expected-stack '{"number":3`)
-    expect(check.fn).toHaveBeenCalledTimes(3)
-  })
 
   it('quotes a branch name with a quote in the printed command', async () => {
     const quoted = () => [layer(7, 1, { headRefName: "it's" })]

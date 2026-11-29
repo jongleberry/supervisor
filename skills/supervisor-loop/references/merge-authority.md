@@ -214,7 +214,8 @@ supervisor state merge-stack --pr <owner>/<repo>#<N> \
   (no layer added, removed or pushed) when the checks are done. It exits 3 while the stop switch is
   set, checked before the work and again under the state lock before any record is appended.
 - It then writes one merge record per layer and prints one `pr-shepherd apply merge` command whose
-  `--expected-stack` carries the recorded heads, so pr-shepherd refuses the merge if any layer
+  `--expected-stack` carries the recorded heads (and, as pr-shepherd builds its own guard, any
+  already merged lower layer, which is listed but not checked), so pr-shepherd refuses the merge if any layer
   moved since. It does not merge: the attended session runs the printed command.
 
 To trace a merge, list the records, one JSON line each:

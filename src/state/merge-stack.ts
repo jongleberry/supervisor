@@ -30,31 +30,39 @@ export type ShepherdStack = (
 
 const command = 'supervisor state merge-stack'
 
-function refuse(message: string): never {
-  throw new StateError(`merge-stack: ${message}`)
+function refuse(message: string, cause?: unknown): never {
+  throw new StateError(`merge-stack: ${message}`, { cause })
 }
 
-/** The open layers, bottom-up; refused unless `pr` is one of them and they are one stack. */
+/**
+ * The stack bottom-up, the way pr-shepherd builds its own merge guard: `all` keeps merged layers
+ * (its prefix lists them), `layers` are the open ones that get checked and recorded. Refused unless
+ * `pr` is an open layer, the layers are one stack, and none is closed without merging.
+ */
 async function openLayers(pr: string, ctx: StateContext) {
   const read = await ctx.shepherdStack(pr, process.cwd())
-  const layers = read.layers
-    .filter((layer) => layer.state === 'OPEN')
-    .sort((a, b) => a.position - b.position)
+  const all = [...read.layers].sort((a, b) => a.position - b.position)
+  const layers = all.filter((layer) => layer.state === 'OPEN')
   const [bottom] = layers
   if (bottom === undefined) {
     refuse(`${pr} is in no open native stack`)
   }
-  const one = layers.every((l) => l.stack === bottom.stack && l.stackBase === bottom.stackBase)
+  const one = all.every((l) => l.stack === bottom.stack && l.stackBase === bottom.stackBase)
   const listed = layers.some((l) => `${read.repository}#${l.pr}`.toLowerCase() === pr.toLowerCase())
   if (!one || !listed) {
     refuse(`${pr} is not one of the open layers of one native stack`)
   }
-  return { repository: read.repository, layers }
+  if (all.some((l) => l.state !== 'OPEN' && l.state !== 'MERGED')) {
+    refuse(`${pr} has a layer closed without merging, which pr-shepherd will not merge past`)
+  }
+  return { repository: read.repository, layers, all }
 }
 
 /** The layers' identity, to tell whether the stack changed between two reads. */
 function shape(layers: StackLayer[]): string {
-  return dumps(layers.map((l) => [l.pr, l.headRefOid.toLowerCase(), l.headRefName, l.baseRefName]))
+  return dumps(
+    layers.map((l) => [l.pr, l.state, l.headRefOid.toLowerCase(), l.headRefName, l.baseRefName]),
+  )
 }
 
 /** `<dir>/<N>.json` holds the classifier results of layer N, when the directory has one. */
@@ -74,12 +82,12 @@ function quote(arg: string): string {
 }
 
 /** The `pr-shepherd apply merge` that lands the stack only while every layer is at its recorded head. */
-function mergeCommand(repository: string, layers: StackLayer[]): string[] {
-  const top = layers.at(-1)!
+function mergeCommand(repository: string, all: StackLayer[]): string[] {
+  const top = all.at(-1)!
   const guard = {
     number: top.stack,
     baseRefName: top.stackBase,
-    prefix: layers.map((l) => ({
+    prefix: all.map((l) => ({
       pr: l.pr,
       headRefName: l.headRefName,
       headRefOid: l.headRefOid.toLowerCase(),
@@ -121,7 +129,7 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
   if (!PULL_REF.test(pr)) {
     refuse(`--pr '${pr}' must look like owner/repo#N`)
   }
-  const { repository, layers } = await openLayers(pr, ctx)
+  const { repository, layers, all } = await openLayers(pr, ctx)
   const records: JsonObject[] = []
   for (const layer of layers) {
     const ref = `${repository}#${layer.pr}`
@@ -132,10 +140,10 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
       const at = ctx.now()
       records.push({ pr: ref, head, at, rules, classifiers, seats, readiness, review, alwaysHuman })
     } catch (error) {
-      refuse(`${ref} is refused, so no layer is recorded: ${(error as Error).message}`)
+      refuse(`${ref} is refused, so no layer is recorded: ${(error as Error).message}`, error)
     }
   }
-  if (shape((await openLayers(pr, ctx)).layers) !== shape(layers)) {
+  if (shape((await openLayers(pr, ctx)).all) !== shape(all)) {
     refuse(
       'the stack changed (a layer added, removed or pushed) during the check; nothing recorded',
     )
@@ -146,7 +154,7 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
     arrayField(state, 'mergeRecords').push(...records)
     await saveState(ctx.dir, state)
   })
-  const merge = mergeCommand(repository, layers)
+  const merge = mergeCommand(repository, all)
   ctx.print({ stack: layers.at(-1)!.stack, records, merge, command: merge.map(quote).join(' ') })
   return 0
 }
