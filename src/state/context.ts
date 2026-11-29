@@ -1,4 +1,5 @@
 import type { Json } from './json.js'
+import type { ShepherdStatus } from '../policy/facts-readiness.js'
 import type { RunProcess } from './process.js'
 
 /** A subcommand called with arguments it cannot accept; the caller prints the help and exits 2. */
@@ -21,6 +22,9 @@ export interface StateContext {
   /** The distinct owners of the configured scopes, in order. */
   owners: string[]
   run: RunProcess
+  /** The environment and pr-shepherd, for the policy check `merge-record` runs itself. */
+  env: Record<string, string | undefined>
+  shepherdStatus: ShepherdStatus
   /** The current UTC time, to the second. */
   now: () => string
   /** Print one value as a line of JSON. */

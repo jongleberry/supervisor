@@ -1,4 +1,6 @@
 import type { RunProcess } from '../state/process.js'
+import { pullReviews } from './classify-gh.js'
+import { mapFinalReview } from './code-review.js'
 import { accountName, commitSha, count, FactsError, ghObjects, text } from './facts-gh.js'
 import { collectReadiness, type Readiness, type ShepherdStatus } from './facts-readiness.js'
 import { collectTeams } from './facts-teams.js'
@@ -12,7 +14,10 @@ const PULL_JQ =
   'labels: [.labels[].name], additions, deletions, files: .changed_files, commits, state, draft}'
 const FILES_JQ = '.[] | {filename, previous: .previous_filename, status}'
 const COMMITS_JQ = '.[] | {sha, author: (.author | {login, type})}'
+/** Bodies are read only to map a final review, which needs the marker in one. */
 const REVIEWS_JQ = '.[] | {user: (.user | {login, type}), state, commit: .commit_id}'
+const REVIEWS_WITH_BODY_JQ =
+  '.[] | {user: (.user | {login, type}), state, commit: .commit_id, body}'
 /** A `COMMENTED` or `PENDING` review leaves a reviewer's earlier decision standing. */
 const DECIDING_STATES = new Set(['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'])
 
@@ -30,6 +35,11 @@ export interface CollectOptions {
   /** Each `<org>/<team>` the policy names. */
   teams: string[]
   classifiers?: Record<string, ClassifierResult>
+  /**
+   * Maps `claude/code_review` from the final review of the head by this account, from the same
+   * reviews that `approvedBy` is read from, so the two never disagree.
+   */
+  reviewer?: string
   /** Asks pr-shepherd whether the head can merge. */
   status: ShepherdStatus
   /** A checkout of the repository, where pr-shepherd reads its config. */
@@ -54,6 +64,18 @@ function approvers(reviews: Array<Record<string, unknown>>, head: string): strin
     latest.set(reviewer, review.state === 'APPROVED' && review.commit === head)
   }
   return [...latest].filter(([, approved]) => approved).map(([reviewer]) => reviewer)
+}
+
+/** The given classifier results, with `claude/code_review` mapped from the one read of the reviews. */
+function withCodeReview(
+  options: CollectOptions,
+  reviews: Array<Record<string, unknown>>,
+  head: string,
+) {
+  if (!options.reviewer) return options.classifiers
+  const mapped = mapFinalReview(pullReviews(reviews), head, options.reviewer)
+  if (typeof mapped === 'string') return options.classifiers
+  return { ...options.classifiers, 'claude/code_review': mapped }
 }
 
 export async function collectPullFacts(
@@ -104,7 +126,8 @@ export async function collectPullFacts(
     const sha = commitSha(commit.sha, 'commit SHA').slice(0, 12)
     blockers.push(`Commit ${sha} has an author with no GitHub login`)
   }
-  const reviews = await ghObjects(run, `${endpoint}/reviews?per_page=100`, REVIEWS_JQ, true)
+  const reviewsJq = options.reviewer ? REVIEWS_WITH_BODY_JQ : REVIEWS_JQ
+  const reviews = await ghObjects(run, `${endpoint}/reviews?per_page=100`, reviewsJq, true)
 
   const facts: EvaluationFacts = {
     filesChanged: files.length,
@@ -121,6 +144,7 @@ export async function collectPullFacts(
     labels: labels as string[],
   }
   if (options.teams.length > 0) facts.teams = await collectTeams(run, options.teams)
+  const classifiers = withCodeReview(options, reviews, head)
   const readiness = await collectReadiness(options.status, repository, number, head, options.cwd)
 
   const [after] = await ghObjects(run, endpoint, '{head: .head.sha}')
@@ -130,7 +154,7 @@ export async function collectPullFacts(
   return {
     changedFiles: changedFiles(files),
     facts,
-    ...(options.classifiers ? { classifiers: options.classifiers } : {}),
+    ...(classifiers ? { classifiers } : {}),
     pull: { repository, number, head },
     readiness,
     blockers,

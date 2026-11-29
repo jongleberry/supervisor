@@ -90,6 +90,8 @@ A carve-out names the repositories it applies to with `pr/repository`. A scope t
 - **Verdict -> `value`:** `Approve` -> `pass`; `Comment` or `Request-Changes` -> `fail`. `Skipped` produces no result (a skipped review never inspected the head, so a rule requiring `claude/code_review` stays unmet).
 - **Findings -> `severity`:** `no findings` -> `none`; highest finding severity from the `Reviewed` summary line (`low` -> `low`, `medium` -> `medium`, `high` -> `high`, `blocking` -> `critical`). If the summary line is missing or cannot be parsed, `severity` is left out so severity conditions stay undecided.
 
+**Trust boundary of `merge-record --classifiers`.** `supervisor state merge-record` accepts the file `classify-collect` wrote, and takes its `repo/<name>` answers on trust: only the classifier skill's narrow subagents produce them. It refuses a file whose `pull.head` is not `--head`. It never takes `claude/code_review` from the file, because that is a fact on GitHub: it drops any entry for it and maps the final review of `--head` itself, as above, with `finalReview.reviewer` from the config.
+
 ## The author trap
 
 Agents push under a person's login, so that person is the author of the agents' PRs. The author fills a seat without approving. So a bare `seats: 1` is met by the agent's own PR, with nobody looking. A rule that means "reviewed" names the reviewer: `[{ count: 1, from: "bot:<review app>" }]`. The evaluator flags any rule whose seats the author alone can fill.
@@ -186,7 +188,7 @@ When `nextStep.action` is `request_review`, the policy approves the PR once its 
 2. **The reviewer's review on the head:** the final reviewer inspects that exact head SHA and submits its review on GitHub (an approval that fills the `bot:<review app>` seat, and/or a review body carrying the `<!-- final-review ... -->` marker for `claude/code_review`).
 3. **The next policy check sees the seat filled:** when a later sweep runs or a review event wakes the loop, `supervisor policy check` (or `policy_check`) reads the updated reviews for that head from GitHub and sees the bot seat filled (and with `classify-collect`, maps the final review to `claude/code_review`).
 4. **pr-shepherd reports ready:** if `readiness.ready` is still false (for example `triage` or `wait`), `nextStep` becomes `shepherd` — the supervisor runs `pr-shepherd` on the PR until the head is ready. Any new commit pushed during triage starts a fresh round trip for the new head. Once `pr-shepherd` answers `merge` for the reviewed head, the next policy check returns `nextStep.action: "merge"`.
-5. **The merge:** the supervisor writes the merge record (`supervisor state merge-record`) from that check JSON (and verifies `finalReview.status` when configured) and merges through `pr-shepherd`.
+5. **The merge:** the supervisor writes the merge record (`supervisor state merge-record`), which runs the check again itself from the supervisor config and records only when it allows the merge (and verifies `finalReview.status` when configured) and merges through `pr-shepherd`.
 
 ### The `policy_check` MCP tool
 

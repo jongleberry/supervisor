@@ -1,0 +1,83 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { pullCheckResult } from '../src/cli/policy-check.js'
+import type { StateContext } from '../src/state/context.js'
+import { checkedForRecord } from '../src/state/merge-check.js'
+
+vi.mock('../src/cli/policy-check.js', () => ({
+  pullCheckResult: vi.fn(),
+  readClassifiers: vi.fn(async () => ({ results: {} })),
+}))
+vi.mock('../src/config/policy.js', () => ({ reviewerFromConfig: vi.fn(async () => undefined) }))
+
+const HEAD = 'a'.repeat(40)
+const PR = 'example-org/example-repo#7'
+const rule = { purpose: 'Docs merge', sourceFile: 'approvals.yml' }
+const ctx = { env: {}, run: vi.fn(), shepherdStatus: vi.fn() } as unknown as StateContext
+
+/** A check result that allows the merge, with `changes` laid over it. */
+function allowed(changes: Record<string, unknown> = {}) {
+  return {
+    files: [
+      { file: 'docs/a.md', rules: [rule, rule] },
+      { file: 'docs/b.md', rules: [] },
+    ],
+    seats: [{ count: 1, from: ['humans'], filledBy: ['someone'], remaining: 0, authorOnly: false }],
+    authorOnlyWarnings: [],
+    nextStep: { action: 'merge' },
+    pull: { repository: 'Example-Org/example-repo', number: 7, head: HEAD.toUpperCase() },
+    readiness: { ready: true, action: 'merge' },
+    blockers: [],
+    classifiers: {},
+    ...changes,
+  }
+}
+
+async function refusal(changes: Record<string, unknown>): Promise<string> {
+  vi.mocked(pullCheckResult).mockResolvedValue(allowed(changes) as never)
+  return await checkedForRecord(PR, HEAD, undefined, ctx).then(
+    () => 'recorded',
+    (error: Error) => error.message,
+  )
+}
+
+describe('checkedForRecord', () => {
+  beforeEach(() => {
+    vi.mocked(pullCheckResult).mockReset()
+  })
+
+  it('keeps each rule once and the seats, and checks the pull request from the config alone', async () => {
+    vi.mocked(pullCheckResult).mockResolvedValue(allowed() as never)
+    const kept = await checkedForRecord(PR, HEAD, '/c.json', ctx)
+    expect(kept).toEqual({
+      rules: [rule],
+      classifiers: {},
+      seats: [{ count: 1, from: ['humans'], filledBy: ['someone'] }],
+      readiness: { ready: true, action: 'merge' },
+    })
+    expect(vi.mocked(pullCheckResult).mock.calls[0]).toMatchObject([
+      'example-org/example-repo',
+      '7',
+      { results: {} },
+      { supervisorPolicy: false },
+      { env: {}, runProcess: ctx.run, shepherdStatus: ctx.shepherdStatus },
+      undefined,
+    ])
+  })
+
+  it('refuses a result that does not allow the merge', async () => {
+    const other = { ...allowed().pull }
+    const cases: Array<[Record<string, unknown>, string]> = [
+      [{ pull: { ...other, number: 70 } }, 'is of Example-Org/example-repo#70, not --pr'],
+      [{ pull: { ...other, head: 'b'.repeat(40) } }, `is of head ${'b'.repeat(40)}, not --head`],
+      [{ nextStep: { action: 'escalate', reason: 'why' } }, '"escalate" (why), not "merge"'],
+      [{ nextStep: { action: 'request_review', depth: 'quick' } }, '"request_review", not'],
+      [{ blockers: ['draft'] }, 'has blockers: ["draft"]'],
+      [{ readiness: { ready: false, action: 'wait' } }, '(its action is "wait")'],
+      [{ authorOnlyWarnings: ['x'] }, 'author-only warnings'],
+      [{ files: [{ file: 'a', rules: [] }] }, 'names no rule that allowed the merge'],
+    ]
+    for (const [changes, message] of cases) {
+      expect(await refusal(changes)).toContain(message)
+    }
+  })
+})

@@ -108,7 +108,7 @@ async function readInput(path: string): Promise<EvaluationInput | PullFacts> {
   return raw as unknown as EvaluationInput | PullFacts
 }
 
-async function readClassifiers(path: string): Promise<ClassifiersInput> {
+export async function readClassifiers(path: string): Promise<ClassifiersInput> {
   return parseClassifiersData(await readJson(path, 'classifiers'))
 }
 
@@ -117,28 +117,58 @@ function inputRepository(input: EvaluationInput | PullFacts): string | undefined
   return typeof candidate === 'string' && REPOSITORY.test(candidate) ? candidate : undefined
 }
 
+type PolicyFlags = Pick<CheckArgs, 'dir' | 'repoDir' | 'supervisorPolicy'>
+
+async function pullCheckRequest(
+  repository: string,
+  number: string,
+  classifiers: ClassifiersInput | undefined,
+  flags: PolicyFlags,
+  deps: PullCheckDeps,
+  reviewer?: string,
+): Promise<PullCheckRequest> {
+  const source = await resolveCliPolicy(deps.env, deps.cwd, repository, flags)
+  return {
+    repository,
+    pr: Number(number),
+    ...source,
+    ...(classifiers ? { classifiers } : {}),
+    ...(reviewer ? { reviewer } : {}),
+  }
+}
+
+/**
+ * The check of one pull request, as `supervisor policy check <owner>/<repo> <N> --json` prints it.
+ * With no `dir` or `repoDir` in `flags` the policy comes from the supervisor config alone.
+ */
+export async function pullCheckResult(
+  repository: string,
+  number: string,
+  classifiers: ClassifiersInput | undefined,
+  flags: PolicyFlags,
+  deps: PullCheckDeps,
+  reviewer?: string,
+): Promise<PullCheckResult> {
+  const request = await pullCheckRequest(repository, number, classifiers, flags, deps, reviewer)
+  return await runPullCheck(request, deps)
+}
+
 async function checkPullRequest(args: CheckArgs, io: CliIo): Promise<number> {
   const [repository, number] = args.positionals as [string, string]
-  const classifiers = args.classifiers ? await readClassifiers(args.classifiers) : undefined
   const deps: PullCheckDeps = {
     env: io.env,
     cwd: process.cwd(),
     runProcess: io.runProcess,
     shepherdStatus: io.shepherdStatus,
   }
-  const source = await resolveCliPolicy(deps.env, deps.cwd, repository, args)
-  const request: PullCheckRequest = {
-    repository,
-    pr: Number(number),
-    ...source,
-    ...(classifiers ? { classifiers } : {}),
-  }
+  const classifiers = args.classifiers ? await readClassifiers(args.classifiers) : undefined
   if (args.printInput) {
+    const request = await pullCheckRequest(repository, number, classifiers, args, deps)
     const { facts } = await collectPullCheckFacts(request, deps)
     io.stdout(`${JSON.stringify(facts, null, 2)}\n`)
     return 0
   }
-  const result = await runPullCheck(request, deps)
+  const result = await pullCheckResult(repository, number, classifiers, args, deps)
   io.stdout(args.json ? `${JSON.stringify(result, null, 2)}\n` : formatPullCheck(result))
   return result.nextStep.action === 'merge' ? 0 : 1
 }

@@ -20,7 +20,8 @@ export interface CliResult {
 export type LoopCliExtra = Pick<
   CliIo,
   'fetch' | 'sleep' | 'timeoutSignal' | 'gitProcessRunning' | 'procRoot'
->
+> &
+  Partial<Pick<CliIo, 'shepherdStatus'>>
 
 export interface Loop {
   stateDir: string
