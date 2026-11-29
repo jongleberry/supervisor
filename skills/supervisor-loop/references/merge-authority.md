@@ -61,9 +61,9 @@ implicit layering; pass `--repo-dir` explicitly too if you want layered policies
 `mergeAuthority.requiredAlwaysHuman` still applies when `--supervisor-policy` or `--repo-dir` is
 given; explicit flags always win. Keep every checkout used for policy layering—both configured
 `<checkoutRoot>/<repo>` checkouts and any explicit `--repo-dir`—on the default branch (work in
-temporary worktrees, never on the PR's head), or a PR could loosen the rules that judge it. Save the
-JSON the command prints with a file-writing tool; the [merge record](#merge-record) needs it. The
-command exits 0 only when the next step is a merge.
+temporary worktrees, never on the PR's head), or a PR could loosen the rules that judge it. The
+command exits 0 only when the next step is a merge. It decides the next step and drives classifier
+collection; the [merge record](#merge-record) does not read its output but runs the check again.
 
 | Result                                                                  | The supervisor does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -119,8 +119,8 @@ Rules around the check:
    `shepherd` — run `pr-shepherd` until the head is ready (any pushed fix starts a new round trip
    for the new head). Once `pr-shepherd` answers `merge` for the reviewed head, the policy check
    returns `nextStep.action: "merge"`.
-5. **Merge:** record the merge with `supervisor state merge-record` from that check file (and check
-   `finalReview.status` if configured), then merge through `pr-shepherd`.
+5. **Merge:** record the merge with `supervisor state merge-record`, which runs the check again
+   itself (and check `finalReview.status` if configured), then merge through `pr-shepherd`.
 
 ## Judgments the policy cannot express
 
@@ -162,13 +162,18 @@ Every merge the supervisor makes is recorded before the merge command runs, so a
 traced to the rule that let it through:
 
 ```bash
-supervisor state merge-record --pr <owner>/<repo>#<N> --head <head> --check <check file> \
-  --review '<reviewer> <state>' --always-human 'clear, <who checked>'
+supervisor state merge-record --pr <owner>/<repo>#<N> --head <head> \
+  --review '<reviewer> <state>' --always-human 'clear, <who checked>' \
+  [--classifiers <classifiers file>]
 ```
 
-- `--check` is the file holding the JSON that
-  `supervisor policy check <owner>/<repo> <N> ... --json` printed, and `--head` is the full head
-  commit given to the merge command. The check must be of this PR at this head.
+- The command runs the check itself, in process, as
+  `supervisor policy check <owner>/<repo> <N> --json` would, with the policy from the supervisor
+  config only. It takes no check file, `--dir`, `--repo-dir`, or `--input`, so a hand-written or
+  edited check, or a check of another policy, cannot be recorded. With no valid config it exits 1.
+- `--head` is the full head commit given to the merge command; the check must find that head.
+  `--classifiers` is the same file `supervisor policy check --classifiers` takes (for example from
+  `classify-collect`); pass it when the rule needs classifier results.
 - `--review` names the reviewer and the state of the final review of that head, or `none`.
   `--always-human` says the result of the always-human check and who made it. Both hold names and
   outcomes only, never PR text.
@@ -178,8 +183,8 @@ supervisor state merge-record --pr <owner>/<repo>#<N> --head <head> --check <che
 
 Merge only when it exits 0. It exits 1, and records nothing, when:
 
-- the check file has no `pull` (a check made with `--input` is not a check of the real PR),
-- `pull` names another PR, or `pull.head` is not `--head`,
+- there is no valid supervisor config, or the check cannot be run,
+- the head GitHub has is not `--head`,
 - the next step is not `merge`, a blocker is listed, or `readiness.ready` is not true,
 - there is an author-only warning, or the check names no rule.
 

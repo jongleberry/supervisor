@@ -19,7 +19,7 @@ export interface CliResult {
 
 export type LoopCliExtra = Pick<
   CliIo,
-  'fetch' | 'sleep' | 'timeoutSignal' | 'gitProcessRunning' | 'procRoot'
+  'fetch' | 'sleep' | 'timeoutSignal' | 'gitProcessRunning' | 'procRoot' | 'shepherdStatus'
 >
 
 export interface Loop {

@@ -28,17 +28,21 @@ Subcommands:
                                           claim is newer than the limit (default 120 minutes), and
                                           ${STOPPED_EXIT} while the stop switch is set
   sweep-done                              Set lastSweepAt to now and release the sweep claim
-  merge-record --pr <owner/repo#N> --head <sha> --check <file>
-               --review <text> --always-human <text>
-                                          Record one autonomous merge before it is made. <sha> is
-                                          the full head commit, --check the JSON that
-                                          "supervisor policy check <owner>/<repo> <N> --json"
-                                          printed, --review who reviewed the head and the outcome,
-                                          --always-human who checked the always-human list. Exits
-                                          1 unless the check is of that pull request at that head
-                                          (one made with --input is refused) and its next step is
-                                          merge with no blocker, pr-shepherd ready to merge the head, and no
-                                          author-only warning; ${STOPPED_EXIT} while the stop switch is set
+  merge-record --pr <owner/repo#N> --head <sha> --review <text> --always-human <text>
+               [--classifiers <file>]
+                                          Record one autonomous merge before it is made. It runs
+                                          "supervisor policy check <owner>/<repo> <N>" itself, in
+                                          process, with the policy from the supervisor config only
+                                          (no --dir, --repo-dir or --input), and records only when
+                                          that check allows the merge. <sha> is the full head
+                                          commit, --classifiers the file "policy check
+                                          --classifiers" takes, --review who reviewed the head and
+                                          the outcome, --always-human who checked the always-human
+                                          list. Exits 1 with no config, or unless the check is of
+                                          that pull request at that head with next step merge, no
+                                          blocker, pr-shepherd ready to merge the head, no
+                                          author-only warning, and a rule; ${STOPPED_EXIT} while
+                                          the stop switch is set
   merge-records [--repo <owner/repo>] [--rule <text>]
                                           Print the merge records, one JSON line each: all, or
                                           those of one repository, or those with a rule whose

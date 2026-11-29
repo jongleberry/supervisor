@@ -1,5 +1,5 @@
 import { DEFAULT_PROMPT_HISTORY } from '../config/defaults.js'
-import { loadConfig, requireStateDir } from '../config/load.js'
+import { ConfigError, loadConfig, requireStateDir } from '../config/load.js'
 import { advanceHookHarness, lateReview, updateCheck } from '../state/commands-external.js'
 import { mergeRecord, mergeRecords } from '../state/commands-merge.js'
 import { appendValue, removeValue, setValue } from '../state/commands-path.js'
@@ -82,6 +82,8 @@ export async function runStateCommand(args: string[], io: CliIo): Promise<number
       history: loaded.config.scheduledPrompts?.history ?? DEFAULT_PROMPT_HISTORY,
       owners: [...new Set(loaded.config.scopes.map((scope) => scope.owner))],
       run: io.runProcess,
+      env: io.env,
+      shepherdStatus: io.shepherdStatus,
       now: () => timestamp(io.now()),
       print: (value) => {
         io.stdout(`${dumps(value)}\n`)
@@ -93,7 +95,11 @@ export async function runStateCommand(args: string[], io: CliIo): Promise<number
       io.stderr(`supervisor state: ${(error as Error).message}\n${STATE_HELP}`)
       return 2
     }
-    io.stderr(`${(error as Error).message}\n`)
+    const need =
+      name === 'merge-record' && error instanceof ConfigError
+        ? '\nmerge-record runs the policy check itself from the supervisor config, so it needs a valid one ($SUPERVISOR_CONFIG or .supervisor.json)'
+        : ''
+    io.stderr(`${(error as Error).message}${need}\n`)
     return error instanceof StoppedError ? STOPPED_EXIT : 1
   }
 }
