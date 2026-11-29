@@ -21,7 +21,7 @@ export type LoopCliExtra = Pick<
   CliIo,
   'fetch' | 'sleep' | 'timeoutSignal' | 'gitProcessRunning' | 'procRoot'
 > &
-  Partial<Pick<CliIo, 'shepherdStatus'>>
+  Partial<Pick<CliIo, 'shepherdStatus' | 'shepherdStack'>>
 
 export interface Loop {
   stateDir: string

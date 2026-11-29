@@ -59,7 +59,8 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    merge this head).** Write the [merge record](merge-authority.md#merge-record) with
    `supervisor state merge-record`, which runs the policy check again itself, and go on only when it
    exits 0, then run
-   `pr-shepherd` as the `pr-shepherd` skill directs (a stack per [Stacks](#stacks)). The supervisor
+   `pr-shepherd` as the `pr-shepherd` skill directs (a stack only through `supervisor state
+   merge-stack`, per [Stacks](#stacks)). The supervisor
    session runs each PR's shepherd poll itself. A subagent never runs a `pr-shepherd` poll
    (`pr-shepherd [PR]` or `pr-shepherd stack`); the fixer runs the printed post-push
    `pr-shepherd apply` commands from its own worktree, so `--require-sha HEAD` resolves to the
@@ -82,11 +83,18 @@ it.
 The `pr-shepherd` skill owns stack mechanics, ordering, and the merge commands. These rules are the
 supervisor's own:
 
-- **Merge the whole stack at once.** Use `--merge`, so one command lands every ready layer. Drain
-  with `--merge-ready` only when the layers above will clearly take longer than the ready lower
-  layers (a requested change or open `TRIAGE`, a pending human review, a blocker, or CI far longer
-  than the wait so far), and state why in the report. A layer a poll or a ready-delay away is not a
-  reason.
+- **Merge only through `merge-stack`.** Never run `gh stack merge`, `pr-shepherd stack --merge`,
+  `--merge-ready` or `--merge-through` as the merge: none of them pins the heads the merge
+  record checked. Once every layer is ready and passes step 5, run
+  `supervisor state merge-stack --pr <owner>/<repo>#<N> --review '<text>' --always-human '<text>'
+  [--classifiers <dir>]` (`<N>` is any layer; `<dir>` holds `<layer number>.json`, one
+  `classify-collect` file per layer that needs one). It runs the `merge-record` check on every open
+  layer at its live head, writes one record per layer only when all pass, and prints one
+  `pr-shepherd apply merge ... --expected-stack <json>` command that pins exactly those heads.
+  The attended session runs that printed command itself; a subagent never does. A push to any
+  layer after the record makes pr-shepherd refuse it: run `merge-stack` again. Exit 1 records
+  nothing; exit 3 means the stop switch is set. It lands the whole stack at once, so a stack with a
+  layer that is not ready waits, and the report says why; there is no prefix drain.
 - **Gate every layer.** Each layer a merge would land passes step 5 on its own current head. When
   one layer does not, none of the layers above it merge.
 - **Merge only what this run reviewed.** Never shepherd or merge a layer the merge authority does
