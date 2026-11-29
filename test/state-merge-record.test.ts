@@ -1,40 +1,7 @@
-import { writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanupLoops, makeLoop, NOW, type Loop } from './helpers/loop.js'
-import { fakeGh, file, fixture, HEAD, policyDir, type GhFixture } from './helpers/pull.js'
-
-const PR = 'example-org/example-repo#7'
-const WHO = ['--review', 'reviewer-login approved', '--always-human', 'clear, checker-login']
-const review = { status: 'complete', value: 'pass', level: 'quick' }
-
-/** A loop whose config names the pull-facts policy directory. */
-async function policyLoop(): Promise<Loop> {
-  return await makeLoop({
-    mergeAuthority: {
-      policy: policyDir('pull-facts'),
-      policyEngine: 'supervisor',
-      attendedOnly: true,
-      hosts: ['workstation-1'],
-      models: ['claude-sonnet'],
-    },
-  })
-}
-
-/** Run `state merge-record`, which checks the pull request itself from a fixture of GitHub. */
-async function record(loop: Loop, gh: GhFixture, extra: string[] = [], head = HEAD) {
-  const { run, calls } = fakeGh(gh)
-  const flags = ['--pr', PR, '--head', head, ...WHO, ...extra]
-  const shepherdStatus = async () => {
-    if (gh.shepherd instanceof Error) throw gh.shepherd
-    return gh.shepherd
-  }
-  const result = await loop.cli(['state', 'merge-record', ...flags], run, undefined, {
-    shepherdStatus,
-  })
-  return { ...result, calls }
-}
-
+import { cleanupLoops, NOW } from './helpers/loop.js'
+import { file, fixture, HEAD, type GhFixture } from './helpers/pull.js'
+import { PR, policyLoop, record } from './helpers/merge-record.js'
 describe('supervisor state merge-record', () => {
   afterEach(cleanupLoops)
 
@@ -68,37 +35,6 @@ describe('supervisor state merge-record', () => {
       'pr head at rules classifiers seats readiness review alwaysHuman'.split(' '),
     )
     expect(JSON.parse(done.stdout)).toEqual(stored[0])
-  })
-
-  it('passes --classifiers through to the check, as policy check does', async () => {
-    const loop = await policyLoop()
-    const gh = fixture({ files: [file('docs/guide.md')], reviews: [] })
-    const without = await record(loop, gh)
-    expect(without.code).toBe(1)
-    expect(without.stderr).toContain('next step is "request_review"')
-    const path = join(dirname(loop.stateDir), 'classifiers.json')
-    await writeFile(path, JSON.stringify({ 'claude/code_review': review }))
-    const done = await record(loop, gh, ['--classifiers', path])
-    expect(done).toMatchObject({ code: 0, stderr: '' })
-    expect((await loop.state()).mergeRecords).toMatchObject([
-      { classifiers: { 'claude/code_review': review }, seats: [] },
-    ])
-  })
-
-  it('refuses classifiers collected for another head, or a file that is not classifiers', async () => {
-    const loop = await policyLoop()
-    const gh = fixture({ files: [file('docs/guide.md')], reviews: [] })
-    const path = join(dirname(loop.stateDir), 'classifiers.json')
-    const pull = { repository: 'example-org/example-repo', number: 7, head: 'c'.repeat(40) }
-    await writeFile(path, JSON.stringify({ pull, 'claude/code_review': review }))
-    const stale = await record(loop, gh, ['--classifiers', path])
-    expect(stale).toMatchObject({ code: 1, stdout: '' })
-    expect(stale.stderr).toContain('run the classifiers again')
-    await writeFile(path, '[]')
-    expect((await record(loop, gh, ['--classifiers', path])).stderr).toContain(
-      'Classifiers JSON must be an object',
-    )
-    await expect(loop.state()).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
   it('refuses with exit 1 and a clear message when there is no config', async () => {

@@ -108,7 +108,7 @@ async function readInput(path: string): Promise<EvaluationInput | PullFacts> {
   return raw as unknown as EvaluationInput | PullFacts
 }
 
-async function readClassifiers(path: string): Promise<ClassifiersInput> {
+export async function readClassifiers(path: string): Promise<ClassifiersInput> {
   return parseClassifiersData(await readJson(path, 'classifiers'))
 }
 
@@ -126,11 +126,10 @@ interface PolicyFlags {
 async function pullCheckRequest(
   repository: string,
   number: string,
-  classifiersPath: string | undefined,
+  classifiers: ClassifiersInput | undefined,
   flags: PolicyFlags,
   deps: PullCheckDeps,
 ): Promise<PullCheckRequest> {
-  const classifiers = classifiersPath ? await readClassifiers(classifiersPath) : undefined
   const source = await resolveCliPolicy(deps.env, deps.cwd, repository, flags)
   return {
     repository,
@@ -147,11 +146,11 @@ async function pullCheckRequest(
 export async function pullCheckResult(
   repository: string,
   number: string,
-  classifiersPath: string | undefined,
+  classifiers: ClassifiersInput | undefined,
   flags: PolicyFlags,
   deps: PullCheckDeps,
 ): Promise<PullCheckResult> {
-  const request = await pullCheckRequest(repository, number, classifiersPath, flags, deps)
+  const request = await pullCheckRequest(repository, number, classifiers, flags, deps)
   return await runPullCheck(request, deps)
 }
 
@@ -163,13 +162,14 @@ async function checkPullRequest(args: CheckArgs, io: CliIo): Promise<number> {
     runProcess: io.runProcess,
     shepherdStatus: io.shepherdStatus,
   }
+  const classifiers = args.classifiers ? await readClassifiers(args.classifiers) : undefined
   if (args.printInput) {
-    const request = await pullCheckRequest(repository, number, args.classifiers, args, deps)
+    const request = await pullCheckRequest(repository, number, classifiers, args, deps)
     const { facts } = await collectPullCheckFacts(request, deps)
     io.stdout(`${JSON.stringify(facts, null, 2)}\n`)
     return 0
   }
-  const result = await pullCheckResult(repository, number, args.classifiers, args, deps)
+  const result = await pullCheckResult(repository, number, classifiers, args, deps)
   io.stdout(args.json ? `${JSON.stringify(result, null, 2)}\n` : formatPullCheck(result))
   return result.nextStep.action === 'merge' ? 0 : 1
 }

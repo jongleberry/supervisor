@@ -36,7 +36,11 @@ Subcommands:
                                           (no --dir, --repo-dir or --input), and records only when
                                           that check allows the merge. <sha> is the full head
                                           commit, --classifiers the file "policy check
-                                          --classifiers" takes, --review who reviewed the head and
+                                          --classifiers" takes: its repo/<name> answers are
+                                          trusted, but claude/code_review is ignored there and
+                                          mapped from GitHub's final review of the head by
+                                          finalReview.reviewer, and a file for another head is
+                                          refused. --review who reviewed the head and
                                           the outcome, --always-human who checked the always-human
                                           list. Exits 1 with no config, or unless the check is of
                                           that pull request at that head with next step merge, no

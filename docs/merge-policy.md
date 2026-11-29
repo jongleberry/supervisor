@@ -90,6 +90,8 @@ A carve-out names the repositories it applies to with `pr/repository`. A scope t
 - **Verdict -> `value`:** `Approve` -> `pass`; `Comment` or `Request-Changes` -> `fail`. `Skipped` produces no result (a skipped review never inspected the head, so a rule requiring `claude/code_review` stays unmet).
 - **Findings -> `severity`:** `no findings` -> `none`; highest finding severity from the `Reviewed` summary line (`low` -> `low`, `medium` -> `medium`, `high` -> `high`, `blocking` -> `critical`). If the summary line is missing or cannot be parsed, `severity` is left out so severity conditions stay undecided.
 
+**Trust boundary of `merge-record --classifiers`.** `supervisor state merge-record` accepts the file `classify-collect` wrote, and takes its `repo/<name>` answers on trust: only the classifier skill's narrow subagents produce them. It refuses a file whose `pull.head` is not `--head`. It never takes `claude/code_review` from the file, because that is a fact on GitHub: it drops any entry for it and maps the final review of `--head` itself, as above, with `finalReview.reviewer` from the config.
+
 ## The author trap
 
 Agents push under a person's login, so that person is the author of the agents' PRs. The author fills a seat without approving. So a bare `seats: 1` is met by the agent's own PR, with nobody looking. A rule that means "reviewed" names the reviewer: `[{ count: 1, from: "bot:<review app>" }]`. The evaluator flags any rule whose seats the author alone can fill.

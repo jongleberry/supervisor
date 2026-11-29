@@ -3,7 +3,8 @@ import { need, REPOSITORY, TEXT, UsageError, type StateContext } from './context
 import { dumps, get, isObject, type JsonObject } from './json.js'
 import { PULL_REF } from './late-review.js'
 import { checkedForRecord, refuse } from './merge-check.js'
-import { arrayField, expectArray, loadState, saveState } from './store.js'
+import { refuseWhenStopped } from './stop.js'
+import { arrayField, expectArray, loadState, saveState, withStateLock } from './store.js'
 
 /** A full commit id: 40 hex digits, or 64 in a SHA-256 repository. */
 const HEAD = /^([0-9a-f]{40}|[0-9a-f]{64})$/i
@@ -13,7 +14,11 @@ const HEAD = /^([0-9a-f]{40}|[0-9a-f]{64})$/i
  * it, the classifier results, the seats and who filled them, pr-shepherd's readiness answer, the review,
  * and the always-human check.
  */
-export async function mergeRecord(args: string[], ctx: StateContext): Promise<void> {
+export async function mergeRecord(args: string[], ctx: StateContext): Promise<number> {
+  // Refused before the check, which calls GitHub and pr-shepherd and so holds no lock, and again
+  // under the lock that appends, so a stop set during the check still refuses.
+  const command = 'supervisor state merge-record'
+  await refuseWhenStopped(ctx.dir, command)
   const flags = ['pr', 'head', 'review', 'always-human'] as const
   const options = { ...Object.fromEntries(flags.map((flag) => [flag, TEXT])), classifiers: TEXT }
   const { values } = parseArgs({ args, options }) as { values: Record<string, string | undefined> }
@@ -44,10 +49,14 @@ export async function mergeRecord(args: string[], ctx: StateContext): Promise<vo
     review,
     alwaysHuman,
   }
-  const state = await loadState(ctx.dir)
-  arrayField(state, 'mergeRecords').push(record)
-  await saveState(ctx.dir, state)
+  await withStateLock(ctx.dir, async () => {
+    await refuseWhenStopped(ctx.dir, command)
+    const state = await loadState(ctx.dir)
+    arrayField(state, 'mergeRecords').push(record)
+    await saveState(ctx.dir, state)
+  })
   ctx.print(record)
+  return 0
 }
 
 function hasRule(record: JsonObject, text: string): boolean {

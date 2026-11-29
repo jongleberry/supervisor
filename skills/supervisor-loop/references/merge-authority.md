@@ -173,7 +173,11 @@ supervisor state merge-record --pr <owner>/<repo>#<N> --head <head> \
   edited check, or a check of another policy, cannot be recorded. With no valid config it exits 1.
 - `--head` is the full head commit given to the merge command; the check must find that head.
   `--classifiers` is the same file `supervisor policy check --classifiers` takes (for example from
-  `classify-collect`); pass it when the rule needs classifier results.
+  `classify-collect`); pass it when the rule needs classifier results. Trust boundary: its
+  `repo/<name>` answers are taken on trust, since only the classifier skill's narrow subagents
+  write them, and a file for another head is refused. `claude/code_review` is a fact on GitHub, so
+  any entry for it in the file is ignored and the command maps it itself from the final review of
+  `--head` by `finalReview.reviewer`, as `classify-collect` does.
 - `--review` names the reviewer and the state of the final review of that head, or `none`.
   `--always-human` says the result of the always-human check and who made it. Both hold names and
   outcomes only, never PR text.

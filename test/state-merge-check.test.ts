@@ -3,7 +3,11 @@ import { pullCheckResult } from '../src/cli/policy-check.js'
 import type { StateContext } from '../src/state/context.js'
 import { checkedForRecord } from '../src/state/merge-check.js'
 
-vi.mock('../src/cli/policy-check.js', () => ({ pullCheckResult: vi.fn() }))
+vi.mock('../src/cli/policy-check.js', () => ({
+  pullCheckResult: vi.fn(),
+  readClassifiers: vi.fn(async () => ({ results: {} })),
+}))
+vi.mock('../src/config/policy.js', () => ({ reviewerFromConfig: vi.fn(async () => undefined) }))
 
 const HEAD = 'a'.repeat(40)
 const PR = 'example-org/example-repo#7'
@@ -53,7 +57,7 @@ describe('checkedForRecord', () => {
     expect(vi.mocked(pullCheckResult).mock.calls[0]).toMatchObject([
       'example-org/example-repo',
       '7',
-      '/c.json',
+      { results: {} },
       { supervisorPolicy: false },
       { env: {}, runProcess: ctx.run, shepherdStatus: ctx.shepherdStatus },
     ])
