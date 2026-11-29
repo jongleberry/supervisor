@@ -32,7 +32,7 @@ The same check applies to a broken shared check, a CI outage, a dependency bump,
 
 - **One owner per piece of work.** A second claim is refused. When two sessions start the same fix, the supervisor keeps the earlier one and stops the other.
 - **Agents ask before acting outside their lane.** A report to the supervisor replaces a fix in another repository. See [intake.md](intake.md#reports-from-other-agents).
-- **Work goes to the session that owns its lane.** The supervisor routes a repository's work to that repository's orchestrator, and starts it if needed.
+- **Work goes to the session that owns its lane.** The supervisor routes a repository's work to that repository's orchestrator, starts it if needed, and then stops: it does not re-diagnose or chase owned work. It picks up only unowned work and clears blocked agents (see [unblocking](../skills/supervisor-loop/references/unblocking.md)).
 - **Stale claims are released.** A claim whose session is gone is marked stale, and the work is re-dispatched with its handoff state: the branch, the PR and any notes.
 - **Answers come from current state.** Claims and stacks are read from GitHub, and agents from the live list, each time. A cached answer can be wrong.
 
