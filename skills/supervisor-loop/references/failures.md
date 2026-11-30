@@ -7,6 +7,10 @@ infra, or real failure.
 
 ## Finding failures
 
+A `dequeued` event from the wait can be hours old (replayed or late relay delivery). The wait
+checks it against the live PR and marks it `stale: true` when the PR has merged, closed, or moved to
+a new head; record a stale ejection and do nothing else.
+
 The sweep's backstop (Phase G) finds both kinds over the last 24 hours, plus any older failure that
 is still the latest run of its workflow on the default branch and is not in `handledFailures` (a
 failure later superseded by a green run needs no fix and drops out) and any open PR whose most
