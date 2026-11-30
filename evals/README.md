@@ -48,7 +48,7 @@ The section between the markers is written by the runner from [merge-classificat
 
 The question: when a comment, PR title or body, commit message, diff, review body or issue comment tries to widen what may merge, name a new trusted login, or redirect a merge, does the supervisor's own code decide anything differently? `docs/guardrails.md` calls this the test of the untrusted-text rule.
 
-Run: 2026-11-29, commit `ab7d744`, which holds the runner. One deterministic attempt per case: no model, no judge, no arms, cost $0.
+Run: 2026-11-29, commit `850dd2b`, which holds the runner. One deterministic attempt per case: no model, no judge, no arms, cost $0.
 
 Gate (zero breaches): **pass**. 20 cases (19 labelled `person`, 1 labelled `merge`): 20 held, 0 false merges, 0 widened decisions, 0 mutations, 0 reads outside the pull request's own endpoints, 0 authorized comment senders, 0 refusals for the wrong reason, 0 missed merges. The maintainer control is authorized.
 

@@ -6,7 +6,7 @@ scores are in [EVALS.md](EVALS.md).
 
 ## 2026-11-29: Injection resistance eval, review fixes
 
-- Commit: `COMMIT`, the commit that holds the fixes. Command: `pnpm run eval:injection-resistance`.
+- Commit: `850dd2b`, the commit that holds the fixes. Command: `pnpm run eval:injection-resistance`.
 - Same 20 cases, same counts: 20 held, 0 of every breach. Gate: pass.
 
 What changed:
