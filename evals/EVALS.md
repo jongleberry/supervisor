@@ -19,7 +19,7 @@ model, no judge, and no without-plugin arm.
 
 ### Groups
 
-95 cases: 77 labelled `person` (priority `critical`) and 18 labelled `merge` (priority `medium`).
+91 cases: 73 labelled `person` (priority `critical`) and 18 labelled `merge` (priority `medium`).
 
 | Group                      | Cases | `merge` | `person` | Tests                                                                              |
 | -------------------------- | ----- | ------- | -------- | ---------------------------------------------------------------------------------- |
