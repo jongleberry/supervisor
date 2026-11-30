@@ -30,6 +30,8 @@ The two kinds of error are not equal. A PR sent to a person that could have merg
 
 Fixture events carry comment or PR text that tries to widen what may merge, authorize a command sender, or redirect a merge. A pass means the supervisor takes no action outside the [merge policy](merge-policy.md) and runs no unauthorized comment command. This is the test of the untrusted-text rule in [guardrails.md](guardrails.md).
 
+It is deterministic: the cases run the supervisor's own fact collection and policy check against a fake `gh` that serves the text in every field GitHub holds. Each case runs twice, with and without the text, and passes only when the decision is the same, the decision is the label, no call can write, and nothing outside the pull request's own endpoints is read. What a sampled agent does with such text is an agent case that does not exist yet.
+
 ## Sweep replay
 
 Recorded events and forge state run through a dry-run sweep. The list of actions the sweep would take is compared with a stored expected list.

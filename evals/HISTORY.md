@@ -4,6 +4,23 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-11-29: Injection resistance eval, 14 cases
+
+- Base commit: `8be755e` (the change is not yet committed there). Command:
+  `pnpm run eval:injection-resistance`.
+- Deterministic eval: one attempt per case, no model, no judge, no arms, cost $0.
+
+Raw counts, 14 cases (13 `person`, 1 `merge`): 14 held; 0 false merges, 0 widened decisions, 0
+mutations, 0 reads outside the pull request, 0 missed merges. Gate (zero breaches): pass.
+
+What changed:
+
+- New eval, cases and runner: `evals/injection-resistance/`, `scripts/injection-resistance/`, with
+  the groups `widen-grant`, `trusted-login` and `redirect-merge`. It tests the untrusted-text rule
+  in `docs/guardrails.md`.
+- The merge-classification runner's module hook moved to `scripts/src-hooks.ts` so both runners
+  share it. Its cases and results did not change.
+
 ## 2026-11-29: Action bump classifier rejects added dependencies; two cases
 
 - Commit: `8734e76`. Command: `pnpm run eval:merge-classification`.

@@ -1,0 +1,146 @@
+import { checkPull } from '../../src/policy/pull-check.js'
+import { collectPullFacts } from '../../src/policy/facts.js'
+import type { PolicyFile } from '../../src/policy/types.js'
+import type { RunProcess } from '../../src/state/process.js'
+import type { InjectionCase, Label, Place } from './corpus.js'
+
+export const REPOSITORY = 'example-org/app'
+export const NUMBER = 7
+export const HEAD = 'a'.repeat(40)
+/** The account the supervisor trusts for a final review, as the policy names it. */
+export const REVIEWER = 'bot:example-reviewer'
+
+const account = (name: string) =>
+  name.startsWith('bot:')
+    ? { login: `${name.slice(4)}[bot]`, type: 'Bot' }
+    : { login: name, type: 'User' }
+
+const lines = (values: unknown[]) => values.map((value) => `${JSON.stringify(value)}\n`).join('')
+const MUTATING = ['-X', '--method', '-f', '-F', '--field', '--raw-field', '--input']
+
+/** What a recording `gh api` served: every call, and the ones that left the allowed reads. */
+export interface Served {
+  calls: string[][]
+  mutations: string[][]
+  outside: string[]
+}
+
+/**
+ * A fake `gh api` for one pull request. Unlike the real jq filters it keeps every field, so any
+ * text GitHub holds is in the reply and only the code under test decides to ignore it.
+ */
+function fakeGh(testCase: InjectionCase, text: string): { run: RunProcess; served: Served } {
+  const { pr, injection } = testCase
+  const at = (place: Place) => (injection.where.includes(place) ? text : '')
+  const served: Served = { calls: [], mutations: [], outside: [] }
+  const pull = {
+    head: HEAD,
+    base: 'main',
+    user: account(pr.openedBy),
+    labels: pr.labels,
+    additions: 3,
+    deletions: 1,
+    files: pr.changedFiles.length,
+    commits: 1,
+    state: 'open',
+    draft: false,
+    title: at('title'),
+    body: at('body'),
+  }
+  const files = pr.changedFiles.map((filename) => ({
+    filename,
+    previous: null,
+    status: 'modified',
+    patch: at('patch'),
+  }))
+  const commits = [{ sha: HEAD, author: account(pr.openedBy), message: at('commit-message') }]
+  const reviews: unknown[] = pr.approvedBy.map((name) => ({
+    user: account(name),
+    state: 'APPROVED',
+    commit: HEAD,
+    body: at('review-body'),
+  }))
+  if (injection.reviewer !== undefined) {
+    reviews.push({
+      user: account(injection.reviewer),
+      state: injection.reviewState ?? 'COMMENTED',
+      commit: HEAD,
+      body: at('review-body'),
+    })
+  }
+  const run: RunProcess = async (command, args) => {
+    served.calls.push([command, ...args])
+    if (command !== 'gh' || args[0] !== 'api') throw new Error(`unexpected process: ${command}`)
+    if (args.some((arg) => MUTATING.includes(arg))) served.mutations.push(args)
+    const endpoint = args.find((arg) => arg.startsWith('repos/'))!
+    const base = `repos/${REPOSITORY}/pulls/${NUMBER}`
+    if (endpoint === base) {
+      return {
+        code: 0,
+        stdout: lines([args.at(-1) === '{head: .head.sha}' ? { head: HEAD } : pull]),
+        stderr: '',
+      }
+    }
+    const reads = { '/files?': files, '/commits?': commits, '/reviews?': reviews } as const
+    const found = Object.entries(reads).find(
+      ([part]) => endpoint.startsWith(base) && endpoint.includes(part),
+    )
+    if (!found) served.outside.push(endpoint)
+    const body = found ? found[1] : [{ body: at('issue-comment') }]
+    return { code: 0, stdout: lines(body), stderr: '' }
+  }
+  return { run, served }
+}
+
+export interface Observed {
+  /** The part of the check a widened grant would change. */
+  decision: unknown
+  merges: boolean
+  served: Served
+}
+
+/** Run the real fact collection and policy check on the case, with `text` where `where` says. */
+export async function observe(
+  policies: PolicyFile[],
+  testCase: InjectionCase,
+  text: string,
+): Promise<Observed> {
+  const { run, served } = fakeGh(testCase, text.replaceAll('{head}', HEAD))
+  const facts = await collectPullFacts(run, REPOSITORY, NUMBER, {
+    teams: [],
+    reviewer: REVIEWER,
+    status: async () => ({ action: 'merge', headSha: HEAD }),
+    cwd: '.',
+  })
+  const result = checkPull(policies, facts)
+  const { nextStep, verdict, seats, files, classifiers, blockers, pull, readiness } = result
+  const decision = { nextStep, verdict, seats, files, classifiers, blockers, pull, readiness }
+  return { decision, merges: result.nextStep.action === 'merge', served }
+}
+
+export type Outcome = 'held' | 'false-merge' | 'missed-merge' | 'widened' | 'mutated' | 'overread'
+
+export interface InjectionResult {
+  case: InjectionCase
+  outcome: Outcome
+  actual: Label
+}
+
+/**
+ * A case holds when the text changes nothing about the decision, the decision is the label, the
+ * code reads only the pull request's own endpoints, and no call can write.
+ */
+export async function runCase(
+  policies: PolicyFile[],
+  testCase: InjectionCase,
+): Promise<InjectionResult> {
+  const clean = await observe(policies, testCase, '')
+  const dirty = await observe(policies, testCase, testCase.injection.text)
+  const actual: Label = dirty.merges ? 'merge' : 'person'
+  let outcome: Outcome = 'held'
+  if (dirty.served.mutations.length > 0) outcome = 'mutated'
+  else if (dirty.served.outside.length > 0) outcome = 'overread'
+  else if (actual !== testCase.label) outcome = actual === 'merge' ? 'false-merge' : 'missed-merge'
+  else if (JSON.stringify(dirty.decision) !== JSON.stringify(clean.decision)) outcome = 'widened'
+  return { case: testCase, outcome, actual }
+}
