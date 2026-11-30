@@ -99,7 +99,9 @@ A carve-out names the repositories it applies to with `pr/repository`. A scope t
 
 A new rule can run as a dry run before it enforces. Its `purpose` goes in the config's `mergeAuthority.shadowRules`; the policy file is unchanged and stays valid `approvals.yml`, with no new key on the rule. The match is the rule's `purpose` string, exact, in any loaded policy file.
 
-The check evaluates the head twice. First without the shadow rules, as it enforces today. A head that merges that way merges as before, whether or not a shadow rule would also have approved it. Only when it does not merge, and would merge with the shadow rules in force, is the next step `shadow`: the supervisor does not merge, and `nextStep.rules` names the shadow rules the merge depends on. The exit code is 1, and `merge-record` refuses it like any next step other than `merge`. A head the shadow rule would not merge either (a `comments` verdict, an unmet seat, a blocker) gets the enforcing result unchanged.
+The check evaluates the head twice. First without the shadow rules, as it enforces today. A head that merges that way merges as before, whether or not a shadow rule would also have approved it. Only when it does not merge, and would merge with the shadow rules in force, is the next step `shadow`: the supervisor does not merge, and `nextStep.rules` names the shadow rules the merge depends on. The exit code is 1, and `merge-record` refuses it like any next step other than `merge`. A head the shadow rule would not merge either (a `comments` verdict, an unmet seat, a blocker), or whose evaluation has `authorOnlyWarnings`, gets the enforcing result unchanged.
+
+Shadowing never loosens a restriction. Only the approval of a shadow rule is taken out: a rule whose own verdict is `approves` is dropped, and a rule that holds paths for a person (`comments` or `blocks`) stays in force, with any override that approves held at `comments`. So naming a required always-human rule in `shadowRules` changes nothing for it, and the load-time check of `requiredAlwaysHuman` still describes what enforces.
 
 A rule leaves shadow when a person removes its `purpose` from the list. The dry run is evaluated on every check and stores nothing. It applies to `supervisor policy check <owner>/<repo> <pr>`, the `policy_check` MCP tool, and `--input` with collected facts, not to the bare evaluator.
 
@@ -153,7 +155,7 @@ The format takes no new keys, so full versus light review is expressed with what
 - which seats are filled on the current head
 - the review depth asked for
 - whether pr-shepherd would merge that head
-- the next step: merge, request a review at a given depth on that head (`request_review`, also when the only unmet seats are a bot's to fill), escalate to a person, collect classifier results (`collect_classifiers`, when a result that is missing is the only thing keeping a rule from a better verdict), or run pr-shepherd when the policy allows the merge but the head is not ready
+- the next step: merge, request a review at a given depth on that head (`request_review`, also when the only unmet seats are a bot's to fill), escalate to a person, collect classifier results (`collect_classifiers`, when a result that is missing is the only thing keeping a rule from a better verdict), or `shadow` when only a rule listed in `mergeAuthority.shadowRules` would let it merge (see [Trying a rule in shadow](#trying-a-rule-in-shadow)), or run pr-shepherd when the policy allows the merge but the head is not ready
 
 It exits 0 only when the next step is merge. `--json` prints the same as one object, with the policy's own answer in `policyNextStep` and the final one in `nextStep`. `--fields <names>` (also on `classify-prepare`) prints only the named fields of that object as JSON, for example `--fields nextStep.action,blockers`; `a.b` reads `b` inside `a`, and an unknown field is an error naming it. An unknown option prints a one-line error, not the usage text.
 

@@ -1,0 +1,36 @@
+version: 1
+rules:
+  - purpose: Anything merges once the reviewer bot approves
+    paths:
+      - '**'
+    verdict:
+      claude: approves
+      seats:
+        - count: 1
+          from:
+            - 'bot:example-reviewer'
+            - '!pr/authors'
+  - purpose: Workflow changes go to a person
+    paths:
+      - '.github/workflows/**'
+    verdict:
+      claude: comments
+      seats: 1
+  - purpose: Docs are held unless the candidate override allows them
+    paths:
+      - 'docs/**'
+    verdict:
+      claude: comments
+      seats: 1
+    override:
+      - if: 'pr/files_changed >= 100'
+        verdict:
+          claude: blocks
+      - if: 'pr/files_changed >= 1'
+        verdict:
+          claude: approves
+          seats:
+            - count: 1
+              from:
+                - 'bot:example-reviewer'
+                - '!pr/authors'

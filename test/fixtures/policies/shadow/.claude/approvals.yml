@@ -36,3 +36,9 @@ rules:
           from:
             - 'bot:example-reviewer'
             - '!pr/authors'
+  - purpose: Scripts merge on a seat the author can fill
+    paths:
+      - 'scripts/**'
+    verdict:
+      claude: approves
+      seats: 1

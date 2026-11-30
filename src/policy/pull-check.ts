@@ -64,7 +64,7 @@ export function checkPull(
   if (enforcing.nextStep.action === 'merge') return enforcing
   const full = evaluatePolicies(policies, facts)
   const trial = settle(full, facts)
-  if (trial.nextStep.action !== 'merge') return enforcing
+  if (trial.nextStep.action !== 'merge' || full.authorOnlyWarnings.length > 0) return enforcing
   const rules = appliedShadowRules(full, shadowRules)
   const reason = `Shadow rule ${rules.map((rule) => `'${rule}'`).join(', ')} would have merged it; it is not enforcing yet`
   return { ...trial, nextStep: { action: 'shadow', rules, reason } }
