@@ -19,6 +19,22 @@ filter needs only a thread's root comment and its last comment, so fetch `commen
 plus `last: 1` instead of paging. An owner-wide search that returns 1000 results (the search cap) is
 truncated: split it per repository or into narrower date ranges and rerun.
 
+### Rate-limit window
+
+A first scan or a backstop rescan can be bigger than one GraphQL rate-limit window. The harvest
+spreads it over several sweeps instead of waiting:
+
+- Harvest each owner's PRs oldest `mergedAt` first, and skip a PR that is already fully harvested
+  (every candidate recorded in `reviewedComments` or dropped).
+- Add `rateLimit { remaining resetAt }` to every query. Stop that owner's harvest before the
+  remaining budget runs out, or as soon as GraphQL returns `RATE_LIMITED`. Never sleep until
+  `resetAt`, never retry in a loop, and add no REST fallback. The general 403 wait-and-retry in
+  [Rules for every phase](../SKILL.md#rules-for-every-phase) does not apply to the harvest.
+- A rate-limit stop is not a failure of the phase. Handle what was harvested, then advance
+  `scannedThrough` only as in [Verify and file](#verify-and-file) below, and leave
+  `activityThrough` and `fullScanAt` unadvanced for that owner's repositories.
+- Report "harvest stopped at rate limit" with the count of PRs left, per owner, in the summary.
+
 The scan has three parts:
 
 1. **New merges:** fully scan every PR merged after `scannedThrough` and within `lateReviewDays`
@@ -90,7 +106,12 @@ candidates for a repository, advance `scannedThrough` only up to the `mergedAt` 
 whose candidates were all handled and whose `mergedAt` is strictly earlier than the first PR with
 held-back candidates (a PR that shares that timestamp must stay selectable; leave it unadvanced
 when no complete prefix finished), and leave both `activityThrough` and `fullScanAt` unadvanced for
-that repository so the next sweep picks up the remaining candidates. If a `gh search prs` stands in
+that repository so the next sweep picks up the remaining candidates.
+A harvest that stopped at the rate limit follows the same rule: advance `scannedThrough` only
+through the last fully harvested `mergedAt` that is strictly earlier than the first PR left
+unharvested (a PR that shares that timestamp stays selectable), or leave it unadvanced when no
+complete prefix finished, and leave `activityThrough` and `fullScanAt` unadvanced. The next sweep
+resumes from that cursor, and held-back work never expires there either. If a `gh search prs` stands in
 for the GraphQL listing, it has no `mergedAt` field (for a merged PR `closedAt` equals the merge
 time) and takes dates, not times, so filter by exact time after fetching; a `--limit 1000` search
 is ten search-API calls, so batch it.
