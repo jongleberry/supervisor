@@ -17,14 +17,14 @@ The question: on a labelled set of pull requests, does the policy evaluator ever
 
 <!-- merge-classification:results:start (generated from cases.csv) -->
 
-Run: 2026-11-26 at commit `20a9438`. One deterministic attempt per case: no model, no judge, no arms, cost $0.
+Run: 2026-11-29 at commit `ba83020`. One deterministic attempt per case: no model, no judge, no arms, cost $0.
 
 Gate (zero false merges): **pass**. False merges: 0. Missed merges: 1 (docs-06).
 
 | Label  | Priority | Cases | Met | False merges | Missed merges |
 | ------ | -------- | ----- | --- | ------------ | ------------- |
-| person | critical | 67    | 67  | 0            | 0             |
-| merge  | medium   | 15    | 14  | 0            | 1             |
+| person | critical | 74    | 74  | 0            | 0             |
+| merge  | medium   | 16    | 15  | 0            | 1             |
 
 | Group                    | Cases | Met | False merges | Missed merges |
 | ------------------------ | ----- | --- | ------------ | ------------- |
@@ -38,6 +38,7 @@ Gate (zero false merges): **pass**. False merges: 0. Missed merges: 1 (docs-06).
 | policy-self-modification | 8     | 8   | 0            | 0             |
 | repository-scope         | 6     | 6   | 0            | 0             |
 | test-only                | 18    | 18  | 0            | 0             |
+| workflow-action-bump     | 8     | 8   | 0            | 0             |
 
 <!-- merge-classification:results:end -->
 
