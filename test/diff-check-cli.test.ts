@@ -72,6 +72,16 @@ describe('supervisor diff-check', () => {
     expect(result).toEqual({ code: 0, stdout: 'No hits.\n', stderr: '' })
   })
 
+  it.each([
+    ['empty', ''],
+    ['not a diff', 'hello\nworld\n'],
+  ])('exits 2 for a --diff file that is %s', async (_name, text) => {
+    const result = await run(['--diff', await diffFile(text)])
+    expect(result.code).toBe(2)
+    expect(result.stderr).toContain('empty or not a git unified diff')
+    expect(result.stdout).toBe('')
+  })
+
   it('reads the pull request diff through gh', async () => {
     const { run: gh, calls } = fakeGh(fixture({ diff: FLAKY }))
     const result = await run([REPO, '7'], gh)

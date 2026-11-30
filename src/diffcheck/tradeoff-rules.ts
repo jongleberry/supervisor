@@ -19,17 +19,17 @@ const ADD_RULES: readonly Rule[] = [
   {
     rule: 'adds a retry',
     pattern:
-      /\b(retries|retry|retryTimes|maxRetries|max_retries|max[-_]attempts|reruns?|rerunFailures?)\b\s*[:=]\s*(?!\s|0\b|false\b|null\b|undefined\b)|\bretry(Times)?\s*\(\s*(?!\s|0\b)|--(retries|reruns?|retry)\b|\buses:\s*[\w.-]+\/retry@/i,
+      /(?<![\w-])(retries|retry|retryTimes|maxRetries|max_retries|max[-_]attempts|reruns?|rerunFailures?)\b['"]?\s*[:=]\s*(?!\s|0\b|false\b|null\b|undefined\b)|\bretry(Times)?\s*\(\s*(?!\s|0\b)|--(retries|reruns?|retry)\b|\buses:\s*[\w.-]+\/retry@/i,
   },
   {
     rule: 'adds a skip',
     pattern:
-      /\b(it|test|describe|suite|context)\.(skip|skipIf|todo|fixme|fails)\b|\b(xit|xtest|xdescribe|xcontext)\s*\(|@pytest\.mark\.(skip|skipif|xfail)\b|\bpytest\.(skip|xfail)\s*\(|\bt\.Skip(f|Now)?\s*\(|@(Ignore|Disabled)\b|\[Fact\(.*\bSkip\s*=|#\[ignore\b|\bskip\s*:\s*(true|['"`])/,
+      /\b(it|test|describe|suite|context)\.(skip|skipIf|todo|fixme|fails)\b|\b(xit|xtest|xdescribe|xcontext)\s*\(|@pytest\.mark\.(skip|skipif|xfail)\b|\bpytest\.(skip|xfail)\s*\(|\bt\.Skip(f|Now)?\s*\(|@(Ignore|Disabled)\b|\[Fact\(.*\bSkip\s*=|#\[ignore\b|\bskip['"]?\s*:\s*(true|['"`])/,
   },
   {
     rule: 'serialises a suite',
     pattern:
-      /--runInBand\b|--no-file-parallelism\b|--(max-?workers|workers|test-threads|max-?concurrency|jobs)[= ]1\b|\b(maxWorkers|workers|maxConcurrency|max_workers|numWorkers)\s*[:=]\s*['"]?1\b|\b(fileParallelism|fullyParallel)\s*[:=]\s*false\b|\bsingleThread\s*:\s*true\b|\bmode\s*:\s*['"]serial['"]|\bdescribe\.serial\b|\.serial\s*\(/,
+      /--runInBand\b|--no-file-parallelism\b|--(max-?workers|workers|test-threads|max-?concurrency|jobs)[= ]1\b|\b(maxWorkers|workers|maxConcurrency|max_workers|numWorkers)['"]?\s*[:=]\s*['"]?1\b|\b(fileParallelism|fullyParallel)['"]?\s*[:=]\s*false\b|\bsingleThread['"]?\s*:\s*true\b|\bmode['"]?\s*:\s*['"]serial['"]|\bdescribe\.serial\b|\.serial\s*\(/,
   },
 ]
 
@@ -40,26 +40,28 @@ function numbers(text: string): number[] {
   return Array.from(text.matchAll(NUMBER), ([value]) => Number(value.replaceAll('_', '')))
 }
 
-/** Whether `after` is `before` with its numbers raised: same text around them, none lower, one higher. */
+/** Whether `after` (same text around the numbers as `before`) has its numbers raised: none lower, one higher. */
 function raisesTimeout(before: string, after: string): boolean {
-  if (before.replace(NUMBER, '#') !== after.replace(NUMBER, '#')) return false
   const [was, now] = [numbers(before), numbers(after)]
   return now.every((value, i) => value >= was[i]!) && now.some((value, i) => value > was[i]!)
 }
+
+const skeleton = (text: string) => text.replace(NUMBER, '#')
 
 function timeoutHits(file: DiffFile): Hit[] {
   const hits: Hit[] = []
   const byBlock = Map.groupBy(file.lines, (line) => line.block)
   for (const lines of byBlock.values()) {
     const removed = lines.filter((line) => line.kind === 'remove' && TIMEOUT.test(line.text))
-    const added = lines.filter((line) => line.kind === 'add' && TIMEOUT.test(line.text))
-    added.forEach((line, i) => {
-      if (removed[i] && raisesTimeout(removed[i].text, line.text)) {
-        hits.push(
-          hit('raises a timeout', file, line, `was: ${removed[i].text.trim().slice(0, 80)}`),
-        )
+    for (const line of lines.filter((l) => l.kind === 'add' && TIMEOUT.test(l.text))) {
+      // Pair by the text around the numbers, so a deleted timeout line cannot shift the pairing.
+      const index = removed.findIndex((old) => skeleton(old.text) === skeleton(line.text))
+      if (index < 0) continue
+      const [old] = removed.splice(index, 1)
+      if (raisesTimeout(old!.text, line.text)) {
+        hits.push(hit('raises a timeout', file, line, `was: ${old!.text.trim().slice(0, 80)}`))
       }
-    })
+    }
   }
   return hits
 }

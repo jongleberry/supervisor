@@ -26,6 +26,8 @@ interface ContentRule {
   pattern: RegExp
   /** Whether a removed line counts too: dropping a lock or a permission changes what is held. */
   removed?: boolean
+  /** Leave the matched line out of the hit: it holds the secret. */
+  redact?: boolean
 }
 
 const CONTENT_RULES: readonly ContentRule[] = [
@@ -42,16 +44,23 @@ const CONTENT_RULES: readonly ContentRule[] = [
     scope: 'ci',
     pattern: /\$\{\{\s*secrets\.|\bsecrets:\s*inherit\b/,
   },
-  { rule: 'private key', scope: 'code', pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
+  {
+    rule: 'private key',
+    scope: 'code',
+    redact: true,
+    pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  },
   {
     rule: 'secret token',
     scope: 'code',
+    redact: true,
     pattern:
       /\b(gh[pousr]_[A-Za-z0-9]{36,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|sk_live_\w{16,})/,
   },
   {
     rule: 'secret literal',
     scope: 'code',
+    redact: true,
     pattern: /\b(secret|password|passwd|api[_-]?key|token)\w*\s*[:=]\s*['"][^'"\s]{12,}['"]/i,
   },
   {
@@ -70,23 +79,28 @@ const CONTENT_RULES: readonly ContentRule[] = [
 ]
 
 const PINNED_USES = /^\s*(-\s+)?uses:\s*([\w.-]+\/[\w./-]+)@[0-9a-f]{40}\s*(#.*)?$/
+const WORKFLOW_FILE = /^\.github\/workflows\//
 
-/** The action names a file's pinned `uses:` lines of one kind move, or undefined when any line is something else. */
-function usesNames(file: DiffFile, kind: 'add' | 'remove'): string | undefined {
-  const names: string[] = []
-  for (const line of file.lines.filter((entry) => entry.kind === kind)) {
-    const match = PINNED_USES.exec(line.text)
-    if (!match) return undefined
-    names.push(match[2]!)
-  }
-  return names.sort().join(' ')
+function pinnedName(text: string): string | undefined {
+  return PINNED_USES.exec(text)?.[2]
 }
 
-/** A workflow edit that only moves existing actions to other SHA-pinned refs, adding and removing none. */
+/**
+ * A workflow edit that only moves existing actions to other SHA-pinned refs: every changed line is a
+ * pinned `uses:` line, and within each run of changes the removed and added lines pair up in order
+ * with the same action name.
+ */
 export function isPinnedActionBump(file: DiffFile): boolean {
   if (file.status !== 'modified' || file.lines.length === 0) return false
-  const added = usesNames(file, 'add')
-  return added !== undefined && added !== '' && added === usesNames(file, 'remove')
+  const blocks = Map.groupBy(file.lines, (line) => line.block)
+  return [...blocks.values()].every((lines) => {
+    const removed = lines.filter((line) => line.kind === 'remove').map((l) => pinnedName(l.text))
+    const added = lines.filter((line) => line.kind === 'add').map((l) => pinnedName(l.text))
+    return (
+      removed.length === added.length &&
+      removed.every((name, i) => name !== undefined && name === added[i])
+    )
+  })
 }
 
 function pathHit(rule: string, file: string): Hit {
@@ -99,9 +113,9 @@ function pathHits(file: DiffFile): Hit[] {
     if (isProtectedPath(path)) hits.push(pathHit('policy or classifier file', file.path))
     if (AGENT_FILE.test(path)) hits.push(pathHit('agent instructions', file.path))
     if (DOC_FILE.test(path)) continue
+    if (WORKFLOW_FILE.test(path) && isPinnedActionBump(file)) continue
     for (const [rule, pattern] of PATH_RULES) {
-      const skip = pattern === CI_FILE && isPinnedActionBump(file)
-      if (pattern.test(path) && !skip) hits.push(pathHit(rule, file.path))
+      if (pattern.test(path)) hits.push(pathHit(rule, file.path))
     }
   }
   return hits
@@ -112,7 +126,7 @@ function contentHits(file: DiffFile): Hit[] {
   const doc = DOC_FILE.test(file.path)
   const hits: Hit[] = []
   for (const entry of file.lines) {
-    for (const { rule, scope, pattern, removed } of CONTENT_RULES) {
+    for (const { rule, scope, pattern, removed, redact } of CONTENT_RULES) {
       if (scope === 'ci' ? !ci : doc) continue
       if (entry.kind === 'remove' && !removed) continue
       if (!pattern.test(entry.text)) continue
@@ -122,7 +136,7 @@ function contentHits(file: DiffFile): Hit[] {
         rule,
         file: file.path,
         line: entry.line,
-        text: `${sign}${entry.text.trim().slice(0, 120)}`,
+        ...(redact ? {} : { text: `${sign}${entry.text.trim().slice(0, 120)}` }),
       })
     }
   }

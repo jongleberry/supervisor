@@ -17,6 +17,10 @@ describe('flake-fix trade-off detector', () => {
     ['adds a skip', 'tests/test_a.py', ['+@pytest.mark.skip(reason="flaky")']],
     ['adds a skip', 'pkg/a_test.go', ['+	t.Skip("flaky")']],
     ['adds a skip', 'test/a.test.ts', ["+  it('x', { skip: true }, () => {})"]],
+    ['adds a retry', 'package.json', ['+  "retries": 2']],
+    ['adds a skip', 'test/cases.test.ts', ['+  "skip": true']],
+    ['serialises a suite', 'jest.config.json', ['+  "maxWorkers": 1']],
+    ['serialises a suite', 'vitest.config.ts', ["+  'fileParallelism': false"]],
     ['serialises a suite', 'package.json', ['+    "test": "jest --runInBand"']],
     ['serialises a suite', 'jest.config.js', ['+  maxWorkers: 1,']],
     ['serialises a suite', 'playwright.config.ts', ['+  workers: 1,']],
@@ -38,6 +42,11 @@ describe('flake-fix trade-off detector', () => {
     ['.github/workflows/ci.yml', ['-    timeout-minutes: 10', '+    timeout-minutes: 25']],
   ])('flags a raised timeout in %s', (path, lines) => {
     expect(hits(path, lines)).toEqual([`raises a timeout ${path}:3`])
+  })
+
+  it('pairs a raised timeout with its own old line, not the next one by position', () => {
+    const lines = ['-  timeout: 10', '-  hookTimeout: 5', '+  hookTimeout: 9', '+  other: 1']
+    expect(hits('test/a.test.ts', lines)).toEqual(['raises a timeout test/a.test.ts:3'])
   })
 
   it('names the old line for a raised timeout', () => {

@@ -61,6 +61,40 @@ describe('always-human path rules', () => {
     expect(hits('.github/workflows/ci.yml', lines)).toEqual([])
   })
 
+  it.each(['release.yml', 'publish.yml'])('lets a pinned bump through in %s', (name) => {
+    const lines = [`-${PIN('actions/checkout', 'a')}`, `+${PIN('actions/checkout', 'b')}`]
+    expect(hits(`.github/workflows/${name}`, lines)).toEqual([])
+  })
+
+  it('keeps the release rule for a release workflow with another change', () => {
+    const lines = [`-${PIN('actions/checkout', 'a')}`, `+${PIN('actions/checkout', 'b')}`, '+x: 1']
+    expect(hits('.github/workflows/release.yml', lines)).toContain(
+      'release path .github/workflows/release.yml',
+    )
+  })
+
+  it('keeps the path rule when pinned actions are swapped between steps', () => {
+    const lines = [
+      `-${PIN('actions/checkout', 'a')}`,
+      `-${PIN('actions/cache', 'b')}`,
+      `+${PIN('actions/cache', 'c')}`,
+      `+${PIN('actions/checkout', 'd')}`,
+    ]
+    expect(hits('.github/workflows/ci.yml', lines)).toContain(
+      'CI workflow .github/workflows/ci.yml',
+    )
+  })
+
+  it('lets several bumps in one run of changes through', () => {
+    const lines = [
+      `-${PIN('actions/checkout', 'a')}`,
+      `-${PIN('actions/cache', 'b')}`,
+      `+${PIN('actions/checkout', 'c')}`,
+      `+${PIN('actions/cache', 'd')}`,
+    ]
+    expect(hits('.github/workflows/ci.yml', lines)).toEqual([])
+  })
+
   it.each([
     ['an added action', ['+' + PIN('actions/cache', 'b')]],
     ['a swapped action', [`-${PIN('actions/checkout', 'a')}`, `+${PIN('actions/cache', 'b')}`]],
@@ -80,6 +114,17 @@ describe('always-human path rules', () => {
     expect(hits('.github/workflows/new.yml', lines, { status: 'added' })).toEqual([
       'CI workflow .github/workflows/new.yml',
     ])
+  })
+})
+
+describe('always-human secrets stay out of the hit', () => {
+  it.each([
+    ['private key', '+const k = `-----BEGIN RSA PRIVATE KEY-----`'],
+    ['secret token', `+const t = '${'ghp_' + 'a'.repeat(36)}'`],
+    ['secret literal', "+const apiKey = 'abcdefghijklmnop'"],
+  ])('leaves the text of a %s out', (rule, line) => {
+    const found = scanDiff(diffOf({ path: 'src/k.ts', lines: [line] }), ['always-human'])
+    expect(found).toEqual([{ check: 'always-human', rule, file: 'src/k.ts', line: 1 }])
   })
 })
 

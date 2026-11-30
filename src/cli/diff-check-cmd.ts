@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { parseDiff } from '../diffcheck/parse.js'
 import { CHECKS, formatHit, scanDiff, type CheckName } from '../diffcheck/index.js'
 import { PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
 import { readDiff } from '../policy/classify-gh.js'
@@ -78,6 +79,10 @@ export async function runDiffCheck(argv: string[], io: CliIo): Promise<number> {
         : await readDiff(io.runProcess, args.target.repository, args.target.number)
   } catch (err) {
     io.stderr(`${(err as Error).message}\n`)
+    return 2
+  }
+  if ('file' in args.target && parseDiff(diff).length === 0) {
+    io.stderr(`${args.target.file} is empty or not a git unified diff (no 'diff --git' header).\n`)
     return 2
   }
   const hits = scanDiff(diff, args.checks)

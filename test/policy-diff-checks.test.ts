@@ -23,6 +23,14 @@ describe('supervisor policy check runs the diff checks', () => {
     ])
   })
 
+  it('keeps a secret out of the blocker text', async () => {
+    const secret = 'ghp_' + 'a'.repeat(36)
+    const diff = diffOf({ path: 'src/k.ts', lines: [`+const t = '${secret}'`], start: 3 })
+    const { stdout } = await check(fixture({ diff }), POLICY)
+    expect(JSON.parse(stdout).blockers).toEqual(['always-human: secret token: src/k.ts:3'])
+    expect(stdout).not.toContain(secret)
+  })
+
   it('escalates a flake fix that adds a retry, with the hit as the reason', async () => {
     const diff = diffOf({ path: 'vitest.config.ts', lines: ['+  retry: 3,'], start: 2 })
     const { code, stdout } = await check(fixture({ diff }), ['--dir', policyDir('pull-facts')])
