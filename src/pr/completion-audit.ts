@@ -3,7 +3,7 @@ import type { RunProcess } from '../state/process.js'
 import { ghJson } from './gh-client.js'
 import { issueKey, type Dispositions } from './issue-audit.js'
 import { isScopeError, readClosingIssues, type ClosingIssue } from './closing-issues.js'
-import { prMention } from './pr-mention.js'
+import { commentsPr } from './pr-comments.js'
 import type { IssueContext } from './taxonomy.js'
 
 /** A milestone or project with at most this many open siblings counts as being completed. */
@@ -37,31 +37,6 @@ export interface CompletionAudit {
   advisories: string[]
   /** Reads that failed, so a clean audit is not mistaken for one that could not run. */
   warnings: string[]
-}
-
-/** True when an issue has a comment naming this PR; a failed read warns and counts as none. */
-async function commentsPr(
-  run: RunProcess,
-  repo: string,
-  issue: number,
-  pr: number,
-  repository: string,
-  warnings: string[],
-): Promise<boolean> {
-  try {
-    const raw = await ghJson(
-      run,
-      ['api', `repos/${repo}/issues/${issue}/comments?per_page=${LIST_LIMIT}`],
-      `api repos/${repo}/issues/${issue}/comments`,
-    )
-    const named = prMention(repository, repo, pr)
-    return Array.isArray(raw) && raw.some((c) => isObject(c) && named.test(String(c.body ?? '')))
-  } catch (error) {
-    warnings.push(
-      `Comments of ${repo}#${issue} could not be read, so its "Refs" was not counted: ${(error as Error).message}`,
-    )
-    return false
-  }
 }
 
 async function milestoneErrors(

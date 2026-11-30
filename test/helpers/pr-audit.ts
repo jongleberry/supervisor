@@ -35,7 +35,7 @@ export function world(w: World) {
     if (args[0] === 'issue' && args.includes('--search')) {
       return w.search ?? okJson([{ number: 50, title: 'Add legacyWidget', url: 'u' }])
     }
-    const commented = /\/issues\/(\d+)\/comments/.exec(args[1] ?? '')
+    const commented = /\/issues\/(\d+)\/comments/.exec(args.join(' '))
     if (args[0] === 'api' && commented) {
       return w.comments?.(commented[1]!) ?? okJson([{ body: 'Refs #7: stays open' }])
     }

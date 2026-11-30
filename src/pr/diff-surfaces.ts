@@ -1,4 +1,5 @@
 import { markerPath, parseDiffHeader, unquotePath } from './diff-paths.js'
+import { freshScan, readDeclarators, type DeclScan } from './declarators.js'
 import { appRouterRoute, type RouteParser } from './routes.js'
 
 /** Surfaces a diff removes: they become issue search terms. */
@@ -26,80 +27,72 @@ function braceNames(text: string): string[] {
     .map((part) => part.split(/\s+as\s+/).pop()!)
 }
 
-const STRING_OR_COMMENT_RE =
-  /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\/.*|\/\*[\s\S]*?\*\//g
-
-/** The text without `//` and `/* *\/` comments; comment markers inside strings stay. */
-function stripComments(text: string): string {
-  return text.replace(STRING_OR_COMMENT_RE, (_all, quoted: string | undefined) => quoted ?? ' ')
+/** Where one side of the diff stands: inside an `export {` block, or a `const` declarator list. */
+interface Side {
+  block: boolean
+  decl: DeclScan | null
 }
 
-/** The names after the first in `export const a = 1, b = 2`: those after a top-level comma. */
-function otherDeclarators(content: string, decl: RegExpExecArray): string[] {
-  if (!/^export\s+(?:declare\s+)?(?:const|let|var)\s/.test(content)) return []
-  const names: string[] = []
-  let depth = 0
-  let quote = ''
-  const rest = stripComments(content.slice(decl[0].length))
-  for (let i = 0; i < rest.length; i++) {
-    const ch = rest[i]!
-    if (quote !== '') {
-      if (ch === '\\') i++
-      else if (ch === quote) quote = ''
-    } else if (ch === '"' || ch === "'" || ch === '`') quote = ch
-    else if ('([{'.includes(ch)) depth++
-    else if (')]}'.includes(ch)) depth--
-    else if (ch === ',' && depth === 0) {
-      // A declarator may carry a type or initializer, or stand bare before the next `,` or `;`.
-      const next = /^\s*([\w$]+)\s*(?:[=:,;]|$)/.exec(rest.slice(i + 1))
-      if (next) names.push(next[1]!)
+function exportNames(content: string, side: Side): { names: string[]; side: Side } {
+  // A new `export` ends a list that stopped on a stray trailing comma.
+  if (side.decl && !/^export\b/.test(content)) {
+    const read = readDeclarators(content, side.decl)
+    return { names: read.names, side: { block: false, decl: read.scan } }
+  }
+  if (side.block) {
+    return {
+      names: braceNames(content.replace(/\}.*$/, '')),
+      side: { block: !content.includes('}'), decl: null },
     }
   }
-  return names
-}
-
-function exportNames(content: string, inBlock: boolean): { names: string[]; inBlock: boolean } {
-  if (inBlock) {
-    return { names: braceNames(content.replace(/\}.*$/, '')), inBlock: !content.includes('}') }
-  }
   const brace = BRACE_RE.exec(content)
-  if (brace) return { names: braceNames(brace[1]!), inBlock: brace[2] === undefined }
+  if (brace) {
+    return { names: braceNames(brace[1]!), side: { block: brace[2] === undefined, decl: null } }
+  }
   const decl = DECL_RE.exec(content)
-  if (decl) return { names: [decl[1]!, ...otherDeclarators(content, decl)], inBlock: false }
+  if (decl) {
+    const isList = /^export\s+(?:declare\s+)?(?:const|let|var)\s/.test(content)
+    const read = isList
+      ? readDeclarators(content.slice(decl[0].length), freshScan())
+      : { names: [], scan: null }
+    return { names: [decl[1]!, ...read.names], side: { block: false, decl: read.scan } }
+  }
+  const none = { block: false, decl: null }
   const star = STAR_RE.exec(content)
-  if (star?.[1] !== undefined) return { names: [star[1]], inBlock: false }
+  if (star?.[1] !== undefined) return { names: [star[1]], side: none }
   const base = star?.[2]!
     .split('/')
     .pop()!
     .replace(/\.[jt]sx?$/, '')
-  return { names: base ? [base] : [], inBlock: false }
+  return { names: base ? [base] : [], side: none }
 }
 
 function removedExports(lines: string[]): string[] {
   const removed = new Set<string>()
   const added = new Set<string>()
-  // Each side of the diff has its own view of whether it is inside a multi-line `export {` block.
-  let oldIn = false
-  let newIn = false
+  // Each side of the diff has its own view of whether it is inside a multi-line `export {` block
+  // or `const` declarator list.
+  let oldSide: Side = { block: false, decl: null }
+  let newSide: Side = oldSide
   for (const line of lines) {
     if (line.startsWith('@@')) {
       // Git names the last unindented line above a hunk in its header, so an `export {` opener
       // further up than the context lines is still visible there.
       const opener = BRACE_RE.exec(line.replace(/^@@[^@]*@@ ?/, ''))
-      oldIn = newIn = opener !== null && opener[2] === undefined
+      oldSide = newSide = { block: opener !== null && opener[2] === undefined, decl: null }
       continue
     }
     const kind = line[0]
     if (kind !== '-' && kind !== '+' && kind !== ' ') continue
     const content = line.slice(1)
     if (kind !== '+') {
-      const read = exportNames(content, oldIn)
-      oldIn = read.inBlock
+      const read = exportNames(content, oldSide)
+      oldSide = read.side
       if (kind === '-') for (const name of read.names) removed.add(name)
     }
     if (kind !== '-') {
-      const read = exportNames(content, newIn)
-      newIn = read.inBlock
+      const read = exportNames(content, newSide)
+      newSide = read.side
       if (kind === '+') for (const name of read.names) added.add(name)
     }
   }
@@ -148,9 +141,14 @@ export function parseDiffSurfaces(diff: string, route: RouteParser = appRouterRo
     if ((deleted || renamedFrom !== undefined) && oldPath) {
       const found = route(oldPath)
       // A rename that keeps the route (a moved group folder, say) removes nothing.
+      // The comparison keeps dynamic segments: `[id]/page.tsx` and `page.tsx` are different routes.
       if (
         found &&
-        !(renamedFrom !== undefined && newPath !== undefined && route(newPath) === found)
+        !(
+          renamedFrom !== undefined &&
+          newPath !== undefined &&
+          route(newPath, true) === route(oldPath, true)
+        )
       ) {
         surfaces.routes.push(found)
       }

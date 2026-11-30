@@ -61,6 +61,14 @@ describe('Refs on a milestone sibling', () => {
     expect((await auditPr(named.run, REPO, 7, body)).errors).toEqual([])
   })
 
+  it('reads every page of comments, merged from the slurped pages', async () => {
+    const pages = [[{ body: 'Refs #70' }], [{ body: 'later: Refs #7' }]]
+    const gh = world({ ...base, comments: () => okJson(pages) })
+    expect((await auditPr(gh.run, REPO, 7, body)).errors).toEqual([])
+    const read = gh.calls.find((c) => c.args.join(' ').includes('/issues/11/comments'))!
+    expect(read.args).toEqual(expect.arrayContaining(['--paginate', '--slurp']))
+  })
+
   it('counts only references to this repository', async () => {
     const run = (text: string) =>
       auditPr(world({ ...base, comments: () => okJson([{ body: text }]) }).run, REPO, 7, body)

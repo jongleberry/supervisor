@@ -1,17 +1,20 @@
-/** Maps a deleted or renamed-from path to a route path, or undefined when it is no route. */
-export type RouteParser = (path: string) => string | undefined
+/**
+ * Maps a deleted or renamed-from path to a route path, or undefined when it is no route. With
+ * `keepDynamic`, dynamic segments such as `[id]` stay, so two routes can be told apart.
+ */
+export type RouteParser = (path: string, keepDynamic?: boolean) => string | undefined
 
-function routeOf(captured: string | undefined): string | undefined {
+function routeOf(captured: string | undefined, keepDynamic = false): string | undefined {
   const segments = (captured ?? '')
     .split('/')
-    .filter((s) => s !== '' && !/^\(.*\)$/.test(s) && !/^\[.*\]$/.test(s))
+    .filter((s) => s !== '' && !/^\(.*\)$/.test(s) && (keepDynamic || !/^\[.*\]$/.test(s)))
   return segments.length === 0 ? undefined : `/${segments.join('/')}`
 }
 
 /** App Router layout: `app/<segments>/page.tsx` or `route.ts`, minus groups and dynamic parts. */
-export const appRouterRoute: RouteParser = (path) => {
+export const appRouterRoute: RouteParser = (path, keepDynamic) => {
   const m = /(?:^|\/)app\/(?:(.*)\/)?(?:page|route)\.(?:tsx?|jsx?|mdx)$/.exec(path)
-  return m ? routeOf(m[1]) : undefined
+  return m ? routeOf(m[1], keepDynamic) : undefined
 }
 
 function compile(pattern: string): RegExp {
@@ -36,10 +39,10 @@ function compile(pattern: string): RegExp {
 export function routeParser(patterns: readonly string[] | undefined): RouteParser {
   if (patterns === undefined || patterns.length === 0) return appRouterRoute
   const matchers = patterns.map(compile)
-  return (path) => {
+  return (path, keepDynamic) => {
     for (const matcher of matchers) {
       const m = matcher.exec(path)
-      if (m) return routeOf(m[1])
+      if (m) return routeOf(m[1], keepDynamic)
     }
     return undefined
   }
