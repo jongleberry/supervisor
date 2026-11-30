@@ -74,12 +74,12 @@ const CONTENT_RULES: readonly ContentRule[] = [
     rule: 'irreversible delete',
     scope: 'code',
     pattern:
-      /\bDROP\s+(TABLE|COLUMN|DATABASE|SCHEMA|INDEX|VIEW)\b|\bTRUNCATE\s+TABLE\b|\bDELETE\s+FROM\b|\brm\s+-\w*[rf]\w*\s|\bgit\s+push\b.*(--force\b|\s-f\b)|\bgit\s+reset\s+--hard\b|\bgit\s+clean\s+-\w*f|\b(aws\s+s3\s+(rm|rb)|terraform\s+destroy|tofu\s+destroy|kubectl\s+delete|gh\s+(repo|release)\s+delete)\b/i,
+      /\bDROP\s+(TABLE|COLUMN|DATABASE|SCHEMA|INDEX|VIEW)\b|\bTRUNCATE\s+TABLE\b|\bTRUNCATE\s+(?:ONLY\s+)?(?:"[^"]+"|\w+(?:\.\w+)?)\s*(?:[;,'"`)*]|\b(?:CASCADE|RESTART|CONTINUE)\b|$)|\bDELETE\s+FROM\b|\brm\s+-\w*[rf]\w*\s|\bgit\s+push\b.*(--force\b|\s-f\b)|\bgit\s+reset\s+--hard\b|\bgit\s+clean\s+-\w*f|\b(aws\s+s3\s+(rm|rb)|terraform\s+destroy|tofu\s+destroy|kubectl\s+delete|gh\s+(repo|release)\s+delete)\b/i,
   },
 ]
 
 const PINNED_USES = /^\s*(-\s+)?uses:\s*([\w.-]+\/[\w./-]+)@[0-9a-f]{40}\s*(#.*)?$/
-const WORKFLOW_FILE = /^\.github\/workflows\//
+const WORKFLOW_FILE = /^\.github\/(workflows|actions)\//
 
 function pinnedName(text: string): string | undefined {
   return PINNED_USES.exec(text)?.[2]

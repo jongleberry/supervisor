@@ -35,6 +35,15 @@ const ADD_RULES: readonly Rule[] = [
 
 const NUMBER = /\d[\d_]*(\.\d+)?/g
 const TIMEOUT = /timeout/i
+const TEST_FILE = new RegExp(`${SCOPE[0]!.source}|${SCOPE[1]!.source}`)
+/** The runner's own timeout setters; a bare `setTimeout` is a timer, not a test timeout. */
+const TIMER = /(?<!\b(?:jest|vi|vitest)\.)\b(?:set|clear)Timeout\b/g
+/** A timeout passed as the last argument of a test call, such as `}, 2000)` or `it('x', fn, 2000)`. */
+const POSITIONAL =
+  /^\s*(?:\}\s*,|(?:it|test|describe|suite|beforeEach|afterEach|beforeAll|afterAll)\b.*,)\s*\d[\d_]*\s*\)\s*;?\s*(?:\/\/.*)?$/
+/** A timeout added where none was removed counts only when it carries a number or sets a runner timeout. */
+const NEW_TIMEOUT = /\d|\b(?:test|hook|teardown)Timeout\b|\b(?:jest|vi|vitest)\.setTimeout\b/
+const KEY = /[\w-]*timeout[\w-]*/i
 
 function numbers(text: string): number[] {
   return Array.from(text.matchAll(NUMBER), ([value]) => Number(value.replaceAll('_', '')))
@@ -47,19 +56,38 @@ function raisesTimeout(before: string, after: string): boolean {
 }
 
 const skeleton = (text: string) => text.replace(NUMBER, '#')
+const named = (text: string) => TIMEOUT.test(text.replace(TIMER, ''))
+const keyOf = (text: string) => KEY.exec(text.replace(TIMER, ''))?.[0]?.toLowerCase()
 
 function timeoutHits(file: DiffFile): Hit[] {
   const hits: Hit[] = []
+  const positional = TEST_FILE.test(file.path)
+  const timeoutLine = (text: string) => named(text) || (positional && POSITIONAL.test(text))
   const byBlock = Map.groupBy(file.lines, (line) => line.block)
   for (const lines of byBlock.values()) {
-    const removed = lines.filter((line) => line.kind === 'remove' && TIMEOUT.test(line.text))
-    for (const line of lines.filter((l) => l.kind === 'add' && TIMEOUT.test(l.text))) {
+    const removed = lines.filter((line) => line.kind === 'remove' && timeoutLine(line.text))
+    for (const line of lines.filter((l) => l.kind === 'add' && timeoutLine(l.text))) {
       // Pair by the text around the numbers, so a deleted timeout line cannot shift the pairing.
-      const index = removed.findIndex((old) => skeleton(old.text) === skeleton(line.text))
-      if (index < 0) continue
-      const [old] = removed.splice(index, 1)
-      if (raisesTimeout(old!.text, line.text)) {
-        hits.push(hit('raises a timeout', file, line, `was: ${old!.text.trim().slice(0, 80)}`))
+      let index = removed.findIndex((old) => skeleton(old.text) === skeleton(line.text))
+      if (index >= 0) {
+        const [old] = removed.splice(index, 1)
+        if (raisesTimeout(old!.text, line.text)) {
+          hits.push(hit('raises a timeout', file, line, `was: ${old!.text.trim().slice(0, 80)}`))
+        }
+        continue
+      }
+      if (!named(line.text)) continue
+      // The line changed more than its numbers: pair by the timeout's name, else it is a new timeout.
+      const key = keyOf(line.text)
+      index = removed.findIndex((old) => keyOf(old.text) === key)
+      if (index >= 0) {
+        const [old] = removed.splice(index, 1)
+        const [was, now] = [numbers(old!.text)[0], numbers(line.text)[0]]
+        if (now !== undefined && (was === undefined || now > was)) {
+          hits.push(hit('raises a timeout', file, line, `was: ${old!.text.trim().slice(0, 80)}`))
+        }
+      } else if (NEW_TIMEOUT.test(line.text.replace(TIMER, ''))) {
+        hits.push(hit('raises a timeout', file, line, 'was: none'))
       }
     }
   }

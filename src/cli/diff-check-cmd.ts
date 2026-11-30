@@ -21,7 +21,8 @@ always-human  Paths that always go to a person: CI workflows (except an edit tha
               Docs are skipped by the path and content rules.
 tradeoff      A flake fix that trades coverage for green, in test, test-runner, CI and
               package.json files: an added retry, an added skip, a serialised suite, or a
-              raised timeout (a changed line whose numbers only went up).
+              raised or added timeout (a changed line whose numbers only went up,
+              a raised last argument of a test call such as "}, 2000)", or a new timeout).
 
 A hit escalates whatever the policy says; \`supervisor policy check\` runs both checks and turns
 each hit into a blocker. A diff GitHub will not return whole fails here.

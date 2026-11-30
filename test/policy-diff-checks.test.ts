@@ -38,6 +38,14 @@ describe('supervisor policy check runs the diff checks', () => {
     expect(stdout).toContain('flake-fix trade-off: adds a retry: vitest.config.ts:2: +retry: 3,')
   })
 
+  it('escalates when GitHub returns a body that is not a diff', async () => {
+    const { code, stdout } = await check(fixture({ diff: '{"message":"oops"}\n' }), POLICY)
+    const result = JSON.parse(stdout)
+    expect(code).toBe(1)
+    expect(result.nextStep.action).toBe('escalate')
+    expect(result.blockers[0]).toContain("no 'diff --git' header")
+  })
+
   it('escalates when the diff cannot be read whole', async () => {
     const { code, stdout } = await check(fixture({ diffCode: 1 }), POLICY)
     const result = JSON.parse(stdout)

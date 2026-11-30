@@ -44,6 +44,41 @@ describe('flake-fix trade-off detector', () => {
     expect(hits(path, lines)).toEqual([`raises a timeout ${path}:3`])
   })
 
+  it.each([
+    ['}, 2000)', '}, 20000)'],
+    ["it('case', fn, 2000)", "it('case', fn, 20000)"],
+    ["test.each(rows)('case', fn, 2_000);", "test.each(rows)('case', fn, 20_000);"],
+    ['beforeAll(async () => {}, 1000)', 'beforeAll(async () => {}, 9000)'],
+  ])('flags a raised positional timeout %s', (before, after) => {
+    const lines = [`-  ${before}`, `+  ${after}`]
+    expect(hits('test/a.test.ts', lines)).toEqual(['raises a timeout test/a.test.ts:3'])
+  })
+
+  it.each([
+    [
+      'test/a.test.ts',
+      ["-  it('x', async () => {", "+  it('x', { timeout: 30000 }, async () => {"],
+    ],
+    ['test/a.test.ts', ['+  vi.setConfig({ testTimeout: 30000 })']],
+    ['test/a.test.ts', ['+  vi.setConfig({ testTimeout })']],
+    ['test/a.test.ts', ['+  jest.setTimeout(30000)']],
+    ['test/a.test.ts', ['+  jest.setTimeout(ms)']],
+    ['vitest.config.ts', ['+  testTimeout: 30_000,', '+  hookTimeout: 20_000,']],
+    ['test/a.ts', ['+  timeout: 20']],
+    ['test/a.ts', ['-  timeout: 10', '+  hookTimeout: 20']],
+    ['test/a.ts', ['-  timeout: undefined', '+  timeout: 20 // set']],
+  ])('flags an added timeout in %s: %j', (path, lines) => {
+    const found = hits(path, lines)
+    expect(found.length).toBeGreaterThan(0)
+    expect(found.every((entry) => entry.startsWith('raises a timeout '))).toBe(true)
+  })
+
+  it('names that a new timeout had none before', () => {
+    const lines = ['+  testTimeout: 9']
+    const [hit] = scanDiff(diffOf({ path: 'vitest.config.ts', lines }), ['tradeoff'])
+    expect(hit?.text).toBe('+testTimeout: 9 (was: none)')
+  })
+
   it('pairs a raised timeout with its own old line, not the next one by position', () => {
     const lines = ['-  timeout: 10', '-  hookTimeout: 5', '+  hookTimeout: 9', '+  other: 1']
     expect(hits('test/a.test.ts', lines)).toEqual(['raises a timeout test/a.test.ts:3'])
@@ -63,8 +98,19 @@ describe('flake-fix trade-off detector', () => {
       ['-  testTimeout: 5000, // a', '+  testTimeout: 5000, // b'],
     ],
     ['mixed numbers', 'test/a.ts', ['-  timeout: [10, 20]', '+  timeout: [30, 5]']],
-    ['another timeout key', 'test/a.ts', ['-  timeout: 10', '+  hookTimeout: 20']],
-    ['a new timeout with no old one', 'test/a.ts', ['+  timeout: 20']],
+    [
+      'a lowered timeout with an edited comment',
+      'test/a.ts',
+      ['-  timeout: 10 // a', '+  timeout: 5 // b'],
+    ],
+    ['a lowered positional timeout', 'test/a.test.ts', ['-  }, 20000)', '+  }, 2000)']],
+    ['a new positional argument', 'test/a.test.ts', ['+  }, 2000)']],
+    ['a trailing number outside a test file', 'src/a.ts', ['-  }, 2000)', '+  }, 20000)']],
+    ['a trailing number outside a test call', 'test/a.test.ts', ['-  add(1, 2)', '+  add(1, 20)']],
+    ['a raised timer delay', 'test/a.test.ts', ['-  setTimeout(r, 100)', '+  setTimeout(r, 500)']],
+    ['a new timer', 'test/a.test.ts', ['+  window.setTimeout(r, 500)']],
+    ['a timeout word with no number', 'test/a.test.ts', ["+  it('handles timeout', fn)"]],
+    ['a new timeout name with no number', 'test/a.ts', ['-  timeout: 10', '+  timeoutLabel: x']],
     ['a removed retry', 'vitest.config.ts', ['-  retry: 3,']],
     ['retries set to zero', 'playwright.config.ts', ['+  retries: 0,']],
     ['a retry call of zero', 'test/a.ts', ['+  retry(0)']],
