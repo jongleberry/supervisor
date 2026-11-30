@@ -51,6 +51,7 @@ Whether a review is required is a rule in the merge policy, not a setting here.
 - **`timeout`** (default `"2h"`) is how long one wait runs before returning `timedOut: true`.
 - **`advance`** (default `false`) advances the stored cursor and marks returned event ids seen at return instead of waiting for `supervisor state advance-hh`.
 - **`updateCheckDelay`** (default `"10m"`) bounds how long the wait stays idle after a dependency-bot pull request merges cleanly.
+- **`updateCheck`** (`"on"` or `"off"`, default `"on"`) set to `"off"` on a host that cannot run the update check's browser step: the wait stops queuing `pendingUpdateChecks` after a dependency-bot merge and never returns `updateCheckDue`, and the sweep reports the affected repositories as not checked.
 - **`hookHarness`** (deprecated) is accepted for compatibility with older configuration files and ignored, because `supervisor` now uses its bundled `hook-harness` dependency directly.
 
 ## Sweep cap

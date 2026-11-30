@@ -366,6 +366,10 @@
           "type": "string",
           "pattern": "^[0-9]+[smhd]?$",
           "default": "10m"
+        },
+        "updateCheck": {
+          "enum": ["on", "off"],
+          "default": "on"
         }
       }
     },

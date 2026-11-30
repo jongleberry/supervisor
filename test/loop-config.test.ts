@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { validateConfigData } from '../src/cli/config-validate.js'
 import { applyDefaults, expandHome } from '../src/config/defaults.js'
 import { ConfigError, loadConfig, requireStateDir, resolveConfigPath } from '../src/config/load.js'
 import {
@@ -92,6 +93,7 @@ describe('loop config loading', () => {
       timeout: '30m',
       advance: false,
       updateCheckDelay: '10m',
+      updateCheck: 'on',
     })
     expect(requireStateDir({ path: examplePath, config })).toBe('/var/state')
   })
@@ -173,5 +175,15 @@ describe('repository selection', () => {
       { owner: 'o', kind: 'org' as const, repos: ['beta'] },
     ]
     expect(selectRepos(scopes, listed)).toEqual(['alpha', 'beta'])
+  })
+})
+
+describe('eventWait.updateCheck', () => {
+  it('accepts on or off and refuses another value', () => {
+    const config = JSON.parse(readFileSync(examplePath, 'utf8')) as Record<string, unknown>
+    config.eventWait = { updateCheck: 'off' }
+    expect(validateConfigData(config)).toEqual({ valid: true })
+    config.eventWait = { updateCheck: 'maybe' }
+    expect(validateConfigData(config).valid).toBe(false)
   })
 })

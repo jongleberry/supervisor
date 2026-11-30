@@ -76,6 +76,7 @@ export function applyDefaults(raw: SupervisorConfig): LoopConfig {
       timeout: '2h',
       advance: false,
       updateCheckDelay: '10m',
+      updateCheck: 'on',
       ...wait,
     },
   }

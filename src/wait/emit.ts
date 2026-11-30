@@ -38,6 +38,9 @@ export function pendingChecks(
   state: JsonObject,
   loaded: LoadedConfig,
 ): Array<{ repo: string; at: Json }> {
+  if (loaded.config.eventWait.updateCheck === 'off') {
+    return []
+  }
   const pending = expectArray(get(state, 'pendingUpdateChecks') ?? [], 'pendingUpdateChecks')
   return pending
     .filter(isObject)

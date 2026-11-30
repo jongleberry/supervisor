@@ -255,7 +255,8 @@ here goes to code-reviewer (see [Reviews go to code-reviewer](#rules-for-every-p
   exposes no REST endpoint, so batch every target of one owner into one in-page script in the host
   browser, with no clicks, following
   [references/dependency-update-check.md](references/dependency-update-check.md). Record
-  `update check requested` per repository.
+  `update check requested` per repository. When `eventWait.updateCheck` is `"off"` (a headless
+  host), skip this step and report those repositories as `update check not run`.
 
 ## Phase B - Automation PRs
 

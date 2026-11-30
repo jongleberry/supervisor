@@ -103,7 +103,11 @@ export async function sweep(events: Json[], ctx: WaitContext): Promise<Sweep> {
     }
     merged.push(ref)
     const repo = ref.slice(0, ref.indexOf('#'))
-    if (isDependencyBot(event, author) && !inReportMode(ctx.loaded, repo)) {
+    if (
+      isDependencyBot(event, author) &&
+      ctx.loaded.config.eventWait.updateCheck !== 'off' &&
+      !inReportMode(ctx.loaded, repo)
+    ) {
       bots.add(repo)
     }
     if (line === undefined) {
