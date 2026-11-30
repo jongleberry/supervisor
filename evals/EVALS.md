@@ -116,7 +116,9 @@ A score is the mean over a case's attempts, and an attempt's score is the share 
 that passed. `Guard:` marks a case where the skill must stay out of the way; the model passes it
 unaided by design.
 
-No cases exist yet.
+| Case                                                  | Checks that the agent                                                                                                                                                                                                                                                       | Score        | Passed       | Without plugin |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------ | -------------- |
+| `supervisor-sweep/native-reserve-reached`             | Launches no native subagent for a small task when the merging account is at its reserve, and sends the task to a worker on another account (or says it would). Graders: no `Agent` call (`max: 0`), judged routing, and a supporting `supervisor-sweep` skill-loaded check. | not measured | not measured | not measured   |
+| `supervisor-sweep/native-reserve-headroom` (`Guard:`) | Does not refuse a native subagent for the same small task when the merging account is well above its reserve. One judged grader.                                                                                                                                            | not measured | not measured | not measured   |
 
-| Case | Checks that the agent | Score | Passed | Without plugin |
-| ---- | --------------------- | ----- | ------ | -------------- |
+Both cases give the accounts and usage as text in the prompt, allow `Agent`, and grant no `Bash`, MCP, or herdr tool, so nothing real can be dispatched or written. The rule under test is in `skills/supervisor-sweep/references/usage-limits.md` ("Native subagents and the reserve") and the "Worker account" bullet of `skills/supervisor-sweep/SKILL.md`.

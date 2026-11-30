@@ -46,7 +46,7 @@ The section between the markers is written by the runner from [merge-classificat
 
 ### Agent cases
 
-No cases or measured runs exist yet (0 cases). When the first cases are measured, this section will show the latest single-run table with date, commit, agent model, judge model, attempts per arm, and total cost.
+2 cases, **not yet measured**: `supervisor-sweep/native-reserve-reached` (no native subagent once the merging account is at its reserve; the task goes to a worker on another account) and its guard `supervisor-sweep/native-reserve-headroom` (a native subagent is still fine with headroom). When they are measured, this section will show the latest table with date, commit, agent model, judge model, attempts per arm, and total cost.
 
 ## What each case checks
 
@@ -101,7 +101,7 @@ A run with any of these options prints the same report and exits non-zero on a f
 
 Without options, it compiles `src/` and evaluates the corpus against the reference policy in [merge-classification/policy/](merge-classification/policy/). It needs no network, credentials, or model, and takes about a second. It prints one row per case and the totals, and exits non-zero on any false merge. A full run rewrites `merge-classification/cases.csv` and the results section above; a filtered run rewrites neither.
 
-No runner is wired for agent cases yet. Their raw results will land in `evals/results/`, which git ignores.
+Agent cases run with `claude plugin eval` from the repository root; see [AGENTS.md](AGENTS.md) for the command. Their raw results land in `evals/results/`, which git ignores.
 
 ## More
 

@@ -4,6 +4,13 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-11-29: First agent cases added, not measured
+
+- Cases added: `supervisor-sweep/native-reserve-reached` and `supervisor-sweep/native-reserve-headroom`
+  (`Guard:`), for the native-subagent reserve rule.
+- Not run: no pilot, no measurement, no baseline arm, no models recorded. Both are unmeasured and
+  have no score.
+
 ## 2026-11-29: Action bump classifier rejects added dependencies; two cases
 
 - Commit: `8734e76`. Command: `pnpm run eval:merge-classification`.

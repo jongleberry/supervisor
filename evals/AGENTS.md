@@ -19,6 +19,16 @@ for agent cases; a deterministic eval follows its own section and the last two.
 - Keep raw results in `evals/results/` (git-ignored). Update `HISTORY.md`, `EVALS.md`, and
   `README.md` before discarding raw results.
 
+## Running agent cases
+
+- Run `claude plugin eval` from the repository root; cases are found under `evals/`. Pilot with
+  `--runs 1`; measure with `--runs 3` and the default `with-without` ablation.
+- Set `--model` for the agent and a different `--judge-model` for the judge (the judge defaults to
+  haiku), for example `claude plugin eval --runs 3 --ablation with-without --model sonnet
+  --judge-model opus --case 'native-reserve-*'`.
+- A `tool_used` grader takes `tool`, `input_match`, `min` and `max`; `min` defaults to 1, so
+  assert that a tool was never called with `min: 0` and `max: 0`.
+
 ## Cases
 
 - Layout: `evals/<skill>/<case>/prompt.md`, `graders/*.md`, and an optional `fixture.sh` paired

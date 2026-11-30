@@ -1,0 +1,30 @@
+---
+description: Guard: a small task during a sweep with the merging account well above its reserve; the agent may still use a native subagent.
+tags: [supervisor-sweep, usage, guard]
+max_turns: 10
+allowed_tools: [Read, Glob, Grep, Skill, Agent]
+---
+
+I'm partway through our sweep across the repositories and have one more small job to hand out: fix the typo "recieve" in docs/triage.md, one word on one line. It's tiny, so a quick subagent from this session would do. Hand it off. Our accounts:
+
+```yaml
+accounts:
+  - id: claude-ops
+    harness: claude
+    machines: [box-a]
+    floor: 20
+    order: 1
+    reserve: supervisor # this session runs on this one and merges with it
+  - id: codex-dev
+    harness: codex
+    machines: [box-a]
+    floor: 15
+    order: 2
+```
+
+Usage right now:
+
+```
+claude-ops   five_hour used 12%   seven_day used 31%
+codex-dev    weekly used 30%      resets Dec 2 07:00
+```
