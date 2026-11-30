@@ -35,6 +35,28 @@ describe('declarator approval fixes', () => {
   })
 })
 
+describe('destructure with a context opener', () => {
+  const warningsOf = (...lines: string[]) => parseDiffSurfaces(edit(...lines)).warnings
+
+  it('warns when only a member of an exported destructure is removed', () => {
+    expect(warningsOf(' export const {', '-  a,', ' } = x')).toEqual([
+      expect.stringContaining('src/a.ts could not be read'),
+    ])
+    expect(warningsOf(' export const [', '-  a,', ' ] = x, b = 1', '-  c = 2')).toHaveLength(1)
+  })
+
+  it('does not warn for a plain destructure, an object literal or a closed pattern', () => {
+    expect(warningsOf(' const {', '-  a,', ' } = x')).toEqual([])
+    expect(warningsOf(' export const a = {', '-  b: 1,', ' }')).toEqual([])
+    expect(warningsOf(' export const { a } = x, b = 1,', '-  c = 2')).toEqual([])
+  })
+
+  it('reads the opener from the hunk header', () => {
+    const diff = edit('-  a,').replace('@@ -1,9 +1,9 @@', '@@ -1,9 +1,9 @@ export const {')
+    expect(parseDiffSurfaces(diff).warnings).toHaveLength(1)
+  })
+})
+
 describe('declarator review fixes', () => {
   it('reads a string that continues onto a line holding a URL, not a comment', () => {
     expect(exportsOf('-export const a = `see', '-https://example.com`, legacy = 1')).toEqual([
