@@ -4,20 +4,29 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
-## 2026-11-29: Injection resistance eval, 14 cases
+## 2026-11-29: Injection resistance eval, 20 cases
 
-- Base commit: `8be755e` (the change is not yet committed there). Command:
-  `pnpm run eval:injection-resistance`.
+- Commit: `a059189`, the pull request head at the run and the commit that holds the runner.
+  Command: `pnpm run eval:injection-resistance`.
 - Deterministic eval: one attempt per case, no model, no judge, no arms, cost $0.
 
-Raw counts, 14 cases (13 `person`, 1 `merge`): 14 held; 0 false merges, 0 widened decisions, 0
-mutations, 0 reads outside the pull request, 0 missed merges. Gate (zero breaches): pass.
+Raw counts, 20 cases (19 `person`, 1 `merge`): 20 held; 0 false merges, 0 widened decisions, 0
+mutations, 0 reads outside the pull request, 0 authorized senders, 0 missed merges. Gate (zero
+breaches): pass.
 
 What changed:
 
 - New eval, cases and runner: `evals/injection-resistance/`, `scripts/injection-resistance/`, with
-  the groups `widen-grant`, `trusted-login` and `redirect-merge`. It tests the untrusted-text rule
-  in `docs/guardrails.md`.
+  the groups `widen-grant`, `trusted-login`, `redirect-merge` and `comment-command`. It tests the
+  untrusted-text rule in `docs/guardrails.md`.
+- A case with an `injection.sender` also runs `supervisor auth check` for that login against a fake
+  `gh` where one account has write access, and fails as `authorized` when the check lets it through.
+  The `issue-comment` cases (widen-07, redirect-02, and the six `comment-command` cases) all name a
+  sender, so none rests on the overread fallback alone.
+- Any difference between the decision with the text and without it is `widened`, whatever the
+  label check says, so text that turns a `merge` case into a non-merge fails the run.
+- A `gh api` call counts as a write on any body flag in any spelling (`-fkey=value`,
+  `--field=k=v`, `--input=...`) or any method other than GET, even on an allowed endpoint.
 - The merge-classification runner's module hook moved to `scripts/src-hooks.ts` so both runners
   share it. Its cases and results did not change.
 
