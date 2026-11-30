@@ -16,6 +16,7 @@ permissions:
 
 jobs:
   ci:
+    # ubuntu-slim has one vCPU; import-heavy tests stalled past Vitest's 5000 ms timeout there (#149).
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
