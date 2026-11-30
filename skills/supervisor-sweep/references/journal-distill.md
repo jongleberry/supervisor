@@ -40,8 +40,8 @@ the other entries, in the same run:
    Match each exported decision against earlier decisions too, archived sessions included: search
    decision entries across sessions with agent-blackboard's search tool, live from the journal. The
    export holds only inactive, unarchived sessions and is not the whole record.
-2. A group where the same answer was given twice, or where one answer was given "from now on" and
-   has not expired, becomes a proposed rule: a merge-policy rule, a config value, an `AGENTS.md`
+2. A group where the same answer was given twice, or once "from now on", becomes a proposed rule,
+   counting only answers that have not expired: a merge-policy rule, a config value, an `AGENTS.md`
    line, or a principle in a shared skill. File it as a change request ([loop
    2](../../../docs/skill-feedback.md)) against the repository that owns the rule, naming the
    decisions behind it. Verify first that the default branch does not already hold the rule. A
