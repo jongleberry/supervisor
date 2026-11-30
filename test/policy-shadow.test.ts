@@ -114,6 +114,26 @@ describe('shadowRules', () => {
     expect(json.nextStep.action).toBe('escalate')
   })
 
+  it('still asks for the review a shadow-only head waits on', async () => {
+    const waiting = { reviews: [] }
+    const config = await writePolicyConfig(temp, 'waiting.json', {
+      policy: PULL_DIR,
+      shadowRules: [SOURCE],
+    })
+    const gh = fixture({ shepherd: READY, ...waiting })
+    const { code, stdout } = await check(gh, ['--json'], { SUPERVISOR_CONFIG: config })
+    expect(code).toBe(1)
+    expect(JSON.parse(stdout).nextStep.action).toBe('request_review')
+  })
+
+  it('still collects the classifier results a shadow-only head waits on', async () => {
+    const dir = policyDir('shadow-classify')
+    const files = [file('src/index.ts'), file('lib/util.ts')]
+    const { json } = await run(dir, ['Source changes merge once reviewed'], 'classify', files)
+    expect(json.nextStep.action).toBe('collect_classifiers')
+    expect(json.nextStep.missing).toEqual(['repo/flake_fix'])
+  })
+
   it('is validated as unique one-line purposes', () => {
     const withRules = (value: unknown) => {
       const config = JSON.parse(readFileSync(EXAMPLE, 'utf8'))

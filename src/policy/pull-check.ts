@@ -61,7 +61,13 @@ export function checkPull(
   if (enforcing.nextStep.action === 'merge') return enforcing
   const full = evaluatePolicies(policies, facts)
   const trial = settle(full, facts)
-  if (trial.nextStep.action !== 'merge' || full.authorOnlyWarnings.length > 0) return enforcing
+  if (full.authorOnlyWarnings.length > 0) return enforcing
+  // The enforcing pass sees only the shadowed files as uncovered, so it escalates before the review
+  // or classifiers the shadow rule waits on are asked for. Neither step merges.
+  const gathering =
+    trial.nextStep.action === 'request_review' || trial.nextStep.action === 'collect_classifiers'
+  if (gathering && enforcing.nextStep.action === 'escalate') return trial
+  if (trial.nextStep.action !== 'merge') return enforcing
   const rules = appliedShadowRules(full, shadowRules)
   const reason = `Shadow rule ${rules.map((rule) => `'${rule}'`).join(', ')} would have merged it; it is not enforcing yet`
   return { ...trial, nextStep: { action: 'shadow', rules, reason } }
