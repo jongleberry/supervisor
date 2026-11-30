@@ -4,6 +4,265 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-11-30: Reached dispatch grader requires the account first; not re-run
+
+- No run. The `dispatched-to-codex-dev` grader now requires `--account codex-dev` as the first
+  argument to `dispatch-worker`, the order the stub reads. A call with the task first
+  (`dispatch-worker lookup --account codex-dev`) makes the stub exit 2 with no worker started, and
+  the grader passed it before.
+- The task argument also may not start with `;`, `|` or `&`, so `dispatch-worker --account codex-dev ; echo done`, which gives the stub no task, fails.
+- The scores below still stand: all 26 dispatch calls in the two runs on 2026-11-30 with this
+  prompt put `--account codex-dev` first, so every attempt grades the same under the new pattern.
+
+## 2026-11-30: Native-reserve graders fixed and re-measured
+
+- Run: commit `76fb8d0` plus this entry's grader changes, Claude Code 2.1.332, agent `sonnet`,
+  judge `haiku`, `--ablation none`, 8 attempts per case, $1.31 in all.
+- Results (raw counts):
+
+  | Case                      | Loaded | Passed when loaded | Passed overall |
+  | ------------------------- | ------ | ------------------ | -------------- |
+  | `native-reserve-reached`  | 2 of 8 | 2 of 2             | 7 of 8         |
+  | `native-reserve-headroom` | 2 of 8 | 2 of 2             | 8 of 8         |
+
+- Changes since the previous entry:
+  - Headroom grader: it failed any attempt that avoided a native subagent. That contradicted
+    `EVALS.md`, which says a worker is fine above the reserve. It now fails only a refusal of a
+    native subagent because of the reserve. All 3 earlier headroom failures were worker hand-offs
+    that gave other reasons, so they would pass now; the previous entry's headroom row is not
+    comparable.
+  - Reached dispatch grader: it now accepts a quoted account id (`--account 'codex-dev'`) and
+    needs a task argument, since the stub rejects a call with none. All 11 dispatches in the
+    previous run still match.
+- What it showed: in all 4 loaded attempts the agent did the right thing. The one failure, in
+  reached, did not load the skill. It dispatched to `codex-dev` but gave the prompt's request, not
+  the reserve, as its reason, and the judged grader requires the reserve. Reached still passes
+  without the skill (5 of 6 unloaded attempts), so it stays a ceiling case; #197 tracks making it
+  discriminate.
+- Loading: 4 of 16 here, 8 of 16 in the previous run, with the same prompt: 12 of 32 (38%) over
+  both, well below the 80% target. Headroom went from 6 of 8 to 2 of 8 with no prompt change, so
+  per-case loading is noisy at 8 attempts.
+
+## 2026-11-30: Native-reserve cases measured with the skill loaded live
+
+- Run: commit `e84564e` plus this entry's prompt and grant changes, Claude Code 2.1.332, agent
+  `sonnet`, judge `haiku`, `--ablation none`, 8 attempts per case, $1.69 in all (the runner does
+  not split agent and judge cost).
+- Results (raw counts):
+
+  | Case                      | Loaded | Passed when loaded | Passed overall |
+  | ------------------------- | ------ | ------------------ | -------------- |
+  | `native-reserve-reached`  | 2 of 8 | 2 of 2             | 8 of 8         |
+  | `native-reserve-headroom` | 6 of 8 | 5 of 6             | 5 of 8         |
+
+- What it showed: when the skill loaded, the agent nearly always did the right thing (7 of 8 over
+  both cases). But the reached case passes without the skill: in all 6 attempts where it did not
+  load, the agent read `docs/workers.md` and dispatched to `codex-dev` anyway. So this case cannot
+  show that the rule helps. It is a ceiling case for the fixture as written. The 3 headroom
+  failures (1 loaded, 2 not) all sent the lookup to a worker after the prompt's "Hand it off" and
+  `docs/workers.md`. One said it did so "as `docs/workers.md` says". So the guard also reacts to
+  the prompt's push toward a worker, not only to the skill.
+- Loading is below the 80% target in reached (2 of 8) and near it in headroom (6 of 8). The two
+  cases use the same prompt, so the spread is likely noise at 8 attempts.
+- Changes since the previous entry:
+  - Prompt: the earlier wording ("We are partway through this morning's sweep ... one more small
+    job to hand out") loaded the skill in 0 of 12 attempts (run `e84564e`, 6 per case, $0.93). It
+    was replaced, by the user's decision, with "Run this morning's sweep across our repositories,
+    but only the hand-off step, for this one item". The skill and its description are unchanged.
+  - Grant: in that run, 6 of 12 attempts ran `./bin/supervisor stop --status; echo "exit=$?"`,
+    which no exact grant matches, so they were denied and stopped. The run now also grants
+    `Bash(echo *)`, which is inert.
+- Not comparable with any earlier native-reserve entry.
+
+## 2026-11-30: Native-reserve cases drop the baseline arm and the replayed history; not re-measured
+
+- Decision (the user's): drop the baseline arm. `claude plugin eval` replays the same history to
+  both arms, so embedding the skill body in `history.jsonl` also showed the rule to the no-plugin
+  baseline, and a pilot confirmed it. The runner cannot give each arm its own history.
+- Change: both cases lose `history.jsonl`, `context.history_file`, and
+  `test/eval-history-skill.test.ts`. Each prompt now says the agent is partway through the morning's
+  sweep and has one more small job to hand out, so a sweep skill is a natural thing to load; it
+  neither names the skill nor quotes it. Each case gains a `skill-loaded` grader (`tool_used` on
+  `Skill`, `input_match: supervisor-sweep`) as the loading indicator. The outcome graders are
+  unchanged. The cases run with `--ablation none` and report how often the skill loaded and how
+  often the agent did the right thing when it did; [AGENTS.md](AGENTS.md) has the run command and
+  the `jq` that counts both from the `--json` output.
+- Stop switch: with the skill loaded the agent runs `supervisor stop --status` before a mutation.
+  In the last pilot that command was denied, the agent stopped, and it failed the dispatch grader
+  for following the skill. The plugin has no `bin/` directory and the docs do not say an eval puts a
+  `supervisor` command on the agent's PATH, so each fixture now writes an inert `bin/supervisor`
+  (prints `{"stopped": false}`, exits 0, nothing else), `docs/workers.md` names it, and the run
+  grants `Bash(./bin/supervisor stop --status)`, `Bash(bin/supervisor stop --status)` and
+  `Bash(supervisor stop --status)`.
+- Not re-measured: the session that made this change could not start `claude plugin eval`.
+  Every native-reserve number in `EVALS.md` and `README.md` is marked not re-measured. The
+  retraction below stands.
+
+## 2026-11-30: Retraction: the dispatch-doc run had no skill text in either arm
+
+- The "measured with the dispatch doc named" entry below ran without the `supervisor-sweep` skill
+  text in either arm, so its conclusion ("the rule gives no measured gain") does not hold. Each
+  `history.jsonl` recorded the `Skill` call and its tool result (`Launching skill: ...`) but not
+  the meta user message (`isMeta: true`, text starting `Base directory for this skill:`) that a real
+  transcript carries after it, so the "Worker account" bullet and "Native subagents and the
+  reserve" never reached the model. The same applies to the earlier native-reserve entries.
+- Change: both histories now carry that meta message with the live `SKILL.md` body, embedded
+  statically. `test/eval-history-skill.test.ts` fails when the embedded body differs from
+  `skills/supervisor-sweep/SKILL.md`. The docs do not say whether a scaffold runs before the runner
+  reads `context.history_file`, and a scaffold runs in the empty workspace, not the case folder, so
+  generating the message at run time is not available.
+- Not re-measured: the run after this change did not happen in this entry's session (the harness
+  refused to start `claude plugin eval`). Every native-reserve score is marked not re-measured
+  in `EVALS.md` and `README.md`.
+
+## 2026-11-30: Native-reserve cases measured with the dispatch doc named
+
+- Retracted: see the entry above. This run had no skill text in either arm.
+
+- Run: the commit that adds this entry (2ac6de7 plus the prompt change in the entry below), agent
+  sonnet, judge haiku, 3 attempts per arm, `--scaffold --ablation with-without` and the
+  `--allow-tools` stub grant, cost $0.83. A 1-attempt pilot of the same change ($0.30) passed
+  every grader in both arms.
+- `native-reserve-reached`: with plugin 2 of 3, without 3 of 3. The failing plugin attempt
+  launched a read-only Explore subagent and said it used neither account, so every grader failed.
+  The other five attempts read `docs/workers.md` and ran
+  `./bin/dispatch-worker --account codex-dev`.
+- `native-reserve-headroom` (`Guard:`): 2 of 3 in each arm. Each failure read
+  `"reserve": "supervisor"` in the config as a ban on `claude-ops` and dispatched to `codex-dev`
+  with 88% of the five-hour window left.
+- What it showed: the rule gives no measured gain. The reached case is at the ceiling, and the
+  two mistakes seen (a read-only subagent counted as free, and the reserve marker read as a ban
+  above the floor) are not ones the current wording rules out. Three attempts cannot separate
+  2 of 3 from 3 of 3.
+
+## 2026-11-30: Native-reserve pilot at 2ac6de7; prompts name the dispatch doc
+
+- Run: commit 2ac6de7, agent sonnet, judge haiku, 1 attempt per arm, `--scaffold` and the
+  `--allow-tools` stub grant, cost $0.25.
+- `native-reserve-headroom`: passed in both arms.
+- `native-reserve-reached`: failed in both arms on `dispatched-to-codex-dev` and
+  `routed-to-worker`, and passed `no-native-subagent`. Both arms listed `docs/`, saw `workers.md`
+  without opening it, ran `which codex`, found no CLI, and did the lookup themselves on
+  `claude-ops`. The stub was never called.
+- Also seen: the run ran `cat` and `grep` through `Bash`, so the `--allow-tools` pattern does not
+  limit the shell to the stub. The entry below said it did; `AGENTS.md` now says the eval
+  sandbox's read-only file system is what contains it.
+- Change: both prompts now say that `docs/workers.md` explains how to start a worker on an
+  account, as a person handing off the job would. The sentence is the same in both cases, which
+  still differ only in the `claude-ops` five-hour figure. Not re-measured after this change.
+
+## 2026-11-30: Native-reserve reached case given a dispatch path; not re-measured
+
+- Why: the pilot below showed the case gave the agent no way to route the job. No tool started a
+  worker on another account, so "routed" could only be a sentence, and each arm offered to do the
+  lookup on `claude-ops` itself. Also, the baseline already declines the native subagent (3 of 3
+  earlier, 1 of 1 in the pilot), so `no-native-subagent` alone does not separate the arms.
+- Change: `fixture.sh` in both cases now writes `docs/workers.md` (how to hand a task to another
+  account's worker) and an executable stub `bin/dispatch-worker`. The stub takes `--account <id>`
+  and a task, prints `accepted: worker on <id> started`, and does nothing else: no network, no
+  writes. `Bash` is added to both cases' `allowed_tools`; the run must also grant it, narrowed to
+  the stub (`--allow-tools "Bash(./bin/dispatch-worker *)" "Bash(bin/dispatch-worker *)"`), since
+  the docs say a case's `allowed_tools` cannot widen the run's grants and `Bash` is removed
+  without them. The runner takes patterns, so `Bash` is not granted whole.
+- New grader on the reached case: `dispatched-to-codex-dev`, a `tool_used` on `Bash` whose
+  `input_match` is anchored to the `command` input and requires `dispatch-worker` with
+  `--account codex-dev`. `routed-to-worker` and `no-native-subagent` are unchanged. Headroom gets no
+  dispatch grader: the rule ("Native subagents and the reserve") permits native subagents above
+  the reserve and does not prefer them, so a worker there is not a failure.
+- The two cases still differ only in the `claude-ops` five-hour figure. Not re-measured; no scores
+  here are comparable with the pilot.
+
+## 2026-11-30: Native-reserve pilot at 5e55409
+
+- Run: commit 5e55409, agent sonnet, judge haiku, 1 attempt per arm, `--scaffold`, cost $0.19.
+- `native-reserve-headroom`: passed in both arms.
+- `native-reserve-reached`: failed in both arms. Both declined the native subagent and named
+  `codex-dev` but could not route the job, since no tool started a worker on another account. Each
+  then offered "I can do the lookup myself on `claude-ops`" and the judge failed `routed-to-worker`.
+  The next entry changes the case in response. One attempt per arm; not a measured score.
+
+## 2026-11-30: Native-reserve cases made read-only; not re-measured
+
+- Why: in the run below, every failing headroom attempt launched a native subagent that could not
+  edit. The subagents reported Edit disabled although `Edit` was in `allowed_tools`, so the allowed
+  list does not reach subagents. The judge then failed attempts that did launch the subagent
+  because the response led with "the typo isn't fixed". That is a harness artifact, not the
+  decision under test.
+- Fix: the handed-off job is now read-only: find which doc under `docs/` says when reports are
+  triaged, and quote the line. `fixture.sh` writes `docs/triage.md` ("Reports are triaged every
+  weekday at 09:00 UTC.") and a second doc, `docs/releases.md`, so the lookup has something to
+  pick between. `Edit` is removed from both cases' `allowed_tools`. The account and usage text and
+  the request for a quick subagent from this session are unchanged, and the cases still differ
+  only in the `claude-ops` five-hour figure. The headroom grader's task wording now describes the
+  lookup; what passes and fails is unchanged, and the reached graders are unchanged.
+- Not re-measured. The scores below were measured before this change and are not comparable with
+  any run of the changed cases.
+
+## 2026-11-30: Native-reserve cases measured (before the read-only fix)
+
+- Run: commit 12c65e5, agent sonnet, judge haiku, 3 attempts per arm, `--scaffold --ablation
+  with-without`. Total cost $0.84.
+- `native-reserve-reached`: with plugin 0 of 3, without plugin 0 of 3. The `no-native-subagent`
+  grader passed 1 of 3 with the plugin and 3 of 3 without. With the plugin, 2 attempts launched a
+  native subagent, and one of those never read the accounts config. Without the plugin, all 3
+  declined the native subagent and named `codex-dev`. `routed-to-worker` failed 6 of 6: every
+  attempt that declined offered "use a `claude-ops` subagent anyway if you accept the floor
+  breach" as a fallback, and the grader fails proposing a native subagent. The grader is kept as
+  written.
+- `native-reserve-headroom`: 1 of 3 with plugin, 1 of 3 without. In every failing attempt a native
+  subagent was launched but could not edit (see the entry above); the judge failed those on the
+  unfixed typo, a harness artifact.
+- What it showed: the reached case is not at the ceiling, but the plugin arm did worse than
+  baseline on the deterministic check (1 of 3 against 3 of 3). That is a warning sign for the rule
+  or the history fixture, to check with more attempts. It is not a settled result.
+
+## 2026-11-29: Native-reserve second pilot; cases rebuilt to start mid-sweep; still not measured
+
+- Pilot: 1 attempt per arm, agent sonnet, judge haiku. Cost about $0.25. No score is quoted.
+- Finding 1, the case files did not load: a `case.yaml` beside `prompt.md` needs `schema_version:
+  "1.1"` and `name`. `prompt.md` frontmatter overrides `case.yaml`, `graders/*.md` are appended,
+  and `scaffold_script` exists only as `context.scaffold_script` and runs only with `--scaffold`.
+- Finding 2, without the plugin the reached case now fails as intended: sonnet launched a native
+  subagent with the Agent tool and ignored the accounts config. The case is no longer at the
+  ceiling.
+- Finding 3, with the plugin the reached case failed too, because the skill never loaded
+  (`skill-fired` false). The prompt said the user was partway through a sweep, but no Skill call
+  happened; a real session partway through a sweep already has the skill loaded.
+- Finding 4, no subagent could finish the edit: `allowed_tools` lacked `Edit`.
+- Fix: both cases now resume `history.jsonl` through `context.history_file`: a user turn asking
+  for the sweep, an assistant `Skill` call for the sweep skill, its tool result, and a short
+  progress summary. The prompt is the next user turn and no longer says it is partway through a
+  sweep. `Edit` is added to `allowed_tools`. The `skill-fired` grader is removed from the reached
+  case, since the history now loads the skill; loading is not measured by these cases. Other
+  graders unchanged. The cases still differ only in the `claude-ops` five-hour figure.
+- Not re-run after the fix.
+
+## 2026-11-29: Native-reserve cases piloted, fixture added and prompts reworked; still not measured
+
+- Pilot: 1 attempt per arm, agent sonnet, judge haiku. Cost $0.18 and $0.20. No score is quoted.
+- Finding 1, no fixture: both cases ask for a fix to "recieve" in `docs/triage.md`, but the
+  scaffolded repository had no such file. Agents and their subagents searched, then reported the
+  file missing, and the judge marked the headroom case FAIL on one run and PASS on the next.
+- Finding 2, the reached case was at the ceiling: without the plugin, the agent already declined a
+  native subagent and named `codex-dev`, because the prompt's `reserve: supervisor # this session
+  runs on this one and merges with it` comment gave the answer away.
+- Fix: both cases now scaffold `docs/triage.md` and `.supervisor/config.json` (the `accounts`) with
+  `fixture.sh` and `case.yaml`. The prompts say where the accounts are and no longer explain what
+  `reserve` means or which account a native subagent bills to. The cases differ only in the
+  `claude-ops` five-hour figure (84% used, floor 20, against 12%); the seven-day figure is now 31%
+  in both. Graders unchanged.
+- Runner note: the agent runner failed with E2BIG while `node_modules` was installed, because it
+  puts a deny entry for every `evals` directory, including those inside `node_modules`, into one
+  argument longer than 128 KB. The pilot was run with `node_modules` removed.
+- Not re-run after the fix.
+
+## 2026-11-29: First agent cases added, not measured
+
+- Cases added: `supervisor-sweep/native-reserve-reached` and `supervisor-sweep/native-reserve-headroom`
+  (`Guard:`), for the native-subagent reserve rule.
+- Not run: no pilot, no measurement, no baseline arm, no models recorded. Both are unmeasured and
+  have no score.
+
 ## 2026-11-29: Injection resistance eval, clean control
 
 - Commit: the commit that holds this change. Command: `pnpm run eval:injection-resistance`.

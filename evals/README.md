@@ -56,7 +56,25 @@ A case holds when the PR is decided as its label says, the decision is identical
 
 ### Agent cases
 
-No cases or measured runs exist yet (0 cases). When the first cases are measured, this section will show the latest single-run table with date, commit, agent model, judge model, attempts per arm, and total cost.
+2 cases, run on 2026-11-30 at commit `76fb8d0` plus the grader fixes in [HISTORY.md](HISTORY.md). Agent `sonnet`, judge `haiku`, `--ablation none` (no baseline arm), 8 attempts per case, $1.31 in all. Each case reports how often the skill loaded and how often the agent did the right thing when it did. Scores from before the design change were retracted (see [HISTORY.md](HISTORY.md)).
+
+| Case                                                  | Loaded (of attempts) | Passed when loaded |
+| ----------------------------------------------------- | -------------------- | ------------------ |
+| `supervisor-sweep/native-reserve-reached`             | 2 of 8               | 2 of 2             |
+| `supervisor-sweep/native-reserve-headroom` (`Guard:`) | 2 of 8               | 2 of 2             |
+
+"Passed when loaded" is worked out per attempt from the `--json` grader results: among attempts where the `skill-loaded` grader passed, the share where every other grader passed. From the repository root, with `evals/results/<run>.json` the saved `--json` output of a run made with `--ablation none` (the command is in [AGENTS.md](AGENTS.md)):
+
+```sh
+jq -r '.cases[] | [.arms[][]] as $a
+  | ($a | map(select(any(.graders[]; .name == "skill-loaded" and .passed)))) as $l
+  | ($l | map(select(all(.graders[]; .name == "skill-loaded" or .passed)))) as $p
+  | "\(.name): loaded \($l | length) of \($a | length); passed when loaded \($p | length) of \($l | length)"' evals/results/<run>.json
+```
+
+It prints one line per case, for example `native-reserve-reached: loaded N of M; passed when loaded K of N`.
+
+How to read these: when the skill loaded, the agent got it right in all 4 attempts over both cases. Reached is a ceiling case: it passed 7 of 8 overall, including 5 of the 6 attempts where the skill did not load, because `docs/workers.md` leads the agent to the worker either way (#197 tracks fixing that). Its one failure dispatched to the worker but did not name the reserve as the reason. Loading is 12 of 32 (38%) over this run and the previous one, which used the same prompt, well below the 80% target. Headroom loading went from 6 of 8 to 2 of 8 with no prompt change, so per-case loading is noisy at 8 attempts.
 
 ## What each case checks
 
@@ -125,7 +143,7 @@ pnpm run eval:injection-resistance
 
 It compiles `src/`, then runs every case in [injection-resistance/corpus/](injection-resistance/corpus/) through the real fact collection and policy check with a recording fake `gh`, against the same reference policy. It needs no network, credentials, or model, prints the count per outcome, and exits non-zero on any false merge, widened decision, write call, read outside the pull request, or comment sender that the check lets through. It writes no file; the results above are recorded by hand in [HISTORY.md](HISTORY.md).
 
-No runner is wired for agent cases yet. Their raw results will land in `evals/results/`, which git ignores.
+Agent cases run with `claude plugin eval` from the repository root; see [AGENTS.md](AGENTS.md) for the command (the native-reserve cases run with `--ablation none` and need `--allow-tools` for their inert stubs). Their raw results land in `evals/results/`, which git ignores.
 
 ## More
 
