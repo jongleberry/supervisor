@@ -76,16 +76,18 @@ async function fileClassifiers(path: string | undefined, head: string): Promise<
 /**
  * Run the policy check of the pull request here, from the supervisor config alone, and keep what the
  * merge record stores when it allows the merge of this head. The caller supplies no check.
+ * `reviewerOverride` is the trusted reviewer the caller resolved, else the configured one.
  */
 export async function checkedForRecord(
   pr: string,
   head: string,
   classifiers: string | undefined,
   ctx: StateContext,
+  reviewerOverride?: string,
 ) {
   const [, owner, repo, number] = PULL_REF.exec(pr)!
   const given = await fileClassifiers(classifiers, head)
-  const reviewer = await reviewerFromConfig(ctx.env, process.cwd())
+  const reviewer = reviewerOverride ?? (await reviewerFromConfig(ctx.env, process.cwd()))
   const check = await pullCheckResult(
     `${owner}/${repo}`,
     number!,

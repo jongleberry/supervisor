@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util'
 import { need, TEXT, UsageError, type StateContext } from './context.js'
 import { dumps, type JsonObject } from './json.js'
 import { PULL_REF } from './late-review.js'
-import { approvedReviews } from './merge-stack-review.js'
+import { approvedReviews, trustedReviewer } from './merge-stack-review.js'
 import { checkedForRecord } from './merge-check.js'
 import { refuseWhenStopped } from './stop.js'
 import { arrayField, loadState, saveState, StateError, withStateLock } from './store.js'
@@ -143,14 +143,21 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
     refuse(`--pr '${pr}' must look like owner/repo#N`)
   }
   const { repository, layers, all } = await openLayers(pr, ctx)
-  const reviews = await approvedReviews(repository, layers, values.reviewer?.trim(), ctx)
+  const reviewer = await trustedReviewer(values.reviewer?.trim(), ctx)
+  const reviews = await approvedReviews(repository, layers, reviewer, ctx)
   const records: JsonObject[] = []
   for (const layer of layers) {
     const ref = `${repository}#${layer.pr}`
     const head = layer.headRefOid.toLowerCase()
     const file = await classifierFile(values.classifiers, layer.pr)
     try {
-      const { rules, classifiers, seats, readiness } = await checkedForRecord(ref, head, file, ctx)
+      const { rules, classifiers, seats, readiness } = await checkedForRecord(
+        ref,
+        head,
+        file,
+        ctx,
+        reviewer,
+      )
       const at = ctx.now()
       const review = reviews.get(layer.pr)!
       records.push({ pr: ref, head, at, rules, classifiers, seats, readiness, review, alwaysHuman })
@@ -158,6 +165,9 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
       refuse(`${ref} is refused, so no layer is recorded: ${(error as Error).message}`, error)
     }
   }
+  // A review dismissed since the first read must not be recorded: read the approvals again.
+  await approvedReviews(repository, layers, reviewer, ctx)
+  // Last await before persisting: the stack must still be the one whose approvals were just read.
   if (shape((await openLayers(pr, ctx)).all) !== shape(all)) {
     refuse(
       'the stack changed (a layer added, removed or pushed) during the check; nothing recorded',

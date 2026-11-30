@@ -60,6 +60,56 @@ describe('supervisor state merge-stack review gate', () => {
     expect((await loop.state()).mergeRecords[0].review).toContain('reviewer approved')
   })
 
+  it('gives the policy check the --reviewer account when the config names none', async () => {
+    const done = await run()
+    expect(done.code).toBe(0)
+    expect(check.fn).toHaveBeenCalledTimes(3)
+    for (const call of check.fn.mock.calls) {
+      expect(call[4]).toBe('reviewer')
+    }
+  })
+
+  it('refuses when a review is dismissed during the checks, and records nothing', async () => {
+    check.fn.mockImplementation(async (ref: string) => {
+      if (ref.endsWith('#9')) {
+        byPr.set(8, [review(sha('b'), 'Comment')])
+      }
+      return ALLOWED
+    })
+    const refused = await run()
+    expect(refused).toMatchObject({ code: 1, stdout: '' })
+    expect(refused.stderr).toContain(
+      `${REPO}#8: the latest final review from reviewer is not an approval`,
+    )
+    expect(read.fn).toHaveBeenCalledTimes(6)
+    await expect(loop.state()).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
+  it('refuses when a layer is pushed during the second review read, and records nothing', async () => {
+    let moved = false
+    let reads = 0
+    read.fn.mockImplementation(async (_run, _repo, pr: number) => {
+      reads += 1
+      moved = reads > 3
+      return byPr.get(pr) ?? []
+    })
+    const refused = await loop.cli(
+      ['state', 'merge-stack', '--pr', `${REPO}#8`, ...WHO],
+      undefined,
+      undefined,
+      {
+        shepherdStack: async () => ({
+          repository: REPO,
+          layers: STACK().map((l) => (moved && l.pr === 9 ? { ...l, headRefOid: sha('e') } : l)),
+        }),
+      },
+    )
+    expect(refused).toMatchObject({ code: 1, stdout: '' })
+    expect(refused.stderr).toContain('the stack changed')
+    expect(reads).toBe(6)
+    await expect(loop.state()).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
   it('refuses when there is no trusted reviewer, before reading any review', async () => {
     const refused = await run(['--always-human', 'clear'])
     expect(refused).toMatchObject({ code: 1, stdout: '' })

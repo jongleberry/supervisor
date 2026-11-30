@@ -13,21 +13,29 @@ function refuse(message: string): never {
   throw new StateError(`merge-stack: ${message}`)
 }
 
+/** The trusted reviewer: `--reviewer`, else `finalReview.reviewer`; refused when neither is set. */
+export async function trustedReviewer(
+  reviewerArg: string | undefined,
+  ctx: StateContext,
+): Promise<string> {
+  const reviewer = reviewerArg ?? (await reviewerFromConfig(ctx.env, process.cwd()))
+  if (!reviewer) {
+    refuse('no trusted reviewer: pass --reviewer or set finalReview.reviewer')
+  }
+  return reviewer
+}
+
 /**
  * The review each open layer is recorded with: the newest final review by the trusted reviewer
- * (`--reviewer`, else `finalReview.reviewer`) must approve that layer's live head, found the way
+ * (see `trustedReviewer`) must approve that layer's live head, found the way
  * `classify-collect` finds it. Refused, naming every layer that fails and why, unless all pass.
  */
 export async function approvedReviews(
   repository: string,
   layers: Layer[],
-  reviewerArg: string | undefined,
+  reviewer: string,
   ctx: StateContext,
 ): Promise<Map<number, string>> {
-  const reviewer = reviewerArg ?? (await reviewerFromConfig(ctx.env, process.cwd()))
-  if (!reviewer) {
-    refuse('no trusted reviewer: pass --reviewer or set finalReview.reviewer')
-  }
   const approved = new Map<number, string>()
   const failures: string[] = []
   for (const { pr, headRefOid } of layers) {
