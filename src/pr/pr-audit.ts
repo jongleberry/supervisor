@@ -2,6 +2,7 @@ import type { RunProcess } from '../state/process.js'
 import { auditCompletion } from './completion-audit.js'
 import { parseDiffSurfaces } from './diff-surfaces.js'
 import { parseDispositions } from './issue-audit.js'
+import type { RouteParser } from './routes.js'
 import { withLocalRemovedScripts, withRemovedScripts } from './package-scripts.js'
 import { buildSearchTerms, readPrDiff, searchIssues, supersessionErrors } from './supersession.js'
 
@@ -18,21 +19,23 @@ export interface PrAudit {
 /**
  * Audits an existing PR's description against live GitHub state: open issues its removals may
  * supersede and milestones it completes (errors), and projects it nearly completes (advisories).
- * A failed supersession search degrades to a warning; nothing is stored or closed.
+ * A failed supersession search degrades to a warning; nothing is stored or closed. `route` reads
+ * route paths from removed files; it defaults to the App Router layout.
  */
 export async function auditPr(
   run: RunProcess,
   repository: string,
   pr: number,
   body: string,
+  route?: RouteParser,
 ): Promise<PrAudit> {
   const dispositions = parseDispositions(body, repository)
   const result: PrAudit = { errors: [], advisories: [], warnings: [] }
   try {
     const { diff, warnings } = await readPrDiff(run, repository, pr)
     result.warnings.push(...warnings)
-    const scripts = await withRemovedScripts(run, repository, pr, parseDiffSurfaces(diff))
-    result.warnings.push(...scripts.warnings)
+    const scripts = await withRemovedScripts(run, repository, pr, parseDiffSurfaces(diff, route))
+    result.warnings.push(...scripts.surfaces.warnings, ...scripts.warnings)
     const surfaces = scripts.surfaces
     const hits = await searchIssues(run, repository, buildSearchTerms(surfaces))
     for (const message of supersessionErrors(hits, dispositions, repository)) {
@@ -57,21 +60,24 @@ export async function adviseSupersession(
   base: string,
   head: string,
   cwd: string,
+  route?: RouteParser,
 ): Promise<string[]> {
   try {
     const done = await run('git', ['diff', `${base}...${head}`], { cwd })
     if (done.code !== 0) return []
     const surfaces = await withLocalRemovedScripts(
       run,
-      parseDiffSurfaces(done.stdout),
+      parseDiffSurfaces(done.stdout, route),
       base,
       head,
       cwd,
     )
     const terms = buildSearchTerms(surfaces)
     const hits = await searchIssues(run, repository, terms)
-    if (hits.length === 0) return []
+    const warnings = surfaces.warnings.map((w) => `warning: ${w}`)
+    if (hits.length === 0) return warnings
     return [
+      ...warnings,
       'Advisory: found potentially related open issues — check if any should appear under "## Related issues":',
       ...hits.map((hit) => `  #${hit.number}: ${hit.title}`),
     ]

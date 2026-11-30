@@ -56,6 +56,20 @@
           "provenance": {
             "$ref": "#/$defs/provenance"
           },
+          "prAudit": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "routePatterns": {
+                "type": "array",
+                "description": "Path patterns that name route files, for the supersession audit. {route} marks the route path and * matches within one path segment, as in src/routes/{route}/+page.svelte. Replaces the App Router default.",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\{route\\}"
+                }
+              }
+            }
+          },
           "taxonomy": {
             "type": "object",
             "properties": {

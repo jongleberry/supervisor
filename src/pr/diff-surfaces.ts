@@ -1,24 +1,16 @@
+import { markerPath, parseDiffHeader, unquotePath } from './diff-paths.js'
+import { appRouterRoute, type RouteParser } from './routes.js'
+
 /** Surfaces a diff removes: they become issue search terms. */
 export interface Surfaces {
   files: string[]
   exports: string[]
   routes: string[]
   scripts: string[]
-  /** Changed or deleted `package.json` paths, to read removed scripts from. */
-  packageJsons: string[]
-}
-
-/** Maps a deleted or renamed-from path to a route path, or undefined when it is no route. */
-export type RouteParser = (path: string) => string | undefined
-
-/** App Router layout: `app/<segments>/page.tsx` or `route.ts`, minus groups and dynamic parts. */
-export const appRouterRoute: RouteParser = (path) => {
-  const m = /(?:^|\/)app\/(?:(.*)\/)?(?:page|route)\.(?:tsx?|jsx?|mdx)$/.exec(path)
-  if (!m) return undefined
-  const segments = (m[1] ?? '')
-    .split('/')
-    .filter((s) => s !== '' && !/^\(.*\)$/.test(s) && !/^\[.*\]$/.test(s))
-  return segments.length === 0 ? undefined : `/${segments.join('/')}`
+  /** Changed, renamed or deleted `package.json` files: the path before and after the change. */
+  packageJsons: Array<{ before: string; after: string }>
+  /** Diff blocks whose paths could not be read, so their removals were not checked. */
+  warnings: string[]
 }
 
 const DECL_RE =
@@ -83,26 +75,50 @@ function removedExports(lines: string[]): string[] {
 
 /** Reads removed files, exports and routes from a unified diff. */
 export function parseDiffSurfaces(diff: string, route: RouteParser = appRouterRoute): Surfaces {
-  const surfaces: Surfaces = { files: [], exports: [], routes: [], scripts: [], packageJsons: [] }
+  const surfaces: Surfaces = {
+    files: [],
+    exports: [],
+    routes: [],
+    scripts: [],
+    packageJsons: [],
+    warnings: [],
+  }
   for (const block of diff
     .replace(/\r\n/g, '\n')
     .split(/^diff --git /m)
     .slice(1)) {
     const lines = block.split('\n')
-    const head = /^a\/(.+?) b\/(.+)$/.exec(lines[0]!)
+    const head = parseDiffHeader(lines[0]!)
     const hunk = lines.findIndex((line) => line.startsWith('@@'))
     const meta = hunk === -1 ? lines : lines.slice(0, hunk)
     const deleted = meta.some((line) => line.startsWith('deleted file mode'))
-    const renamedFrom = meta.find((line) => line.startsWith('rename from '))?.slice(12)
-    const oldPath = renamedFrom ?? head?.[1]
-    const newPath = head?.[2]
+    const named = (prefix: string) =>
+      meta.find((line) => line.startsWith(prefix))?.slice(prefix.length)
+    const renamedFrom = named('rename from ')
+    const renamedTo = named('rename to ')
+    const oldPath =
+      (renamedFrom === undefined ? undefined : unquotePath(renamedFrom)) ??
+      head?.before ??
+      markerPath(meta, '--- ')
+    const newPath =
+      head?.after ??
+      (renamedTo === undefined ? undefined : unquotePath(renamedTo)) ??
+      markerPath(meta, '+++ ')
+    if (oldPath === undefined && newPath === undefined) {
+      surfaces.warnings.push(
+        `A diff block's paths could not be read, so its removals were not checked: ${lines[0]!.slice(0, 100)}`,
+      )
+      continue
+    }
     if (deleted && oldPath) surfaces.files.push(/[/:]/.test(oldPath) ? `"${oldPath}"` : oldPath)
     if ((deleted || renamedFrom !== undefined) && oldPath) {
       const found = route(oldPath)
       if (found) surfaces.routes.push(found)
     }
     const manifest = deleted ? oldPath : newPath
-    if (manifest && /(?:^|\/)package\.json$/.test(manifest)) surfaces.packageJsons.push(manifest)
+    if (manifest && /(?:^|\/)package\.json$/.test(manifest)) {
+      surfaces.packageJsons.push({ before: oldPath ?? manifest, after: manifest })
+    }
     if (hunk !== -1 && /\.[cm]?[jt]sx?$/.test(oldPath ?? '')) {
       surfaces.exports.push(...removedExports(lines.slice(hunk)))
     }

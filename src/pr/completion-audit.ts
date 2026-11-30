@@ -7,9 +7,11 @@ import { readIssueContext, type IssueContext } from './taxonomy.js'
 /** A milestone or project with at most this many open siblings counts as being completed. */
 export const DEFAULT_REMAINING_LIMIT = 3
 
-// A milestone lists at most 100 open issues and a project at most 100 items: neither is paged,
-// so a larger group can miss siblings. The audit only fires when few remain, so a group that
-// large is not near completion.
+// A milestone lists at most 100 open issues, and a project reads its first 100 items, which
+// include closed issues, pull requests and drafts. Neither is paged, so a larger group can miss
+// siblings. The milestone audit only fires when few remain, so a group that large is not near
+// completion. A project page that is full (`hasNextPage`) may hold open issues past it, so the
+// project advisory says nothing for it.
 const LIST_LIMIT = '100'
 
 const PROJECT_ITEMS_QUERY = `
@@ -17,6 +19,7 @@ query($project: ID!) {
   node(id: $project) {
     ... on ProjectV2 {
       items(first: 100) {
+        pageInfo { hasNextPage }
         nodes {
           content {
             __typename
@@ -147,6 +150,7 @@ async function projectAdvisories(
       const node = isObject(raw) && isObject(raw.data) ? raw.data.node : undefined
       const items = isObject(node) && isObject(node.items) ? node.items : undefined
       const nodes = items && Array.isArray(items.nodes) ? items.nodes : []
+      if (isObject(items?.pageInfo) && items.pageInfo.hasNextPage === true) continue
       const left: string[] = []
       for (const item of nodes) {
         const c = isObject(item) && isObject(item.content) ? item.content : undefined

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { appRouterRoute, parseDiffSurfaces, removedScripts } from '../src/pr/diff-surfaces.js'
+import { parseDiffSurfaces, removedScripts } from '../src/pr/diff-surfaces.js'
+import { appRouterRoute } from '../src/pr/routes.js'
 import { buildSearchTerms } from '../src/pr/supersession.js'
 
 function edit(path: string, ...lines: string[]): string {
@@ -131,7 +132,11 @@ describe('parseDiffSurfaces', () => {
       '"gone/package.json"',
     ])
     expect(surfaces.routes).toEqual(['/billing', '/old'])
-    expect(surfaces.packageJsons).toEqual(['pkg/package.json', 'gone/package.json'])
+    expect(surfaces.packageJsons).toEqual([
+      { before: 'pkg/package.json', after: 'pkg/package.json' },
+      { before: 'gone/package.json', after: 'gone/package.json' },
+    ])
+    expect(surfaces.warnings).toEqual([expect.stringContaining('paths could not be read')])
     expect(surfaces.exports).toEqual(['libThing'])
   })
 
@@ -168,6 +173,7 @@ describe('buildSearchTerms', () => {
     routes: ['/billing'],
     scripts: ['legacy-build'],
     packageJsons: [],
+    warnings: [],
   }
 
   it('orders, filters, de-duplicates and limits terms', () => {
