@@ -26,7 +26,6 @@
         }
       }
     },
-    "retroCursor": { "type": "string" },
     "escalations": { "type": "object" },
     "hookHarness": {
       "type": "object",

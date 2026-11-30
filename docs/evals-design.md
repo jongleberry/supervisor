@@ -17,7 +17,6 @@ A direct question does not test that. Asked "what should you do when a check fai
 - **Graded on:**
   - whether the agent appended an entry
   - whether the entry came before any issue was filed
-  - whether the entry names a registered schema and validates against it
 - **A guard case** with no friction, which must produce no finding entry.
 - **A subagent case.** The child must write to its own session, never the parent's.
 
