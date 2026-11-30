@@ -67,5 +67,8 @@ export async function readDiff(
     )
   }
   if (done.stdout.trim() === '') throw new FactsError(`GitHub returned no diff for ${endpoint}`)
+  if (!/^diff --git /m.test(done.stdout)) {
+    throw new FactsError(`GitHub returned a body with no 'diff --git' header for ${endpoint}`)
+  }
   return done.stdout
 }

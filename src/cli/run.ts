@@ -4,6 +4,7 @@ import type { ShepherdStack } from '../state/merge-stack.js'
 import { runProcess, type RunProcess } from '../state/process.js'
 import { runAuthCommand } from './auth-cmd.js'
 import { validateConfigFile } from './config-validate.js'
+import { runDiffCheck } from './diff-check-cmd.js'
 import { runGitLocksCommand } from './git-locks-cmd.js'
 import type { GitProcessCheck } from './git-process.js'
 import { runPolicyCommand } from './policy-cmd.js'
@@ -76,7 +77,10 @@ Commands:
                                        Check one classifier reply, then write it to its answer path
   policy classify-collect --out <o> [--reviewer <a>]
                                        Check answers, map final review, and write classifier results
-  prepush [--range <a>..<b>]           Scan outgoing commits for private names, emails, hostnames
+  diff-check <owner>/<repo> <pr> [--check <c>] [--json]
+                                       Scan a PR diff for always-human and flake-fix trade-off hits
+  diff-check --diff <file>             Scan a unified diff file the same way
+  prepush [--range <a>..<b>]         Scan outgoing commits for private names, emails, hostnames
   prepush install                      Install the git pre-push hook
   state <subcommand> [options]         Update the loop's state.json (see: supervisor state --help)
   wait [--advance]                     Wait for events of every owner that need action
@@ -144,6 +148,9 @@ export async function runCli(argv: string[], io: CliIo = defaultCliIo): Promise<
   }
   if (command === 'policy') {
     return await runPolicyCommand(rest, io)
+  }
+  if (command === 'diff-check') {
+    return await runDiffCheck(rest, io)
   }
   if (command === 'prepush') {
     return await runPrepushCommand(rest, io)

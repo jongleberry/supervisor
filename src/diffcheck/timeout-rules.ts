@@ -1,0 +1,56 @@
+import { changeHits, type Entry } from './compare.js'
+import { closesTestCall } from './opener.js'
+import { bareTimeout, namedTimeouts, positional } from './timeout-value.js'
+import type { DiffFile, DiffLine, Hit } from './types.js'
+
+/** The runner's own timeout setters; a bare `setTimeout` is a timer, not a test timeout. */
+const TIMER = /(?<!\b(?:jest|vi|vitest)\.)\b(?:set|clear)Timeout\b/g
+const COMMENT = /^\s*(?:\/\/|#|\*|\/\*)/
+/**
+ * The title of a test-framework call: `it('timeout 5', fn)`, `describe.only("x")`, `test.each(rows)('x')`.
+ * A string passed to any other call, such as a command run by `execSync`, is read.
+ */
+const TITLE =
+  /((?<![\w$])(?:x|f)?(?:it|test|describe|suite|context|specify|bench)(?:\.\w+)*(?:\([^()]*\)|`[^`]*`)?)\s*\(\s*(['"`])(?:\\.|(?!\2).)*\2/g
+
+/** A line without its test titles, trailing comment and timers: what is left can set a timeout. */
+export function code(text: string): string {
+  return text
+    .replace(TITLE, (_, head: string, quote: string) => `${head}(${quote}${quote}`)
+    .replace(/\s(?:#|\/\/).*$/, '')
+    .replace(TIMER, '')
+}
+
+export const isComment = (text: string) => COMMENT.test(text)
+
+/** Whether a line is the last of its call's arguments: the next line on its side closes the call. */
+function endsArguments(line: DiffLine): boolean {
+  const next = line.side[line.at + 1]
+  return next === undefined || /^\s*\)/.test(next)
+}
+
+/** The timeouts a line sets: a test call's last argument, else its named settings. */
+function entriesOf(line: DiffLine, testFile: boolean): Entry[] {
+  if (isComment(line.text)) return []
+  const text = code(line.text)
+  // The titles stay in the pairing key: `it('fast', fn, 1000)` is not `it('slow', fn, 1000)`.
+  const titles = [...line.text.matchAll(TITLE)].map(([title]) => title).join(' ')
+  const keyed = (key: string, value: number | null): Entry[] => [
+    { key: `${titles}${key}`, value, line },
+  ]
+  const last = testFile ? positional(text) : undefined
+  if (last && (!last.closing || closesTestCall(line))) return keyed(last.key, last.value)
+  const alone = testFile ? bareTimeout(text) : undefined
+  if (alone !== undefined && endsArguments(line) && closesTestCall(line)) {
+    return keyed('timeout argument #', alone)
+  }
+  return namedTimeouts(text).flatMap(({ key, value }) => keyed(key, value))
+}
+
+/**
+ * Fails safe: every changed timeout is a hit unless a removed timeout of the same kind proves it stayed
+ * the same or went down. An unreadable value, a new timeout and an unpaired one are all hits.
+ */
+export function timeoutHits(file: DiffFile, testFile: boolean): Hit[] {
+  return changeHits(file, 'raises a timeout', (line) => entriesOf(line, testFile), 'was: none')
+}

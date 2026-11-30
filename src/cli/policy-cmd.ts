@@ -48,6 +48,10 @@ and every unmet seat names only bots, the next step is request_review: request a
 the head. An unmet seat a person or team can fill, a verdict that does not approve, and a blocker,
 such as a draft or a closed pull request, escalate.
 
+check also reads the pull request's diff and runs \`supervisor diff-check\`'s always-human and
+flake-fix trade-off checks. Each hit is a blocker (printed with its file and line), so the next step
+is escalate whatever the policy says. A diff GitHub will not return whole is a blocker too.
+
 When --dir is omitted, check and classify-prepare resolve the policy from the supervisor configuration
 ($SUPERVISOR_CONFIG, else .supervisor.json in the current directory): mergeAuthority.policy
 resolved against the config file's real path (as the supervisor policy), and—unless --repo-dir is

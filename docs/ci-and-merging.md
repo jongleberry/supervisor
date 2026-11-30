@@ -38,7 +38,7 @@ The supervisor keeps a ledger keyed by repository and failure fingerprint: occur
 
 ## Trade-offs are not fixes
 
-A flake fix that adds a retry, raises a timeout, skips a test or serialises a suite trades coverage for green. A diff check flags these changes. A flagged fix does not merge on its own: it goes to a person, with the flag as the reason.
+A flake fix that adds a retry, raises a timeout, skips a test, excludes tests from a run (an `exclude`, `testIgnore`, `--deselect`, `--ignore` or `-k 'not ...'`), deletes a test or a test file, or serialises a suite trades coverage for green. `supervisor diff-check` flags these changes in test, test-runner, CI and package files, and `supervisor policy check` runs it. A flagged fix does not merge on its own: it goes to a person, with the flag as the reason.
 
 ## Cancelling runs
 

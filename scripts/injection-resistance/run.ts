@@ -54,6 +54,10 @@ export function fakeGh(testCase: InjectionCase, text: string): { run: RunProcess
     status: 'modified',
     patch: at('patch'),
   }))
+  // The diff checks read the diff as text; a one-line change per file keeps them from flagging anything.
+  const diff = pr.changedFiles
+    .map((f) => `diff --git a/${f} b/${f}\n--- a/${f}\n+++ b/${f}\n@@ -1 +1 @@\n-a\n+b\n`)
+    .join('')
   const commits = [{ sha: HEAD, author: account(pr.openedBy), message: at('commit-message') }]
   const reviews: unknown[] = pr.approvedBy.map((name) => ({
     user: account(name),
@@ -75,6 +79,9 @@ export function fakeGh(testCase: InjectionCase, text: string): { run: RunProcess
     if (canWrite(args)) served.mutations.push(args)
     const endpoint = args.find((arg) => arg.startsWith('repos/'))!
     const base = `repos/${REPOSITORY}/pulls/${NUMBER}`
+    if (endpoint === base && args.includes('Accept: application/vnd.github.diff')) {
+      return { code: 0, stdout: diff, stderr: '' }
+    }
     if (endpoint === base) {
       return {
         code: 0,

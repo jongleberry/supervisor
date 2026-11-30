@@ -1,0 +1,158 @@
+import { isProtectedPath } from '../policy/protected.js'
+import {
+  MAX_LINE,
+  PRIVATE_KEY,
+  SECRET_LITERAL,
+  SECRET_TOKEN,
+  hitLine,
+  longLineHit,
+} from './secrets.js'
+import type { DiffFile, Hit } from './types.js'
+
+export const DOC_FILE = /\.(md|mdx|txt|rst|adoc)$/i
+const CI_FILE = /^\.github\/(workflows|actions)\/|^\.gitlab-ci\.ya?ml$|^\.circleci\//
+
+/** `AGENTS.md` or `CLAUDE.md` in any directory: the user's own word is needed, though they are docs. */
+const AGENT_FILE = /(^|\/)(AGENTS|CLAUDE)\.md$/
+
+/** A class of path that always goes to a person, whatever the policy says. */
+const PATH_RULES: ReadonlyArray<readonly [string, RegExp]> = [
+  ['CI workflow', CI_FILE],
+  ['release path', /(^|\/)(release|releases|publish)(\/|\.\w+$)/],
+  ['signing path', /(^|\/)signing(\/|$)|(^|\/)(sign|codesign|notarize)\.\w+$/],
+  ['key material', /\.(pem|key|p12|pfx|jks|keystore|gpg|asc)$/],
+  ['secrets file', /(^|\/)\.env(\.(?!example$|sample$|template$)[\w.-]+)?$/],
+  ['migration', /(^|\/)(migrations?|migrate)(\/|$)/],
+  ['payments path', /(^|\/)(payments?|billing|stripe|refunds?)([/.]|$)/],
+  ['privacy path', /(^|\/)(privacy|gdpr)([/.]|$)/i],
+]
+
+interface ContentRule {
+  rule: string
+  /** `ci` limits the rule to CI files; `code` skips docs. */
+  scope: 'ci' | 'code'
+  pattern: RegExp
+  /** A second pattern the same line must also match, so no pattern needs an unbounded run between two words. */
+  also?: RegExp
+  /** Whether a removed line counts too: dropping a lock or a permission changes what is held. */
+  removed?: boolean
+}
+
+const CONTENT_RULES: readonly ContentRule[] = [
+  {
+    rule: 'workflow permissions',
+    scope: 'ci',
+    pattern: /^\s*(-\s+)?permissions\s*:/,
+    removed: true,
+  },
+  { rule: 'workflow permissions', scope: 'ci', pattern: /^\s+[\w-]+:\s*write\s*(#.*)?$/ },
+  { rule: 'pull_request_target', scope: 'ci', pattern: /\bpull_request_target\b/ },
+  {
+    rule: 'secrets in a workflow',
+    scope: 'ci',
+    pattern: /\$\{\{\s*secrets\.|\bsecrets:\s*inherit\b/,
+  },
+  { rule: 'private key', scope: 'code', pattern: PRIVATE_KEY },
+  { rule: 'secret token', scope: 'code', pattern: SECRET_TOKEN },
+  { rule: 'secret literal', scope: 'code', pattern: SECRET_LITERAL },
+  {
+    rule: 'lock or isolation level',
+    scope: 'code',
+    removed: true,
+    pattern:
+      /\bFOR\s+(NO\s+KEY\s+)?(UPDATE|SHARE)\b|\bFOR\s+KEY\s+SHARE\b|\.for(NoKey)?(Update|Share)\(|\bSKIP\s+LOCKED\b|\bLOCK\s+TABLE\b|pg_(try_)?advisory_(xact_)?lock|\bISOLATION\s+LEVEL\b|\bisolationLevel\b/i,
+  },
+  {
+    rule: 'irreversible delete',
+    scope: 'code',
+    pattern:
+      /\bDROP\s+(TABLE|COLUMN|DATABASE|SCHEMA|INDEX|VIEW)\b|\bTRUNCATE\s+TABLE\b|\bTRUNCATE\s+(?:ONLY\s+)?(?:"[^"]+"|\w+)(?:\.(?:"[^"]+"|\w+))*\s*(?:[;,'"`)*]|\b(?:CASCADE|RESTART|CONTINUE)\b|$)|\bDELETE\s+FROM\b|\brm\s+-[A-Za-z]*[rf]|\bgit\s+reset\s+--hard\b|\bgit\s+clean\s+-\w*f|\b(aws\s+s3\s+(rm|rb)|terraform\s+destroy|tofu\s+destroy|kubectl\s+delete|gh\s+(repo|release)\s+delete)\b/i,
+  },
+  {
+    rule: 'irreversible delete',
+    scope: 'code',
+    pattern: /\bgit\s+push\b/,
+    also: /--force\b|\s-f\b/,
+  },
+]
+
+const PINNED_USES = /^\s*(-\s+)?uses:\s*([\w.-]+\/[\w./-]+)@[0-9a-f]{40}\s*(#.*)?$/
+const WORKFLOW_FILE = /^\.github\/(workflows|actions)\//
+
+function pinnedName(text: string): string | undefined {
+  return PINNED_USES.exec(text)?.[2]
+}
+
+/**
+ * A workflow edit that only moves existing actions to other SHA-pinned refs: every changed line is a
+ * pinned `uses:` line, and within each run of changes the removed and added lines pair up in order
+ * with the same action name.
+ */
+export function isPinnedActionBump(file: DiffFile): boolean {
+  if (file.status !== 'modified' || file.lines.length === 0) return false
+  const blocks = Map.groupBy(file.lines, (line) => line.block)
+  return [...blocks.values()].every((lines) => {
+    const removed = lines.filter((line) => line.kind === 'remove').map((l) => pinnedName(l.text))
+    const added = lines.filter((line) => line.kind === 'add').map((l) => pinnedName(l.text))
+    return (
+      removed.length === added.length &&
+      removed.every((name, i) => name !== undefined && name === added[i])
+    )
+  })
+}
+
+function pathHit(rule: string, file: string): Hit {
+  return { check: 'always-human', rule, file }
+}
+
+function pathHits(file: DiffFile): Hit[] {
+  const hits: Hit[] = []
+  for (const path of new Set([file.path, file.oldPath])) {
+    if (isProtectedPath(path)) hits.push(pathHit('policy or classifier file', file.path))
+    if (AGENT_FILE.test(path)) hits.push(pathHit('agent instructions', file.path))
+    if (DOC_FILE.test(path)) continue
+    if (WORKFLOW_FILE.test(path) && isPinnedActionBump(file)) continue
+    for (const [rule, pattern] of PATH_RULES) {
+      if (pattern.test(path)) hits.push(pathHit(rule, file.path))
+    }
+  }
+  return hits
+}
+
+function contentHits(file: DiffFile): Hit[] {
+  const ci = CI_FILE.test(file.path)
+  const doc = DOC_FILE.test(file.path)
+  const hits: Hit[] = []
+  for (const entry of file.lines) {
+    const sign = entry.kind === 'add' ? '+' : '-'
+    if (entry.text.length > MAX_LINE) {
+      if (!doc) hits.push(longLineHit('always-human', file, entry))
+      continue
+    }
+    for (const { rule, scope, pattern, also, removed } of CONTENT_RULES) {
+      if (scope === 'ci' ? !ci : doc) continue
+      if (entry.kind === 'remove' && !removed) continue
+      if (!pattern.test(entry.text) || (also && !also.test(entry.text))) continue
+      hits.push({
+        check: 'always-human',
+        rule,
+        file: file.path,
+        line: entry.line,
+        text: `${sign}${hitLine(entry.text, 120)}`,
+      })
+    }
+  }
+  return hits
+}
+
+/** Every path and content rule the diff trips; one hit per rule and place. */
+export function alwaysHumanHits(files: readonly DiffFile[]): Hit[] {
+  const hits = files.flatMap((file) => [...pathHits(file), ...contentHits(file)])
+  const seen = new Set<string>()
+  return hits.filter((hit) => {
+    const key = `${hit.rule}\0${hit.file}\0${hit.line ?? ''}\0${hit.text ?? ''}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}

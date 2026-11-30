@@ -56,10 +56,10 @@ describe('supervisor policy classify-prepare', () => {
   })
 
   it('fences a diff that holds backticks with a longer fence', async () => {
-    const diff = '+```ts\n+x\n+```\n'
+    const diff = 'diff --git a/x b/x\n+```ts\n+x\n+```\n'
     const { out } = await prepared({ diff })
     const input = await readFile(join(out, 'flake_fix.md'), 'utf8')
-    expect(input).toContain('````diff\n+```ts')
+    expect(input).toContain('````diff\ndiff --git a/x b/x\n+```ts')
     expect(input.trimEnd().endsWith('````')).toBe(true)
   })
 

@@ -1,0 +1,45 @@
+import { scanDiff, type CheckName, type Hit } from '../../src/diffcheck/index.js'
+
+interface FileDiff {
+  path: string
+  /** `+text`, `-text` or ` text` lines of one hunk that starts at line `start`. */
+  lines?: string[]
+  start?: number
+  status?: 'added' | 'deleted' | 'renamed'
+  from?: string
+}
+
+/** A git unified diff of the given files. */
+export function diffOf(...files: FileDiff[]): string {
+  return files
+    .map(({ path, lines = [], start = 1, status, from }) => {
+      const old = from ?? path
+      const head = [`diff --git a/${old} b/${path}`]
+      if (status === 'added') head.push('new file mode 100644')
+      if (status === 'deleted') head.push('deleted file mode 100644')
+      if (status === 'renamed')
+        head.push('similarity index 90%', `rename from ${old}`, `rename to ${path}`)
+      if (lines.length === 0) return head.join('\n')
+      const counted = lines.filter((l) => l[0] !== '\\')
+      const [a, b] = [
+        counted.filter((l) => l[0] !== '+').length,
+        counted.filter((l) => l[0] !== '-').length,
+      ]
+      head.push(
+        `--- a/${old}`,
+        `+++ b/${path}`,
+        `@@ -${start},${a} +${start},${b} @@ ctx`,
+        ...lines,
+      )
+      return head.join('\n')
+    })
+    .join('\n')
+    .concat('\n')
+}
+
+/** The hits of one check over one changed file, as `rule file:line` strings. */
+export function hitsFor(check: CheckName, file: FileDiff): string[] {
+  return scanDiff(diffOf(file), [check]).map(
+    (hit: Hit) => `${hit.rule} ${hit.file}${hit.line === undefined ? '' : `:${hit.line}`}`,
+  )
+}

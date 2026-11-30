@@ -2,6 +2,7 @@ import type { RunProcess } from '../state/process.js'
 import { pullReviews } from './classify-gh.js'
 import { mapFinalReview } from './code-review.js'
 import { accountName, commitSha, count, FactsError, ghObjects, text } from './facts-gh.js'
+import { diffBlockers } from './facts-diff.js'
 import { collectReadiness, type Readiness, type ShepherdStatus } from './facts-readiness.js'
 import { collectTeams } from './facts-teams.js'
 import { collectWriters } from './facts-writers.js'
@@ -116,6 +117,7 @@ export async function collectPullFacts(
   if (files.length !== fileCount) {
     throw new FactsError(`GitHub listed ${files.length} of ${fileCount} changed files`)
   }
+  blockers.push(...(await diffBlockers(run, repository, number)))
   const commitCount = count(pull.commits, 'commit count')
   const commits = await ghObjects(run, `${endpoint}/commits?per_page=100`, COMMITS_JQ, true)
   if (commits.length !== commitCount) {

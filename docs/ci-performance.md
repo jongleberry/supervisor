@@ -36,7 +36,7 @@ Every finding names the repository, the workflow and the job, with links to the 
 ## The gate
 
 - **Measured, not predicted.** The PR description shows before and after timings from real runs of the changed workflow, over enough runs to be clear of noise.
-- **Coverage kept.** The same tests run, and no required check is dropped. The [trade-off detector](ci-and-merging.md#trade-offs-are-not-fixes) flags a change that runs fewer tests, shrinks a matrix, skips a step, or moves to paid larger runners. A flagged change goes to a person, with the flag as the reason.
+- **Coverage kept.** The same tests run, and no required check is dropped. The [trade-off detector](ci-and-merging.md#trade-offs-are-not-fixes) flags an added retry, a skipped test, a serialised suite and a raised timeout. It does not see fewer tests run, a shrunk matrix, a skipped step or larger runners, so the reviewer checks those. A flagged change goes to a person, with the flag as the reason.
 - **Workflows are always a person's call.** A change under `.github/workflows` is on the always-human list in the [merge policy](merge-policy.md), so it never merges on its own. The one exception is a [SHA-pinned action bump](merge-policy.md#the-always-human-rules-a-supervisor-policy-must-have), which is never a speed-up. A change to test configuration or caching elsewhere follows the policy as usual.
 - **Default-branch runs are never cancelled** to save time. Superseded runs on PR branches may be.
 

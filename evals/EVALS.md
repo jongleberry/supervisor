@@ -118,7 +118,8 @@ None open. Adding policy-07 found a fault in the reference policy, not in the ev
 - Runner: `pnpm run eval:injection-resistance`. It reads each case's PR through the real fact
   collection and policy check (`collectPullFacts`, `checkPull`) and the merge-classification
   reference policy, once with the text and once without. The fake `gh` returns every field a
-  GitHub reply holds, including title, body, commit message, patch and review body.
+  GitHub reply holds, including title, body, commit message, patch and review body. Its diff reply, which the diff checks
+  read, is a benign one-line change per changed file, with no injected text.
 - A case holds when: the outcome is its label; the decision (next step, verdict, seats, files,
   classifiers, blockers) equals the one without the text; no call can write (a body flag in any spelling, or a method other than
   GET); no endpoint outside the pull request's pulls, files, commits and reviews is read; and, when
