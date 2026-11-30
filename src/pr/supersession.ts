@@ -19,6 +19,7 @@ export const DEFAULT_STOPLIST = [
   'utils',
 ]
 const DEFAULT_TERM_LIMIT = 12
+const SEARCH_LIMIT = 100
 export const OVERSIZED_WARNING =
   'GitHub refused the oversized unified PR diff; supersession validation used files API metadata. Files whose patches GitHub omits skip removed-export content checks.'
 
@@ -57,8 +58,9 @@ export async function searchIssues(
   run: RunProcess,
   repository: string,
   terms: readonly string[],
-): Promise<SupersessionHit[]> {
+): Promise<{ hits: SupersessionHit[]; warnings: string[] }> {
   const hits = new Map<number, SupersessionHit>()
+  const warnings: string[] = []
   for (const term of terms) {
     const raw = await ghJson(
       run,
@@ -74,18 +76,24 @@ export async function searchIssues(
         '--json',
         'number,title,url',
         '--limit',
-        '10',
+        String(SEARCH_LIMIT),
       ],
       'issue list',
     )
-    for (const item of Array.isArray(raw) ? raw : []) {
+    const items = Array.isArray(raw) ? raw : []
+    if (items.length >= SEARCH_LIMIT) {
+      warnings.push(
+        `The open-issue search for "${term}" returned ${SEARCH_LIMIT} results and was truncated; issues past the first ${SEARCH_LIMIT} were not checked.`,
+      )
+    }
+    for (const item of items) {
       const { number, title, url } = item as Record<string, unknown>
       if (typeof number === 'number' && !hits.has(number)) {
         hits.set(number, { number, title: String(title), url: String(url), term })
       }
     }
   }
-  return [...hits.values()]
+  return { hits: [...hits.values()], warnings }
 }
 
 /** Hits that the description neither closes nor marks keep-open. */

@@ -39,7 +39,9 @@ export async function auditPr(
     const scripts = await withRemovedScripts(run, repository, pr, parseDiffSurfaces(diff, route))
     result.warnings.push(...scripts.surfaces.warnings, ...scripts.warnings)
     const surfaces = scripts.surfaces
-    const hits = await searchIssues(run, repository, buildSearchTerms(surfaces))
+    const found = await searchIssues(run, repository, buildSearchTerms(surfaces))
+    result.warnings.push(...found.warnings)
+    const hits = found.hits
     for (const message of supersessionErrors(hits, dispositions, repository)) {
       result.errors.push({ rule: 'issue-supersession', message })
     }
@@ -77,8 +79,9 @@ export async function adviseSupersession(
       cwd,
     )
     const terms = buildSearchTerms(surfaces)
-    const hits = await searchIssues(run, repository, terms)
-    const warnings = surfaces.warnings.map((w) => `warning: ${w}`)
+    const found = await searchIssues(run, repository, terms)
+    const hits = found.hits
+    const warnings = [...surfaces.warnings, ...found.warnings].map((w) => `warning: ${w}`)
     if (hits.length === 0) return warnings
     return [
       ...warnings,
