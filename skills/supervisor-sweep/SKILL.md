@@ -474,7 +474,7 @@ these actions, each prefixed with `would` in a `report` scope:
 Report escalations per week and the repeat share from Phase E in one line; when Phase E did not
 run, say so rather than reporting zero. Report journal coverage per repository from Phase E, for
 example `journal coverage: 3/5` (agent-authored PRs merged in the window whose session wrote an
-entry, over all of them; human-authored PRs excluded); when it could not be read, say so.
+entry, over all of them; human-authored PRs excluded); when it could not be read or the window could not be fully listed, say so (`incomplete`) instead of a ratio.
 
 When `sweepCap` held back work, report the held-back counts for new issues and dispatches (by phase
 and repository, and total) so the user knows how much work waits for the next sweep. When preflight

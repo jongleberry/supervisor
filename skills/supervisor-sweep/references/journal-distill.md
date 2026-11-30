@@ -60,19 +60,32 @@ Computed live every sweep and stored nowhere (no state key, file or cache); the 
 only through MCP tools, so this is a procedure and not a CLI command. It runs in every scope, in
 `report` too, because it only reads. Per repository in the scope:
 
-1. List the PRs merged since the previous sweep's window (`lastSweepAt`, or the last 24 hours when
-   unset) with `gh pr list --repo <owner>/<repo> --state merged --search "merged:>=<ISO>" --limit 1000
-   --json number,author,comments --jq '<filter>'`, filtering on the comment node's own `author.login` and
-   `body`. A result at the limit is truncated: narrow the window and rerun.
-2. Keep a PR only when a comment by the PR's own author starts with the line
-   `<!-- supervisor:provenance v1 -->` and has `- role: author`; its `- session: <id>` line is the
-   session. A PR with no such comment is human-authored and is excluded from numerator and
-   denominator.
-3. For each distinct session id, read the journal live with agent-blackboard's `entry_get` (or
-   `session_search` with `sessionId`, which also finds archived sessions with `archived: 1`). The
-   session is covered when it holds at least one entry. A session not found counts as uncovered.
-   Judge nothing about entry quality.
-4. Report `journal coverage: <covered>/<total>` per repository, counting PRs (a session behind two
+1. Capture the time `T` when Phase E starts. The window is `[previous lastSweepAt, T)`, or the last
+   24 hours before `T` when `lastSweepAt` is unset. Nothing records `T`, so a PR merged between `T`
+   and `sweep-done` falls in neither this window nor the next, which starts at the new
+   `lastSweepAt`. Accept that gap at the edge. A sweep scoped with `--repo` also moves
+   `lastSweepAt`, so the next sweep's window for the repositories it skipped starts late; the
+   ratio for them can then miss PRs. The metric is read-only, so the effect is a misreported ratio,
+   not lost data.
+2. List the window's PRs with `gh pr list --repo <owner>/<repo> --state merged --search
+   "merged:<start>..<T>" --limit 1000 --json number,author,comments`, as a whole result, before any
+   `--jq` filter. A result of exactly 1000 PRs is capped: split the window at a timestamp into two
+   parts that share no instant (`<start>..<mid>` and `<mid>..<T>`, with the shared bound assigned to
+   one part), repeat on any part that is capped, and deduplicate by PR number. When the parts
+   cannot be made to cover the window, report `journal coverage: incomplete` for the repository
+   instead of a ratio.
+3. Keep a PR only when a comment by the PR's own author (the comment node's `author.login`) starts
+   with the line `<!-- supervisor:provenance v1 -->` and has `- role: author`; its
+   `- session: <id>` line is the session. The list call returns at most 100 comments per PR. When a
+   PR shows 100 comments and none is its provenance comment, read all of them with
+   `gh api --paginate repos/<owner>/<repo>/issues/<N>/comments` before excluding the PR. A PR with
+   no such comment is human-authored and is excluded from numerator and denominator.
+4. For each distinct session id, read the journal live with agent-blackboard's `entry_get`. The
+   session is covered when it returns at least one entry. `session_search` with `sessionId` (and
+   `archived: 1` for archived sessions) may locate a session, but a session that exists can hold no
+   entries, so confirm one with `entry_get` before counting it. A session not found counts as
+   uncovered. Judge nothing about entry quality.
+5. Report `journal coverage: <covered>/<total>` per repository, counting PRs (a session behind two
    PRs counts twice). A repository with no agent-authored merged PR shows `journal coverage: none`.
    When the journal cannot be read, say so instead of reporting zero.
 
