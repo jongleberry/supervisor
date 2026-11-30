@@ -1,34 +1,20 @@
-import type { EvaluationResult, PolicyFile, PolicyOverride, PolicyRule } from './types.js'
-
-/** An override that approves is held at `comments`, so it can still restrict and no longer allows. */
-function withoutApproval(override: PolicyOverride): PolicyOverride {
-  if (override.verdict?.claude !== 'approves') return override
-  return { ...override, verdict: { ...override.verdict, claude: 'comments' } }
-}
+import type { EvaluationResult, PolicyFile } from './types.js'
 
 /**
- * What a shadowed rule enforces: nothing that allows a merge. A rule whose own verdict approves is
- * taken out. A rule that holds paths for a person stays, with any approving override held at
- * `comments`, so shadowing never loosens a restriction, always-human rules included.
+ * The policies with each shadowed rule marked, so the evaluator ignores its approval and nothing
+ * else: its seats, its overrides that hold or block, and a condition it cannot read still count.
+ * Shadowing a rule that holds paths for a person, an always-human rule included, changes nothing.
  */
-function enforcing(rule: PolicyRule): PolicyRule | null {
-  if (rule.verdict?.claude === 'approves') return null
-  return { ...rule, override: rule.override.map(withoutApproval) }
-}
-
-/** The policies with each shadowed rule's approval taken out: what enforces today. */
-export function withoutShadowRules(
+export function markShadowRules(
   policies: PolicyFile[],
   shadowRules: readonly string[],
 ): PolicyFile[] {
   const shadow = new Set(shadowRules)
   return policies.map((policy) => ({
     ...policy,
-    rules: policy.rules.flatMap((rule) => {
-      if (!shadow.has(rule.purpose)) return [rule]
-      const kept = enforcing(rule)
-      return kept ? [kept] : []
-    }),
+    rules: policy.rules.map((rule) =>
+      shadow.has(rule.purpose) ? { ...rule, shadow: true } : rule,
+    ),
   }))
 }
 

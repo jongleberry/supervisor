@@ -1,7 +1,7 @@
 import { evaluatePolicies } from './evaluate.js'
 import type { Readiness } from './facts-readiness.js'
 import type { PullFacts } from './facts.js'
-import { appliedShadowRules, withoutShadowRules } from './shadow.js'
+import { appliedShadowRules, markShadowRules } from './shadow.js'
 import type { ClassifierResult, EvaluationResult, NextStep, PolicyFile } from './types.js'
 
 /** The policy's evaluation of one head, with the next step also held by pr-shepherd's answer. */
@@ -47,8 +47,8 @@ function settle(result: EvaluationResult, facts: PullFacts): PullCheckResult {
  * pr-shepherd: unless it would merge the head, the next step is to run it. CI stays outside the
  * policy itself, and a pending check needs no person.
  *
- * A rule whose `purpose` is in `shadowRules` does not enforce. The head is judged without those
- * rules first, so a merge the enforcing rules allow stands. Only when that does not merge and the
+ * A rule whose `purpose` is in `shadowRules` does not enforce its approval. The head is judged with
+ * that approval ignored first, so a merge the enforcing rules allow stands. Only when that does not merge and the
  * head would merge with the shadow rules in force is the next step `shadow`, which names them.
  */
 export function checkPull(
@@ -57,10 +57,7 @@ export function checkPull(
   shadowRules: readonly string[] = [],
 ): PullCheckResult {
   if (shadowRules.length === 0) return settle(evaluatePolicies(policies, facts), facts)
-  const enforcing = settle(
-    evaluatePolicies(withoutShadowRules(policies, shadowRules), facts),
-    facts,
-  )
+  const enforcing = settle(evaluatePolicies(markShadowRules(policies, shadowRules), facts), facts)
   if (enforcing.nextStep.action === 'merge') return enforcing
   const full = evaluatePolicies(policies, facts)
   const trial = settle(full, facts)

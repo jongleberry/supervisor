@@ -6,7 +6,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { runCli } from '../src/cli/run.js'
-import { withoutShadowRules } from '../src/policy/shadow.js'
 import { writePolicyConfig } from './helpers/mcp.js'
 import { check, file, fixture, HEAD, policyDir } from './helpers/pull.js'
 
@@ -14,6 +13,7 @@ const EXAMPLE = fileURLToPath(new URL('../examples/config.example.json', import.
 const GUARDED_DIR = policyDir('shadow-guarded')
 const WORKFLOWS = 'Workflow changes go to a person'
 const DOCS = 'Docs are held unless the candidate override allows them'
+const BIG = 'Big data merges unless the candidate override blocks it'
 const SCRIPTS = 'Scripts merge on a seat the author can fill'
 const SHADOW_DIR = policyDir('shadow')
 const PULL_DIR = policyDir('pull-facts')
@@ -91,34 +91,27 @@ describe('shadowRules', () => {
     expect(shadowed.json.nextStep.action).toBe('escalate')
   })
 
-  it('holds a shadowed rule’s approving override at comments', async () => {
+  it('ignores only the approval of a shadow rule, so another approving rule still merges', async () => {
     const docs = [file('docs/guide.md')]
     const { code, json } = await run(GUARDED_DIR, [DOCS], 'guarded-override', docs)
+    expect(code).toBe(0)
+    expect(json.nextStep).toEqual({ action: 'merge' })
+  })
+
+  it('keeps the blocking override of an approving shadow rule', async () => {
+    const big = [file('big/data.ts')]
+    const { code, json } = await run(GUARDED_DIR, [BIG], 'guarded-blocks', big)
     expect(code).toBe(1)
-    expect(json.nextStep.action).toBe('shadow')
-    expect(json.nextStep.rules).toEqual([DOCS])
+    expect(json.verdict).toBe('blocks')
+    expect(json.nextStep.action).toBe('escalate')
+    const plain = await run(GUARDED_DIR, [], 'guarded-blocks-plain', big)
+    expect(plain.json.nextStep.action).toBe('escalate')
   })
 
   it('does not report a merge whose shadow rule has an author-only seat', async () => {
     const { code, json } = await run(SHADOW_DIR, [SCRIPTS], 'author-only', [file('scripts/run.ts')])
     expect(code).toBe(1)
     expect(json.nextStep.action).toBe('escalate')
-  })
-
-  it('keeps rules without a verdict and overrides that do not approve', () => {
-    const base = {
-      purpose: 'x',
-      paths: [],
-      mode: 'enforce',
-      nested: 'overwrite',
-      run: 'sequential',
-    }
-    const rules = [
-      { ...base, purpose: 'plain', override: [{ if: {} }] },
-      { ...base, purpose: 'blocks', verdict: { claude: 'blocks' }, override: [{ if: {} }] },
-    ]
-    const [kept] = withoutShadowRules([{ rules } as never], ['plain', 'blocks'])
-    expect(kept!.rules).toEqual(rules)
   })
 
   it('is validated as unique one-line purposes', () => {

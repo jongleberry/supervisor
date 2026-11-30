@@ -34,3 +34,13 @@ rules:
               from:
                 - 'bot:example-reviewer'
                 - '!pr/authors'
+  - purpose: Big data merges unless the candidate override blocks it
+    paths:
+      - 'big/**'
+    verdict:
+      claude: approves
+      seats: 0
+    override:
+      - if: 'pr/files_changed >= 1'
+        verdict:
+          claude: blocks

@@ -117,6 +117,8 @@ export interface PolicyRule {
   findings?: FindingsSpec
   sourceFile: string
   baseDir: string
+  /** Set by the shadow check: this rule's approval does not count; its restrictions still do. */
+  shadow?: true
 }
 
 export interface PolicyFile {
