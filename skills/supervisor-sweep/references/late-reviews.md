@@ -10,9 +10,11 @@ Phase F is incremental. The state file keeps, per repository, `lateReview.<owner
 ## Harvest
 
 The harvest is GraphQL-first. A mechanical-tier subagent per owner loops over that owner's
-repositories and runs one query per page of 50 merged PRs, ordered by update time, and stops when a
-PR's update time is older than the window. Each page fetches `mergedAt`, `reviewThreads`
-(`isResolved`, `comments` with `createdAt` and author), and `reviews`. Do not use REST per-PR calls
+repositories in two passes. The listing pass runs first and is cheap: one query per page of 50
+merged PRs, ordered by update time (GraphQL cannot order by `mergedAt`), fetching only `number` and
+`mergedAt`, and it stops when a PR's update time is older than the window. Then sort the listed PRs
+by `mergedAt`, oldest first. The fetch pass reads each PR in that order: `reviewThreads`
+(`isResolved`, `comments` with `createdAt` and author) and `reviews`. Do not use REST per-PR calls
 for the scan. The page sizes are starting values. When a PR's `reviewThreads` or `reviews`, or a
 thread's `comments`, has `hasNextPage`, follow it with a per-PR query until it is exhausted. The
 filter needs only a thread's root comment and its last comment, so fetch `comments` as `first: 1`
@@ -24,8 +26,9 @@ truncated: split it per repository or into narrower date ranges and rerun.
 A first scan or a backstop rescan can be bigger than one GraphQL rate-limit window. The harvest
 spreads it over several sweeps instead of waiting:
 
-- Harvest each owner's PRs oldest `mergedAt` first, and skip a PR that is already fully harvested
-  (every candidate recorded in `reviewedComments` or dropped).
+- Run the fetch pass oldest `mergedAt` first, and skip a PR that is already fully harvested (every
+  candidate recorded in `reviewedComments` or dropped). The budget stop applies to the fetch pass.
+  If the listing pass itself hits the limit, stop and advance nothing.
 - Add `rateLimit { remaining resetAt }` to every query. Stop that owner's harvest before the
   remaining budget runs out, or as soon as GraphQL returns `RATE_LIMITED`. Never sleep until
   `resetAt`, never retry in a loop, and add no REST fallback. The general 403 wait-and-retry in
