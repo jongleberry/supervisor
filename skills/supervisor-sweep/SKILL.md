@@ -89,6 +89,14 @@ Requires `@jongleberry/supervisor` 0.5.7 or newer (`pnpm add -g @jongleberry/sup
   because parallel results are easy to misattribute. Every worker brief also passes on the
   [body-file rule](#rules-for-every-phase) below. `--paginate --jq` runs the filter per page, so
   never aggregate (count, group) inside it.
+- **Archived repositories:** a repository can be archived after the sweep listed it, and a push
+  to it then fails with a 403 that loses the worker's work. Right before dispatching any worker or
+  merging, run `supervisor repos --check <owner>/<repo>`; when it exits 1, skip the repository and
+  report its reason. If the CLI rejects `repos` as an unknown command (a CLI older than 0.5.9), read
+  `archived` and `disabled` with `gh api repos/<owner>/<repo> --jq '{archived, disabled}'` instead.
+  `supervisor state merge-record` and `merge-stack` refuse an archived
+  repository too. Workers do not enumerate repositories: the loop's Step 1 list goes into each worker
+  brief.
 - **Worker account:** choose the account for each worker with the `ratchet-workflows:usage-aware-dispatch` skill. Workers spend the
   other accounts first and stop at a reserve on the merging account, so the supervisor and its
   merges always have quota.

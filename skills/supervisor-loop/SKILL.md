@@ -123,10 +123,23 @@ owned lanes are left out unless the user asks.
 ## Step 1 - Preflight
 
 1. Confirm the session is interactive and read the [configuration](#configuration).
-2. Enumerate repositories per scope, exhausting the list:
-   `gh api --paginate '<endpoint>' --jq '.[] | select((.archived or .disabled) | not) | {name, fork}'`,
-   with the endpoint the [`kind` key](references/config.md#scopes) gives. Keep the names in `repos`
-   (all of them for `"*"`), drop forks when `excludeForks` is true, and drop `excludedRepos`. The
+2. Enumerate repositories with `supervisor repos --json`, never a hand-built `gh api` call: it uses
+   the code preflight and `supervisor wait` use, so every worker gets the same list, private
+   repositories of the signed-in user included (a `users/<owner>/repos` call misses them). Each scope
+   in its output carries `kind`, `repos`, `excludeForks`, `excludedRepos`, and `selected`, with
+   archived and disabled repositories already dropped; `repositories` is the union as
+   `<owner>/<repo>`. Pass `--owner <owner>` to list one owner. Right before sending a worker to a
+   repository or merging there, run `supervisor repos --check <owner>/<repo>`: it exits 1 naming the
+   repository when it was archived since the listing, and you skip it with that reason. When the CLI
+   rejects `repos` as unknown, use the fallback in the sweep skill's "Archived repositories" rule
+   (`gh api repos/<owner>/<repo> --jq '{archived, disabled}'`) for this check in the sweep,
+   `/shepherd`, `/fix` and on-demand intake, and skip the repository with that reason. If the CLI
+   rejects `repos` as an unknown command (a CLI older than 0.5.9), fall back to enumerating each
+   scope by hand: `gh api --paginate '<endpoint>' --jq '.[] | select((.archived or .disabled) | not) | {name, fork}'`,
+   with the endpoint the [`kind` key](references/config.md#scopes) gives; keep the names in `repos`
+   (all of them for `"*"`), drop forks when `excludeForks` is true, and drop `excludedRepos`. A user
+   scope whose owner is the signed-in user needs `user/repos?affiliation=owner`, or private
+   repositories are missed. The
    checkout of `<name>` is `<checkoutRoot>/<name>` of its scope; work in a temporary worktree, never
    on its current branch.
 3. Open `stateDir`. `state.json` holds these fields and no others (`supervisor state` creates the

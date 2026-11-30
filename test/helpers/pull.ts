@@ -29,6 +29,8 @@ export interface GhFixture {
   permissions: Record<string, unknown>
   /** The head the pull request has when it is read again at the end. */
   headAfter: unknown
+  /** Whether the repository is archived when the pull request is read again at the end. */
+  archivedAfter?: boolean
   /** Raw replies by a substring of the endpoint: stdout, or an exit code. */
   raw: Record<string, string | number>
 }
@@ -91,7 +93,10 @@ function reply(endpoint: string, jq: string, gh: GhFixture): string {
   if (endpoint.toLowerCase() !== `repos/${REPO}/pulls/7`) {
     throw new Error(`unexpected endpoint: ${endpoint}`)
   }
-  return lines([jq === '{head: .head.sha}' ? { head: gh.headAfter } : gh.pull])
+  return lines([
+    // The full read names the base branch; the closing read only the head and archived state.
+    !jq.includes('base: ') ? { head: gh.headAfter, archived: gh.archivedAfter ?? false } : gh.pull,
+  ])
 }
 
 /** A fake `gh api` that answers from a fixture and records each call's arguments. */

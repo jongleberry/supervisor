@@ -12,7 +12,10 @@ const MAX_FILES = 3000
 
 const PULL_JQ =
   '{head: .head.sha, base: .base.ref, user: (.user | {login, type}), ' +
-  'labels: [.labels[].name], additions, deletions, files: .changed_files, commits, state, draft}'
+  'labels: [.labels[].name], additions, deletions, files: .changed_files, commits, state, draft, ' +
+  'archived: .base.repo.archived}'
+/** The closing read: the head, and whether the repository was archived while facts were read. */
+const AFTER_JQ = '{head: .head.sha, archived: .base.repo.archived}'
 const FILES_JQ = '.[] | {filename, previous: .previous_filename, status}'
 const COMMITS_JQ = '.[] | {sha, author: (.author | {login, type})}'
 /** Bodies are read only to map a final review, which needs the marker in one. */
@@ -100,6 +103,7 @@ export async function collectPullFacts(
   const blockers: string[] = []
   if (pull.state !== 'open') blockers.push('The pull request is not open')
   if (pull.draft !== false) blockers.push('The pull request is a draft')
+  if (pull.archived === true) blockers.push(`The repository ${repository} is archived`)
 
   const fileCount = count(pull.files, 'file count')
   if (fileCount >= MAX_FILES) {
@@ -154,9 +158,13 @@ export async function collectPullFacts(
   const classifiers = withCodeReview(options, reviews, head)
   const readiness = await collectReadiness(options.status, repository, number, head, options.cwd)
 
-  const [after] = await ghObjects(run, endpoint, '{head: .head.sha}')
+  const [after] = await ghObjects(run, endpoint, AFTER_JQ)
   if (after?.head !== head) {
     throw new FactsError(`${repository}#${number} got a new head while its facts were read`)
+  }
+  // Archiving mid-collection must still block, but only once.
+  if (after.archived === true && pull.archived !== true) {
+    blockers.push(`The repository ${repository} is archived`)
   }
   return {
     changedFiles: changedFiles(files),

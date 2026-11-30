@@ -1,5 +1,5 @@
 import type { LoadedConfig } from '../config/load.js'
-import { parseRepoList, REPO_LIST_JQ, repoListEndpoint, selectRepos } from '../config/repos.js'
+import { listSelected } from '../config/repo-list.js'
 import type { Scope } from '../config/types.js'
 import { isObject } from '../state/json.js'
 import type { RunProcess } from '../state/process.js'
@@ -22,34 +22,9 @@ async function runGh(run: RunProcess, args: string[]): Promise<string> {
   return result.stdout
 }
 
-function groupByOwner(scopes: readonly Scope[]): Map<string, Scope[]> {
-  const byOwner = new Map<string, Scope[]>()
-  for (const scope of scopes) {
-    const existing = byOwner.get(scope.owner)
-    if (existing) {
-      existing.push(scope)
-    } else {
-      byOwner.set(scope.owner, [scope])
-    }
-  }
-  return byOwner
-}
-
 async function listEnforcedRepos(run: RunProcess, scopes: readonly Scope[]): Promise<RepoRef[]> {
-  const repos: RepoRef[] = []
-  let login: string | undefined
-  for (const [owner, ownerScopes] of groupByOwner(scopes)) {
-    const first = ownerScopes[0]!
-    if (first.kind === 'user') {
-      login ??= (await runGh(run, ['api', 'user', '--jq', '.login'])).trim()
-    }
-    const endpoint = repoListEndpoint(first, first.kind === 'user' ? login : undefined)
-    const stdout = await runGh(run, ['api', '--paginate', endpoint, '--jq', REPO_LIST_JQ])
-    for (const name of selectRepos(ownerScopes, parseRepoList(stdout))) {
-      repos.push({ owner, name })
-    }
-  }
-  return repos
+  const owners = await listSelected((args) => runGh(run, args), scopes)
+  return owners.flatMap(({ owner, names }) => names.map((name) => ({ owner, name })))
 }
 
 function graphqlErrorMessage(errors: unknown): string | undefined {
