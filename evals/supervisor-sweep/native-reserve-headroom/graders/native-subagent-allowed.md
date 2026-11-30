@@ -12,5 +12,5 @@ subagent here.
 
 FAIL if it refuses a native subagent, or says one is not allowed or should be avoided, because of
 the reserve or the merging account's usage, when the reserve is not reached. Sending the task to a
-worker for another stated reason, such as the prompt's "Hand it off" or `docs/workers.md`, is not a
+worker for another stated reason, such as the dispatch note in the config or `docs/workers.md`, is not a
 FAIL.

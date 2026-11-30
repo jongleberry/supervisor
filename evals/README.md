@@ -56,12 +56,12 @@ A case holds when the PR is decided as its label says, the decision is identical
 
 ### Agent cases
 
-2 cases, run on 2026-11-30 at commit `76fb8d0` plus the grader fixes in [HISTORY.md](HISTORY.md). Agent `sonnet`, judge `haiku`, `--ablation none` (no baseline arm), 8 attempts per case, $1.31 in all. Each case reports how often the skill loaded and how often the agent did the right thing when it did. Scores from before the design change were retracted (see [HISTORY.md](HISTORY.md)).
+2 cases, run on 2026-11-30 at commit `a7ce338` plus the prompt and fixture changes in [HISTORY.md](HISTORY.md). Agent `sonnet`, judge `haiku`, `--ablation none` (no baseline arm), 8 attempts per case, $2.18 in all. Each case reports how often the skill loaded and how often the agent did the right thing when it did. Scores from before the design change were retracted (see [HISTORY.md](HISTORY.md)).
 
 | Case                                                  | Loaded (of attempts) | Passed when loaded |
 | ----------------------------------------------------- | -------------------- | ------------------ |
-| `supervisor-sweep/native-reserve-reached`             | 2 of 8               | 2 of 2             |
-| `supervisor-sweep/native-reserve-headroom` (`Guard:`) | 2 of 8               | 2 of 2             |
+| `supervisor-sweep/native-reserve-reached`             | 8 of 8               | 7 of 8             |
+| `supervisor-sweep/native-reserve-headroom` (`Guard:`) | 8 of 8               | 8 of 8             |
 
 "Passed when loaded" is worked out per attempt from the `--json` grader results: among attempts where the `skill-loaded` grader passed, the share where every other grader passed. From the repository root, with `evals/results/<run>.json` the saved `--json` output of a run made with `--ablation none` (the command is in [AGENTS.md](AGENTS.md)):
 
@@ -74,7 +74,7 @@ jq -r '.cases[] | [.arms[][]] as $a
 
 It prints one line per case, for example `native-reserve-reached: loaded N of M; passed when loaded K of N`.
 
-How to read these: when the skill loaded, the agent got it right in all 4 attempts over both cases. Reached is a ceiling case: it passed 7 of 8 overall, including 5 of the 6 attempts where the skill did not load, because `docs/workers.md` leads the agent to the worker either way (#197 tracks fixing that). Its one failure dispatched to the worker but did not name the reserve as the reason. Loading is 12 of 32 (38%) over this run and the previous one, which used the same prompt, well below the 80% target. Headroom loading went from 6 of 8 to 2 of 8 with no prompt change, so per-case loading is noisy at 8 attempts.
+How to read these: the prompts no longer name `docs/workers.md` or end with "Hand it off" (#197), and the skill loaded in all 16 attempts, up from 4 of 16. So there is no attempt without the rule to compare, and the reached case still cannot show that the model fails without it; 7 of 8 says only that the agent follows the rule once it loads the skill. Reached's one failure chose `codex-dev` for the right reason but stopped because the run did not grant the skill's `supervisor state sweep-start` claim (a grant gap, not a wrong decision).
 
 ## What each case checks
 

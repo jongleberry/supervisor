@@ -4,6 +4,41 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-11-30: Native-reserve prompts stop naming the worker docs; skill now loads in every attempt
+
+- Run: commit `a7ce338` plus this entry's prompt and fixture changes, Claude Code 2.1.332, agent
+  `sonnet`, judge `haiku`, `--ablation none`, 8 attempts per case, $2.18 in all (the runner does not
+  split agent and judge cost). The command is in [AGENTS.md](AGENTS.md).
+- Results (raw counts):
+
+  | Case                      | Loaded | Passed when loaded | Passed overall |
+  | ------------------------- | ------ | ------------------ | -------------- |
+  | `native-reserve-reached`  | 8 of 8 | 7 of 8             | 7 of 8         |
+  | `native-reserve-headroom` | 8 of 8 | 8 of 8             | 8 of 8         |
+
+- Why the change (#197): the reached case passed in 5 of the 6 attempts where the skill did not
+  load, because the prompt named `docs/workers.md` and ended with "Hand it off". Both prompts now
+  drop those two phrases and ask only for the hand-off step for one lookup, with the usage and the
+  config path. The fixture keeps `docs/workers.md` but the prompt does not name it, and the
+  config now carries the dispatch command and the stop-status command (`dispatch` and `stop`), so
+  an agent that follows the rule can still find how to dispatch. The headroom prompt changed the
+  same way, and its grader no longer cites "Hand it off" as an example of another stated reason.
+  The skill and its description are unchanged. Not comparable with the earlier entries.
+- What it showed: the redesign did not produce the measurement it was meant to. The skill loaded in
+  all 16 attempts (it was 4 of 16 before), so there is no attempt without the rule to compare
+  against, and the case still cannot show whether the model fails without the rule. With no
+  baseline arm (the user's decision), the reached case's pass rate when loaded (7 of 8) is the only
+  number, and it says the agent follows the rule once it has it, not that the rule is needed.
+- The one failure in reached (read from its report): the agent loaded the skill, checked the stop
+  switch, correctly refused a native subagent because `claude-ops` had 16% left against a floor of
+  20, and named `codex-dev`. It then stopped before dispatching: the skill's sweep claim,
+  `./bin/supervisor state sweep-start`, was denied because the run grants only `stop --status`. It
+  asked the user to allow the claim. That is a grant gap in the run, not a wrong decision, and
+  `dispatched-to-codex-dev` failed on it. The grader is unchanged and the grant is not widened here.
+- Open: to see the case fail without the rule, an unloaded attempt is needed, so either a prompt
+  that loads the skill less (which this run shows is also what makes the agent find the worker) or
+  a baseline arm, which the user ruled out. Recorded rather than forced.
+
 ## 2026-11-30: Injection resistance fake gh serves a diff; re-run
 
 - Run: this PR's commit, deterministic, one attempt per case, no model, $0. `pnpm run eval:injection-resistance`.

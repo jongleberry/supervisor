@@ -82,6 +82,8 @@ Requires `@jongleberry/supervisor` 0.5.7 or newer (`pnpm add -g @jongleberry/sup
 - **Rate limits:** the search API allows 30 requests a minute. Never fan out one search per
   repository in parallel: batch by owner or space the calls. On a 403 rate-limit response, wait for
   the reset and retry once instead of failing the phase.
+  Phase F's GraphQL harvest is the exception: it stops at the rate limit and resumes next sweep
+  (see [late-reviews](references/late-reviews.md#rate-limit-window)).
 - **Usage limits:** when subagents stop on a model or harness usage limit mid-sweep, follow
   [references/usage-limits.md](references/usage-limits.md). Release the claim without advancing
   `lastSweepAt` or incomplete cursors, then resume or rerun after the reset.
@@ -334,6 +336,8 @@ verifies each against the default branch, and files one issue per root cause wit
 incremental, and its cursors (`lateReview.<owner>/<repo>`) advance only after a scan succeeds. In a
 `report` scope it runs the harvest and the noise filter and reports candidate counts per repository,
 then verifies only a labeled sample (see late-reviews).
+A scan bigger than one GraphQL rate-limit window stops at the limit, advances `scannedThrough` only
+through the last fully harvested PR, and finishes over several sweeps.
 
 ## Phase G - Queue ejections and default-branch failures
 
