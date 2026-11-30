@@ -14,6 +14,8 @@ const FIELDS = [
   'command',
   'commentId',
   'headSha',
+  'context',
+  'environment',
 ]
 
 function isEmpty(value: Json | undefined): boolean {

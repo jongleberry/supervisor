@@ -201,6 +201,32 @@ no commit broke `main`. Both the wait and the sweep surface these runs and route
 - **Recording.** Record every handled run id in `handledFailures`, as for other failures (in a
   `report` repository, or when dispatch was held back by `sweepCap.dispatches`, none).
 
+## Status and deployment failures
+
+The wait returns a failed `status` event for a context in `eventWait.statusContexts`, and a failed
+`deployment_status` event for an environment in `eventWait.deploymentEnvironments` on the default
+branch. Both are failures of a default branch, handled as a failed `workflow_run`: dedupe, diagnose
+and record in `handledFailures` by the rules above.
+
+- **Status.** The event has `context`, `headSha` and `conclusion` (`failure` or `error`), and no
+  branch. Confirm the commit is the default branch's head or in its history
+  (`gh api repos/<o>/<r>/commits/<headSha>/branches-where-head`); a status on a pull-request head is
+  `pr-shepherd`'s, so drop it. Read the status's target URL with
+  `gh api repos/<o>/<r>/commits/<headSha>/statuses` and diagnose from the third-party service when
+  its log is reachable; otherwise report the context, the commit and the URL. Dedupe on repository
+  and context.
+- **Deployment.** The event has `environment`, `headSha` and `conclusion`. Read the deployment's
+  status description and log URL
+  (`gh api repos/<o>/<r>/deployments?sha=<headSha>&environment=<environment>`, then its
+  `/statuses`), and classify it as a flake, infra, or a real failure; a real one (for example a
+  migration checksum mismatch) can be a break that no `workflow_run` reports. Dedupe on repository
+  and environment.
+- **Backstop.** The sweep's Phase G does not read these; a `gap` or a missed event is recovered by
+  listing the repository's recent default-branch commit statuses and deployments for the same
+  contexts and environments.
+- **Handling.** As for any default-branch failure: in `enforce` mode dispatch a fixer for a real
+  failure; in `report` mode report it and dispatch nothing.
+
 ## Relay outage
 
 `supervisor wait` counts consecutive relay poll errors per owner across rounds and across relaunched

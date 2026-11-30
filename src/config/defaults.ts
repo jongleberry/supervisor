@@ -81,6 +81,8 @@ export function applyDefaults(raw: SupervisorConfig): LoopConfig {
       advance: false,
       updateCheckDelay: '10m',
       updateCheck: 'on',
+      statusContexts: [],
+      deploymentEnvironments: [],
       ...wait,
     },
     flake: { closeAfterGreenRuns: flake?.closeAfterGreenRuns ?? DEFAULT_FLAKE_CLOSE_AFTER },
