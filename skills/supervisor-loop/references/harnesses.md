@@ -15,7 +15,8 @@ Add it only after verifying it.
 
 A harness with no recurring-job tool still runs single sweeps on request: the user (or another
 session) asks for `supervisor-sweep`, one pass runs, and the run ends. The sweep's claim
-(`supervisor state sweep-start`) keeps passes from overlapping. Without a recurring job or an event
+(`supervisor state sweep-start`) keeps passes from overlapping only while it is fresh (two hours by
+default): a pass that runs longer than that can overlap the next one. Without a recurring job or an event
 wait running, nothing re-runs the sweep, so say so in the first report. Merging follows
 [merge authority](merge-authority.md) alone: an attended session may merge when its host and model
 appear in the configured `mergeAuthority.hosts` and `mergeAuthority.models`. This page adds no
