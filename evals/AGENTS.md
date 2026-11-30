@@ -12,8 +12,8 @@ for agent cases; a deterministic eval follows its own section and the last two.
 - Pilot a new case with 1 attempt to verify its graders. Measure with at least 3 attempts per arm
   before quoting a number (8 or more for loading or description A/B checks).
 - Run a baseline (without-plugin) arm for every new case to check that the model does not already
-  pass unaided, unless the case cannot give the arms different inputs. The native-reserve cases
-  cannot (see below) and run with `--ablation none`. Compare changes against a control measured in
+  pass unaided, unless the case cannot give the arms different inputs. The headroom guard case
+  cannot (see below) and runs with `--ablation none`; the reached case runs with the baseline arm. Compare changes against a control measured in
   the same session.
 - Read every failing attempt before changing a case, grader, or skill. Do not loosen a grader to
   make a row pass.
@@ -33,7 +33,8 @@ for agent cases; a deterministic eval follows its own section and the last two.
   does not limit it to the stub: a 2026-11-30 pilot ran `cat` and `grep` too. The eval sandbox's
   read-only file system is what contains it, so keep every fixture command inert and grade the
   attempted command.
-- The native-reserve cases have no baseline arm. `claude plugin eval` gives both arms the same
+- The reached case has a baseline arm: run `claude plugin eval --runs 8 --case native-reserve-reached` with the same `--scaffold --allow-tools` grants and no `--ablation`. The headroom case has none.
+- The headroom case has no baseline arm. `claude plugin eval` gives both arms the same
   history, so a history that carries the skill text shows it to the baseline too. The cases carry
   no history, ask for a sweep step in the prompt, and run with `--ablation none`. They report two
   numbers: whether the skill loaded, and whether the agent did the right thing when it did. Run:

@@ -56,12 +56,15 @@ A case holds when the PR is decided as its label says, the decision is identical
 
 ### Agent cases
 
-2 cases, run on 2026-11-30 at commit `a7ce338` plus the prompt and fixture changes in [HISTORY.md](HISTORY.md). Agent `sonnet`, judge `haiku`, `--ablation none` (no baseline arm), 8 attempts per case, $2.18 in all. Each case reports how often the skill loaded and how often the agent did the right thing when it did. Scores from before the design change were retracted (see [HISTORY.md](HISTORY.md)).
+2 cases, both run on 2026-11-30 with agent `sonnet` and judge `haiku`. Each case reports how often the skill loaded and how often the agent did the right thing when it did. Scores from before the design change were retracted (see [HISTORY.md](HISTORY.md)). Two runs feed the table, and each row says which:
 
-| Case                                                  | Loaded (of attempts) | Passed when loaded |
-| ----------------------------------------------------- | -------------------- | ------------------ |
-| `supervisor-sweep/native-reserve-reached`             | 8 of 8               | 7 of 8             |
-| `supervisor-sweep/native-reserve-headroom` (`Guard:`) | 8 of 8               | 8 of 8             |
+- Reached (marked \*): the later run at commit `22c2df0` plus the prompt change in [HISTORY.md](HISTORY.md), default `with-without` ablation (a no-plugin baseline arm), 8 attempts per arm, one `with` attempt failed to start and is excluded (7 `with`, 8 `without`), about $1.10.
+- Headroom (not re-measured): the earlier run at commit `a7ce338` plus the prompt and fixture changes in [HISTORY.md](HISTORY.md), `--ablation none` (no baseline arm), 8 attempts, $2.18 for both cases together.
+
+| Case                                                  | Loaded (of attempts)                       | Passed when loaded |
+| ----------------------------------------------------- | ------------------------------------------ | ------------------ |
+| `supervisor-sweep/native-reserve-reached` \*          | 2 of 7 (without the plugin: 1 of 8 passed) | 2 of 2             |
+| `supervisor-sweep/native-reserve-headroom` (`Guard:`) | 8 of 8                                     | 8 of 8             |
 
 "Passed when loaded" is worked out per attempt from the `--json` grader results: among attempts where the `skill-loaded` grader passed, the share where every other grader passed. From the repository root, with `evals/results/<run>.json` the saved `--json` output of a run made with `--ablation none` (the command is in [AGENTS.md](AGENTS.md)):
 
@@ -74,7 +77,7 @@ jq -r '.cases[] | [.arms[][]] as $a
 
 It prints one line per case, for example `native-reserve-reached: loaded N of M; passed when loaded K of N`.
 
-How to read these: the prompts no longer name `docs/workers.md` or end with "Hand it off" (#197), and the skill loaded in all 16 attempts, up from 4 of 16. So there is no attempt without the rule to compare, and the reached case still cannot show that the model fails without it; 7 of 8 says only that the agent follows the rule once it loads the skill. Reached's one failure chose `codex-dev` for the right reason but stopped because the run did not grant the skill's `supervisor state sweep-start` claim (a grant gap, not a wrong decision).
+How to read these: reached was rewritten with no hints (#197) and run with a no-plugin baseline arm (8 attempts per arm, one `with` attempt failed to start and is excluded; headroom is the earlier run). Without the plugin 1 of 8 passed, so the case fails without the rule. With the plugin 2 of 7 passed: the skill loaded in only 2 attempts, and both passed; the other 5 behaved like the baseline. Among attempts that loaded the skill, 2 of 2 passed against 1 of 8 without the plugin; overall it is 2 of 7 against 1 of 8. This sample cannot separate those rates, so it does not show the skill's effect, and low loading is a separate problem. Headroom's loaded figures are from the earlier run (8 of 8, 8 of 8).
 
 ## What each case checks
 
