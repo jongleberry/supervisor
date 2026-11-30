@@ -11,6 +11,8 @@ export interface FoundClassifier {
   name: string
   /** The `.claude/classifiers` directory beside the policy file that names it. */
   classifiers: string
+  /** The `.claude/classifiers` directories of later policy files that name it too. */
+  others: string[]
   /** Set when the call asks for something this runner does not support. */
   error?: string
 }
@@ -45,7 +47,8 @@ export function usesCodeReview(policies: PolicyFile[]): boolean {
 
 /**
  * Each `repo/<name>` classifier the policies name, once. A classifier named by several policy
- * files takes the definition beside the first, which is the shallowest. This runner reads only
+ * files takes the definition beside the first, which is the shallowest, and lists the others in
+ * `others`: `definitionConflict` refuses a name whose definitions differ. This runner reads only
  * the unversioned definition and passes no inputs. So when any call of a name has a version or
  * inputs, the name is listed with an error and gets no result at all: the evaluator looks a
  * result up by name, and would judge that call on an answer given without its version or inputs.
@@ -71,10 +74,19 @@ export function findClassifiers(
       const earlier = found.get(name)
       if (earlier) {
         if (unsupported && !earlier.error) earlier.error = unsupported
+        const where = join(rootOf(policy), policy.dir, '.claude', 'classifiers')
+        if (where !== earlier.classifiers && !earlier.others.includes(where)) {
+          earlier.others.push(where)
+        }
         continue
       }
       const classifiers = join(rootOf(policy), policy.dir, '.claude', 'classifiers')
-      found.set(name, { name, classifiers, ...(unsupported ? { error: unsupported } : {}) })
+      found.set(name, {
+        name,
+        classifiers,
+        others: [],
+        ...(unsupported ? { error: unsupported } : {}),
+      })
     }
   }
   return [...found.values()]
