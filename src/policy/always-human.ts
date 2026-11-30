@@ -61,6 +61,10 @@ function requiresActionBump(expr: ConditionExpr): boolean {
     expr.kind === 'comparison' &&
     expr.lhs.kind === 'classifier' &&
     expr.lhs.call.name === WORKFLOW_ACTION_BUMP &&
+    // An output selector would compare a declared output, not the classifier's answer. A pinned
+    // version (`@N`) is safe to accept: the classifier runner gives a versioned call no result, so
+    // the override never holds.
+    expr.lhs.call.output === undefined &&
     expr.op === '=' &&
     expr.rhs.kind === 'string' &&
     expr.rhs.value === 'yes'
