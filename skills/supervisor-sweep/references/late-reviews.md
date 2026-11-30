@@ -54,7 +54,11 @@ The scan has three parts:
    otherwise at the `lateReviewDays` window start. `scannedThrough` lags only when work was held
    back by `sweepCap.issues` (see [Per-sweep cap](../SKILL.md#rules-for-every-phase)), blocked by a
    missing follow-up label, or cut short by the rate limit, so the lag itself is the signal and
-   held-back work never expires.
+   held-back work never expires. When `scannedThrough` is unset and the sweep does not fully harvest
+   the repository's window (a label skip, a cap hold, or a rate-limit stop before any PR is fully
+   harvested), set `scannedThrough` to that sweep's `lateReviewDays` window start (for a label skip,
+   `supervisor state set lateReview <owner>/<repo> scannedThrough --json '"<ISO time>"'`) so the
+   lagging cursor carries it forward.
 2. **Active older merges:** PRs merged earlier but still in the window are rescanned only when they
    have new review activity since `activityThrough` (falling back to `scannedThrough` when unset).
    Never use `lastSweepAt`: it advances even when Phase F is skipped or fails, so activity in that
@@ -117,7 +121,7 @@ narrower window start, so no other repository's lagging window loses its recorde
 than that cutoff under the state lock, alone or together with `--file`.
 
 Advance `scannedThrough` to the newest `mergedAt` scanned (or the sweep start) only after the scan
-succeeds and every candidate for that repository was handled. When `sweepCap.issues` held back
+succeeds (a seeded cursor is only ever replaced by a later one, never moved backward) and every candidate for that repository was handled. When `sweepCap.issues` held back
 candidates for a repository, advance `scannedThrough` only up to the `mergedAt` of the last PR
 whose candidates were all handled and whose `mergedAt` is strictly earlier than the first PR with
 held-back candidates (a PR that shares that timestamp must stay selectable; leave it unadvanced
