@@ -53,7 +53,8 @@ describe('supervisor state set, append, remove and show', () => {
       'state.json: lastSweepAt must be string, got null\n',
     )
     expect((await loop.cli(['state', 'set', 'intake.x', '--json', '1'])).stderr).toBe(
-      'state.json: intake must be object, got array\n',
+      'supervisor state: intake is an array, so "set" cannot address a key in it; ' +
+        'use "supervisor state append"\n',
     )
     await loop.seed({ escalations: { a: 'text' } })
     expect((await loop.cli(['state', 'set', 'escalations.a.b', '--json', '1'])).stderr).toBe(
@@ -73,7 +74,8 @@ describe('supervisor state set, append, remove and show', () => {
     }
     expect((await loop.cli(['state', 'set', '--json', '1'])).code).toBe(2)
     expect((await loop.cli(['state', 'set', 'intake', 'extra', '--json', '1'])).stderr).toBe(
-      'state.json: intake must be object, got array\n',
+      'supervisor state: intake is an array, so "set" cannot address a key in it; ' +
+        'use "supervisor state append"\n',
     )
     expect((await loop.cli(['state', 'set', 'intake'])).stderr).toContain('--json is required')
   })

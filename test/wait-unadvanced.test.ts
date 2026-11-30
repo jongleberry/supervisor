@@ -22,8 +22,8 @@ const failure = envelope({
   headRef: 'main',
 })
 const REFUSAL =
-  'supervisor wait: hh-last.json holds events that were not advanced; ' +
-  'run "supervisor state advance-hh" first\n'
+  'supervisor wait: hh-last.json holds events that were not advanced: ' +
+  'e1 (example-repo workflow_run); run "supervisor state advance-hh" first\n'
 
 async function leave(stateDir: string, text: string): Promise<void> {
   await mkdir(stateDir, { recursive: true })
@@ -47,6 +47,20 @@ describe('supervisor wait over a result that was not advanced', () => {
     const started = await loop.cli(WAIT, world.run, undefined, world.io)
     expect(started.code).toBe(0)
     expect(world.requests[0]!.after).toBe('1767323045001#1')
+  })
+
+  it('names the held events, capped at three with a count of the rest', async () => {
+    const loop = await makeLoop(ORG_ONLY)
+    const events = ['a', 'b', 'c', 'd', 'e'].map((id) => envelope({ id, repo: 'r', event: 'push' }))
+    await leave(loop.stateDir, JSON.stringify({ events: [{ id: 'bare' }, ...events] }))
+    await loop.seed({ hookHarness: { seen: ['b'] } })
+    const world = makeWorld({ replies: [] })
+    const refused = await loop.cli(WAIT, world.run, undefined, world.io)
+    expect(refused.code).toBe(4)
+    expect(refused.stderr).toBe(
+      'supervisor wait: hh-last.json holds events that were not advanced: ' +
+        'bare, a (r push), c (r push), and 2 more; run "supervisor state advance-hh" first\n',
+    )
   })
 
   it('does not refuse an absent file, one with no events, or ids already seen', async () => {

@@ -11,12 +11,24 @@ export const UNADVANCED_EXIT = 4
 
 /** The previous result still holds events that `supervisor state advance-hh` has not recorded. */
 export class UnadvancedError extends Error {
-  constructor() {
+  constructor(held: JsonObject[]) {
+    const shown = held.slice(0, LISTED).map(describeEvent)
+    const rest = held.length - shown.length
+    const list = rest > 0 ? [...shown, `and ${rest} more`] : shown
     super(
-      'supervisor wait: hh-last.json holds events that were not advanced; ' +
+      `supervisor wait: hh-last.json holds events that were not advanced: ${list.join(', ')}; ` +
         'run "supervisor state advance-hh" first',
     )
   }
+}
+
+/** How many held events the exit-4 message names before it counts the rest. */
+const LISTED = 3
+
+/** An event as its id, then its repository and kind when it has them. */
+function describeEvent(event: JsonObject): string {
+  const detail = [event.repo, event.event].filter((part) => typeof part === 'string').join(' ')
+  return detail === '' ? String(event.id) : `${String(event.id)} (${detail})`
 }
 
 /**
@@ -78,8 +90,10 @@ export async function refuseUnadvanced(
   }
   const events = get(last, 'events')
   const seen = seenIds(await loadState(ctx.dir))
-  const ids = (Array.isArray(events) ? events : []).filter(isObject).map((event) => event.id)
-  if (ids.some((id) => id !== undefined && !seen.includes(id))) {
-    throw new UnadvancedError()
+  const held = (Array.isArray(events) ? events : [])
+    .filter(isObject)
+    .filter((event) => event.id !== undefined && !seen.includes(event.id))
+  if (held.length > 0) {
+    throw new UnadvancedError(held)
   }
 }

@@ -151,7 +151,7 @@ describe('supervisor state command line', () => {
     const loop = await makeLoop()
     const unknown = await loop.cli(['state', 'explode'])
     expect(unknown.code).toBe(2)
-    expect(unknown.stderr).toContain('supervisor state: unknown subcommand: explode\nUsage:')
+    expect(unknown.stderr).toContain('supervisor state: unknown subcommand "explode"\nUsage:')
     const noDir = await makeLoop({ stateDir: undefined })
     expect(await noDir.cli(['state', 'show'])).toMatchObject({
       code: 1,
