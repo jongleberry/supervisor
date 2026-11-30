@@ -2,6 +2,7 @@ import { matchesRulePaths } from './glob.js'
 import {
   PolicyLoadError,
   type ClaudeAction,
+  type ConditionExpr,
   type PolicyFile,
   type PolicyRule,
   type SeatSet,
@@ -47,6 +48,25 @@ export const EXAMPLE_ALWAYS_HUMAN: readonly AlwaysHumanRequirement[] = [
   },
 ]
 
+/** The one classifier that may open an always-human rule: a workflow diff that only bumps pinned actions. */
+export const WORKFLOW_ACTION_BUMP = 'repo/workflow_action_bump'
+
+/**
+ * Whether a condition cannot hold unless `repo/workflow_action_bump = yes`: it is that comparison,
+ * or an AND with it as a term. A missing, incomplete or other result never satisfies it.
+ */
+function requiresActionBump(expr: ConditionExpr): boolean {
+  if (expr.kind === 'logical') return expr.op === 'AND' && expr.items.some(requiresActionBump)
+  return (
+    expr.kind === 'comparison' &&
+    expr.lhs.kind === 'classifier' &&
+    expr.lhs.call.name === WORKFLOW_ACTION_BUMP &&
+    expr.op === '=' &&
+    expr.rhs.kind === 'string' &&
+    expr.rhs.value === 'yes'
+  )
+}
+
 /** A seat that only a person can fill: it names someone, and nobody it names is a bot. */
 function isHumanSeat(seat: SeatSet): boolean {
   const named = seat.from.filter((who) => !who.startsWith('!'))
@@ -62,7 +82,9 @@ function asksAPerson(claude: ClaudeAction, seats: SeatSet[]): boolean {
  * An always-human rule holds in every repository and always goes to a person: it is enforced,
  * marked `nested: inherit`, has no `if`, and its verdict, alone and under each override, blocks
  * or comments with a human seat. A rule that comments with no seat, or with only a bot's, asks
- * nobody.
+ * nobody. The one exception is an override gated on `repo/workflow_action_bump = yes`, the
+ * classifier for a diff that only moves SHA-pinned `uses:` refs: it may approve, and only when that
+ * classifier answers yes, so a missing or errored result leaves the rule's verdict.
  */
 export function isAlwaysHumanRule(rule: PolicyRule): boolean {
   const { verdict } = rule
@@ -73,11 +95,13 @@ export function isAlwaysHumanRule(rule: PolicyRule): boolean {
     rule.if.value &&
     verdict !== undefined &&
     asksAPerson(verdict.claude, verdict.seats) &&
-    rule.override.every((override) =>
-      asksAPerson(
-        override.verdict?.claude ?? verdict.claude,
-        override.verdict?.seats ?? verdict.seats,
-      ),
+    rule.override.every(
+      (override) =>
+        requiresActionBump(override.if) ||
+        asksAPerson(
+          override.verdict?.claude ?? verdict.claude,
+          override.verdict?.seats ?? verdict.seats,
+        ),
     )
   )
 }

@@ -1,0 +1,7 @@
+version: 1
+description: Does this diff only move SHA-pinned action refs in workflow files?
+model: haiku
+outputs:
+  answer:
+    type: criteria
+    values: ['yes', 'no']

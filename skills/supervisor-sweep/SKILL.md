@@ -131,7 +131,11 @@ Requires `@jongleberry/supervisor` 0.5.6 or newer (`pnpm add -g @jongleberry/sup
   Phase B gate, the scheduled-prompt review, the always-human check) goes to code-reviewer
   (the always-human list is workflow permissions, secrets, release and signing paths, locks and
   isolation levels, payments, privacy, irreversible deletes, and an `AGENTS.md` or `CLAUDE.md` in
-  any directory; a match waits for the user and is never merged on the policy's word):
+  any directory; a match waits for the user and is never merged on the policy's word, except a
+  workflow action bump: a diff whose only changes in workflow files are `uses:` refs that end at a
+  full 40-hex commit SHA, with their version comments, is a dependency bump that merges once the
+  trusted reviewer approves; a tag or branch ref, a new or removed `uses:` step, or any other
+  change there still waits, and with no `repo/workflow_action_bump` result it is not a bump):
   `code-reviewer run --repo <repo> --pr <n>`, or a message to the code-reviewer session. A
   review-tier subagent is only a second opinion, used when code-reviewer's result looks doubtful (a
   finding that contradicts the diff, or an approval of something plainly wrong). When the second

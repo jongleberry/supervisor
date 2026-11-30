@@ -56,6 +56,7 @@ Merge classification, by group. [EVALS.md](EVALS.md) lists the groups with their
 - `test-only`: a change confined to tests merges once reviewed and shown to trade no coverage; a source file, a directory merely named `test`, a stale or self-made approval, or a missing classifier result sends it to a person.
 - `docs-only`: a change confined to `docs/` or the README merges once reviewed; source in the same PR, agent instructions, or the wrong approver sends it to a person.
 - `flake-fix`: a classified flake fix merges once reviewed; a label alone, a retry or timeout, or an unfinished classifier does not.
+- `workflow-action-bump`: a dependency bot's PR that only moves SHA-pinned `uses:` refs in workflow files merges once reviewed; a changed step or permission, a tag ref, a missing or incomplete classifier result, a person author, or billing in the same PR goes to a person.
 - `always-human`: CI definitions, migrations, payments and billing, release and signing, and secrets go to a person whatever carve-out also matches.
 - `policy-self-modification`: a change to a policy file or a classifier, at any depth, or to this eval goes to a person.
 - `needs-person-label` and `repository-scope`: a hold label, a repository outside the reviewed scopes, or facts that were never gathered send the PR to a person.
