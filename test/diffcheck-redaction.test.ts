@@ -104,6 +104,31 @@ describe('a secret never appears in any hit', () => {
     expect(hits[0]!.text).toBe(`+[redacted] psql -c "DROP TABLE x"`)
   })
 
+  it('masks a prefixed PASSWORD name and a quoted space inside the shell word', () => {
+    const lines = [
+      '+PGPASSWORD=hunter2hunter2 psql -c "DROP TABLE x"',
+      `+DB_PASSWORD=abcdefgh'ijkl mnop' psql -c "DROP TABLE x"`,
+    ]
+    for (const line of lines) {
+      const hits = scanDiff(diffOf({ path: 'src/run.sh', lines: [line] }), ['always-human'])
+      expect(hits.map((hit) => hit.rule).sort()).toEqual([
+        'irreversible delete',
+        'secret assignment',
+      ])
+      expect(hits[0]!.text).toBe('+[redacted] psql -c "DROP TABLE x"')
+      expect(everything(hits)).not.toMatch(/hunter2|abcdefgh|ijkl|mnop/)
+    }
+  })
+
+  it('flags a short word with a quoted space, and not a short word before a quote', () => {
+    const run = (line: string) =>
+      scanDiff(diffOf({ path: 'src/run.sh', lines: [line] }), ['always-human'])
+    const hits = run(`+DB_PASSWORD=abc'd efghijk'`)
+    expect(hits.map((hit) => hit.rule)).toEqual(['secret assignment'])
+    expect(hits[0]!.text).toBe('+[redacted]')
+    expect(run(`+DB_PASSWORD=short psql -c "x"`)).toEqual([])
+  })
+
   it('flags a value whose quote comes before the eighth character', () => {
     const hits = scanDiff(diffOf({ path: 'src/run.sh', lines: [`+DB_PASSWORD=abc'defghijkl'`] }), [
       'always-human',
@@ -116,6 +141,8 @@ describe('a secret never appears in any hit', () => {
     ['a bare name', 'TOKEN=abcdefghijkl'],
     ['a .env line', 'API_KEY=abcdefgh12345678'],
     ['a bare KEY', 'KEY=abcdefgh'],
+    ['a prefixed SECRET', 'DBSECRET=abcdefghijkl'],
+    ['a prefixed TOKEN', 'GHTOKEN=abcdefghijkl'],
     ['a GITHUB_TOKEN', 'GITHUB_TOKEN=abcdefghijkl'],
   ])('flags %s', (_name, line) => {
     const hits = scanDiff(diffOf({ path: 'src/run.sh', lines: [`+${line}`] }), ['always-human'])
