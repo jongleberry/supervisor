@@ -12,6 +12,12 @@ import {
   type Check,
 } from './preflight-checks.js'
 import { checkLabels } from './preflight-labels.js'
+import {
+  checkRelease,
+  checkShepherdVersion,
+  fetchLatestVersion,
+  readBundledShepherdVersion,
+} from './preflight-versions.js'
 import type { CliIo } from './run.js'
 import { MIN_CLI_VERSION } from './version.js'
 
@@ -25,7 +31,16 @@ name, ok, and detail:
   config        The config file loads and validates ($SUPERVISOR_CONFIG, else .supervisor.json
                 in the current directory)
   gh            "gh auth status" succeeds; the detail lists the token scopes when gh prints them
+  supervisor-release
+                Warning only, never a failure: the detail says "warning: ..." naming both versions
+                and the upgrade command (run it outside the sandbox, as its own command) when the
+                installed supervisor is older than the latest release on npm. The registry is read
+                once, with a short timeout; an unreadable registry is skipped with a note
   pr-shepherd   "pr-shepherd --version" succeeds; the detail is the version
+  pr-shepherd-version
+                Warning only: the detail says "warning: ..." and gives the upgrade command (outside
+                the sandbox) when the pr-shepherd on PATH differs from the one bundled with
+                supervisor, which policy check and merge-record read
   hook-harness  The hook-harness relay URL (https:, or http: only for localhost, 127.0.0.1, or
                 [::1]) and token are configured via HOOK_HARNESS_URL/HOOK_HARNESS_TOKEN or
                 hook-harness login; the detail is the relay origin. Reported ok, with the detail
@@ -86,11 +101,17 @@ export async function runPreflightCommand(args: string[], io: CliIo): Promise<nu
   const { check, loaded } = await checkConfig(io)
   const supervisor = await checkSupervisor(io.runProcess)
   const gh = await checkGh(io.runProcess)
+  const shepherd = await checkShepherd(io.runProcess)
+  const timeoutSignal = io.timeoutSignal ?? ((ms: number) => AbortSignal.timeout(ms))
+  const latestVersion =
+    io.latestVersion ?? (() => fetchLatestVersion(io.fetch ?? fetch, timeoutSignal))
   const checks = [
     supervisor,
+    await checkRelease(supervisor, latestVersion),
     check,
     gh,
-    await checkShepherd(io.runProcess),
+    shepherd,
+    checkShepherdVersion(shepherd, io.bundledShepherdVersion ?? readBundledShepherdVersion),
     await checkHarness(io.env, loaded),
     await checkStop(loaded),
     await checkLabels(io.runProcess, loaded, gh.ok, enforceScopes),

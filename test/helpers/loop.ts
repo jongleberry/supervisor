@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runCli, type CliIo } from '../../src/cli/run.js'
 import type { ProcessResult, RunProcess } from '../../src/state/process.js'
+import { MIN_CLI_VERSION } from '../../src/cli/version.js'
 
 const exampleUrl = new URL('../../examples/config.example.json', import.meta.url)
 const tempDirs: string[] = []
@@ -21,7 +22,9 @@ export type LoopCliExtra = Pick<
   CliIo,
   'fetch' | 'sleep' | 'timeoutSignal' | 'gitProcessRunning' | 'procRoot'
 > &
-  Partial<Pick<CliIo, 'shepherdStatus' | 'shepherdStack'>>
+  Partial<
+    Pick<CliIo, 'shepherdStatus' | 'shepherdStack' | 'latestVersion' | 'bundledShepherdVersion'>
+  >
 
 export interface Loop {
   stateDir: string
@@ -74,6 +77,8 @@ export async function makeLoop(overrides: Record<string, unknown> = {}): Promise
         shepherdStatus: async () => {
           throw new Error('unexpected pr-shepherd call')
         },
+        latestVersion: async () => MIN_CLI_VERSION,
+        bundledShepherdVersion: () => '1.2.3',
         now,
         ...extra,
       })

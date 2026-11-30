@@ -12,6 +12,7 @@ import { runPrepushCommand } from './prepush-cmd.js'
 import { runPrCommand } from './pr-cmd.js'
 import { shepherdStatus } from './shepherd-status.js'
 import { runStateCommand } from './state-cmd.js'
+import type { BundledShepherdVersion, LatestVersion } from './preflight-versions.js'
 import { runStopCommand } from './stop-cmd.js'
 import { getVersion } from './version.js'
 import { runWaitCommand } from './wait-cmd.js'
@@ -31,6 +32,10 @@ export interface CliIo {
   gitProcessRunning?: GitProcessCheck
   /** Where the default git-process check reads processes from; defaults to `/proc`. */
   procRoot?: string
+  /** The latest published supervisor version for preflight; tests replace it so no registry is read. */
+  latestVersion?: LatestVersion
+  /** The bundled pr-shepherd's version for preflight; tests replace it. */
+  bundledShepherdVersion?: BundledShepherdVersion
   now: () => Date
   /** HTTP transport for in-process relay polling; defaults to global `fetch`. */
   fetch?: typeof fetch

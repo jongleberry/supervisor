@@ -36,4 +36,21 @@ describe('the default pr-shepherd status', () => {
     answers.next = { action: 'triage', triage: {} }
     expect(await shepherdStatus('example-org/example-repo#7', '.')).toEqual({ action: 'triage' })
   })
+
+  it('leaves out the log of a wait that gave none', async () => {
+    answers.next = { action: 'wait', headSha: 'abc' }
+    expect(await shepherdStatus('example-org/example-repo#7', '.')).toEqual({
+      action: 'wait',
+      headSha: 'abc',
+    })
+  })
+
+  it('names the triage items as the log, so a held head can be diagnosed', async () => {
+    answers.next = { action: 'triage', headSha: 'abc', triage: { reviewSummaryIds: ['PRR_1'] } }
+    expect(await shepherdStatus('example-org/example-repo#7', '.')).toEqual({
+      action: 'triage',
+      headSha: 'abc',
+      log: 'triage items: review summaries to minimize: PRR_1',
+    })
+  })
 })

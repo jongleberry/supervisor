@@ -1,5 +1,6 @@
 import { createPrShepherd } from 'pr-shepherd'
 import type { ShepherdStatus } from '../policy/facts-readiness.js'
+import { triageSummary } from './triage-summary.js'
 
 /**
  * pr-shepherd's read-only `status`: one tick that makes no GitHub mutation and writes no local
@@ -11,9 +12,11 @@ export const shepherdStatus: ShepherdStatus = async (pull, cwd) => {
     merge: true,
     readyDelaySeconds: 0,
   })
+  const log =
+    'log' in result ? result.log : 'triage' in result ? triageSummary(result.triage) : undefined
   return {
     action: result.action,
     ...(result.headSha === undefined ? {} : { headSha: result.headSha }),
-    ...('log' in result ? { log: result.log } : {}),
+    ...(log === undefined ? {} : { log }),
   }
 }
