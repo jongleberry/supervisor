@@ -1,11 +1,15 @@
-import { DEFAULT_PROMPT_HISTORY } from '../config/defaults.js'
+import { DEFAULT_PROMPT_HISTORY, DEFAULT_PROMPT_QUOTA } from '../config/defaults.js'
 import { ConfigError, loadConfig, requireStateDir } from '../config/load.js'
 import { advanceHookHarness, lateReview, updateCheck } from '../state/commands-external.js'
 import { mergeRecord, mergeRecords } from '../state/commands-merge.js'
 import { mergeStack } from '../state/merge-stack.js'
 import { shepherdStack } from './shepherd-stack.js'
 import { appendValue, removeValue, setValue } from '../state/commands-path.js'
-import { scheduledPromptNext, scheduledPromptRecord } from '../state/commands-prompts.js'
+import {
+  scheduledPromptNext,
+  scheduledPromptPlan,
+  scheduledPromptRecord,
+} from '../state/commands-prompts.js'
 import { annotateRoute, reviewed, route, show, sweepDone } from '../state/commands-records.js'
 import { sweepStart } from '../state/commands-sweep.js'
 import { watch } from '../state/commands-watch.js'
@@ -44,6 +48,11 @@ const UNLOCKED: Record<string, (args: string[], ctx: StateContext) => Promise<nu
   'merge-stack': mergeStack,
   'late-review': lateReview,
   'merge-records': mergeRecords,
+  // Reads the state without a lock and writes nothing.
+  'sp-plan': async (args, ctx) => {
+    await scheduledPromptPlan(args, ctx)
+    return 0
+  },
   'update-check-script': async (args, ctx) => {
     updateCheck(args, ctx)
     return 0
@@ -88,6 +97,7 @@ export async function runStateCommand(args: string[], io: CliIo): Promise<number
     return await dispatch(name, rest, {
       dir: requireStateDir(loaded),
       history: loaded.config.scheduledPrompts?.history ?? DEFAULT_PROMPT_HISTORY,
+      quota: loaded.config.scheduledPrompts?.quota ?? DEFAULT_PROMPT_QUOTA,
       owners: [...new Set(loaded.config.scopes.map((scope) => scope.owner))],
       run: io.runProcess,
       env: io.env,

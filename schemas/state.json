@@ -42,6 +42,7 @@
       "additionalProperties": false,
       "properties": {
         "next": { "type": "string", "minLength": 1 },
+        "lap": { "type": "integer", "minimum": 1 },
         "runs": {
           "type": "array",
           "items": {

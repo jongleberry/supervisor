@@ -68,7 +68,7 @@ Work over either cap waits for the next sweep, the sweep summary reports how muc
 `scheduledPrompts` (optional) enables Phase G3's round-robin maintenance prompt rotation across selected `enforce`-mode repositories.
 
 - **`quota`** (number >= `0`, default `1`) is the maximum number of prompts selected in one rotation window.
-- **`history`** (integer >= `0`, default `20`) is how many completed run records `scheduledPrompts.runs` retains. It must be greater than or equal to `quota` so an interrupted rotation does not evict the lap markers Rotate needs to skip already-completed prompts; configurations with `history < quota` (including when either key uses its default) are refused when validated or loaded.
+- **`history`** (integer >= `0`, default `20`) is how many of the latest completed run records `scheduledPrompts.runs` retains. Pruning also keeps the newest run of every other prompt, so an early finisher's lap is never lost. It must be greater than or equal to `quota` so an interrupted rotation does not evict the lap markers Rotate needs to skip already-completed prompts; configurations with `history < quota` (including when either key uses its default) are refused when validated or loaded.
 
 ## Labels
 

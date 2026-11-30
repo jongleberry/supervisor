@@ -75,10 +75,20 @@ Subcommands:
                                           Record where an item was routed
   annotate-route --match <text> --note <text> [--issue <text>]
                                           Annotate the one routed item whose "what" contains <text>
-  sp-record --prompt <name> --run-id <id> --outcome <text> --lap <n> --next <name> [--pr <ref>]
+  sp-record --prompt <name> --run-id <id> --outcome <text> --lap <n> --next <name> [--next-lap <n>]
+                  [--pr <ref>]
                                           Record a scheduled-prompt run (with its rotation lap)
-                                          and the next prompt
-  sp-next --next <name>                   Set the next scheduled prompt
+                                          and the next prompt with the lap it is on
+                                          (--next-lap; sp-plan prints it as after.lap)
+  sp-plan --entry <name> [--entry ...] [--budget <n>]
+                                          Print this sweep's scheduled-prompt rotation as JSON:
+                                          next, lap, window (prompt, lap, skip), after (the entry after the
+                                          window and its lap) and select (the
+                                          prompts to run, within --budget). --entry is every
+                                          <owner>/<repo>:<path> prompt in the selected repositories.
+                                          Computed from the config quota, next and runs; writes
+                                          nothing (takes no lock)
+  sp-next --next <name> [--lap <n>]       Set the next scheduled prompt and its lap
   reviewed [--file <path>] [--prune-before <ISO time>]
                                           Add harvested comment ids from a
                                           {"<owner>/<repo>": [ids]} JSON file, and/or drop

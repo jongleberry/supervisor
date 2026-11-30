@@ -8,8 +8,23 @@ budget remains, hold back the scheduled prompt for the next sweep, report it as 
 summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Repositories of a scope in
 `report` mode are left out of the rotation.
 
-1. **Rotate:** rebuild the list each sweep from every selected repository's default branch: the
-   configured `glob`, sorted by repository (`<owner>/<repo>`), then path. Skip an empty list. Start
+1. **Rotate:** list the prompts from every selected repository's default branch: the configured
+   `glob`, as `<owner>/<repo>:<path>` entries. Skip an empty list. Do not sort or work out the lap
+   yourself; run
+
+   `supervisor state sp-plan --entry <owner>/<repo>:<path> [--entry ...] [--budget <remaining sweepCap.dispatches>]`
+
+   It reads `quota`, `scheduledPrompts.next`, `scheduledPrompts.lap` (the lap `next` is on) and
+   `scheduledPrompts.runs`, writes nothing, and prints `next`, `lap`, `window` (each entry's
+   `prompt`, target `lap` and `skip`), `after` (the entry after the window and its lap) and
+   `select`. A prompt skipped because it already ran in its lap does not use up the quota. Dispatch
+   exactly the prompts in `select`: it is already capped to the budget (when the remaining budget is
+   `0`, pass `--budget 0`, hold back without calling `sp-record` or advancing `next`). If
+   `supervisor state sp-plan` is an unknown command (a CLI older than 0.5.9), follow these rules as
+   0.5.8 did. That path keeps the old behavior until the CLI is upgraded to 0.5.9.
+
+   Rebuild the list each sweep from every selected repository's default branch: the configured
+   `glob`, sorted by repository (`<owner>/<repo>`), then path. Skip an empty list. Start
    at `scheduledPrompts.next` (a `<owner>/<repo>:<path>` entry; the first entry if it is unset or no
    longer in the list) and form the rotation window of up to the smaller of `quota` and the list
    length distinct entries, wrapping round-robin without changing `next` (so no prompt is selected
@@ -65,9 +80,19 @@ summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Reposit
    `next` in the rotation window — counting both prompts that finished in this sweep (even on
    `incomplete`) and prompts skipped in Rotate because they already completed their target `lap`.
    Append each finished run to `scheduledPrompts.runs` (prompt, run id, time, outcome, lap, PR),
-   bounded to `history` (default 20), with
-   `supervisor state sp-record --prompt <owner>/<repo>:<path> --run-id <id> --outcome <outcome> --lap <lap> --next <owner>/<repo>:<path> [--pr <owner>/<repo>#<N>]`,
+   bounded to `history` (default 20) plus the newest run of each other prompt (CLI 0.5.9 or newer; older CLIs keep only the last `history`), with
+   `supervisor state sp-record --prompt <owner>/<repo>:<path> --run-id <id> --outcome <outcome> --lap <lap> --next <owner>/<repo>:<path> [--next-lap <lap>] [--pr <owner>/<repo>#<N>]`,
    passing the prompt's target `lap` from Rotate and setting `--next` to the entry immediately after
    that leading completed run (so a later prompt that finished early never moves `next` past an
    unfinished earlier one, and once every entry in the rotation window has completed `next` points
-   after the last entry in the window). List every run in the summary as `scheduled run`.
+   after the last entry in the window). When `sp-plan` ran (CLI 0.5.9 or newer), pass `--next-lap` as the lap of that `--next` entry: its
+   `lap` in `window`, or `after.lap` when it is the entry after the window. The command stores
+   `next` and its lap in one write, and `sp-plan` reads them back, so the lap survives the bounded
+   `history`, and the newest run of every prompt survives pruning, so an early finisher is not rerun in its lap; without `--next-lap` it drops the stored lap and `sp-plan` derives it from the runs.
+   On an older CLI `sp-record` rejects `--next-lap`: omit it. When a sweep records no run but skips
+   ahead, set `next` and its lap with `supervisor state sp-next --next <entry> --lap <lap>` (0.5.9
+   or newer; older: `--next <entry>` only). **Rollback:** a CLI older than 0.5.9 cannot write
+   scheduled-prompt state once `scheduledPrompts.lap` is stored, because its schema rejects the
+   key. After downgrading, run `supervisor state remove scheduledPrompts lap` once; the older
+   `sp-record` and `sp-next` then work.
+   List every run in the summary as `scheduled run`.
