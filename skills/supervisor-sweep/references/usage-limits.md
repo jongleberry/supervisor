@@ -30,8 +30,6 @@ pass as waiting for the reset rather than failed.
 - **Do not advance `lastSweepAt`:** leave it unset if no sweep has finished yet, or at the previous
   completed sweep's timestamp.
 - **Do not advance incomplete phase cursors:**
-  - `retroCursor` (Phase E) stays put unless Phase E completed and cleaned up for every selected
-    scope (and none is in `report` mode).
   - `lateReview.<owner>/<repo>` (`scannedThrough`, `activityThrough`, `fullScanAt`) stays put for
     any repository whose Phase F scan did not finish.
   - `commandsThrough` (Phase G2) stays put unless G2 completed for every selected repository (and

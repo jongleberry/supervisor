@@ -110,18 +110,18 @@ Loops 1, 5 and 7 feed loop 2: a distilled theme, a repeated answer, or a recurri
 
 - **Events wake the supervisor.** It waits on GitHub events (ejections, failed default-branch runs, PR closes, Dependabot PRs, commands in comments) through [hook-harness](https://github.com/jonathanong/hook-harness), with one wait over every owner and one cursor.
 - **A fallback sweep** runs on a timer, every few hours, in case an event was missed. Nothing polls while the event wait is healthy.
-- **The journal lives in [agent-blackboard](https://github.com/jongleberry/agent-blackboard).** Agents write entries with its own tools, against JSON Schemas registered on the server.
+- **The journal lives in [agent-blackboard](https://github.com/jongleberry/agent-blackboard).** Agents write entries with its own tools; there are no schemas.
 - **Local state** (cursors, the flake ledger, merge records) is one file the supervisor owns. It is private and never committed to a public repository.
 
 ## Surfaces
 
-| Surface          | Holds                                                                                                                                                         |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `supervisor` CLI | The supervisor's own steps: `policy check` and `policy explain`, distill and route, claim reconciliation, `prepush`                                           |
-| MCP server       | Tools for agents: `pr_create`, `pr_update`, `pr_validate`, `session_facts`, [`policy_check`](merge-policy.md#the-policy_check-mcp-tool), `coordination_check` |
-| Skills           | Procedures that are not code: the supervisor loop, the skill-feedback procedure, claims                                                                       |
-| JSON Schemas     | Journal entry shapes, registered in agent-blackboard                                                                                                          |
-| Config           | One JSON file per installation, kept private. Scopes, provenance fields, who may merge, how to request the final review. See [config.md](config.md)           |
+| Surface          | Holds                                                                                                                                               |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `supervisor` CLI | The supervisor's own steps: `policy check` and `policy explain`, distill and route, claim reconciliation, `prepush`                                 |
+| MCP server       | Tools for agents: `pr_create`, `pr_update`, `pr_validate`, [`policy_check`](merge-policy.md#the-policy_check-mcp-tool)                              |
+| Skills           | Procedures that are not code: the supervisor loop, the skill-feedback procedure, claims                                                             |
+| JSON Schemas     | The shapes of the config file and the local state file                                                                                              |
+| Config           | One JSON file per installation, kept private. Scopes, provenance fields, who may merge, how to request the final review. See [config.md](config.md) |
 
 `policy_check`, `pr_create`, `pr_update`, and `pr_validate` are live on `supervisor mcp`; see [merge-policy.md](merge-policy.md#the-policy_check-mcp-tool) and [claims-and-taxonomy.md](claims-and-taxonomy.md#claims).
 

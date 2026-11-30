@@ -45,7 +45,7 @@ burst:
 - Work over either cap waits for the next sweep and never expires (see
   [Per-sweep cap](../../supervisor-sweep/SKILL.md#rules-for-every-phase)).
 - The Phase H summary reports how many new issues and how many dispatches were held back.
-- Cursors (`lateReview.<owner>/<repo>`, `retroCursor`, `commandsThrough`, `scheduledPrompts.next`)
+- Cursors (`lateReview.<owner>/<repo>`, `commandsThrough`, `scheduledPrompts.next`)
   and completion records (`handledFailures`, `intake` removals, `/fix` reactions) advance only past
   the work that was actually done.
 

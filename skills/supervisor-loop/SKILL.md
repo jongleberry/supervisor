@@ -1,6 +1,6 @@
 ---
 name: supervisor-loop
-description: Use when asked to start, resume, or stop the supervisor, or to run the standing triage loop across GitHub owners. Starts a long-lived, self-paced session that waits on repository events, runs supervisor-sweep on a fallback schedule, hands owned work to its owner, unblocks agents, picks up work no one owns, and merges only what the merge policy allows.
+description: Use when asked to start, resume, or stop the supervisor, or to run the standing supervision across GitHub owners. Starts a long-lived, self-paced session that waits on repository events, runs supervisor-sweep on a fallback schedule, hands owned work to its owner, unblocks agents, picks up work no one owns, and merges only what the merge policy allows.
 ---
 
 # Supervisor loop
@@ -139,7 +139,6 @@ owned lanes are left out unless the user asks.
    - `schedule` (`{id, registeredAt, cron, expiresAt}`, all four required and no other key, for the
      fallback sweep job; its presence marks a standing loop, and only a standing loop's sweep
      maintains the job)
-   - `retroCursor`
    - `escalations` (key to first-notified time, used for dedupe)
    - `hookHarness` (`cursor`, one for every owner, and recently `seen` event ids; nothing records
      per-event progress)

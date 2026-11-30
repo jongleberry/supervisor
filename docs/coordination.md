@@ -38,4 +38,4 @@ The same check applies to a broken shared check, a CI outage, a dependency bump,
 
 ## How agents ask
 
-The MCP tool `coordination_check` takes a repository and a subject: an issue, a PR, a failing test or check, or a dependency. It returns the owner, if any, their claim and PR, and what the asking agent should do next. Agents that cannot reach the tool fall back to the claims on GitHub.
+The provenance comment on each pull request shows who owns it. `supervisor pr list <owner>/<repo>` reads those comments, and the claims on GitHub name the owner of an issue, a failing check or a dependency. An agent that needs to know who owns something reads them there; no separate tool answers it.

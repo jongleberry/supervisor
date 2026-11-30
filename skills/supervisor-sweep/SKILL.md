@@ -53,7 +53,7 @@ Requires `@jongleberry/supervisor` 0.5.5 or newer (`pnpm add -g @jongleberry/sup
   scheduled prompts; comments on existing issues and PR merges or mark-ready actions do not count
   toward either cap). Once a cap is reached, hold back the remaining work for the next sweep — do
   not verify further Phase F candidates or dispatch further workers past the cap. Advance cursors
-  (`lateReview.<owner>/<repo>`, `retroCursor`, `commandsThrough`, `scheduledPrompts.next`) and
+  (`lateReview.<owner>/<repo>`, `commandsThrough`, `scheduledPrompts.next`) and
   completion records (`handledFailures`, `intake` removals, `/fix` `eyes` reactions) only past the
   work that was actually done; keep per-item facts already recorded (`reviewedComments`, `routed`)
   so the next sweep picks up cleanly without duplicates. **Held-back work never expires:** when a
@@ -278,7 +278,7 @@ It creates a milestone for a shared theme, never a project.
 ## Phase E - Journal distill
 
 Follow [references/journal-distill.md](references/journal-distill.md). Once per scope, it distills
-completed sessions after `retroCursor` using agent-blackboard's own distill skill and tools
+completed sessions since the last sweep (`lastSweepAt`) using agent-blackboard's own distill skill and tools
 (without wrapping them), handles distill blockers without halting other phases, and in a `report`
 scope reports the snapshot counts with only a labeled sample verified.
 

@@ -1,7 +1,6 @@
 # Phase E - Journal distill
 
-Agents write journal entries with agent-blackboard's own MCP tools, against a schema registered on
-its server. This phase turns those entries into follow-ups with agent-blackboard's own distill skill
+Agents write journal entries with agent-blackboard's own MCP tools. This phase turns those entries into follow-ups with agent-blackboard's own distill skill
 and tools, without wrapping them. How agent-blackboard exports, partitions, or bounds sessions
 belongs to agent-blackboard, not this skill.
 
@@ -12,8 +11,10 @@ Confirm `distill.sessionDays` is configured before running; stop and ask when it
 
 Once per scope:
 
-1. Run the distill skill once for the scope with these inputs: `since` = `retroCursor` (compared
-   with each session's `lastEntryAt ?? createdAt`), `inactiveForHours` = `distill.sessionDays * 24`
+1. Run the distill skill once for the scope with these inputs: `since` = `lastSweepAt` (compared
+   with each session's `lastEntryAt ?? createdAt`; omitted when it is unset or when
+   `distill.archive` is true, because archiving is what takes a handled session out of the next
+   window), `inactiveForHours` = `distill.sessionDays * 24`
    (passed to `snapshot_export`), a repository filter naming that scope's repositories, and
    `archive` = `distill.archive`.
 2. File the verified follow-ups through the `github-issue` skill, each in the repository it
@@ -26,9 +27,9 @@ Once per scope:
    and its partitions in cleanup.
 4. When Phase E succeeds for a scope that had a recorded Phase E blocker in `escalations`, remove
    that resolved key (`supervisor state remove escalations <key>`).
-5. Advance `retroCursor` only after that clean-up succeeds for every selected scope with no
-   held-back follow-ups, and never while any selected scope is in `report` mode, failed Phase E, or
-   ran under `--dry-run`.
+5. Keep no cursor for Phase E: the next sweep reads its window live, from `lastSweepAt` and from
+   the sessions still unarchived. `lastSweepAt` stays put on an interrupted sweep (see
+   [usage limits](usage-limits.md)), so the window is never skipped.
 
 ## When the distill cannot run
 
@@ -53,7 +54,7 @@ Instead:
    key is still recorded, keep the one summary line and send no repeat notification. In a `report`
    scope, keep the escalation as a summary line only and write nothing to `escalations`, so a later
    switch to `enforce` still notifies once.
-4. Archive nothing and do not advance `retroCursor`.
+4. Archive nothing.
 5. Keep the other phases (and other scopes) running.
 
 ## Report scope
@@ -71,6 +72,6 @@ large snapshot on every sweep wastes quota for a summary alone. Follow the same 
    session IDs.
 4. List the verified follow-ups that would be filed in the summary, labeled as a sample alongside the
    snapshot counts.
-5. File nothing, archive nothing, and do not advance `retroCursor`: a later switch to `enforce` must
+5. File nothing and archive nothing: a later switch to `enforce` must
    still distill and file what the snapshot held. Still remove the local snapshot and its partitions
    in cleanup.
