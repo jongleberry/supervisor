@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { INSTALL_HINT, MIN_CLI_VERSION } from '../src/cli/version.js'
+import { INSTALL_HINT, MIN_CLI_VERSION, parseVersion } from '../src/cli/version.js'
 import { cleanupLoops, done, makeLoop, NOW, TEST_RELAY_URL } from './helpers/loop.js'
 import { fake, GOOD } from './helpers/preflight.js'
 
@@ -90,7 +90,10 @@ describe('supervisor preflight', () => {
 
   it('fails when the supervisor CLI is older than the minimum and passes at or above it', async () => {
     const loop = await makeLoop()
-    for (const older of ['0.4.0', ...[0, 1, 2, 3, 4, 5, 6].map((n) => `0.5.${n}`), '0.5.7-rc.1']) {
+    const min = parseVersion(MIN_CLI_VERSION)!
+    const at = (major: number, minor: number, patch: number) => `${major}.${minor}.${patch}`
+    const olderPatches = Array.from({ length: min.patch }, (_, n) => at(min.major, min.minor, n))
+    for (const older of ['0.0.0', ...olderPatches, `${MIN_CLI_VERSION}-rc.1`]) {
       const result = await loop.cli(
         ['preflight', '--json'],
         fake({ ...GOOD, supervisor: done(`${older}\n`) }).run,
@@ -104,7 +107,15 @@ describe('supervisor preflight', () => {
         detail: `${older} is older than ${MIN_CLI_VERSION}; run: ${INSTALL_HINT}`,
       })
     }
-    for (const newer of ['0.5.7', '0.5.8', '0.6.0', '1.0.0', 'v0.5.7', '0.5.7+build.1']) {
+    const newerVersions = [
+      MIN_CLI_VERSION,
+      at(min.major, min.minor, min.patch + 1),
+      at(min.major, min.minor + 1, 0),
+      at(min.major + 1, 0, 0),
+      `v${MIN_CLI_VERSION}`,
+      `${MIN_CLI_VERSION}+build.1`,
+    ]
+    for (const newer of newerVersions) {
       const result = await loop.cli(
         ['preflight'],
         fake({ ...GOOD, supervisor: done(`${newer}\n`) }).run,

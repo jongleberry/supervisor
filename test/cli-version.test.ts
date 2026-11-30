@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   compareVersion,
+  getVersion,
   INSTALL_COMMAND,
   MIN_CLI_VERSION,
   parseVersion,
@@ -64,9 +65,10 @@ describe('CLI semver helpers', () => {
 describe('minimum CLI version consistency', () => {
   afterEach(cleanupLoops)
 
-  it('uses a valid semver minimum of 0.5.7', () => {
-    expect(MIN_CLI_VERSION).toBe('0.5.7')
+  it('uses a valid semver minimum that the package version has reached', () => {
+    // The release workflow bumps package.json alone; the minimum is raised by hand in a PR.
     expect(parseVersion(MIN_CLI_VERSION)).toBeDefined()
+    expect(cmp(MIN_CLI_VERSION, getVersion())).toBeLessThanOrEqual(0)
   })
 
   it('keeps supervisor-loop and supervisor-sweep skills in sync with preflight', () => {

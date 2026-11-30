@@ -1,26 +1,90 @@
 name: Release
 
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Semver bump type
+        type: choice
+        required: true
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
+  bump:
+    name: Bump, tag and push
+    runs-on: ubuntu-slim
+    timeout-minutes: 25
+    # The push uses the release App token, so the job itself needs no write permission.
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.push.outputs.sha }}
+      version: ${{ steps.push.outputs.version }}
+    steps:
+      - name: Create release app token
+        id: release-app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+      # workflow_dispatch can start on any branch; the release always comes from main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ steps.release-app-token.outputs.token }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run format:check
+      - run: pnpm run typecheck
+      - run: pnpm run lint
+      - run: pnpm run test:coverage
+      - name: Bump, commit, tag and push
+        id: push
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          npm version "$BUMP" --no-git-tag-version
+          version="$(node -p "require('./package.json').version")"
+          git commit --all --message "Release v$version"
+          git tag --annotate "v$version" --message "v$version"
+          # One atomic push: the commit and the tag both land, or neither does. Never forced.
+          git push --atomic --follow-tags origin HEAD:main
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   publish:
+    name: Publish to npm
+    needs: bump
     runs-on: ubuntu-slim
     timeout-minutes: 25
     permissions:
       contents: read
       id-token: write
     steps:
+      # The pushed commit, never the branch: main may have moved since the bump.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.bump.outputs.sha }}
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -28,22 +92,18 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - name: Verify npm version and release tag
+      - name: Verify npm version and release version
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: node scripts/check-release.ts
+          RELEASE_VERSION: ${{ needs.bump.outputs.version }}
+        run: RELEASE_TAG="v$RELEASE_VERSION" node scripts/check-release.ts
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run format:check
-      - run: pnpm run lint
-      - run: pnpm run typecheck
-      - run: pnpm run test:coverage
       - run: pnpm run build
       - run: pnpm run pack:check
       - name: Publish to npm via OIDC trusted publishing
         run: |
           name=$(node -p "require('./package.json').name")
           version=$(node -p "require('./package.json').version")
-          # A rerun after a failed wait must not publish again: npm refuses a version it already has.
+          # A re-run after a failed wait must not publish again: npm refuses a version it already has.
           if [ "$(npm view "$name@$version" version 2>/dev/null)" = "$version" ]; then
             echo "$name@$version is already published; skipping npm publish"
           else
@@ -51,3 +111,32 @@ jobs:
           fi
       - name: Wait until the registry lists the version and its tarball serves
         run: node scripts/wait-for-tarball.ts
+
+  github-release:
+    name: Create GitHub release
+    needs: [bump, publish]
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Create release app token
+        id: release-app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Create the release from the tag
+        env:
+          GH_TOKEN: ${{ steps.release-app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_VERSION: ${{ needs.bump.outputs.version }}
+        run: |
+          tag="v$RELEASE_VERSION"
+          # A re-run after a failure here must not create a second release.
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "release $tag already exists; skipping"
+          else
+            gh release create "$tag" --verify-tag --title "$tag" --generate-notes
+          fi
