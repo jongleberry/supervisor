@@ -153,3 +153,44 @@ describe('flake status run cap', () => {
     expect(status.truncated).toBe(false)
   })
 })
+
+describe('flake status reads as real gh prints', () => {
+  it('reads the default branch as plain text and lists its runs', async () => {
+    const gh = fakeGh({ main: runs(3, 10) })
+    await flakeStatus(gh.run, query)
+    expect(gh.calls[0]).toEqual(['api', 'repos/o/r', '--jq', '.default_branch'])
+    expect(gh.calls[1]!.join(' ')).toContain('branch=main&')
+  })
+
+  it('fails clearly when GitHub names no default branch', async () => {
+    await expect(flakeStatus(fakeGh({ main: [], branch: '' }).run, query)).rejects.toThrow(
+      'GitHub returned no default branch',
+    )
+  })
+
+  it('fails clearly when the default branch read fails', async () => {
+    await expect(flakeStatus(fakeGh({ main: [], failOn: 'repos/o/r' }).run, query)).rejects.toThrow(
+      'gh api repos/o/r exited 1: HTTP 502',
+    )
+  })
+
+  it('finds a job that is on a later page of the jobs listing', async () => {
+    const gh = fakeGh({ main: runs(4, 10), jobsOnLaterPage: true })
+    const status = await flakeStatus(gh.run, query)
+    expect(status.greenRunsSince).toBe(4)
+    const jobCalls = gh.calls.filter((args) => args.join(' ').includes('/jobs?'))
+    expect(jobCalls.every((args) => args.includes('--paginate'))).toBe(true)
+  })
+
+  it('times a re-run by its latest attempt, so an old run failing again is the newest occurrence', async () => {
+    const history = runs(5, 10)
+    // Run 1 was created long ago, was re-run after the newer runs, and failed this time.
+    history.unshift({ id: 1, at: '2026-11-15T00:00:00.000Z', attempt: 2, job: 'failure' })
+    const gh = fakeGh({ main: history })
+    const status = await flakeStatus(gh.run, query)
+    expect(status.lastFailure).toMatchObject({ runId: 1, kind: 'failure' })
+    expect(status.greenRunsSince).toBe(0)
+    expect(status.closable).toBe(false)
+    expect(gh.calls[1]!.join(' ')).toContain('run_started_at')
+  })
+})

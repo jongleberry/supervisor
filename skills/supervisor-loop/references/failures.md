@@ -97,7 +97,9 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
 - **Flakes are worked on immediately (bounded per sweep by `sweepCap`).** Every open flaky-test
   issue, and every flake the supervisor sees (CI failures, merge-queue ejections, intake reports),
   is fixed right away. In the tick it is seen, each one either gets that fixer dispatched or is
-  confirmed to have an owner: an open fix PR, or an agent that has claimed it. During a sweep,
+  confirmed to have an owner: an open fix PR, an agent that has claimed it, or a merged fix PR
+  (linked by `Part of #N`, or a merged PR that names the issue) with the issue now waiting on the
+  close threshold. During a sweep,
   filing new flake issues counts toward `sweepCap.issues` and dispatching fixers (for flakes, real
   default-branch breakage, or failed dependency-bot update jobs) counts toward `sweepCap.dispatches`
   (see [Per-sweep cap](../../supervisor-sweep/SKILL.md#rules-for-every-phase)). Work over either
@@ -105,8 +107,9 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   dispatch was held back are not recorded in `handledFailures`. The supervisor does not ask a human
   for a milestone or dispatch decision first, and does not comment and wait. Every tick and every
   sweep lists open flake issues in every repository (`flake` or `flaky` in the title or body) and
-  re-checks that each still has an owner (an open fix PR, or an agent that claimed it by issue
-  comment, pane title, or the harness's list of live agents), dispatching a fixer (up to
+  re-checks that each still has an owner (an open fix PR, an agent that claimed it by issue
+  comment, pane title, or the harness's list of live agents, or a merged fix PR as above, which
+  gets `supervisor flake status` instead of a fixer), dispatching a fixer (up to
   `sweepCap.dispatches`) for any that lost it. Delegation rules still route an area to its named
   session.
 - **Closing a flake issue.** After a fix PR merges, run
@@ -122,7 +125,10 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   each run that fell inside the outage as `--exclude-run <id>` so it is left out of the counts. An
   outage-caused failure gets no fixer and no flake issue.
 - **Real default-branch breakage:** the same kind of worker makes a fix PR.
-- **Merging a fix PR:** file the issue first, and let the fix PR close it. State whether the fix is
+- **Merging a fix PR:** file the issue first. A flake fix PR
+  references it with `Part of #N`, never a closing keyword (`Fixes`, `Closes`, `Resolves`): the issue
+  closes only when `supervisor flake status` reports `closable`, not when the fix merges. A fix for
+  real default-branch breakage may still use a closing keyword. State whether the fix is
   test-only; merge a flake fix only when it is. The supervisor merges only when the
   [merge authority](merge-authority.md) allows it for the current head. A fix that adds a retry,
   widens a timeout, skips a test, or serialises a suite is a trade-off and is escalated. A flake

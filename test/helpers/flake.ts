@@ -18,6 +18,10 @@ export interface FakeHistory {
   queue?: FakeRun[]
   /** Fail every call whose endpoint contains this text. */
   failOn?: string
+  /** The default branch read prints empty (plain text, as real gh prints it). */
+  branch?: string
+  /** Jobs are listed only on a later page: found only when the read paginates. */
+  jobsOnLaterPage?: boolean
 }
 
 export const SHA = 'a'.repeat(40)
@@ -46,7 +50,7 @@ export function fakeGh(history: FakeHistory) {
     if (history.failOn !== undefined && endpoint.includes(history.failOn)) {
       return { code: 1, stdout: '', stderr: 'HTTP 502: Bad Gateway' }
     }
-    if (endpoint === 'repos/o/r') return ok('"main"\n')
+    if (endpoint === 'repos/o/r') return history.branch === '' ? ok('\n') : ok('main\n')
     const listing = /\/workflows\/ci\.yml\/runs\?(.*?)&status=completed&per_page=50&page=(\d+)/
     const listed = listing.exec(endpoint)
     if (listed) {
@@ -59,11 +63,12 @@ export function fakeGh(history: FakeHistory) {
           head_sha: item.sha ?? SHA,
           run_attempt: item.attempt ?? 1,
           status: 'completed',
-          created_at: item.at,
+          at: item.at,
         })),
       )
     }
     const jobs = /runs\/(\d+)(?:\/attempts\/(\d+))?\/jobs\?/.exec(endpoint)
+    if (history.jobsOnLaterPage && jobs && !args.includes('--paginate')) return ok('')
     const item = all.find((candidate) => candidate.id === Number(jobs?.[1]))
     if (!jobs || !item) return { code: 1, stdout: '', stderr: `unexpected ${endpoint}` }
     if (jobs[2] === undefined) return jobLine(item.job, item.sha ?? SHA)

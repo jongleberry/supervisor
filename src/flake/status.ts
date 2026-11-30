@@ -78,7 +78,7 @@ async function recentRuns(run: RunProcess, query: FlakeQuery) {
     sources.push(await listRuns(run, query.repository, query.workflow, filter))
   }
   const byId = new Map(sources.flatMap((source) => source.runs).map((item) => [item.id, item]))
-  const all = [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const all = [...byId.values()].sort((a, b) => b.startedAt.localeCompare(a.startedAt))
   return {
     runs: all.slice(0, MAX_RUNS),
     truncated: all.length > MAX_RUNS || sources.some((source) => source.more),
@@ -98,7 +98,7 @@ export async function flakeStatus(run: RunProcess, query: FlakeQuery): Promise<F
     const outcome = await classify(run, query.repository, query.job, item)
     if (outcome === 'green' && lastFailure === null) greenRunsSince++
     if (outcome === 'failure' || outcome === 'pass-on-retry') {
-      const occurrence = { runId: item.id, at: item.createdAt, kind: outcome }
+      const occurrence = { runId: item.id, at: item.startedAt, kind: outcome }
       lastFailure ??= occurrence
       if (outcome === 'pass-on-retry') passOnRetry.push(occurrence)
     }

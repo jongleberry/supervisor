@@ -35,6 +35,7 @@ The supervisor keeps no flake ledger. Flake status is read live from CI history,
 - Before filing, it checks whether the flake is already tracked.
 - A flake issue closes at the threshold, `flake.closeAfterGreenRuns` (default 20): that many green default-branch and merge-queue runs of the job since its last occurrence. `supervisor flake status` computes this live from run history, and nothing is stored.
 - A pass-on-retry counts as an occurrence, never as a fix: a run that failed and then passed on re-run of the same commit resets the count. That way, flakes that never ejected a PR are found too.
+- A flake fix PR says `Part of #N`, not a closing keyword, so the issue stays open until the threshold is reached. A merged fix with the issue still open is owned: the agent checks the status instead of dispatching another fixer.
 - Runs that coincide with a provider outage don't count. The agent checks the provider's status page and passes those runs to the command with `--exclude-run`; there is no outage feed.
 
 ## Trade-offs are not fixes

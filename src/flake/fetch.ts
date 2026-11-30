@@ -1,4 +1,4 @@
-import { commitSha, count, ghApi, ghObjects, text } from '../policy/facts-gh.js'
+import { commitSha, count, FactsError, ghObjects, text } from '../policy/facts-gh.js'
 import type { RunProcess } from '../state/process.js'
 
 /** Runs per page, pages per source, and runs read in all: the history read is bounded. */
@@ -10,7 +10,7 @@ export interface WorkflowRun {
   id: number
   headSha: string
   attempt: number
-  createdAt: string
+  startedAt: string
 }
 
 export interface JobResult {
@@ -18,12 +18,26 @@ export interface JobResult {
   headSha: string
 }
 
-const RUNS_JQ = '.workflow_runs[] | {id, head_sha, run_attempt, status, created_at}'
+/** A stalled `gh` must not hang the read. */
+const GH_TIMEOUT_MS = 120_000
+
+/** `run_started_at` moves to the start of the latest attempt on a re-run; `created_at` never does. */
+const RUNS_JQ =
+  '.workflow_runs[] | {id, head_sha, run_attempt, status, at: (.run_started_at // .created_at)}'
 
 /** The default branch's name. */
 export async function defaultBranch(run: RunProcess, repository: string): Promise<string> {
-  const [name] = await ghApi(run, `repos/${repository}`, '.default_branch')
-  return text(name, 'default branch')
+  // `--jq` prints a string unquoted, so this is plain text, not a JSON value.
+  const endpoint = `repos/${repository}`
+  const done = await run('gh', ['api', endpoint, '--jq', '.default_branch'], {
+    timeoutMs: GH_TIMEOUT_MS,
+  })
+  if (done.code !== 0) {
+    throw new FactsError(
+      `gh api ${endpoint} exited ${done.code}: ${done.stderr.trim().slice(0, 200)}`,
+    )
+  }
+  return text(done.stdout.trim(), 'default branch')
 }
 
 /**
@@ -49,7 +63,7 @@ export async function listRuns(
         id: count(row.id, 'run id'),
         headSha: commitSha(row.head_sha, 'run head SHA'),
         attempt: count(row.run_attempt, 'run attempt'),
-        createdAt: text(row.created_at, 'run time'),
+        startedAt: text(row.at, 'run time'),
       })
     }
     more = rows.length === PER_PAGE
@@ -65,7 +79,8 @@ export async function readJob(
   job: string,
 ): Promise<JobResult | undefined> {
   const jq = `.jobs[] | select(.name == ${JSON.stringify(job)}) | {conclusion, head_sha}`
-  const [found] = await ghObjects(run, `${endpoint}?per_page=100`, jq)
+  // A run can hold more jobs than one page; the job may be on a later page.
+  const [found] = await ghObjects(run, `${endpoint}?per_page=100`, jq, true)
   if (!found) return undefined
   const conclusion = found.conclusion
   return {
