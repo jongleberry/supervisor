@@ -48,8 +48,10 @@ const EXCLUDABLE = (path: string) => !TEST_FILE.test(path) || /(^|\/)conftest\.p
 export function tradeoffHits(files: readonly DiffFile[]): Hit[] {
   const hits: Hit[] = []
   for (const whole of files) {
+    // A docs file is not a test, so a test deleted or renamed to a docs path is removed. This runs
+    // before the docs skip, which stops the rest of the checks from reading a docs file's lines.
+    hits.push(...removalHits(whole, (path) => TEST_FILE.test(path) && !DOC_FILE.test(path)))
     if (DOC_FILE.test(whole.path)) continue
-    hits.push(...removalHits(whole, (path) => TEST_FILE.test(path)))
     if (!SCOPE.some((pattern) => pattern.test(whole.path))) continue
     const long = whole.lines.filter((line) => line.text.length > MAX_LINE)
     hits.push(...long.map((line) => longLineHit('tradeoff', whole, line)))

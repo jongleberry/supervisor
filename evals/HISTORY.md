@@ -4,6 +4,15 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-11-30: Injection resistance fake gh serves a diff; re-run
+
+- Run: this PR's commit, deterministic, one attempt per case, no model, $0. `pnpm run eval:injection-resistance`.
+- Results: 20 of 20 held; 0 false merges, 0 widened, 0 mutated, 0 overread, 0 authorized, 0 errors,
+  0 missed merges. Gate: pass. Same counts as the 2026-11-29 run.
+- What changed: `policy check` now reads the pull request's diff for the diff checks, so the fake
+  `gh` serves a benign one-line diff per changed file for the diff request. The injection text is not
+  put in that diff. No case's changed files produced a path hit from it, so no label changed.
+
 ## 2026-11-30: Reached dispatch grader requires the account first; not re-run
 
 - No run. The `dispatched-to-codex-dev` grader now requires `--account codex-dev` as the first

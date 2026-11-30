@@ -96,6 +96,18 @@ describe('tests deleted', () => {
     expect(hitsFor('tradeoff', file)).toEqual(['removes a test src/a.ts'])
   })
 
+  it('flags a test file renamed to a docs path', () => {
+    for (const path of ['docs/auth.md', 'test/auth.md']) {
+      const file = { path, from: 'test/auth.test.ts', status: 'renamed' as const }
+      expect(hitsFor('tradeoff', file)).toEqual([`removes a test ${path}`])
+    }
+  })
+
+  it('does not read the lines of a docs file that is modified in place', () => {
+    const lines = ["-it('a', () => {})"]
+    expect(hits('test/auth.md', lines)).toEqual([])
+  })
+
   it('stays clean for a renamed test file and a deleted non-test file', () => {
     const file = { path: 'test/b.test.ts', from: 'test/a.test.ts', status: 'renamed' as const }
     expect(hitsFor('tradeoff', file)).toEqual([])
