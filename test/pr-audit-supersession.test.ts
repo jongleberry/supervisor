@@ -48,14 +48,20 @@ describe('supersession audit', () => {
     ])
   })
 
-  it('treats an unreadable package.json as having no scripts', async () => {
+  it('warns, and reports no scripts removed, for an unreadable package.json', async () => {
     const diff = 'diff --git a/package.json b/package.json\n@@ -1 +1 @@\n'
     const run = createFakeGh((args) => {
       if (args.includes('Accept: application/vnd.github.diff')) return ok(diff)
       if (args.includes('--jq')) return okJson({ base: 'b1', head: 'h1' })
       return fail()
     }).run
-    expect(await auditPr(run, REPO, 7, '')).toEqual({ errors: [], advisories: [], warnings: [] })
+    expect(await auditPr(run, REPO, 7, '')).toEqual({
+      errors: [],
+      advisories: [],
+      warnings: [
+        'Removed scripts of package.json were not checked: gh api contents exited 1: boom',
+      ],
+    })
   })
 
   it('falls back to files metadata for an oversized diff and warns', async () => {
@@ -119,6 +125,41 @@ describe('create-time advisory', () => {
       '  #50: Add legacyWidget',
     ])
     expect(gh.calls[0]).toEqual({ command: 'git', args: ['diff', 'main...topic'] })
+  })
+
+  it('searches for package scripts the branch removes from the local manifests', async () => {
+    const manifest = (scripts: Record<string, string>) => ok(JSON.stringify({ scripts }))
+    const gh = createFakeGh((args) => {
+      if (args[0] === 'diff') return ok('diff --git a/package.json b/package.json\n@@ -1 +1 @@\n')
+      if (args[0] === 'merge-base') return ok('abc123\n')
+      if (args[0] === 'show') {
+        return args[1] === 'abc123:package.json'
+          ? manifest({ keep: '1', 'legacy-task': '2' })
+          : manifest({ keep: '1' })
+      }
+      return okJson([{ number: 61, title: 'Fix legacy-task', url: 'u' }])
+    })
+    expect(await adviseSupersession(gh.run, REPO, 'main', 'topic', '/work')).toContain(
+      '  #61: Fix legacy-task',
+    )
+    expect(gh.calls.find((c) => c.args[0] === 'merge-base')?.args).toEqual([
+      'merge-base',
+      'main',
+      'topic',
+    ])
+    expect(gh.calls.find((c) => c.args.includes('legacy-task'))?.args).toContain('legacy-task')
+  })
+
+  it('skips the scripts when the merge base or a manifest cannot be read', async () => {
+    const diff = ok('diff --git a/package.json b/package.json\n@@ -1 +1 @@\n')
+    const noBase = createFakeGh((args) => (args[0] === 'diff' ? diff : fail()))
+    expect(await adviseSupersession(noBase.run, REPO, 'main', 'topic', '/work')).toEqual([])
+    const noFile = createFakeGh((args) => {
+      if (args[0] === 'diff') return diff
+      return args[0] === 'merge-base' ? ok('abc123\n') : fail()
+    })
+    expect(await adviseSupersession(noFile.run, REPO, 'main', 'topic', '/work')).toEqual([])
+    expect(noFile.calls.some((c) => c.args[0] === 'issue')).toBe(false)
   })
 
   it('stays quiet without hits or a diff, and warns when the search throws', async () => {

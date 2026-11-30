@@ -37,6 +37,8 @@ export interface ClosingIssue {
 export interface CompletionAudit {
   errors: string[]
   advisories: string[]
+  /** Reads that failed, so a clean audit is not mistaken for one that could not run. */
+  warnings: string[]
 }
 
 function isScopeError(error: unknown): boolean {
@@ -48,10 +50,14 @@ function parseKey(key: string): [string, number] {
   return [repo, Number(number)]
 }
 
-/** Resolves the issues the description closes; one that cannot be read is skipped. */
+/**
+ * Resolves the issues the description closes. One that cannot be read is skipped with a
+ * warning; a project read the token lacks the scope for only skips the project audit.
+ */
 async function readClosingIssues(
   run: RunProcess,
   dispositions: Dispositions,
+  warnings: string[],
 ): Promise<{ issues: ClosingIssue[]; scopeError?: string }> {
   const issues: ClosingIssue[] = []
   let scopeError: string | undefined
@@ -60,7 +66,13 @@ async function readClosingIssues(
     try {
       const context = await readIssueContext(run, repo, number)
       if (context.state === 'OPEN') issues.push({ repo, number, context })
+      const projectsError = context.projectsError
+      if (projectsError && isScopeError(projectsError)) scopeError = projectsError.message
+      else if (projectsError) {
+        warnings.push(`Project completion check failed for ${key}: ${projectsError.message}`)
+      }
     } catch (error) {
+      warnings.push(`Closing issue ${key} could not be read: ${(error as Error).message}`)
       if (isScopeError(error)) scopeError = (error as Error).message
     }
   }
@@ -73,6 +85,7 @@ async function milestoneErrors(
   issues: ClosingIssue[],
   dispositions: Dispositions,
   limit: number,
+  warnings: string[],
 ): Promise<string[]> {
   const groups = new Map<string, { repo: string; title: string }>()
   for (const { repo, context } of issues) {
@@ -104,8 +117,9 @@ async function milestoneErrors(
           `#${sibling.number} ("${sibling.title}") is an open sibling in milestone "${title}", which this PR is completing (≤ ${limit} issues remain). Add "Closes ${ref}#${sibling.number}", "Refs ${ref}#${sibling.number}" with an explanation and issue comment, or <!-- issue-audit: keep-open ${ref}#${sibling.number} because <classification>: <reason> --> if it should stay open.`,
         )
       }
-    } catch {
+    } catch (error) {
       // One failed milestone query reports nothing for that milestone; other groups still run.
+      warnings.push(`Milestone completion check failed for "${title}": ${(error as Error).message}`)
     }
   }
   return errors
@@ -116,6 +130,7 @@ async function projectAdvisories(
   issues: ClosingIssue[],
   dispositions: Dispositions,
   limit: number,
+  warnings: string[],
 ): Promise<string[]> {
   const projects = new Map<string, IssueContext['projects'][number]>()
   for (const { context } of issues) {
@@ -147,6 +162,9 @@ async function projectAdvisories(
       if (isScopeError(error)) {
         return [`Project completion audit skipped: ${(error as Error).message}`]
       }
+      warnings.push(
+        `Project completion check failed for "${project.title}": ${(error as Error).message}`,
+      )
     }
   }
   return advisories
@@ -162,11 +180,12 @@ export async function auditCompletion(
   dispositions: Dispositions,
   limit: number = DEFAULT_REMAINING_LIMIT,
 ): Promise<CompletionAudit> {
-  const { issues, scopeError } = await readClosingIssues(run, dispositions)
-  const errors = await milestoneErrors(run, repository, issues, dispositions, limit)
+  const warnings: string[] = []
+  const { issues, scopeError } = await readClosingIssues(run, dispositions, warnings)
+  const errors = await milestoneErrors(run, repository, issues, dispositions, limit, warnings)
   const advisories =
     scopeError !== undefined
       ? [`Project completion audit skipped: ${scopeError}`]
-      : await projectAdvisories(run, issues, dispositions, limit)
-  return { errors, advisories }
+      : await projectAdvisories(run, issues, dispositions, limit, warnings)
+  return { errors, advisories, warnings }
 }

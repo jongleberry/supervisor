@@ -125,7 +125,10 @@ describe('pr audit through the MCP tools', () => {
     expect(res.structuredContent).toMatchObject({
       valid: true,
       advisories: [expect.stringContaining('Project completion audit skipped')],
-      warnings: [expect.stringContaining('oversized unified PR diff')],
+      warnings: [
+        expect.stringContaining('oversized unified PR diff'),
+        expect.stringContaining('Closing issue example-org/example-repo#3 could not be read'),
+      ],
     })
   })
 

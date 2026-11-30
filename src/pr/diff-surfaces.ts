@@ -55,6 +55,13 @@ function removedExports(lines: string[]): string[] {
   const added = new Set<string>()
   let inBlock = false
   for (const line of lines) {
+    if (line.startsWith('@@')) {
+      // Git names the last unindented line above a hunk in its header, so an `export {` opener
+      // further up than the context lines is still visible there.
+      const opener = BRACE_RE.exec(line.replace(/^@@[^@]*@@ ?/, ''))
+      inBlock = opener !== null && opener[2] === undefined
+      continue
+    }
     const kind = line[0]
     if (kind !== '-' && kind !== '+' && kind !== ' ') continue
     const read = exportNames(line.slice(1), inBlock)

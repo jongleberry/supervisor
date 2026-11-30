@@ -51,6 +51,38 @@ describe('parseDiffSurfaces', () => {
     ])
   })
 
+  it('reads names removed deep in a multi-line export block from the hunk header', () => {
+    const hunk = (heading: string) =>
+      [
+        'diff --git a/src/index.ts b/src/index.ts',
+        '--- a/src/index.ts',
+        '+++ b/src/index.ts',
+        `@@ -20,9 +20,6 @@ ${heading}`,
+        '   keepOne,',
+        '-  alpha,',
+        '-  type beta as gamma,',
+        '   keepTwo,',
+        '-  delta',
+        ' } from "./x.js"',
+        ' const after = 1',
+        '@@ -90,3 +87,2 @@ export {',
+        '-  epsilon,',
+        ' }',
+        '@@ -99,3 +99,2 @@',
+        '-  zeta,',
+        '',
+      ].join('\n')
+    expect(parseDiffSurfaces(hunk('export {')).exports).toEqual([
+      'alpha',
+      'gamma',
+      'delta',
+      'epsilon',
+    ])
+    expect(parseDiffSurfaces(hunk('export type {')).exports).toContain('alpha')
+    expect(parseDiffSurfaces(hunk('export { a } from "./a.js"')).exports).toEqual(['epsilon'])
+    expect(parseDiffSurfaces(hunk('function other() {')).exports).toEqual(['epsilon'])
+  })
+
   it('reads deleted files, routes, renames and package.json paths', () => {
     const diff = [
       'diff --git a/src/app/(group)/billing/[id]/page.tsx b/src/app/(group)/billing/[id]/page.tsx',

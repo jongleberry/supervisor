@@ -1,5 +1,5 @@
 import type { RunProcess } from '../state/process.js'
-import { removedScripts, type Surfaces } from './diff-surfaces.js'
+import type { Surfaces } from './diff-surfaces.js'
 import { ghJson, ghJsonLines, PrToolError, runGh } from './gh-client.js'
 import { issueKey, type Dispositions } from './issue-audit.js'
 
@@ -105,23 +105,6 @@ export function supersessionErrors(
     )
 }
 
-async function readFileAt(run: RunProcess, repo: string, path: string, ref: string) {
-  try {
-    return await runGh(
-      run,
-      [
-        'api',
-        `repos/${repo}/contents/${path}?ref=${ref}`,
-        '-H',
-        'Accept: application/vnd.github.raw',
-      ],
-      'api contents',
-    )
-  } catch {
-    return ''
-  }
-}
-
 /** Reads the diff of a PR; falls back to files API metadata when GitHub refuses a large diff. */
 export async function readPrDiff(
   run: RunProcess,
@@ -161,30 +144,4 @@ export async function readPrDiff(
     return `diff --git a/${from} b/${String(f.filename)}\n${extra}${patch}`
   })
   return { diff: diff.join(''), warnings: [OVERSIZED_WARNING] }
-}
-
-/** Adds scripts removed from changed package.json files, read at the PR base and head. */
-export async function withRemovedScripts(
-  run: RunProcess,
-  repository: string,
-  pr: number,
-  surfaces: Surfaces,
-): Promise<Surfaces> {
-  if (surfaces.packageJsons.length === 0) return surfaces
-  const raw = await ghJson(
-    run,
-    ['api', `repos/${repository}/pulls/${pr}`, '--jq', '{base: .base.sha, head: .head.sha}'],
-    'api pull refs',
-  )
-  const { base, head } = raw as { base: string; head: string }
-  const scripts: string[] = []
-  for (const path of surfaces.packageJsons) {
-    scripts.push(
-      ...removedScripts(
-        await readFileAt(run, repository, path, base),
-        await readFileAt(run, repository, path, head),
-      ),
-    )
-  }
-  return { ...surfaces, scripts }
 }

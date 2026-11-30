@@ -20,6 +20,10 @@ export interface World {
   milestone?: ProcessResult
   project?: ProcessResult
   files?: ProcessResult
+  /** The project items query of an issue, when it should not come from `issues`. */
+  projectItems?: ProcessResult
+  /** A package.json read, by ref (`b1` base, `h1` head). */
+  contents?: (ref: string) => ProcessResult | undefined
 }
 
 export function world(w: World) {
@@ -31,16 +35,22 @@ export function world(w: World) {
     const query = getFieldArg(args, 'query')
     if (query?.includes('issue(number:')) {
       const node = w.issues?.[getFieldArg(args, 'issue')!]
-      return node ? issueNode(node) : okJson({ data: { repository: { issue: null } } })
+      if (!node) return okJson({ data: { repository: { issue: null } } })
+      if (!query.includes('projectItems')) {
+        return issueNode({ state: node.state, milestone: node.milestone })
+      }
+      return w.projectItems ?? issueNode({ projectItems: node.projectItems })
     }
     if (query?.includes('ProjectV2')) return w.project ?? okJson({ data: { node: { items: {} } } })
     if (args.includes('--paginate')) return w.files ?? okJson([])
     if (args.includes('Accept: application/vnd.github.diff')) return w.diff ?? fail()
     if (args.includes('--jq')) return okJson({ base: 'b1', head: 'h1' })
     if (args.some((a) => a.includes('/contents/'))) {
-      return args.some((a) => a.endsWith('ref=b1'))
-        ? { code: 0, stdout: '{"scripts":{"keep":"1","legacy-task":"2"}}', stderr: '' }
-        : { code: 0, stdout: '{"scripts":{"keep":"1"}}', stderr: '' }
+      const atBase = args.some((a) => a.endsWith('ref=b1'))
+      return (
+        w.contents?.(atBase ? 'b1' : 'h1') ??
+        ok(atBase ? '{"scripts":{"keep":"1","legacy-task":"2"}}' : '{"scripts":{"keep":"1"}}')
+      )
     }
     return fail('unexpected')
   })

@@ -2,13 +2,8 @@ import type { RunProcess } from '../state/process.js'
 import { auditCompletion } from './completion-audit.js'
 import { parseDiffSurfaces } from './diff-surfaces.js'
 import { parseDispositions } from './issue-audit.js'
-import {
-  buildSearchTerms,
-  readPrDiff,
-  searchIssues,
-  supersessionErrors,
-  withRemovedScripts,
-} from './supersession.js'
+import { withLocalRemovedScripts, withRemovedScripts } from './package-scripts.js'
+import { buildSearchTerms, readPrDiff, searchIssues, supersessionErrors } from './supersession.js'
 
 /** The rule ids of the completion audits, apart from the synchronous `VALIDATOR_RULE_IDS`. */
 export const AUDIT_RULE_IDS = ['issue-supersession', 'milestone-completion'] as const
@@ -36,7 +31,9 @@ export async function auditPr(
   try {
     const { diff, warnings } = await readPrDiff(run, repository, pr)
     result.warnings.push(...warnings)
-    const surfaces = await withRemovedScripts(run, repository, pr, parseDiffSurfaces(diff))
+    const scripts = await withRemovedScripts(run, repository, pr, parseDiffSurfaces(diff))
+    result.warnings.push(...scripts.warnings)
+    const surfaces = scripts.surfaces
     const hits = await searchIssues(run, repository, buildSearchTerms(surfaces))
     for (const message of supersessionErrors(hits, dispositions, repository)) {
       result.errors.push({ rule: 'issue-supersession', message })
@@ -49,6 +46,7 @@ export async function auditPr(
     result.errors.push({ rule: 'milestone-completion', message })
   }
   result.advisories.push(...completion.advisories)
+  result.warnings.push(...completion.warnings)
   return result
 }
 
@@ -63,7 +61,14 @@ export async function adviseSupersession(
   try {
     const done = await run('git', ['diff', `${base}...${head}`], { cwd })
     if (done.code !== 0) return []
-    const terms = buildSearchTerms(parseDiffSurfaces(done.stdout))
+    const surfaces = await withLocalRemovedScripts(
+      run,
+      parseDiffSurfaces(done.stdout),
+      base,
+      head,
+      cwd,
+    )
+    const terms = buildSearchTerms(surfaces)
     const hits = await searchIssues(run, repository, terms)
     if (hits.length === 0) return []
     return [
