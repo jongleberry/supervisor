@@ -165,13 +165,14 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
       refuse(`${ref} is refused, so no layer is recorded: ${(error as Error).message}`, error)
     }
   }
+  // A review dismissed since the first read must not be recorded: read the approvals again.
+  await approvedReviews(repository, layers, reviewer, ctx)
+  // Last await before persisting: the stack must still be the one whose approvals were just read.
   if (shape((await openLayers(pr, ctx)).all) !== shape(all)) {
     refuse(
       'the stack changed (a layer added, removed or pushed) during the check; nothing recorded',
     )
   }
-  // A review dismissed since the first read must not be recorded: read the approvals again.
-  await approvedReviews(repository, layers, reviewer, ctx)
   await withStateLock(ctx.dir, async () => {
     await refuseWhenStopped(ctx.dir, command)
     const state = await loadState(ctx.dir)

@@ -85,6 +85,31 @@ describe('supervisor state merge-stack review gate', () => {
     await expect(loop.state()).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
+  it('refuses when a layer is pushed during the second review read, and records nothing', async () => {
+    let moved = false
+    let reads = 0
+    read.fn.mockImplementation(async (_run, _repo, pr: number) => {
+      reads += 1
+      moved = reads > 3
+      return byPr.get(pr) ?? []
+    })
+    const refused = await loop.cli(
+      ['state', 'merge-stack', '--pr', `${REPO}#8`, ...WHO],
+      undefined,
+      undefined,
+      {
+        shepherdStack: async () => ({
+          repository: REPO,
+          layers: STACK().map((l) => (moved && l.pr === 9 ? { ...l, headRefOid: sha('e') } : l)),
+        }),
+      },
+    )
+    expect(refused).toMatchObject({ code: 1, stdout: '' })
+    expect(refused.stderr).toContain('the stack changed')
+    expect(reads).toBe(6)
+    await expect(loop.state()).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
   it('refuses when there is no trusted reviewer, before reading any review', async () => {
     const refused = await run(['--always-human', 'clear'])
     expect(refused).toMatchObject({ code: 1, stdout: '' })
