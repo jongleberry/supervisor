@@ -131,4 +131,34 @@ describe('milestone completion audit', () => {
     )
     expect(audit.errors).toHaveLength(0)
   })
+
+  it('warns instead of auditing a full milestone list or an unexpected response', async () => {
+    const issues = { '10': milestoneIssue('OPEN', M) }
+    const full = await auditPr(
+      world({ ...base, issues, milestone: siblings(100) }).run,
+      REPO,
+      7,
+      body,
+      undefined,
+      150,
+    )
+    expect(full.errors).toEqual([])
+    expect(full.warnings).toEqual([expect.stringContaining('too many open issues')])
+    const odd = await auditPr(world({ ...base, issues, milestone: okJson({}) }).run, REPO, 7, body)
+    expect(odd.warnings).toEqual([expect.stringContaining('unexpected response')])
+  })
+
+  it('looks a milestone up by number, so an all-digit title is not a number lookup', async () => {
+    const issues = { '10': milestoneIssue('OPEN', { number: 5, title: '2024', state: 'OPEN' }) }
+    const pr = { number: 99, title: 'A pull request', pull_request: {} }
+    const gh = world({
+      ...base,
+      issues,
+      milestone: okJson([...JSON.parse(siblings(2).stdout), pr]),
+    })
+    const audit = await auditPr(gh.run, REPO, 7, body)
+    expect(audit.errors).toHaveLength(1)
+    const call = gh.calls.find((c) => c.args[1]?.includes('/issues?milestone='))
+    expect(call?.args[1]).toBe(`repos/${REPO}/issues?milestone=5&state=open&per_page=100`)
+  })
 })

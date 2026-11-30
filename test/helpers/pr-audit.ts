@@ -33,6 +33,9 @@ export function world(w: World) {
     if (args[0] === 'issue' && args.includes('--search')) {
       return w.search ?? okJson([{ number: 50, title: 'Add legacyWidget', url: 'u' }])
     }
+    if (args[0] === 'api' && args[1]?.includes('/issues?milestone=')) {
+      return w.milestone ?? okJson([])
+    }
     if (args[0] === 'issue') return w.milestone ?? okJson([])
     const query = getFieldArg(args, 'query')
     if (query?.includes('issue(number:')) {

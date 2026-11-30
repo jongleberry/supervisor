@@ -66,7 +66,9 @@ export async function adviseSupersession(
 ): Promise<string[]> {
   try {
     const done = await run('git', ['diff', `${base}...${head}`], { cwd })
-    if (done.code !== 0) return []
+    if (done.code !== 0) {
+      return [`Supersession search failed: git diff exited ${done.code}`]
+    }
     const surfaces = await withLocalRemovedScripts(
       run,
       parseDiffSurfaces(done.stdout, route),

@@ -68,7 +68,7 @@ describe('failed reads are warnings', () => {
     const audit = await auditPr(gh.run, REPO, 7, 'Closes #10')
     expect(audit.errors).toEqual([])
     expect(audit.warnings).toEqual([
-      'Milestone completion check failed for "Ship it": gh issue list exited 1: rate limited',
+      `Milestone completion check failed for "Ship it": gh api repos/${REPO}/issues exited 1: rate limited`,
     ])
   })
 

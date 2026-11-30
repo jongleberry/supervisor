@@ -8,12 +8,12 @@ import type { IssueContext } from './taxonomy.js'
 /** A milestone or project with at most this many open siblings counts as being completed. */
 export const DEFAULT_REMAINING_LIMIT = 3
 
-// A milestone lists at most 100 open issues, and a project reads its first 100 items, which
+// A milestone lists at most 100 open issues (a full list is treated as unknown), and a project reads its first 100 items, which
 // include closed issues, pull requests and drafts. Neither is paged, so a larger group can miss
 // siblings. The milestone audit only fires when few remain, so a group that large is not near
 // completion. A project page that is full (`hasNextPage`) may hold open issues past it, so the
 // project advisory says nothing for it.
-const LIST_LIMIT = '100'
+const LIST_LIMIT = 100
 
 const PROJECT_ITEMS_QUERY = `
 query($project: ID!) {
@@ -47,26 +47,37 @@ async function milestoneErrors(
   limit: number,
   warnings: string[],
 ): Promise<string[]> {
-  const groups = new Map<string, { repo: string; title: string }>()
+  const groups = new Map<string, { repo: string; title: string; number: number }>()
   for (const { repo, context } of issues) {
     if (context.milestone?.open) {
-      groups.set(`${repo}\n${context.milestone.title}`, { repo, title: context.milestone.title })
+      const { title, number } = context.milestone
+      groups.set(`${repo}\n${number}`, { repo, title, number })
     }
   }
   const errors: string[] = []
-  for (const { repo, title } of groups.values()) {
+  for (const { repo, title, number } of groups.values()) {
     try {
+      // Looked up by number: `gh issue list --milestone` reads an all-digit title as a number.
       const raw = await ghJson(
         run,
-        ['issue', 'list', '--repo', repo, '--milestone', title, '--state', 'open'].concat([
-          '--limit',
-          LIST_LIMIT,
-          '--json',
-          'number,title',
-        ]),
-        'issue list',
+        ['api', `repos/${repo}/issues?milestone=${number}&state=open&per_page=${LIST_LIMIT}`],
+        `api repos/${repo}/issues`,
       )
-      const open = (Array.isArray(raw) ? raw : []) as Array<{ number: number; title: string }>
+      if (!Array.isArray(raw)) {
+        warnings.push(`Milestone completion check skipped for "${title}": unexpected response.`)
+        continue
+      }
+      if (raw.length >= LIST_LIMIT) {
+        warnings.push(
+          `Milestone completion check skipped for "${title}": it has too many open issues to count.`,
+        )
+        continue
+      }
+      // The issues endpoint also returns pull requests.
+      const open = raw.filter((i) => isObject(i) && !isObject(i.pull_request)) as Array<{
+        number: number
+        title: string
+      }>
       const left = open.filter((i) => !dispositions.closes.has(issueKey(repo, i.number)))
       if (left.length === 0 || left.length > limit) continue
       for (const sibling of left) {
@@ -106,7 +117,13 @@ async function projectAdvisories(
       )
       const node = isObject(raw) && isObject(raw.data) ? raw.data.node : undefined
       const items = isObject(node) && isObject(node.items) ? node.items : undefined
-      const nodes = items && Array.isArray(items.nodes) ? items.nodes : []
+      if (!items || !Array.isArray(items.nodes)) {
+        warnings.push(
+          `Project completion check skipped for "${project.title}": unexpected response.`,
+        )
+        continue
+      }
+      const nodes = items.nodes
       if (isObject(items?.pageInfo) && items.pageInfo.hasNextPage === true) continue
       const left: string[] = []
       for (const item of nodes) {

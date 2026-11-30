@@ -166,7 +166,9 @@ describe('create-time advisory', () => {
     const quiet = createFakeGh((args) => (args[0] === 'diff' ? ok(DELETE_DIFF) : okJson([])))
     expect(await adviseSupersession(quiet.run, REPO, 'main', 'topic', '/work')).toEqual([])
     const noDiff = createFakeGh(() => fail())
-    expect(await adviseSupersession(noDiff.run, REPO, 'main', 'topic', '/work')).toEqual([])
+    expect(await adviseSupersession(noDiff.run, REPO, 'main', 'topic', '/work')).toEqual([
+      'Supersession search failed: git diff exited 1',
+    ])
     const broken = createFakeGh((args) => (args[0] === 'diff' ? ok(DELETE_DIFF) : fail('rate')))
     expect((await adviseSupersession(broken.run, REPO, 'main', 'topic', '/work'))[0]).toContain(
       'Supersession search failed: gh issue list exited 1',

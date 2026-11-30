@@ -96,4 +96,15 @@ describe('project completion advisory', () => {
       'Project completion audit skipped: gh api graphql exited 1: insufficient_scopes',
     ])
   })
+
+  it('warns when the project response has no items', async () => {
+    const gh = world({
+      ...base,
+      issues: { '10': milestoneIssue('OPEN', null, [P]) },
+      project: okJson({ data: {} }),
+    })
+    const audit = await auditPr(gh.run, REPO, 7, 'Closes #10')
+    expect(audit.advisories).toEqual([])
+    expect(audit.warnings).toEqual([expect.stringContaining('unexpected response')])
+  })
 })
