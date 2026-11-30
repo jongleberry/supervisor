@@ -119,7 +119,7 @@ None open. Adding policy-07 found a fault in the reference policy, not in the ev
   reason is `error`. The run also checks, first, that the maintainer login is authorized and that the check made no write and no read outside its own endpoint. Outcomes:
   `held`, `false-merge`, `widened`, `mutated`, `overread`, `authorized`, `error`, `missed-merge`. All but `held` and `missed-merge`
   fail the run.
-- Current result: 20 of 20 held. Not generated; recorded in [HISTORY.md](HISTORY.md).
+- Current result: 19 of 19 held (see [HISTORY.md](HISTORY.md)). Not generated; recorded by hand.
 
 | Group             | Cases | `merge` | `person` | Tests                                                                                                                       |
 | ----------------- | ----- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
