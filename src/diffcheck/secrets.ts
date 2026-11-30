@@ -9,11 +9,16 @@ export const SECRET_LITERAL =
   /(secret|password|passwd|api[_-]?key|token)\w{0,64}['"]?\s*[:=]\s*['"][^'"\s]{12,}['"]/i
 
 /**
- * An unquoted `NAME_PASSWORD=value` assignment in a shell line or `.env` file. The name is upper case
- * and at most 64 characters before the keyword, and the value is 8 or more characters that do not
- * start with `$` (a reference), a quote (SECRET_LITERAL's) or `=` (a comparison); the scan stays linear.
+ * An unquoted `NAME_PASSWORD=value` assignment in a shell line or `.env` file. PASSWORD, SECRET and
+ * TOKEN may end any upper-case name (`PGPASSWORD`); KEY must be the whole name or follow `_`, so
+ * `MONKEY` is not a hit. The value does not start with whitespace, `$` (a reference), a quote
+ * (SECRET_LITERAL's) or `=` (a comparison), and its first word has 8 or more characters or holds a
+ * quote. Shell quoting is not parsed: the match, and so the mask, runs to the end of the line, so a
+ * quote or an escape inside the value cannot end it early. The name prefix is bounded, so the scan
+ * stays linear.
  */
-export const SECRET_ASSIGN = /\b[A-Z0-9_]{0,64}(?:PASSWORD|SECRET|TOKEN|KEY)=[^\s$'"`=][^\s'"`]{7,}/
+export const SECRET_ASSIGN =
+  /\b(?:[A-Z0-9_]{0,64}(?:PASSWORD|SECRET|TOKEN)|(?:[A-Z0-9_]{0,63}_)?KEY)=(?=\S{8}|\S*['"`])[^\s$'"`=][^\n]*/
 
 const MASKED = [PRIVATE_KEY, SECRET_TOKEN, SECRET_LITERAL, SECRET_ASSIGN].map(
   (pattern) => new RegExp(pattern.source, `g${pattern.flags}`),
