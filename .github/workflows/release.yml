@@ -14,7 +14,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-slim
-    timeout-minutes: 10
+    timeout-minutes: 25
     permissions:
       contents: read
       id-token: write
@@ -41,3 +41,5 @@ jobs:
       - run: pnpm run pack:check
       - name: Publish to npm via OIDC trusted publishing
         run: npm publish --provenance --access public
+      - name: Wait until the registry lists the version and its tarball serves
+        run: node scripts/wait-for-tarball.ts
