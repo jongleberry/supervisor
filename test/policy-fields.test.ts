@@ -81,6 +81,13 @@ describe('--fields on policy check', () => {
     })
     expect(result.calls).toEqual([])
   })
+
+  it('prints the usage text when a recognised option is last and has no value', async () => {
+    const result = await check(fixture(), ['--dir', policyDir('pull-facts'), '--fields'])
+    expect(result.code).toBe(2)
+    expect(result.stderr).toContain('Unknown or incomplete option: --fields\n')
+    expect(result.stderr).toContain('Usage:')
+  })
 })
 
 describe('--fields on classify-prepare', () => {
@@ -153,5 +160,18 @@ describe('--fields on classify-prepare', () => {
     const answer = await policy([...args, '--name', 'x'], classifyGh().run)
     expect(answer.code).toBe(2)
     expect(answer.stderr).toContain('only valid with classify-answer')
+  })
+
+  it('prints the usage text when a recognised option is last and has no value', async () => {
+    const out = await tempDir()
+    const result = await policy(
+      ['classify-prepare', ...PR, '--out', out, '--fields'],
+      classifyGh().run,
+    )
+    expect(result.code).toBe(2)
+    expect(result.stderr).toContain('Unknown or incomplete option: --fields\n')
+    expect(result.stderr).toContain('Usage:')
+    const last = await policy(['classify-prepare', ...PR, '--out'], classifyGh().run)
+    expect(last.stderr).toContain('Usage:')
   })
 })

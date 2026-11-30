@@ -58,6 +58,7 @@ function parseArgs(args: string[]): CheckArgs | string | OptionError {
     if (value && i + 1 < args.length) parsed[value] = args[++i]!
     else if (flag) parsed[flag] = true
     else if (!arg.startsWith('-')) parsed.positionals.push(arg)
+    else if (value) return `Unknown or incomplete option: ${arg}`
     else return unknownOption(arg)
   }
   const [repository, number, ...extra] = parsed.positionals

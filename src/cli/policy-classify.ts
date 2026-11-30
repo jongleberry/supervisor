@@ -75,6 +75,7 @@ function parseArgs(args: string[]): ClassifyArgs | string | OptionError {
     if (VALUE_OPTIONS.has(arg) && i + 1 < args.length) values.set(arg, args[++i]!)
     else if (arg === '--supervisor-policy') supervisorPolicy = true
     else if (!arg.startsWith('-')) positionals.push(arg)
+    else if (VALUE_OPTIONS.has(arg)) return `Unknown or incomplete option: ${arg}`
     else return unknownOption(arg)
   }
   const out = values.get('--out')
