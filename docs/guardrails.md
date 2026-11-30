@@ -24,7 +24,7 @@ If these do not improve, the graph is not improving:
 1. Interrupts to a person per day
 2. Time to merge, by category
 3. Flake time-to-fix
-4. Journal coverage: the share of agent sessions that left entries
+4. Journal coverage: the share of merged agent-authored PRs whose session left entries, reported per repository in each sweep summary and stored nowhere
 5. The eval delta of merged skill changes
 6. The share of work done by small models
 
