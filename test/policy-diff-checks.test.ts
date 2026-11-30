@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest'
+import { diffOf } from './helpers/diff.js'
+import { check, fixture, policyDir } from './helpers/pull.js'
+
+const POLICY = ['--dir', policyDir('pull-facts'), '--json']
+
+describe('supervisor policy check runs the diff checks', () => {
+  it('lets a clean diff through to the policy', async () => {
+    const { code, stdout } = await check(fixture(), POLICY)
+    expect(code).toBe(0)
+    expect(JSON.parse(stdout).blockers).toEqual([])
+  })
+
+  it('escalates an always-human hit whatever the policy says', async () => {
+    const diff = diffOf({ path: 'src/q.ts', lines: ['+  DROP TABLE users'], start: 9 })
+    const { code, stdout } = await check(fixture({ diff }), POLICY)
+    const result = JSON.parse(stdout)
+    expect(code).toBe(1)
+    expect(result.policyNextStep.action).toBe('merge')
+    expect(result.nextStep.action).toBe('escalate')
+    expect(result.blockers).toEqual([
+      'always-human: irreversible delete: src/q.ts:9: +DROP TABLE users',
+    ])
+  })
+
+  it('escalates a flake fix that adds a retry, with the hit as the reason', async () => {
+    const diff = diffOf({ path: 'vitest.config.ts', lines: ['+  retry: 3,'], start: 2 })
+    const { code, stdout } = await check(fixture({ diff }), ['--dir', policyDir('pull-facts')])
+    expect(code).toBe(1)
+    expect(stdout).toContain('flake-fix trade-off: adds a retry: vitest.config.ts:2: +retry: 3,')
+  })
+
+  it('escalates when the diff cannot be read whole', async () => {
+    const { code, stdout } = await check(fixture({ diffCode: 1 }), POLICY)
+    const result = JSON.parse(stdout)
+    expect(code).toBe(1)
+    expect(result.nextStep.action).toBe('escalate')
+    expect(result.blockers[0]).toContain('The diff checks could not run')
+  })
+})

@@ -22,6 +22,10 @@ export interface GhFixture {
   files: unknown[]
   commits: unknown[]
   reviews: unknown[]
+  /** The pull request's unified diff, as the diff checks read it. */
+  diff: string
+  /** Makes the diff read exit with this code. */
+  diffCode?: number
   /** What pr-shepherd's status answers, or the error it throws; the head defaults to HEAD. */
   shepherd: ShepherdAnswer | Error
   teams: Record<string, unknown[]>
@@ -47,6 +51,15 @@ export const review = (reviewer: unknown, state: string, commitId = HEAD) => ({
   commit: commitId,
 })
 
+/** A diff no check flags. */
+export const BENIGN_DIFF = `diff --git a/src/index.ts b/src/index.ts
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -1,2 +1,2 @@
+-export const a = 1
++export const a = 2
+`
+
 /** A one-file pull request by `dev-one` that the reviewer bot approved and that pr-shepherd would merge. */
 export function fixture(overrides: Partial<GhFixture> = {}): GhFixture {
   const files = overrides.files ?? [file('src/index.ts')]
@@ -55,6 +68,7 @@ export function fixture(overrides: Partial<GhFixture> = {}): GhFixture {
     files,
     commits,
     reviews: [review(REVIEWER, 'APPROVED')],
+    diff: BENIGN_DIFF,
     shepherd: { action: 'merge', headSha: HEAD },
     teams: {},
     permissions: {},
@@ -106,6 +120,9 @@ export function fakeGh(gh: GhFixture): { run: RunProcess; calls: string[][] } {
     if (command !== 'gh' || args[0] !== 'api') throw new Error(`unexpected process: ${command}`)
     calls.push(args)
     const endpoint = args.find((arg) => arg.startsWith('repos/') || arg.startsWith('orgs/'))!
+    if (args.includes('Accept: application/vnd.github.diff')) {
+      return gh.diffCode ? done('', gh.diffCode, 'gh: Not Acceptable') : done(gh.diff)
+    }
     const raw = Object.entries(gh.raw).find(([part]) => endpoint.includes(part))?.[1]
     if (typeof raw === 'number') return done('', raw, 'gh: Not Found (HTTP 404)')
     return done(raw ?? reply(endpoint, args.at(-1)!, gh))

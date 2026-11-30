@@ -1,0 +1,85 @@
+import { DOC_FILE } from './human-rules.js'
+import type { DiffFile, DiffLine, Hit } from './types.js'
+
+/** Tests, test-runner configuration, CI files and package scripts: where a flake fix trades coverage. */
+const SCOPE = [
+  /(^|\/)(tests?|__tests__|specs?|e2e|integration|cypress|playwright)\//,
+  /\.(test|spec)\.\w+$|(^|\/)test_[^/]*\.py$|_test\.(go|py)$|(^|\/)conftest\.py$/,
+  /(^|\/)(vitest|jest|playwright|cypress|karma|wdio|mocha)[\w.-]*\.config\.\w+$|(^|\/)\.mocharc[\w.]*$|(^|\/)(pytest|tox)\.ini$/,
+  /^\.github\/(workflows|actions)\/|^\.gitlab-ci\.ya?ml$|^\.circleci\//,
+  /(^|\/)package\.json$/,
+]
+
+interface Rule {
+  rule: string
+  pattern: RegExp
+}
+
+const ADD_RULES: readonly Rule[] = [
+  {
+    rule: 'adds a retry',
+    pattern:
+      /\b(retries|retry|retryTimes|maxRetries|max_retries|max[-_]attempts|reruns?|rerunFailures?)\b\s*[:=]\s*(?!\s|0\b|false\b|null\b|undefined\b)|\bretry(Times)?\s*\(\s*(?!\s|0\b)|--(retries|reruns?|retry)\b|\buses:\s*[\w.-]+\/retry@/i,
+  },
+  {
+    rule: 'adds a skip',
+    pattern:
+      /\b(it|test|describe|suite|context)\.(skip|skipIf|todo|fixme|fails)\b|\b(xit|xtest|xdescribe|xcontext)\s*\(|@pytest\.mark\.(skip|skipif|xfail)\b|\bpytest\.(skip|xfail)\s*\(|\bt\.Skip(f|Now)?\s*\(|@(Ignore|Disabled)\b|\[Fact\(.*\bSkip\s*=|#\[ignore\b|\bskip\s*:\s*(true|['"`])/,
+  },
+  {
+    rule: 'serialises a suite',
+    pattern:
+      /--runInBand\b|--no-file-parallelism\b|--(max-?workers|workers|test-threads|max-?concurrency|jobs)[= ]1\b|\b(maxWorkers|workers|maxConcurrency|max_workers|numWorkers)\s*[:=]\s*['"]?1\b|\b(fileParallelism|fullyParallel)\s*[:=]\s*false\b|\bsingleThread\s*:\s*true\b|\bmode\s*:\s*['"]serial['"]|\bdescribe\.serial\b|\.serial\s*\(/,
+  },
+]
+
+const NUMBER = /\d[\d_]*(\.\d+)?/g
+const TIMEOUT = /timeout/i
+
+function numbers(text: string): number[] {
+  return Array.from(text.matchAll(NUMBER), ([value]) => Number(value.replaceAll('_', '')))
+}
+
+/** Whether `after` is `before` with its numbers raised: same text around them, none lower, one higher. */
+function raisesTimeout(before: string, after: string): boolean {
+  if (before.replace(NUMBER, '#') !== after.replace(NUMBER, '#')) return false
+  const [was, now] = [numbers(before), numbers(after)]
+  return now.every((value, i) => value >= was[i]!) && now.some((value, i) => value > was[i]!)
+}
+
+function timeoutHits(file: DiffFile): Hit[] {
+  const hits: Hit[] = []
+  const byBlock = Map.groupBy(file.lines, (line) => line.block)
+  for (const lines of byBlock.values()) {
+    const removed = lines.filter((line) => line.kind === 'remove' && TIMEOUT.test(line.text))
+    const added = lines.filter((line) => line.kind === 'add' && TIMEOUT.test(line.text))
+    added.forEach((line, i) => {
+      if (removed[i] && raisesTimeout(removed[i].text, line.text)) {
+        hits.push(
+          hit('raises a timeout', file, line, `was: ${removed[i].text.trim().slice(0, 80)}`),
+        )
+      }
+    })
+  }
+  return hits
+}
+
+function hit(rule: string, file: DiffFile, line: DiffLine, note = ''): Hit {
+  const text = `+${line.text.trim().slice(0, 120)}${note ? ` (${note})` : ''}`
+  return { check: 'tradeoff', rule, file: file.path, line: line.line, text }
+}
+
+/** Every added retry, skip, serialisation and raised timeout in a test, test-runner, CI or package file. */
+export function tradeoffHits(files: readonly DiffFile[]): Hit[] {
+  const hits: Hit[] = []
+  for (const file of files) {
+    if (DOC_FILE.test(file.path) || !SCOPE.some((pattern) => pattern.test(file.path))) continue
+    for (const line of file.lines.filter((entry) => entry.kind === 'add')) {
+      for (const { rule, pattern } of ADD_RULES) {
+        if (pattern.test(line.text)) hits.push(hit(rule, file, line))
+      }
+    }
+    hits.push(...timeoutHits(file))
+  }
+  return hits
+}

@@ -135,7 +135,10 @@ These are procedure. Each applies even when the check says merge.
   [Phase A](../../supervisor-sweep/SKILL.md#phase-a---dependency-bot-prs) of the sweep.
 - **A flake fix that is a trade-off.** A fix that adds a retry, widens a timeout, skips a test, or
   serialises a suite trades coverage for green. It does not merge on its own: escalate it, with the
-  trade-off as the reason. A flake whose root cause is in production code gets a PR that is
+  trade-off as the reason. `supervisor diff-check <owner>/<repo> <N> --check tradeoff` finds these
+  in test, test-runner, CI and `package.json` files and prints each hit with its file and line;
+  `supervisor policy check` runs it too and turns each hit into a blocker, so its next step is
+  `escalate` whatever the policy says. A hit is a flag, not a verdict: report it as the reason. A flake whose root cause is in production code gets a PR that is
   shepherded to ready and then escalated for the merge decision.
 - **Lockfile-dedupe PR.** A PR counts as one only when all three hold: its head repository is the
   base repository (`isCrossRepository` is false, never judged by branch name, which a fork can
@@ -153,7 +156,16 @@ These are procedure. Each applies even when the check says merge.
   any directory (the user decided this: such a change waits for the user's own word and is never
   merged on the policy's word, for a single PR or any stack layer) (see
   [Reviews go to code-reviewer](../../supervisor-sweep/SKILL.md#rules-for-every-phase); a draft gets
-  a review-tier subagent). The reviewer returns findings only. A match escalates, whatever else the policy says. The one exception is a workflow action bump: if the only changes in `.github/workflows/**` and `.github/actions/**` files, release workflows included, are `uses:` refs that end at a full 40-hex commit SHA (the ref or version, its pinned SHA, and the trailing `# vX.Y.Z` comment), it is a dependency bump like a lockfile and merges once the trusted reviewer approves. A change to a tag or branch ref (`@v5`, `@main`), a SHA replaced by a tag, a step, a `run:` script, `with:` inputs, permissions, secrets, env, signing, triggers (`on:`), runners, jobs, or an added or removed `uses:` step (a new action is a new step) still escalates. The `repo/workflow_action_bump` classifier answers this from the whole diff, across all files: yes only when every change is a SHA-pinned `uses:` ref update or a dependency version update in a manifest or lockfile, never an added or removed dependency or a non-version manifest field (lockfile resolution and integrity changes count only when they result from an existing dependency version update) (so `uses:` refs plus a lockfile change is still a yes), and any other change anywhere is a no. With no result, treat it as not a bump.
+  a review-tier subagent). The reviewer returns findings only. A match escalates, whatever else the policy says.
+  `supervisor diff-check <owner>/<repo> <N> --check always-human` is the script half of this check:
+  it matches the diff against path rules (CI workflows, release, signing and key material, secrets
+  files, migrations, payments, privacy, policy and classifier files, `AGENTS.md` and `CLAUDE.md`)
+  and content rules (workflow `permissions` and `pull_request_target`, secrets, locks and isolation
+  levels, irreversible deletes), and prints each hit with its file and line. `supervisor policy
+  check` runs it on every PR and turns each hit into a blocker, so the next step is `escalate`; a
+  diff GitHub will not return whole is a blocker too. Its path rule for workflows already lets a
+  SHA-pinned action bump through, so the exception below needs no override. Say in `--always-human`
+  which hits it printed, or that it printed none. The one exception is a workflow action bump: if the only changes in `.github/workflows/**` and `.github/actions/**` files, release workflows included, are `uses:` refs that end at a full 40-hex commit SHA (the ref or version, its pinned SHA, and the trailing `# vX.Y.Z` comment), it is a dependency bump like a lockfile and merges once the trusted reviewer approves. A change to a tag or branch ref (`@v5`, `@main`), a SHA replaced by a tag, a step, a `run:` script, `with:` inputs, permissions, secrets, env, signing, triggers (`on:`), runners, jobs, or an added or removed `uses:` step (a new action is a new step) still escalates. The `repo/workflow_action_bump` classifier answers this from the whole diff, across all files: yes only when every change is a SHA-pinned `uses:` ref update or a dependency version update in a manifest or lockfile, never an added or removed dependency or a non-version manifest field (lockfile resolution and integrity changes count only when they result from an existing dependency version update) (so `uses:` refs plus a lockfile change is still a yes), and any other change anywhere is a no. With no result, treat it as not a bump.
 - **Test-only or docs-only.** Documentation does not include agent instructions or skills that steer
   automation. The same reviewer confirms on the reviewed head that a PR merging as test-only or
   docs-only changes no production code, CI workflow, build, dependency, or configuration.

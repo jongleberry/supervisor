@@ -47,14 +47,17 @@ describe('supervisor policy check <owner>/<repo> <pr> --print-input', () => {
     })
     // Every call is a GET through an argument array, and its filter names no title or body.
     const pull = `repos/${REPO}/pulls/7`
-    expect(calls.map((args) => args.slice(0, -2))).toEqual([
+    const diffCall = ['api', '-H', 'Accept: application/vnd.github.diff', pull]
+    expect(calls.filter((args) => args.includes('-H'))).toEqual([diffCall])
+    const jqCalls = calls.filter((args) => !args.includes('-H'))
+    expect(jqCalls.map((args) => args.slice(0, -2))).toEqual([
       ['api', pull],
       ['api', '--paginate', `${pull}/files?per_page=100`],
       ['api', '--paginate', `${pull}/commits?per_page=100`],
       ['api', '--paginate', `${pull}/reviews?per_page=100`],
       ['api', pull],
     ])
-    for (const args of calls) {
+    for (const args of jqCalls) {
       expect(args.at(-2)).toBe('--jq')
       expect(args.at(-1)).not.toMatch(/title|body|message|patch/)
     }
