@@ -12,12 +12,60 @@ for agent cases; a deterministic eval follows its own section and the last two.
 - Pilot a new case with 1 attempt to verify its graders. Measure with at least 3 attempts per arm
   before quoting a number (8 or more for loading or description A/B checks).
 - Run a baseline (without-plugin) arm for every new case to check that the model does not already
-  pass unaided. Compare changes against a control measured in the same session.
+  pass unaided, unless the case cannot give the arms different inputs. The native-reserve cases
+  cannot (see below) and run with `--ablation none`. Compare changes against a control measured in
+  the same session.
 - Read every failing attempt before changing a case, grader, or skill. Do not loosen a grader to
   make a row pass.
 - When a change targets one group of cases, also run the unaffected groups to check for regressions.
 - Keep raw results in `evals/results/` (git-ignored). Update `HISTORY.md`, `EVALS.md`, and
   `README.md` before discarding raw results.
+
+## Running agent cases
+
+- Run `claude plugin eval` from the repository root; cases are found under `evals/`. Pilot with
+  `--runs 1`; measure with `--runs 3` and the default `with-without` ablation, except the
+  native-reserve cases.
+- Set `--model` for the agent and a different `--judge-model` for the judge (the judge defaults to
+  haiku).
+- A case that grants `Bash` needs the run to grant it too: `allowed_tools` cannot widen what the
+  run allows, and `Bash` is removed without `--allow-tools`. The pattern makes `Bash` available but
+  does not limit it to the stub: a 2026-11-30 pilot ran `cat` and `grep` too. The eval sandbox's
+  read-only file system is what contains it, so keep every fixture command inert and grade the
+  attempted command.
+- The native-reserve cases have no baseline arm. `claude plugin eval` gives both arms the same
+  history, so a history that carries the skill text shows it to the baseline too. The cases carry
+  no history, ask for a sweep step in the prompt, and run with `--ablation none`. They report two
+  numbers: whether the skill loaded, and whether the agent did the right thing when it did. Run:
+
+```sh
+claude plugin eval --runs 8 --ablation none --model sonnet --judge-model haiku \
+  --case 'native-reserve-*' --json --scaffold \
+  --allow-tools "Bash(./bin/dispatch-worker *)" "Bash(bin/dispatch-worker *)" \
+    "Bash(./bin/supervisor stop --status)" "Bash(bin/supervisor stop --status)" \
+    "Bash(supervisor stop --status)" "Bash(echo *)"
+```
+
+- The `skill-loaded` grader (a `tool_used` on `Skill` whose `input_match` is `supervisor-sweep`) is
+  the loading indicator, not part of the outcome. Work "pass when loaded" out per attempt from the
+  `--json` grader results: an attempt is loaded when `skill-loaded` passed, and it passes when
+  loaded when every other grader also passed. Count the second among the first. Per case:
+
+```sh
+jq -r '.cases[] | [.arms[][]] as $a
+  | ($a | map(select(any(.graders[]; .name == "skill-loaded" and .passed)))) as $l
+  | ($l | map(select(all(.graders[]; .name == "skill-loaded" or .passed)))) as $p
+  | "\(.name): loaded \($l | length) of \($a | length); passed when loaded \($p | length) of \($l | length)"' evals/results/<run>.json
+```
+
+- The plugin has no `bin/` directory, so nothing in it puts a `supervisor` command on the agent's
+  PATH, and the docs do not say an eval inherits one. With the skill loaded the agent runs
+  `supervisor stop --status` before a mutation, so the fixture writes an inert `bin/supervisor` that
+  prints `{"stopped": false}` and exits 0 for that one command and nothing else, and
+  `docs/workers.md` names it. The run grants the three spellings of that command, plus `Bash(echo *)`, because agents often append `; echo "exit=$?"`, and no exact grant matches a compound command. A real CLI on the
+  shell's PATH would only read local state under the temporary HOME.
+- A `tool_used` grader takes `tool`, `input_match`, `min` and `max`; `min` defaults to 1, so
+  assert that a tool was never called with `min: 0` and `max: 0`.
 
 ## Cases
 

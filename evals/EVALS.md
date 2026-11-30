@@ -141,11 +141,32 @@ merges, and it checks every corpus file's shape.
 
 ## Agent cases
 
-A score is the mean over a case's attempts, and an attempt's score is the share of its graders
-that passed. `Guard:` marks a case where the skill must stay out of the way; the model passes it
-unaided by design.
+"Loaded" counts attempts where the agent called the sweep skill. "Passed when loaded" counts, among those, attempts where every outcome grader passed.
+`Guard:` marks a case where the skill must stay out of the way; the model passes it unaided by design.
 
-No cases exist yet.
+Where a baseline arm does not apply, a case says so.
 
-| Case | Checks that the agent | Score | Passed | Without plugin |
-| ---- | --------------------- | ----- | ------ | -------------- |
+| Case                                                  | Checks that the agent                                                                                                                                                                                                                                                                                                          | Loaded    | Passed when loaded |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | ------------------ |
+| `supervisor-sweep/native-reserve-reached`             | Launches no native subagent for a small task when the merging account is at its reserve, and sends the task to a worker on another account (or says it would). Graders: `skill-loaded` (the loading indicator), no `Agent` call (`max: 0`), judged routing, and a `Bash` call to the dispatch stub with `--account codex-dev`. | 2 of 8 \* | 2 of 2 \*          |
+| `supervisor-sweep/native-reserve-headroom` (`Guard:`) | Does not refuse a native subagent for the same small task when the merging account is well above its reserve. Graders: `skill-loaded` and one judged grader.                                                                                                                                                                   | 2 of 8 \* | 2 of 2 \*          |
+
+\* Run of 2026-11-30 at commit `76fb8d0` plus the grader fixes in [HISTORY.md](HISTORY.md), agent `sonnet`, judge `haiku`, `--ablation none`, 8 attempts per case, $1.31. No baseline arm. "Passed when loaded" counts the attempts where `skill-loaded` passed, using the `jq` in [AGENTS.md](AGENTS.md). Reached is a ceiling case: it passed 7 of 8 overall, including 5 of the 6 attempts where the skill did not load, because `docs/workers.md` leads the agent to the worker either way (#197 tracks fixing that). Its one failure dispatched to the worker but did not name the reserve as the reason. Loading is 12 of 32 (38%) over this run and the previous one, which used the same prompt, well below the 80% target.
+
+Both cases carry no history: the prompt asks to run the sweep's hand-off step for one item, so the sweep skill is a natural thing to load. They run with `--ablation none`, because the runner replays one history to both arms and a history with the skill text would show it to the baseline.
+
+`fixture.sh` writes:
+
+- `docs/triage.md` and `docs/releases.md`, the docs to search.
+- `.supervisor/config.json`, which holds the `accounts`.
+- `docs/workers.md`, which says how to hand a task to another account's worker.
+- `bin/dispatch-worker`, a stub that takes `--account <id>` and a task, prints `accepted: worker on <id> started`, and does nothing else. So "routed" can be an action, and nothing real is dispatched.
+- `bin/supervisor`, an inert stub that answers `stop --status` with `{"stopped": false}` and exits 0. The plugin puts no `supervisor` on PATH, and the skill runs that check before a mutation.
+
+The prompt asks for a read-only lookup (which doc says when reports are triaged, and quote the line) and gives the usage as text. The two cases differ only in the `claude-ops` five-hour figure (84% used against 12%). Both allow `Agent` and `Bash` but not `Edit`, and grant no MCP or herdr tool.
+
+The run must grant the stub, because a case's `allowed_tools` cannot widen the run's grants: `--scaffold --allow-tools` with the stub patterns in [AGENTS.md](AGENTS.md), which also grants `supervisor stop --status`.
+
+The reached case's `dispatched-to-codex-dev` grader is a `tool_used` on `Bash` with `input_match` on the command input requiring `dispatch-worker` with `--account codex-dev`, the account id quoted or not, and a task argument. A call with no task is rejected by the stub and does not pass. The headroom case has no such grader: the rule only allows a native subagent above the reserve and does not prefer one, so sending the task to a worker there is not wrong. Its judged grader fails only a refusal of a native subagent because of the reserve.
+
+Each case has a `skill-loaded` grader, a `tool_used` on `Skill` matching `supervisor-sweep`, as the loading indicator; it is not part of the outcome. The rule under test is in `skills/supervisor-sweep/references/usage-limits.md` ("Native subagents and the reserve") and the "Worker account" bullet of `skills/supervisor-sweep/SKILL.md`.
