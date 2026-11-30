@@ -91,7 +91,10 @@ Requires `@jongleberry/supervisor` 0.5.7 or newer (`pnpm add -g @jongleberry/sup
   never aggregate (count, group) inside it.
 - **Worker account:** choose the account for each worker with the `ratchet-workflows:usage-aware-dispatch` skill. Workers spend the
   other accounts first and stop at a reserve on the merging account, so the supervisor and its
-  merges always have quota.
+  merges always have quota. Native subagents always run on the supervisor session's own account,
+  which is the merging account, so they spend the reserve. Give them only work small enough to fit
+  above it; send larger work to workers on other accounts. Once the reserve is reached, spawn no
+  more native subagents. See [usage limits](references/usage-limits.md#native-subagents-and-the-reserve).
 - **Reviewed head:** act only on the reviewed head, re-read as in
   [ready and merge](../supervisor-loop/references/ready-and-merge.md) step 2.
 - **Model tiers:** fan work out to subagents. The mechanical tier lists, classifies, and harvests,

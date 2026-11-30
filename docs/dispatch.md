@@ -12,6 +12,8 @@ The supervisor spends quota from several accounts across several harnesses. Ther
 | Mid-pass usage limits        | A sweep that hits a limit waits for the reset rather than failing (see below)                                                                                                 |
 | Concurrency                  | A cap on running workers per machine. There is no spend cap: the accounts are subscriptions, with no bill per call                                                            |
 
+Native subagents run on the supervisor session's own account, the merging account, so they spend the reserve. They get only work small enough to fit above it, larger work goes to workers on other accounts, and the sweep spawns no more once the reserve is reached.
+
 ## The cheapest model that passes
 
 Each kind of work (a Dependabot repair, a flake fix, a docs change, a feature) goes to the cheapest model whose eval cases for that kind of work pass. The largest models are kept for hard reasoning, review and decisions.

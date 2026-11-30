@@ -4,6 +4,14 @@ A model or harness usage limit (such as a 5-hour or weekly quota cap) is distinc
 rate limits. When one or more subagents stop on a usage limit partway through a sweep, treat the
 pass as waiting for the reset rather than failed.
 
+## Native subagents and the reserve
+
+Native subagents always run on the supervisor session's own account, which is the merging account,
+so their work draws down the reserve kept for the supervisor and its merges. Send them only work
+small enough to fit above the reserve. Send larger work to workers on other accounts (herdr workers
+on another harness or account). Once the reserve is reached, spawn no more native subagents in the
+sweep.
+
 ## When subagents stop on a usage limit
 
 1. Stop spawning or retrying subagents while the account is exhausted.
