@@ -95,6 +95,14 @@ A carve-out names the repositories it applies to with `pr/repository`. A scope t
 
 **Trust boundary of `merge-record --classifiers`.** `supervisor state merge-record` accepts the file `classify-collect` wrote, and takes its `repo/<name>` answers on trust: only the classifier skill's narrow subagents produce them. It refuses a file whose `pull.head` is not `--head`. It never takes `claude/code_review` from the file, because that is a fact on GitHub: it drops any entry for it and maps the final review of `--head` itself, as above, with `finalReview.reviewer` from the config.
 
+## Trying a rule in shadow
+
+A new rule can run as a dry run before it enforces. Its `purpose` goes in the config's `mergeAuthority.shadowRules`; the policy file is unchanged and stays valid `approvals.yml`, with no new key on the rule. The match is the rule's `purpose` string, exact, in any loaded policy file.
+
+The check evaluates the head twice. First without the shadow rules, as it enforces today. A head that merges that way merges as before, whether or not a shadow rule would also have approved it. Only when it does not merge, and would merge with the shadow rules in force, is the next step `shadow`: the supervisor does not merge, and `nextStep.rules` names the shadow rules the merge depends on. The exit code is 1, and `merge-record` refuses it like any next step other than `merge`. A head the shadow rule would not merge either (a `comments` verdict, an unmet seat, a blocker) gets the enforcing result unchanged.
+
+A rule leaves shadow when a person removes its `purpose` from the list. The dry run is evaluated on every check and stores nothing. It applies to `supervisor policy check <owner>/<repo> <pr>`, the `policy_check` MCP tool, and `--input` with collected facts, not to the bare evaluator.
+
 ## The author trap
 
 Agents push under a person's login, so that person is the author of the agents' PRs. The author fills a seat without approving. So a bare `seats: 1` is met by the agent's own PR, with nobody looking. A rule that means "reviewed" names the reviewer: `[{ count: 1, from: "bot:<review app>" }]`. The evaluator flags any rule whose seats the author alone can fill.

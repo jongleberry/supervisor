@@ -50,6 +50,9 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    - When the policy check's next step is `shepherd`, the policy allows the merge but
      `pr-shepherd` would not merge the head yet, often because a check is pending. Leave the PR
      ready, run `pr-shepherd` on it, and rerun the check on the head it reaches. Do not escalate.
+   - When the policy check's next step is `shadow`, the merge depends on a rule in
+     `mergeAuthority.shadowRules`. Do not merge and do not escalate: leave the PR ready and report
+     `would have merged`, naming the rules in `nextStep.rules`.
    - Any other outcome than "may merge" leaves the PR ready and escalated.
 
    This gate is procedural: GitHub enforces a review only through a required status check, or

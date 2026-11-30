@@ -132,6 +132,15 @@
             "minLength": 1
           }
         },
+        "shadowRules": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^\\n]+$"
+          }
+        },
         "requiredAlwaysHuman": {
           "type": "array",
           "items": {

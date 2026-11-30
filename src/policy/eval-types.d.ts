@@ -87,6 +87,8 @@ export type NextStep =
   | { action: 'escalate'; reason: string }
   /** The policy allows the merge but pr-shepherd says the PR is not ready: run pr-shepherd. */
   | { action: 'shepherd'; reason: string }
+  /** The merge depends on a rule listed in the config's `shadowRules`: report it, merge nothing. */
+  | { action: 'shadow'; rules: string[]; reason: string }
   /** Only classifier results that are missing keep a rule from a better verdict: collect them. */
   | { action: 'collect_classifiers'; missing: string[] }
 

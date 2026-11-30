@@ -1,3 +1,4 @@
+import { shadowRulesFromConfig } from '../config/policy.js'
 import { evaluatePolicies } from '../policy/evaluate.js'
 import { PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
 import type { PullFacts } from '../policy/facts.js'
@@ -161,7 +162,9 @@ export async function runCheck(argv: string[], io: CliIo, help: string): Promise
     const source = await resolveCliPolicy(io.env, cwd, inputRepository(input), args)
     const policies = await loadPolicySet(source, io.env, cwd)
     const collected = 'blockers' in input
-    const result = collected ? checkPull(policies, input) : evaluatePolicies(policies, input)
+    const result = collected
+      ? checkPull(policies, input, await shadowRulesFromConfig(io.env, cwd))
+      : evaluatePolicies(policies, input)
     const text = collected ? formatPullCheck(result as PullCheckResult) : formatHumanCheck(result)
     io.stdout(wantsJson(args) ? jsonText(result, args.fields) : text)
     return result.nextStep.action === 'merge' ? 0 : 1

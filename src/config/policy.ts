@@ -45,6 +45,17 @@ export async function requiredAlwaysHumanFromConfig(
 }
 
 /**
+ * The rule purposes `mergeAuthority.shadowRules` lists, or none when it is unset or no config file
+ * is present. A config that is named but missing, or that is unreadable or invalid, throws.
+ */
+export async function shadowRulesFromConfig(
+  env: Record<string, string | undefined>,
+  cwd: string,
+): Promise<readonly string[]> {
+  return (await loadOptionalConfig(env, cwd))?.mergeAuthority.shadowRules ?? []
+}
+
+/**
  * The trusted final reviewer account from `finalReview.reviewer`, or undefined when unset or when
  * no config file is present and `$SUPERVISOR_CONFIG` is unset.
  */

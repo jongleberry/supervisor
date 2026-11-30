@@ -58,6 +58,8 @@ export interface SupervisorConfig {
     hosts: string[]
     models: string[]
     requiredAlwaysHuman?: Array<{ name: string; samples: string[] }>
+    /** Rule `purpose` strings that report "would have merged" instead of enforcing. */
+    shadowRules?: string[]
   }
   finalReview: {
     request: Array<'session' | 'label'>

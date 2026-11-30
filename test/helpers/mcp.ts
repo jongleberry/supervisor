@@ -51,6 +51,7 @@ export function textContent(response: Record<string, unknown>): string {
 export interface PolicyConfigOptions {
   policy: string
   requiredAlwaysHuman?: Array<{ name: string; samples: string[] }>
+  shadowRules?: string[]
   scopes?: Array<Record<string, unknown>>
 }
 
@@ -72,6 +73,7 @@ export async function writePolicyConfig(
       ...(options.requiredAlwaysHuman !== undefined
         ? { requiredAlwaysHuman: options.requiredAlwaysHuman }
         : {}),
+      ...(options.shadowRules !== undefined ? { shadowRules: options.shadowRules } : {}),
     },
   }
   const path = join(dir, name)

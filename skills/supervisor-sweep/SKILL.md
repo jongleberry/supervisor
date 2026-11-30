@@ -501,6 +501,8 @@ unless the user asks. A table, when used, has columns owner, repository, item, p
 these actions, each prefixed with `would` in a `report` scope:
 
 - merged (only when it needs the user's attention)
+- would have merged (a PR whose policy check's next step is `shadow`: name each rule in
+  `nextStep.rules` as the reason; always listed, and never prefixed with `would` again)
 - routed (to an owner, or to unblock an agent)
 - fix PR opened
 - shepherding

@@ -1,4 +1,8 @@
-import { requiredAlwaysHumanFromConfig, resolvePolicyFromConfig } from '../config/policy.js'
+import {
+  requiredAlwaysHumanFromConfig,
+  resolvePolicyFromConfig,
+  shadowRulesFromConfig,
+} from '../config/policy.js'
 import { isObject } from '../state/json.js'
 import type { RunProcess } from '../state/process.js'
 import type { AlwaysHumanRequirement } from './always-human.js'
@@ -32,6 +36,8 @@ export interface PullCheckRequest extends PullPolicySource {
   classifiers?: ClassifiersInput
   /** The account whose final review maps to `claude/code_review`, read with the facts. */
   reviewer?: string
+  /** Rule purposes that do not enforce; read from the config when not given. */
+  shadowRules?: readonly string[]
 }
 
 export interface PullCheckDeps {
@@ -137,7 +143,11 @@ export async function runPullCheck(
   deps: PullCheckDeps,
 ): Promise<PullCheckResult> {
   const { policies, facts } = await collectPullCheckFacts(request, deps)
-  return checkPull(policies, facts)
+  return checkPull(
+    policies,
+    facts,
+    request.shadowRules ?? (await shadowRulesFromConfig(deps.env, deps.cwd)),
+  )
 }
 
 /** Runs a policy check using only the operator's supervisor configuration. */
