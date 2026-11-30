@@ -16,7 +16,7 @@ loop, it needs an explicit user request, which covers that one pass and adds not
 merge policy allows. Arguments, all optional: `--dry-run` reports every intended mutation and makes
 none, and `--owner <owner>`, `--repo <owner>/<repo>`, or `--phase <letter>` narrows the pass.
 
-Requires `@jongleberry/supervisor` 0.5.7 or newer (`pnpm add -g @jongleberry/supervisor`).
+Requires `@jongleberry/supervisor` 0.5.7 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
 
 ## Rules for every phase
 
@@ -155,12 +155,15 @@ Requires `@jongleberry/supervisor` 0.5.7 or newer (`pnpm add -g @jongleberry/sup
 ## Preflight
 
 At the start of every sweep, not only at loop startup, verify each dependency the phases need.
-Run `supervisor preflight --json` first. It reports the checks `supervisor`, `config`, `gh`,
-`pr-shepherd`, `hook-harness`, `stop`, and `labels`, each as `{name, ok, detail}`, and exits 0 when
-all are ok and 1 otherwise. The `supervisor` check compares the CLI against its own minimum, so an
+Run `supervisor preflight --json` first. It reports the checks `supervisor`, `supervisor-release`,
+`config`, `gh`, `pr-shepherd`, `pr-shepherd-version`, `hook-harness`, `stop`, and `labels`, each as
+`{name, ok, detail}`, and exits 0 when all are ok and 1 otherwise. `supervisor-release` and
+`pr-shepherd-version` never fail: a detail starting `warning:` means a newer supervisor is published
+or the `pr-shepherd` on `PATH` is not the bundled version, so tell the user and give them the printed
+upgrade command; it has to run outside the sandbox, as its own command. The `supervisor` check compares the CLI against its own minimum, so an
 older CLI can pass it: also check yourself that `supervisor --version` is 0.5.7 or newer. If the
 check fails or `supervisor --version` is older than 0.5.7, stop and upgrade the CLI with
-`pnpm add -g @jongleberry/supervisor` before running any
+`pnpm add -g @jongleberry/supervisor` (outside the sandbox, as its own command) before running any
 phase. It checks `hook-harness` only when `eventWait` is configured, verifying the saved or
 environment hook-harness relay URL (`https:`, or `http:` only for loopback) and token without
 spawning `npx`; hook-harness does not need to be on `PATH`. It checks `labels` only when at least one scope is in `enforce` mode (or when `--enforce-scope <owner>`

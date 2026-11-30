@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { INSTALL_COMMAND, MIN_CLI_VERSION } from '../src/cli/version.js'
+import { INSTALL_HINT, MIN_CLI_VERSION } from '../src/cli/version.js'
 import { cleanupLoops, done, makeLoop, NOW, TEST_RELAY_URL } from './helpers/loop.js'
 import { fake, GOOD } from './helpers/preflight.js'
 
@@ -36,9 +36,11 @@ describe('supervisor preflight', () => {
     const lines = result.stdout.trimEnd().split('\n')
     expect(lines).toEqual([
       `ok   supervisor: ${MIN_CLI_VERSION}`,
+      `ok   supervisor-release: up to date: ${MIN_CLI_VERSION}`,
       `ok   config: ${loop.env.SUPERVISOR_CONFIG}`,
       'ok   gh: scopes: repo, read:org',
       'ok   pr-shepherd: pr-shepherd 1.2.3',
+      'ok   pr-shepherd-version: matches the bundled 1.2.3',
       `ok   hook-harness: ${TEST_RELAY_URL}`,
       'ok   stop: not stopped',
       'ok   labels: 1 repo checked (needs-human)',
@@ -60,9 +62,11 @@ describe('supervisor preflight', () => {
     expect(data.ok).toBe(true)
     expect(data.checks.map((check: { name: string }) => check.name)).toEqual([
       'supervisor',
+      'supervisor-release',
       'config',
       'gh',
       'pr-shepherd',
+      'pr-shepherd-version',
       'hook-harness',
       'stop',
       'labels',
@@ -97,7 +101,7 @@ describe('supervisor preflight', () => {
       expect(data.checks[0]).toEqual({
         name: 'supervisor',
         ok: false,
-        detail: `${older} is older than ${MIN_CLI_VERSION}; run: ${INSTALL_COMMAND}`,
+        detail: `${older} is older than ${MIN_CLI_VERSION}; run: ${INSTALL_HINT}`,
       })
     }
     for (const newer of ['0.5.7', '0.5.8', '0.6.0', '1.0.0', 'v0.5.7', '0.5.7+build.1']) {
@@ -114,7 +118,7 @@ describe('supervisor preflight', () => {
     )
     expect(invalid.code).toBe(1)
     expect(invalid.stdout).toContain(
-      `FAIL supervisor: cannot parse version "not-a-version"; need ${MIN_CLI_VERSION} or newer, run: ${INSTALL_COMMAND}\n`,
+      `FAIL supervisor: cannot parse version "not-a-version"; need ${MIN_CLI_VERSION} or newer, run: ${INSTALL_HINT}\n`,
     )
     const missing = await loop.cli(
       ['preflight'],
@@ -122,26 +126,8 @@ describe('supervisor preflight', () => {
     )
     expect(missing.code).toBe(1)
     expect(missing.stdout).toContain(
-      `FAIL supervisor: spawn supervisor ENOENT; need ${MIN_CLI_VERSION} or newer, run: ${INSTALL_COMMAND}\n`,
+      `FAIL supervisor: spawn supervisor ENOENT; need ${MIN_CLI_VERSION} or newer, run: ${INSTALL_HINT}\n`,
     )
-  })
-
-  it('fails on a gh that is not signed in, or has no scopes line, or cannot be run', async () => {
-    const loop = await makeLoop()
-    const out = await loop.cli(
-      ['preflight'],
-      fake({ ...GOOD, gh: done('', 1, 'not logged in') }).run,
-    )
-    expect(out.code).toBe(1)
-    expect(out.stdout).toContain('FAIL gh: exited 1: not logged in\n')
-    const plain = await loop.cli(['preflight'], fake({ ...GOOD, gh: done('Logged in') }).run)
-    expect(plain.stdout).toContain('ok   gh: authenticated\n')
-    const missing = await loop.cli(
-      ['preflight'],
-      fake({ ...GOOD, gh: new Error('spawn gh ENOENT') }).run,
-    )
-    expect(missing.code).toBe(1)
-    expect(missing.stdout).toContain('FAIL gh: spawn gh ENOENT\n')
   })
 
   it('fails on a tool whose version cannot be read', async () => {
@@ -189,12 +175,12 @@ describe('supervisor preflight', () => {
     expect(result.code).toBe(1)
     const lines = result.stdout.trimEnd().split('\n')
     expect(lines[0]).toBe(`ok   supervisor: ${MIN_CLI_VERSION}`)
-    expect(lines[1]).toMatch(/^FAIL config: supervisor config \/nonexistent\/config.json: /)
-    expect(lines[2]).toBe('ok   gh: scopes: repo, read:org')
-    expect(lines[3]).toBe('ok   pr-shepherd: pr-shepherd 1.2.3')
-    expect(lines[4]).toBe('FAIL hook-harness: skipped: the config did not load')
-    expect(lines[5]).toBe('FAIL stop: unknown: the config did not load')
-    expect(lines[6]).toBe('FAIL labels: skipped: the config did not load')
+    expect(lines[2]).toMatch(/^FAIL config: supervisor config \/nonexistent\/config.json: /)
+    expect(lines[3]).toBe('ok   gh: scopes: repo, read:org')
+    expect(lines[4]).toBe('ok   pr-shepherd: pr-shepherd 1.2.3')
+    expect(lines[6]).toBe('FAIL hook-harness: skipped: the config did not load')
+    expect(lines[7]).toBe('FAIL stop: unknown: the config did not load')
+    expect(lines[8]).toBe('FAIL labels: skipped: the config did not load')
     expect(seen).toEqual(['supervisor --version', 'gh auth status', 'pr-shepherd --version'])
   })
 })

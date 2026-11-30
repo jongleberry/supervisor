@@ -7,6 +7,9 @@ export const MIN_CLI_VERSION = '0.5.7'
 
 export const INSTALL_COMMAND = 'pnpm add -g @jongleberry/supervisor'
 
+/** The upgrade hint: the global install cannot run in the sandbox, whose pnpm store is read-only. */
+export const INSTALL_HINT = `${INSTALL_COMMAND} (outside the sandbox, as its own command)`
+
 export interface Semver {
   major: number
   minor: number

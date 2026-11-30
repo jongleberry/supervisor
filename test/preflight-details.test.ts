@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { INSTALL_COMMAND, MIN_CLI_VERSION } from '../src/cli/version.js'
+import { INSTALL_HINT, MIN_CLI_VERSION } from '../src/cli/version.js'
 import type { RunProcess } from '../src/state/process.js'
 import { cleanupLoops, done, makeLoop, NOW } from './helpers/loop.js'
 import { fake, GOOD } from './helpers/preflight.js'
@@ -18,7 +18,7 @@ describe('supervisor preflight details', () => {
     }
     const result = await loop.cli(['preflight'], fake(replies).run)
     expect(result.stdout).toContain(
-      `FAIL supervisor: exited 127: supervisor: command not found; need ${MIN_CLI_VERSION} or newer, run: ${INSTALL_COMMAND}\n`,
+      `FAIL supervisor: exited 127: supervisor: command not found; need ${MIN_CLI_VERSION} or newer, run: ${INSTALL_HINT}\n`,
     )
     expect(result.stdout).toContain('FAIL gh: exited 1: bad credentials\n')
     expect(result.stdout).toContain('FAIL pr-shepherd: exited 1: \n')
@@ -32,7 +32,7 @@ describe('supervisor preflight details', () => {
     const longVersion = { ...GOOD, supervisor: done('x'.repeat(500)) }
     const cappedVersion = await loop.cli(['preflight'], fake(longVersion).run)
     expect(cappedVersion.stdout).toContain(
-      `FAIL supervisor: cannot parse version "${'x'.repeat(200)}"; need ${MIN_CLI_VERSION} or newer, run: ${INSTALL_COMMAND}\n`,
+      `FAIL supervisor: cannot parse version "${'x'.repeat(200)}"; need ${MIN_CLI_VERSION} or newer, run: ${INSTALL_HINT}\n`,
     )
   })
 
@@ -88,5 +88,23 @@ describe('supervisor preflight details', () => {
     const invalid = await loop.cli(['preflight'], fake(GOOD).run)
     expect(invalid.code).toBe(1)
     expect(invalid.stdout).toContain('FAIL hook-harness: Invalid URL\n')
+  })
+
+  it('fails on a gh that is not signed in, or has no scopes line, or cannot be run', async () => {
+    const loop = await makeLoop()
+    const out = await loop.cli(
+      ['preflight'],
+      fake({ ...GOOD, gh: done('', 1, 'not logged in') }).run,
+    )
+    expect(out.code).toBe(1)
+    expect(out.stdout).toContain('FAIL gh: exited 1: not logged in\n')
+    const plain = await loop.cli(['preflight'], fake({ ...GOOD, gh: done('Logged in') }).run)
+    expect(plain.stdout).toContain('ok   gh: authenticated\n')
+    const missing = await loop.cli(
+      ['preflight'],
+      fake({ ...GOOD, gh: new Error('spawn gh ENOENT') }).run,
+    )
+    expect(missing.code).toBe(1)
+    expect(missing.stdout).toContain('FAIL gh: spawn gh ENOENT\n')
   })
 })

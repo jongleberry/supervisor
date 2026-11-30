@@ -3,7 +3,7 @@ import { resolveClient } from 'hook-harness/client'
 import { requireStateDir, type LoadedConfig } from '../config/load.js'
 import type { RunProcess } from '../state/process.js'
 import { readStop } from '../state/stop.js'
-import { compareVersion, INSTALL_COMMAND, MIN_CLI_VERSION, parseVersion } from './version.js'
+import { compareVersion, INSTALL_HINT, MIN_CLI_VERSION, parseVersion } from './version.js'
 
 const MIN_PARSED = parseVersion(MIN_CLI_VERSION)!
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -51,7 +51,7 @@ export async function checkSupervisor(run: RunProcess): Promise<Check> {
   if (!result.ok) {
     return {
       ...result,
-      detail: `${result.detail}; need ${MIN_CLI_VERSION} or newer, run: ${INSTALL_COMMAND}`,
+      detail: `${result.detail}; need ${MIN_CLI_VERSION} or newer, run: ${INSTALL_HINT}`,
     }
   }
   const installed = parseVersion(result.detail)
@@ -59,14 +59,14 @@ export async function checkSupervisor(run: RunProcess): Promise<Check> {
     return {
       name: 'supervisor',
       ok: false,
-      detail: `cannot parse version "${result.detail}"; need ${MIN_CLI_VERSION} or newer, run: ${INSTALL_COMMAND}`,
+      detail: `cannot parse version "${result.detail}"; need ${MIN_CLI_VERSION} or newer, run: ${INSTALL_HINT}`,
     }
   }
   if (compareVersion(installed, MIN_PARSED) < 0) {
     return {
       name: 'supervisor',
       ok: false,
-      detail: `${result.detail} is older than ${MIN_CLI_VERSION}; run: ${INSTALL_COMMAND}`,
+      detail: `${result.detail} is older than ${MIN_CLI_VERSION}; run: ${INSTALL_HINT}`,
     }
   }
   return result

@@ -39,6 +39,8 @@ async function checkJson(gh: GhFixture, options: string[] = []) {
   return { code: result.code, result: JSON.parse(result.stdout) }
 }
 
+const TRIAGE = 'triage items: review summaries to minimize: PRR_1'
+
 describe('supervisor policy check <owner>/<repo> <pr>', () => {
   it('allows the merge when the policy does and pr-shepherd would merge the head', async () => {
     const gh = fixture({ shepherd: { action: 'merge', headSha: HEAD, log: 'all checks passed' } })
@@ -67,7 +69,7 @@ describe('supervisor policy check <owner>/<repo> <pr>', () => {
   it('does not allow a merge the policy allows unless pr-shepherd would merge the head', async () => {
     const cases: Array<[ShepherdAnswer, string, string | undefined]> = [
       [{ action: 'wait', headSha: HEAD, log: 'checks pending' }, 'wait', 'checks pending'],
-      [{ action: 'triage', headSha: HEAD }, 'triage', undefined],
+      [{ action: 'triage', headSha: HEAD, log: TRIAGE }, 'triage', TRIAGE],
       [{ action: 'escalate', headSha: HEAD }, 'escalate', undefined],
       [{ action: 'merge' }, 'merge', 'pr-shepherd did not report its head'],
     ]
