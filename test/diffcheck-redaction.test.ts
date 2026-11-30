@@ -93,34 +93,27 @@ describe('a secret never appears in any hit', () => {
     const hits = scanDiff(diffOf({ path: 'src/run.sh', lines: [line] }), ['always-human'])
     expect(hits.map((hit) => hit.rule).sort()).toEqual(['irreversible delete', 'secret assignment'])
     expect(hits.every((hit) => hit.text?.includes('[redacted]'))).toBe(true)
+    expect(hits.map((hit) => hit.text)).toEqual(['+[redacted]', '+[redacted]'])
     expect(everything(hits)).not.toContain('hunter2')
   })
 
-  it('masks an unquoted value to the end of the shell word, quotes included', () => {
-    const line = `+DB_PASSWORD=abcdefgh'ijklmnop' psql -c "DROP TABLE x"`
-    const hits = scanDiff(diffOf({ path: 'src/run.sh', lines: [line] }), ['always-human'])
+  it.each([
+    ['a quote inside the value', `DB_PASSWORD=abcdefgh'ijklmnop' psql -c "DROP TABLE x"`],
+    ['a prefixed PASSWORD name', 'PGPASSWORD=hunter2hunter2 psql -c "DROP TABLE x"'],
+    ['a quoted space', `DB_PASSWORD=abcdefgh'ijkl mnop' psql -c "DROP TABLE x"`],
+    [
+      'a space in a double quote after a single quote',
+      `DB_PASSWORD=abc"ab' cdfoo" psql -c "DROP TABLE x"`,
+    ],
+    ['an escaped quote', 'DB_PASSWORD=abcdefgh"foo\\"bar secret" psql -c "DROP TABLE x"'],
+  ])('masks the rest of the line, so nothing after = survives: %s', (_name, line) => {
+    const hits = scanDiff(diffOf({ path: 'src/run.sh', lines: [`+${line}`] }), ['always-human'])
     expect(hits.map((hit) => hit.rule).sort()).toEqual(['irreversible delete', 'secret assignment'])
-    expect(everything(hits)).not.toMatch(/abcdefgh|ijklmnop/)
-    expect(hits[0]!.text).toBe(`+[redacted] psql -c "DROP TABLE x"`)
+    expect(hits.map((hit) => hit.text)).toEqual(['+[redacted]', '+[redacted]'])
+    expect(everything(hits)).not.toMatch(/hunter2|abcdefgh|ijkl|mnop|cdfoo|bar secret|psql/)
   })
 
-  it('masks a prefixed PASSWORD name and a quoted space inside the shell word', () => {
-    const lines = [
-      '+PGPASSWORD=hunter2hunter2 psql -c "DROP TABLE x"',
-      `+DB_PASSWORD=abcdefgh'ijkl mnop' psql -c "DROP TABLE x"`,
-    ]
-    for (const line of lines) {
-      const hits = scanDiff(diffOf({ path: 'src/run.sh', lines: [line] }), ['always-human'])
-      expect(hits.map((hit) => hit.rule).sort()).toEqual([
-        'irreversible delete',
-        'secret assignment',
-      ])
-      expect(hits[0]!.text).toBe('+[redacted] psql -c "DROP TABLE x"')
-      expect(everything(hits)).not.toMatch(/hunter2|abcdefgh|ijkl|mnop/)
-    }
-  })
-
-  it('flags a short word with a quoted space, and not a short word before a quote', () => {
+  it('flags a short word that holds a quote, and not a short word before a quote', () => {
     const run = (line: string) =>
       scanDiff(diffOf({ path: 'src/run.sh', lines: [line] }), ['always-human'])
     const hits = run(`+DB_PASSWORD=abc'd efghijk'`)
