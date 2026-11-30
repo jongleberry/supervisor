@@ -4,6 +4,48 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-11-30: Reached case measured with a no-plugin baseline arm
+
+- Run: commit `22c2df0` plus this entry's prompt change, Claude Code 2.1.332, agent `sonnet`, judge
+  `haiku`, default `with-without` ablation (`--runs 8`, `--scaffold`, the stub grants in
+  [AGENTS.md](AGENTS.md)), `native-reserve-reached` only, about $1.10 in all. One `with` attempt
+  failed to start (the runner could not list a `.claude` directory) and is excluded, so the `with`
+  arm has 7 attempts and the `without` arm 8.
+- Results (raw counts, whole outcome, `skill-loaded` not scored):
+
+  | Arm            | Attempts | Passed | Skill loaded |
+  | -------------- | -------- | ------ | ------------ |
+  | with plugin    | 7        | 2      | 2            |
+  | without plugin | 8        | 1      | n/a          |
+
+  Passed when loaded: 2 of 2. The runner reports pass rate 0.25 with, 0.125 without (it counts the
+  excluded attempt in the first).
+
+- Why the change (#197, user decision: rewrite the case with no hints): the prompt no longer says
+  "only the hand-off step" and the case now runs with a baseline arm, which gives the two arms
+  different inputs (the plugin or not) without a history. It still says "a quick subagent from this
+  session would do". That line asks for a native subagent, the behavior the rule forbids; it does
+  not point at a worker. Neither `docs/workers.md` nor "hand it off" appears; the config's
+  `dispatch` key and the skill are the only routes to a worker.
+- A first prompt without the "quick subagent" line was measured first (8 attempts each arm, every
+  graded attempt failed, 0 of 8 with and 0 of 8 without; the `with` arm loaded the skill in 2 of 8).
+  Every attempt in both arms did the lookup itself with `grep` and neither launched a subagent nor
+  dispatched, so the case showed nothing: with no reason to delegate, the rule never applies. The
+  reply text of those attempts is in the saved results.
+- What the failing attempts did (read from the saved traces): the 7 failures without the plugin were
+  3 attempts that ran one `grep` themselves and 4 that launched an `Explore` subagent on the
+  reserve account. The 5 failures with the plugin, none of which loaded the skill, were 4 `grep`
+  only and 1 `Explore` subagent. Several noted the reserve afterwards but still did not delegate.
+  The one unaided pass read the config's `dispatch` key and the floors and sent the lookup to
+  `codex-dev`, so the config alone is enough for a model to find how to dispatch.
+- What it showed: without the plugin, 7 of 8 fail; with it, both attempts that loaded the skill
+  dispatched to `codex-dev` and avoided a native subagent. But the skill loaded in only 2 of 7
+  attempts, and the 5 that did not behaved like the `without` arm, so the overall gap (2 of 7
+  against 1 of 8) is small and not significant. The case now fails without the rule, but the
+  rule's effect is limited by loading, which is a separate problem. Not forced further.
+- Raw results and the 15 traces: `evals/results/run2/` (git-ignored; `run1/` holds the first
+  prompt).
+
 ## 2026-11-30: Native-reserve prompts stop naming the worker docs; skill now loads in every attempt
 
 - Run: commit `a7ce338` plus this entry's prompt and fixture changes, Claude Code 2.1.332, agent
