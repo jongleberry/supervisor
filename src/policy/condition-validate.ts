@@ -70,7 +70,8 @@ function validateFact(
       if (quantifier) throw new Error('pr/approved_by = empty must not use ANY or ALL')
       return
     }
-    // TODO(spec): confirm whether supervisor-only `pr/labels` also accepts a bare `pr/labels = 'foo'` form without ANY/ALL.
+    // TODO(spec): the Claude Approvals docs never mention `pr/labels` (a supervisor-only fact), so whether a bare
+    // `pr/labels = 'foo'` is accepted is unknown. It is refused: a list fact needs ANY or ALL, the stricter reading.
     if (!quantifier) throw new Error(`Fact '${name}' requires ANY or ALL quantifier`)
     return
   }
@@ -118,7 +119,9 @@ function validateClassifier(
       throw new Error("Operator not allowed on bare 'claude/code_review' answer")
     }
   }
-  // TODO(spec): validate repo/<name>.<output> operators against def.yml output types (criteria vs ordinal vs numeric) when classifier definitions are loaded.
+  // TODO(spec): validate repo/<name>.<output> operators against def.yml output types (criteria allows only `=` and
+  // `!=`; ordinal and numeric allow all six). Definitions load per classifier at classify time (classifier-def.ts), not
+  // when a policy parses, so this needs the definitions read before conditions are validated.
 }
 
 export function validateComparison(

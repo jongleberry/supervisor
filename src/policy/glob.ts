@@ -106,8 +106,8 @@ export function matchGlob(filePath: string, rawPattern: string): boolean {
 }
 
 export function matchesRulePaths(relPath: string, patterns: string[]): boolean {
-  // TODO(spec): confirm whether a positive pattern written after a `!` pattern re-includes files
-  // or whether `!` items always exclude regardless of order (explain.md states "paths match, no '!' item takes the file out").
+  // Order never matters: a matching `!` item always takes the file out of this rule, even beside a
+  // positive pattern written after it (explain.md: "`"!pattern"` takes files out of **this rule only**").
   let matchedPositive = false
   for (const raw of patterns) {
     if (raw.startsWith('!')) {
