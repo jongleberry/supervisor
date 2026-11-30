@@ -14,7 +14,7 @@ PR for a person.
 
 All of these hold, or the PR is left ready and escalated:
 
-1. **The stop switch is not set.** `supervisor stop --status` exits 0. See the
+1. **The stop switch is not set.** `supervisor stop --status` exits 0, chained to the merge command. See the
    [stop switch](stop-switch.md).
 2. **The session may merge.** It is the supervisor session itself, never a subagent or worker. It is
    attended (interactive, not a headless or print-mode run) when `mergeAuthority.attendedOnly` is
@@ -119,8 +119,9 @@ Rules around the check:
    `shepherd` — run `pr-shepherd` until the head is ready (any pushed fix starts a new round trip
    for the new head). Once `pr-shepherd` answers `merge` for the reviewed head, the policy check
    returns `nextStep.action: "merge"`.
-5. **Merge:** record the merge with `supervisor state merge-record`, which runs the check again
-   itself (and check `finalReview.status` if configured), then merge through `pr-shepherd`.
+5. **Merge:** run `supervisor state merge-record` (it runs the check again itself, and check
+   `finalReview.status` if configured), the stop check and the merge command through `pr-shepherd`
+   as one chain, per [one merge chain](#one-merge-chain).
 
 ## Judgments the policy cannot express
 
@@ -200,6 +201,28 @@ It exits 3 while the [stop switch](stop-switch.md) is set. `supervisor state set
 refuse `mergeRecords`, so the record cannot be written another way. A new head needs a new check and
 a new record.
 
+### One merge chain
+
+Run the guards and the merge as one `&&` chain, never as separate commands:
+
+```bash
+supervisor state merge-record --pr <owner>/<repo>#<N> --head <sha> ... \
+  && supervisor stop --status && <the merge command pr-shepherd printed>
+```
+
+- A permission classifier that sees commands but not their exit codes or output cannot show that a
+  guard run as its own command passed. In one chain, a failed guard visibly blocks the merge.
+- `merge-record` exits 3 when the stop switch is set and `supervisor stop --status` exits 3 when it
+  is set (0 when not), so `&&` stops the merge on either. Any other non-zero exit stops it too.
+- `--pr` and `--head` match the merge command's `--match-head-commit`.
+- Run the chain outside the harness sandbox: `gh` and `supervisor` chained inside it fail as "not
+  logged in".
+- When the merge is denied, never split the chain to get past it, and never wrap it in a script.
+  Report the denial.
+
+A stack uses `supervisor stop --status && <the apply merge command merge-stack printed>`, because
+`merge-stack` records the layers itself (see [Stacks](#stacks)).
+
 ### Stacks
 
 A GitHub native stack merges only through `supervisor state merge-stack`, never through a raw
@@ -225,7 +248,9 @@ supervisor state merge-stack --pr <owner>/<repo>#<N> \
 - It then writes one merge record per layer and prints one `pr-shepherd apply merge` command whose
   `--expected-stack` carries the recorded heads (and, as pr-shepherd builds its own guard, any
   already merged lower layer, which is listed but not checked), so pr-shepherd refuses the merge if any layer
-  moved since. It does not merge: the attended session runs the printed command.
+  moved since. It does not merge: the attended session runs the printed command as one chain,
+  `supervisor stop --status && <the printed command>`, outside the harness sandbox (see
+  [one merge chain](#one-merge-chain)).
 
 To trace a merge, list the records, one JSON line each:
 `supervisor state merge-records [--repo <owner>/<repo>] [--rule <text in the rule's purpose>]`.
