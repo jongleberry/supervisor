@@ -63,6 +63,7 @@ the last column is an example only.
 | Escalation to a person     | `escalationChannel`                          | A push notification               |
 
 A harness with no recurring-job tool can still run single sweeps on request.
+[references/harnesses.md](references/harnesses.md) has one adapter table per harness.
 
 Skills from other plugins (`github-issue`, `review-ci-logs`, `dependabot`, `git-commit-checklist`,
 `github-ci-operations`) are named by their bare skill name and may be installed under a plugin
