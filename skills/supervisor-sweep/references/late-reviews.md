@@ -25,7 +25,9 @@ The scan has three parts:
    (default the last 14 days). Per [Per-sweep cap](../SKILL.md#rules-for-every-phase), held-back work
    never expires: when `sweepCap.issues` held back candidates on an earlier sweep, start the scan
    window at the held-back cursor (`scannedThrough`, or the earliest held-back PR's `mergedAt` when
-   `scannedThrough` was unset) even when that is older than `lateReviewDays`.
+   `scannedThrough` was unset) even when that is older than `lateReviewDays`. The same holds for a repository skipped or left
+   blocked because its follow-up label was missing: its next scan starts at `scannedThrough` even
+   when that is older than `lateReviewDays`.
 2. **Active older merges:** PRs merged earlier but still in the window are rescanned only when they
    have new review activity since `activityThrough` (falling back to `scannedThrough` when unset).
    Never use `lastSweepAt`: it advances even when Phase F is skipped or fails, so activity in that
@@ -83,8 +85,8 @@ Prune `reviewedComments` after a successful scan. The state keeps `{id, harveste
 repository, not the creation time, and a comment is harvested only after its PR merged. Because
 `supervisor state reviewed --prune-before <ISO time>` applies one cutoff across all repositories,
 pass the earliest active scan-window start across every repository (the earliest of `lateReviewDays`
-and any repository's extended held-back cursor), never a single repository's narrower window start,
-so no other repository's held-back window loses its recorded comment ids. It drops entries older
+and any repository's extended held-back or label-blocked cursor), never a single repository's narrower window start,
+so no other repository's held-back or label-blocked window loses its recorded comment ids. It drops entries older
 than that cutoff under the state lock, alone or together with `--file`.
 
 Advance `scannedThrough` to the newest `mergedAt` scanned (or the sweep start) only after the scan
