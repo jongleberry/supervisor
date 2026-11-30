@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util'
-import { need, TEXT, UsageError, type StateContext } from './context.js'
+import { need, TEXT, TEXTS, UsageError, type StateContext } from './context.js'
 import { isObject, type Json, type JsonObject } from './json.js'
+import { planPrompts } from './prompt-plan.js'
 import { arrayField, loadState, objectField, saveState } from './store.js'
 
 function parseLap(raw: string): number {
@@ -9,6 +10,14 @@ function parseLap(raw: string): number {
     throw new UsageError(`--lap must be a positive integer, got '${raw}'`)
   }
   return lap
+}
+
+function parseCount(raw: string, flag: string): number {
+  const count = /^\d+$/.test(raw) ? Number(raw) : Number.NaN
+  if (!Number.isSafeInteger(count)) {
+    throw new UsageError(`--${flag} must be a non-negative integer, got '${raw}'`)
+  }
+  return count
 }
 
 /**
@@ -42,6 +51,22 @@ export async function scheduledPromptRecord(args: string[], ctx: StateContext): 
   prompts.next = next
   await saveState(ctx.dir, state)
   ctx.print({ recorded: entry, next })
+}
+
+/** Print this sweep's rotation plan for the given prompt entries; writes nothing. */
+export async function scheduledPromptPlan(args: string[], ctx: StateContext): Promise<void> {
+  const { values } = parseArgs({ args, options: { entry: TEXTS, budget: TEXT } })
+  const budget = values.budget === undefined ? undefined : parseCount(values.budget, 'budget')
+  const prompts = objectField(await loadState(ctx.dir), 'scheduledPrompts')
+  const next = prompts.next
+  const plan = planPrompts({
+    entries: values.entry ?? [],
+    next: typeof next === 'string' ? next : undefined,
+    runs: arrayField(prompts, 'runs', 'scheduledPrompts.runs'),
+    quota: ctx.quota,
+    ...(budget === undefined ? {} : { budget }),
+  })
+  ctx.print(plan ?? { next: null, lap: null, window: [], select: [] })
 }
 
 export async function scheduledPromptNext(args: string[], ctx: StateContext): Promise<void> {

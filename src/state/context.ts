@@ -20,6 +20,8 @@ export interface StateContext {
   dir: string
   /** How many scheduled-prompt runs to keep. */
   history: number
+  /** How many scheduled prompts one sweep runs. */
+  quota: number
   /** The distinct owners of the configured scopes, in order. */
   owners: string[]
   run: RunProcess

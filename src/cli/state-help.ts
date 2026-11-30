@@ -78,7 +78,14 @@ Subcommands:
   sp-record --prompt <name> --run-id <id> --outcome <text> --lap <n> --next <name> [--pr <ref>]
                                           Record a scheduled-prompt run (with its rotation lap)
                                           and the next prompt
-  sp-next --next <name>                   Set the next scheduled prompt
+  sp-plan --entry <name> [--entry ...] [--budget <n>]
+                                          Print this sweep's scheduled-prompt rotation as JSON:
+                                          next, lap, window (prompt, lap, skip) and select (the
+                                          prompts to run, within --budget). --entry is every
+                                          <owner>/<repo>:<path> prompt in the selected repositories.
+                                          Computed from the config quota, next and runs; writes
+                                          nothing (takes no lock)
+  sp-next --next <name>                  Set the next scheduled prompt
   reviewed [--file <path>] [--prune-before <ISO time>]
                                           Add harvested comment ids from a
                                           {"<owner>/<repo>": [ids]} JSON file, and/or drop
