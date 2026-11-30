@@ -17,19 +17,21 @@ summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Reposit
    It reads `quota`, `scheduledPrompts.next`, `scheduledPrompts.lap` (the lap `next` is on) and
    `scheduledPrompts.runs`, writes nothing, and prints `next`, `lap`, `window` (each entry's
    `prompt`, target `lap` and `skip`), `after` (the entry after the window and its lap) and
-   `select`. A prompt skipped because it already ran in its lap does not use up the quota. If
+   `select`. A prompt skipped because it already ran in its lap does not use up the quota. Dispatch
+   exactly the prompts in `select`: it is already capped to the budget (when the remaining budget is
+   `0`, pass `--budget 0`, hold back without calling `sp-record` or advancing `next`). If
    `supervisor state sp-plan` is an unknown command (a CLI older than 0.5.9), build the rotation
    yourself: sort by repository, then path; start at `next` (the first entry if unset or no longer
-   listed) and take up to the smaller of `quota` and the list length distinct entries, wrapping.
-   An entry's target `lap` is `baseLap`, or `baseLap + 1` if it wrapped past the end of the sorted
-   list. `baseLap` comes only from `runs` entries that carry a `lap`: walk backward from the entry
-   before `next`, outside the window, to the first with a run and take its latest `lap` (plus 1 if
-   that entry sits after `next`); with none, `1`. When every entry is in the window, it is the
-   latest `lap + 1` of `next`'s run, else `1`. Skip an entry whose run `lap` is at least its target.
-   Dispatch exactly the prompts in `select`: none is selected twice in one sweep (Dispatch opens at
-   most one draft PR per prompt), a prompt that already ran in its lap is skipped, and `select` is
-   already capped to the budget (when the remaining budget is `0`, pass `--budget 0`, hold back
-   without calling `sp-record` or advancing `next`).
+   listed) and take distinct entries in order, wrapping, skipping an entry whose run `lap` is at
+   least its target. Keep extending the window past skipped entries until it holds `quota` runnable
+   entries or the list is exhausted. An entry's target `lap` is `baseLap`, or `baseLap + 1` if it
+   wrapped past the end of the sorted list. `baseLap` comes only from `runs` entries that carry a
+   `lap`: walk backward from the entry before `next`, outside the window, to the first with a run
+   and take its latest `lap` (plus 1 if that entry sits after `next`); with none, `1`. When every
+   entry is in the window, it is the latest `lap + 1` of `next`'s run, else `1`. Cap the runnable
+   entries to the sweep's remaining `sweepCap.dispatches` budget (when it is `0`, dispatch none, hold
+   back without calling `sp-record` or advancing `next`) and dispatch those. No prompt runs twice in
+   one sweep (Dispatch opens at most one draft PR per prompt).
 
 2. **Render:** fill that repository's wrapper template with the prompt path, body, name, title
    prefix (derived from the name, the dedupe key), and a run id. Use `issueWrapper` when the prompt carries the `issueMarker` line
