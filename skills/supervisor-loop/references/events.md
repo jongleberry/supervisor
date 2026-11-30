@@ -46,7 +46,9 @@ job), `merged`, and for a merge `unresolved`, `late`, `truncated`, or
 
 - `gap: true`: events may have been missed. Run the backstop for every scope:
   supervisor-sweep [Phase G](../../supervisor-sweep/SKILL.md#phase-g---queue-ejections-and-default-branch-failures)
-  and [Phase G2](../../supervisor-sweep/SKILL.md#phase-g2---command-comments).
+  and [Phase G2](../../supervisor-sweep/SKILL.md#phase-g2---command-comments). When status contexts
+  or deployment environments are configured, also run the
+  [status and deployment backstop](failures.md#status-and-deployment-failures).
 - `relayErrors`: one or more owners failed to poll the relay before another owner's events, a watch,
   or a timeout ended the wait. The wait carries each owner's count forward in `hh-last.json`, clears
   it as soon as a page for that owner succeeds, and exits 1 at 5 consecutive errors. An owner whose
