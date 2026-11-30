@@ -96,9 +96,27 @@ describe('a secret never appears in any hit', () => {
     expect(everything(hits)).not.toContain('hunter2')
   })
 
+  it('masks an unquoted value to the end of the shell word, quotes included', () => {
+    const line = `+DB_PASSWORD=abcdefgh'ijklmnop' psql -c "DROP TABLE x"`
+    const hits = scanDiff(diffOf({ path: 'src/run.sh', lines: [line] }), ['always-human'])
+    expect(hits.map((hit) => hit.rule).sort()).toEqual(['irreversible delete', 'secret assignment'])
+    expect(everything(hits)).not.toMatch(/abcdefgh|ijklmnop/)
+    expect(hits[0]!.text).toBe(`+[redacted] psql -c "DROP TABLE x"`)
+  })
+
+  it('flags a value whose quote comes before the eighth character', () => {
+    const hits = scanDiff(diffOf({ path: 'src/run.sh', lines: [`+DB_PASSWORD=abc'defghijkl'`] }), [
+      'always-human',
+    ])
+    expect(hits.map((hit) => hit.rule)).toEqual(['secret assignment'])
+    expect(hits[0]!.text).toBe('+[redacted]')
+  })
+
   it.each([
     ['a bare name', 'TOKEN=abcdefghijkl'],
     ['a .env line', 'API_KEY=abcdefgh12345678'],
+    ['a bare KEY', 'KEY=abcdefgh'],
+    ['a GITHUB_TOKEN', 'GITHUB_TOKEN=abcdefghijkl'],
   ])('flags %s', (_name, line) => {
     const hits = scanDiff(diffOf({ path: 'src/run.sh', lines: [`+${line}`] }), ['always-human'])
     expect(hits.map((hit) => hit.rule)).toEqual(['secret assignment'])
@@ -110,6 +128,8 @@ describe('a secret never appears in any hit', () => {
     ['a workflow secret', 'GITHUB_TOKEN=${{ secrets.X }}'],
     ['an empty value', 'DB_PASSWORD= psql'],
     ['a short value', 'DB_PASSWORD=short'],
+    ['a name that only ends in a keyword', 'MONKEY=abcdefgh'],
+    ['another name that ends in a keyword', 'TURKEY=abcdefghijkl'],
     ['a comparison', 'if API_KEY==abcdefghijkl'],
     ['ordinary code', "const tokenKey = 'x'; if (tokenKey === other) run()"],
   ])('does not flag %s', (_name, line) => {
