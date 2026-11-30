@@ -46,6 +46,17 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   conclusion is `failure`, `timed_out`, or `startup_failure`, including `workflow_dispatch` and
   `repository_dispatch` runs. Runs of the dependency bot's own update job are not ordinary
   failures: route them to [Dependency-bot update job failed](#dependency-bot-update-job-failed).
+- **Finding retry-only flakes:** a flake that passes on retry never ejects a PR or fails a
+  default-branch run, so nothing above finds it. Once per sweep, per repository, run
+  `supervisor flake status <owner>/<repo> --workflow <file> --json` without `--job`. It reads the
+  same capped window of runs and lists each job with a pass-on-retry and its run ids; it says
+  nothing about closing. Read the workflow file name live, never from config: the workflow whose
+  file has a `merge_group` trigger, else the workflow behind the default branch's required status
+  check (from its rules or branch protection, matched to the workflow that defines that job). A
+  repository with neither has no CI workflow to read: skip it. For each job listed, handle it as a
+  flake under [Flake](#handling-a-failure): search open issues for the job and test first and
+  comment on a match, otherwise file an issue through the `github-issue` skill, counting toward
+  `sweepCap.issues`. Pass runs that fell inside a provider outage with `--exclude-run`.
 - **Group before diagnosing:** by repository, workflow, failing job or step, and the same first
   error (the failing test or error line). Diagnose only the newest run of each group, and record in
   `handledFailures` only the members whose failure was checked to match that signature; a member

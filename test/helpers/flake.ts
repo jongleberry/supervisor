@@ -10,7 +10,9 @@ export interface FakeRun {
   /** The target job's conclusion in the latest attempt; undefined means the job did not run. */
   job?: string | null | undefined
   /** The target job's conclusion in each earlier attempt, oldest first. */
-  earlier?: Array<{ job: string; sha?: string }>
+  earlier?: Array<{ job?: string; sha?: string; jobs?: Record<string, string> }>
+  /** Every job's conclusion in the latest attempt, for discovery. */
+  jobs?: Record<string, string>
 }
 
 export interface FakeHistory {
@@ -71,17 +73,25 @@ export function fakeGh(history: FakeHistory) {
     if (history.jobsOnLaterPage && jobs && !args.includes('--paginate')) return ok('')
     const item = all.find((candidate) => candidate.id === Number(jobs?.[1]))
     if (!jobs || !item) return { code: 1, stdout: '', stderr: `unexpected ${endpoint}` }
-    if (jobs[2] === undefined) return jobLine(item.job, item.sha ?? SHA)
     const earlier = item.earlier?.[Number(jobs[2]) - 1]
-    return jobLine(earlier?.job, earlier?.sha ?? item.sha ?? SHA)
+    const sha = (jobs[2] === undefined ? item.sha : earlier?.sha) ?? item.sha ?? SHA
+    if (!args.at(-1)!.includes('select(')) {
+      // Discovery: every job of the attempt, as `{name, conclusion, head_sha}`.
+      const named = jobs[2] === undefined ? item.jobs : earlier?.jobs
+      return lines(
+        Object.entries(named ?? {}).map(([name, value]) => ({
+          name,
+          conclusion: value === 'null' ? null : value,
+          head_sha: sha,
+        })),
+      )
+    }
+    return jobLine(jobs[2] === undefined ? item.job : earlier?.job, sha)
   })
   return { run, calls }
 }
 
-export function flakeIo(
-  history: FakeHistory,
-  env: Record<string, string | undefined> = { SUPERVISOR_CONFIG: '/nonexistent/supervisor.json' },
-) {
+export function flakeIo(history: FakeHistory, env: Record<string, string | undefined> = {}) {
   const out: string[] = []
   const err: string[] = []
   const gh = fakeGh(history)

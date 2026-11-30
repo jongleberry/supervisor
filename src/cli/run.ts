@@ -81,9 +81,10 @@ Commands:
   diff-check <owner>/<repo> <pr> [--check <c>] [--json]
                                        Scan a PR diff for always-human and flake-fix trade-off hits
   diff-check --diff <file>             Scan a unified diff file the same way
-  flake status <owner>/<repo> --workflow <f> --job <n> [--exclude-run <id>]... [--json]
+  flake status <owner>/<repo> --workflow <f> [--job <n>] [--exclude-run <id>]... [--json]
                                        Compute a flaky job's status live from CI history: green runs since
-                                       its last failure or pass-on-retry, and whether it may close
+                                       its last failure or pass-on-retry, and whether it may close;
+                                       without --job, the jobs that passed on retry
   prepush [--range <a>..<b>]         Scan outgoing commits for private names, emails, hostnames
   prepush install                      Install the git pre-push hook
   state <subcommand> [options]         Update the loop's state.json (see: supervisor state --help)

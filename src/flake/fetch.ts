@@ -72,6 +72,21 @@ export async function listRuns(
   return { runs, more }
 }
 
+export interface NamedJob extends JobResult {
+  name: string
+}
+
+/** Every job of a run attempt (`endpoint` is a `.../jobs` listing). */
+export async function readJobs(run: RunProcess, endpoint: string): Promise<NamedJob[]> {
+  const jq = '.jobs[] | {name, conclusion, head_sha}'
+  const rows = await ghObjects(run, `${endpoint}?per_page=100`, jq, true)
+  return rows.map((row) => ({
+    name: text(row.name, 'job name'),
+    conclusion: typeof row.conclusion === 'string' ? row.conclusion : null,
+    headSha: commitSha(row.head_sha, 'job head SHA'),
+  }))
+}
+
 /** One job of a run attempt (`endpoint` is a `.../jobs` listing), or undefined when it did not run. */
 export async function readJob(
   run: RunProcess,

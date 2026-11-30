@@ -46,7 +46,7 @@ export interface FlakeStatus {
 
 const FAILED = new Set(['failure', 'timed_out'])
 
-function failed(job: JobResult | undefined): boolean {
+export function failed(job: JobResult | undefined): boolean {
   return FAILED.has(job?.conclusion ?? '')
 }
 
@@ -70,7 +70,10 @@ async function classify(
 }
 
 /** Runs of the workflow on the default branch and in the merge queue, newest first, capped. */
-async function recentRuns(run: RunProcess, query: FlakeQuery) {
+export async function recentRuns(
+  run: RunProcess,
+  query: Pick<FlakeQuery, 'repository' | 'workflow'>,
+) {
   const branch = await defaultBranch(run, query.repository)
   const filters = [`branch=${encodeURIComponent(branch)}`, 'event=merge_group']
   const sources = []

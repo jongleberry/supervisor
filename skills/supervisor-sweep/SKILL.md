@@ -343,7 +343,10 @@ dependency bot's own update job are not ordinary failures: handle them as
 describes. Handle each other failure as failures
 describes, checking delegations first: a failure in an owned area is one routed message plus a
 `routed` record. Only for unowned failures: group, dedupe against fixes in flight, diagnose, and
-file or delegate flakes. Skip run
+file or delegate flakes. Also discover retry-only flakes
+(see [Finding retry-only flakes](../supervisor-loop/references/failures.md#finding-failures)): per
+repository, run `supervisor flake status` on its CI workflow without `--job`, and file or update a
+flake issue for each job it lists. Skip run
 ids already in `handledFailures`, and record every handled run (in a `report` repository, none).
 
 Flakes, flake dedupe, and ejections the merge authority does not cover follow failures; every sweep

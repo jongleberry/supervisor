@@ -9,7 +9,7 @@ flowchart LR
   EV[Ejection or failed run] --> DG[Diagnose the first owned error]
   DG -->|the PR's own failure| PRF[Back to the PR's owner]
   DG -->|flake| FL[Flake issue]
-  DG -->|outage| OUT[Record and wait]
+  DG -->|outage| OUT[Exclude the runs and skip the fixer]
   FL --> IS[Issue, or update the existing one]
   IS --> FX[Worker writes the fix]
   FX --> TD{Trade-off?}
@@ -22,11 +22,11 @@ flowchart LR
 
 Diagnosis follows the [review-ci-logs](https://github.com/jongleberry/ratchet-stack) skill: find the first error the repository owns, in the failing step, rather than reading whole logs. Each failure is classed as:
 
-| Class                    | Action                                                                                             |
-| ------------------------ | -------------------------------------------------------------------------------------------------- |
-| The PR's own failure     | The PR's owner fixes it, then rebases and re-queues                                                |
-| Flake                    | Issue, fixer in the same tick                                                                      |
-| Infrastructure or outage | When a third-party status page reports an outage at the failure time, record it and skip the fixer |
+| Class                    | Action                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| The PR's own failure     | The PR's owner fixes it, then rebases and re-queues                                                                            |
+| Flake                    | Issue, fixer in the same tick                                                                                                  |
+| Infrastructure or outage | When a third-party status page reports an outage at the failure time, exclude the runs with `--exclude-run` and skip the fixer |
 
 ## Flake status
 
@@ -35,6 +35,7 @@ The supervisor keeps no flake ledger. Flake status is read live from CI history,
 - Before filing, it checks whether the flake is already tracked.
 - A flake issue closes at the threshold, `flake.closeAfterGreenRuns` (default 20): that many green default-branch and merge-queue runs of the job since its last occurrence. `supervisor flake status` computes this live from run history, and nothing is stored.
 - A pass-on-retry counts as an occurrence, never as a fix: a run that failed and then passed on re-run of the same commit resets the count. That way, flakes that never ejected a PR are found too.
+- Discovery: `supervisor flake status <owner>/<repo> --workflow <file>` with no `--job` lists every job of the workflow that passed on retry in the same capped window, so a flake that never ejected a PR gets an issue. It says nothing about closing.
 - A flake fix PR says `Part of #N`, not a closing keyword, so the issue stays open until the threshold is reached. A merged fix with the issue still open is owned: the agent checks the status instead of dispatching another fixer.
 - Runs that coincide with a provider outage don't count. The agent checks the provider's status page and passes those runs to the command with `--exclude-run`; there is no outage feed.
 
