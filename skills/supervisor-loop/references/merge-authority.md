@@ -128,7 +128,9 @@ These are procedure. Each applies even when the check says merge.
 
 - **Dependency major bump.** A major bump merges only when it needs no migration or a small
   mechanical one, and the affected call sites are exercised by tests that ran in CI. A major with a
-  significant migration, or without that coverage, is escalated with the evidence. The assessment is
+  significant migration, or without that coverage, is escalated with the evidence. So is a major
+  whose changelog names a breaking change that CI cannot catch, such as a changed default, a runtime
+  or engine requirement, a config or data format, or a deploy-time behavior. The assessment is
   [Phase A](../../supervisor-sweep/SKILL.md#phase-a---dependency-bot-prs) of the sweep.
 - **A flake fix that is a trade-off.** A fix that adds a retry, widens a timeout, skips a test, or
   serialises a suite trades coverage for green. It does not merge on its own: escalate it, with the
