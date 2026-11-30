@@ -25,6 +25,8 @@ const REFS_RE = new RegExp(`\\b(?:refs?|part of)\\s+(${REF}(?:\\s*(?:,|&|and)\\s
 const REF_RE = new RegExp(KEY, 'g')
 // Other issue references and URLs are not an explanation of the one before them.
 const OTHER_REFS_RE = /https?:\/\/\S*\/(?:issues|pull)\/\d+|(?:[\w.-]+\/[\w.-]+)?#\d+/g
+// A `Refs` left in the text after a reference is the next reference's introducer, not an explanation.
+const INTRODUCER_RE = /\b(?:refs?|part of)\b/gi
 const MARKER_RE = new RegExp(
   `<!--\\s*issue-audit:\\s*keep-open\\s+${KEY}\\s+because\\s+([\\w-]+):([\\s\\S]*?)-->`,
   'gi',
@@ -36,7 +38,8 @@ export function issueKey(repository: string, number: number | string, repo?: str
 }
 
 function stripInlineCode(text: string): string {
-  return text.replace(/(`+)[^`\n]*?\1/g, '')
+  // A span closes on a run of the same length, so a shorter run of backticks can sit inside it.
+  return text.replace(/(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g, '')
 }
 
 function relatedIssuesSection(text: string): string {
@@ -51,7 +54,8 @@ function relatedIssuesSection(text: string): string {
 
 /** True when text follows a `Refs` on its line or on its indented continuation lines. */
 function explained(rest: string, following: string[]): boolean {
-  const words = (text: string) => /[\p{L}\p{N}]/u.test(text.replace(OTHER_REFS_RE, ''))
+  const words = (text: string) =>
+    /[\p{L}\p{N}]/u.test(text.replace(OTHER_REFS_RE, '').replace(INTRODUCER_RE, ''))
   if (words(rest)) return true
   for (const line of following) {
     if (!/^[ \t]+\S/.test(line) || /^\s*[-*+]\s/.test(line)) return false

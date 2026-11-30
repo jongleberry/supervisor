@@ -45,7 +45,7 @@ describe('parseDiffSurfaces', () => {
       'kappaThree',
       'LambdaType',
       'mu-module',
-      'omicron',
+      'nu',
       'pi',
       'sigma',
       'tau',

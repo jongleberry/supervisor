@@ -18,6 +18,8 @@ export interface World {
   search?: ProcessResult
   issues?: Record<string, Record<string, unknown>>
   milestone?: ProcessResult
+  /** The comments of a sibling issue; by default one that names PR 7. */
+  comments?: (issue: string) => ProcessResult
   project?: ProcessResult
   files?: ProcessResult
   /** The PR base and head lookup. */
@@ -32,6 +34,10 @@ export function world(w: World) {
   return createFakeGh((args) => {
     if (args[0] === 'issue' && args.includes('--search')) {
       return w.search ?? okJson([{ number: 50, title: 'Add legacyWidget', url: 'u' }])
+    }
+    const commented = /\/issues\/(\d+)\/comments/.exec(args[1] ?? '')
+    if (args[0] === 'api' && commented) {
+      return w.comments?.(commented[1]!) ?? okJson([{ body: 'Refs #7: stays open' }])
     }
     if (args[0] === 'api' && args[1]?.includes('/issues?milestone=')) {
       return w.milestone ?? okJson([])

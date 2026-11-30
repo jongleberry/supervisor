@@ -16,6 +16,12 @@ const QUOTED = String.raw`"(?:[^"\\]|\\.)*"`
 
 /** The old and new paths of a `diff --git` header, quoted or not, or undefined when unreadable. */
 export function parseDiffHeader(line: string): { before: string; after: string } | undefined {
+  // An unquoted `a/P b/P` splits at its middle, so a path holding ` b/` is not cut short.
+  const half = (line.length - 5) / 2
+  if (Number.isInteger(half) && line.startsWith('a/') && line.slice(2 + half, 5 + half) === ' b/') {
+    const path = line.slice(2, 2 + half)
+    if (path === line.slice(5 + half) && !path.includes('"')) return { before: path, after: path }
+  }
   const m =
     new RegExp(`^(${QUOTED}) (${QUOTED})$`).exec(line) ??
     new RegExp(`^(${QUOTED}) (b/.+)$`).exec(line) ??

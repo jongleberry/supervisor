@@ -93,7 +93,9 @@ describe('supersession audit', () => {
       '',
     )
     expect(searchFail.errors).toEqual([])
-    expect(searchFail.warnings[0]).toContain('Supersession search failed: gh issue list exited 1')
+    expect(searchFail.warnings[0]).toContain(
+      'search for ""src/legacy-widget.ts"" failed: gh issue list exited 1',
+    )
     const none = world({ diff: ok('') })
     await auditPr(none.run, REPO, 7, '')
     expect(none.calls.some((c) => c.args[0] === 'issue')).toBe(false)
@@ -158,7 +160,9 @@ describe('create-time advisory', () => {
       if (args[0] === 'diff') return diff
       return args[0] === 'merge-base' ? ok('abc123\n') : fail()
     })
-    expect(await adviseSupersession(noFile.run, REPO, 'main', 'topic', '/work')).toEqual([])
+    expect(await adviseSupersession(noFile.run, REPO, 'main', 'topic', '/work')).toEqual([
+      'warning: Removed scripts of package.json were not checked: git show failed.',
+    ])
     expect(noFile.calls.some((c) => c.args[0] === 'issue')).toBe(false)
   })
 
@@ -171,7 +175,7 @@ describe('create-time advisory', () => {
     ])
     const broken = createFakeGh((args) => (args[0] === 'diff' ? ok(DELETE_DIFF) : fail('rate')))
     expect((await adviseSupersession(broken.run, REPO, 'main', 'topic', '/work'))[0]).toContain(
-      'Supersession search failed: gh issue list exited 1',
+      'search for ""src/legacy-widget.ts"" failed: gh issue list exited 1',
     )
   })
 })

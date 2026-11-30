@@ -48,7 +48,7 @@ export async function auditPr(
   } catch (error) {
     result.warnings.push(`Supersession search failed: ${(error as Error).message}`)
   }
-  const completion = await auditCompletion(run, repository, dispositions, limit)
+  const completion = await auditCompletion(run, repository, pr, dispositions, limit)
   for (const message of completion.errors) {
     result.errors.push({ rule: 'milestone-completion', message })
   }

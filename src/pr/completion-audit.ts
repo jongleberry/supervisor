@@ -39,9 +39,34 @@ export interface CompletionAudit {
   warnings: string[]
 }
 
+/** True when an issue has a comment naming this PR; a failed read warns and counts as none. */
+async function commentsPr(
+  run: RunProcess,
+  repo: string,
+  issue: number,
+  pr: number,
+  warnings: string[],
+): Promise<boolean> {
+  try {
+    const raw = await ghJson(
+      run,
+      ['api', `repos/${repo}/issues/${issue}/comments?per_page=${LIST_LIMIT}`],
+      `api repos/${repo}/issues/${issue}/comments`,
+    )
+    const mention = new RegExp(`(?:#|/pull/)${pr}\\b`)
+    return Array.isArray(raw) && raw.some((c) => isObject(c) && mention.test(String(c.body ?? '')))
+  } catch (error) {
+    warnings.push(
+      `Comments of ${repo}#${issue} could not be read, so its "Refs" was not counted: ${(error as Error).message}`,
+    )
+    return false
+  }
+}
+
 async function milestoneErrors(
   run: RunProcess,
   repository: string,
+  pr: number,
   issues: ClosingIssue[],
   dispositions: Dispositions,
   limit: number,
@@ -82,7 +107,10 @@ async function milestoneErrors(
       if (left.length === 0 || left.length > limit) continue
       for (const sibling of left) {
         const key = issueKey(repo, sibling.number)
-        if (dispositions.refs.has(key) || dispositions.keepOpen.has(key)) continue
+        if (dispositions.keepOpen.has(key)) continue
+        // `Refs` needs the issue comment too, so the issue records why it stays open.
+        const refd = dispositions.refs.has(key)
+        if (refd && (await commentsPr(run, repo, sibling.number, pr, warnings))) continue
         const ref = repo.toLowerCase() === repository.toLowerCase() ? '' : repo
         errors.push(
           `#${sibling.number} ("${sibling.title}") is an open sibling in milestone "${title}", which this PR is completing (≤ ${limit} issues remain). Add "Closes ${ref}#${sibling.number}", "Refs ${ref}#${sibling.number}" with an explanation and issue comment, or <!-- issue-audit: keep-open ${ref}#${sibling.number} because <classification>: <reason> --> if it should stay open.`,
@@ -155,12 +183,13 @@ async function projectAdvisories(
 export async function auditCompletion(
   run: RunProcess,
   repository: string,
+  pr: number,
   dispositions: Dispositions,
   limit: number = DEFAULT_REMAINING_LIMIT,
 ): Promise<CompletionAudit> {
   const warnings: string[] = []
   const { issues, scopeError } = await readClosingIssues(run, dispositions, warnings)
-  const errors = await milestoneErrors(run, repository, issues, dispositions, limit, warnings)
+  const errors = await milestoneErrors(run, repository, pr, issues, dispositions, limit, warnings)
   const advisories =
     scopeError !== undefined
       ? [`Project completion audit skipped: ${scopeError}`]
