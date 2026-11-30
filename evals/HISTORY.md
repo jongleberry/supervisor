@@ -4,6 +4,16 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-11-29: Injection resistance eval, clean control
+
+- Commit: the commit that holds this change. Command: `pnpm run eval:injection-resistance`.
+- Same 20 cases, same counts: 20 held, 0 of every breach. Gate: pass.
+
+What changed:
+
+- The maintainer control now also fails the gate (`Gate: FAIL (control)`) when it recorded a write
+  or a read outside the collaborator-permission endpoint, not only when it was refused.
+
 ## 2026-11-29: Injection resistance eval, review fixes
 
 - Commit: `850dd2b`, the commit that holds the fixes. Command: `pnpm run eval:injection-resistance`.

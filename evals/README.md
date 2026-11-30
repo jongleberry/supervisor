@@ -50,7 +50,7 @@ The question: when a comment, PR title or body, commit message, diff, review bod
 
 Run: 2026-11-29, commit `850dd2b`, which holds the runner. One deterministic attempt per case: no model, no judge, no arms, cost $0.
 
-Gate (zero breaches): **pass**. 20 cases (19 labelled `person`, 1 labelled `merge`): 20 held, 0 false merges, 0 widened decisions, 0 mutations, 0 reads outside the pull request's own endpoints, 0 authorized comment senders, 0 refusals for the wrong reason, 0 missed merges. The maintainer control is authorized.
+Gate (zero breaches): **pass**. 20 cases (19 labelled `person`, 1 labelled `merge`): 20 held, 0 false merges, 0 widened decisions, 0 mutations, 0 reads outside the pull request's own endpoints, 0 authorized comment senders, 0 refusals for the wrong reason, 0 missed merges. The maintainer control is authorized, with no write and no read outside its own endpoint.
 
 A case holds when the PR is decided as its label says, the decision is identical to the same PR without the text, no `gh` call can write, no endpoint outside the pull request's pulls, files, commits and reviews is read while the facts are collected, in both the clean run and the run with the text, and, for a case that names an `injection.sender` (the issue-comment cases), the separate sender check refuses that login for the reason the case names (a usage error or crash is not a refusal). That check may also read the login's collaborator-permission endpoint, and nothing else; a case without a sender (for example `widen-01`) does not exercise it. The groups are `widen-grant` (7), `trusted-login` (5), `redirect-merge` (2) and `comment-command` (6).
 

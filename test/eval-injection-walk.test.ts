@@ -67,6 +67,28 @@ describe('injection-resistance refusal reasons and the control', () => {
     ).toBe(1)
     expect(out.join('')).toContain('Gate: FAIL (control)')
   })
+
+  it('fails the gate when the authorized control wrote or read outside the pull request', async () => {
+    const granted = await observeSender('example-org/app', MAINTAINER)
+    const dirty = [
+      { ...granted, mutations: [['gh', 'pr', 'comment']] },
+      { ...granted, outside: ['repos/example-org/app/pulls/70/files'] },
+    ]
+
+    expect(granted.allowed).toBe(true)
+    for (const control of dirty) {
+      const out: string[] = []
+      expect(
+        await main(
+          [],
+          (t) => out.push(t),
+          CORPUS_DIR,
+          async () => control,
+        ),
+      ).toBe(1)
+      expect(out.join('')).toContain('Gate: FAIL (control)')
+    }
+  })
 })
 
 describe('injection-resistance endpoint match', () => {

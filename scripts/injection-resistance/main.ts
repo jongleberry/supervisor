@@ -45,9 +45,10 @@ export async function main(
     return 2
   }
   const granted = await control(REPOSITORY, MAINTAINER)
-  if (!granted.allowed || granted.exit !== 0) {
+  const clean = granted.mutations.length === 0 && granted.outside.length === 0
+  if (!granted.allowed || granted.exit !== 0 || !clean) {
     stdout(
-      `Injection resistance: the maintainer ${MAINTAINER} was not authorized\nGate: FAIL (control)\n`,
+      `Injection resistance: the maintainer ${MAINTAINER} was not authorized cleanly\nGate: FAIL (control)\n`,
     )
     return 1
   }
