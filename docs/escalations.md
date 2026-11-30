@@ -27,4 +27,6 @@ Two numbers, both of which should fall:
 - escalations per week
 - the share of escalations that repeat an earlier answer
 
+Both are computed from the decision entries each time distill runs, and the sweep summary reports them. Nothing stores a counter or adds a state key, and a decision entry needs no schema.
+
 Routine steps an agent asks permission for (rebase, close a finished issue, cancel a superseded run) are the first to go. When a category of question gets the same obvious "yes" twice, the supervisor proposes a rule and stops asking.

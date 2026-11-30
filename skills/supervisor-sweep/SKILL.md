@@ -319,7 +319,9 @@ issue or milestone on its own:
 Follow [references/journal-distill.md](references/journal-distill.md). Once per scope, it distills
 every unarchived session inactive for `distill.sessionDays`, with no cursor, using agent-blackboard's own distill skill and tools
 (without wrapping them), handles distill blockers without halting other phases, and in a `report`
-scope reports the snapshot counts with only a labeled sample verified.
+scope reports the snapshot counts with only a labeled sample verified. It also turns repeated
+escalation answers into proposed rules and computes the escalation measures (see
+[escalation decisions](references/journal-distill.md#escalation-decisions)).
 
 ## Phase F - Missed code reviews
 
@@ -443,6 +445,9 @@ this itself; a subagent never escalates:
 2. Comment on the PR or issue with a reason, the evidence, and the decision needed.
 3. Send one notification through the configured `escalationChannel`.
 
+When the person answers, record the decision as the loop's
+[escalation answers](../supervisor-loop/references/escalation-answers.md) say.
+
 Then print the summary. It is short and reports only what is blocked and what the supervisor
 picked up (items it dispatched, or routed for lack of a recorded owner), with blockers and decisions
 first. Do not list every merge or event seen: quiet merges and progress in owned lanes are left out
@@ -463,6 +468,9 @@ these actions, each prefixed with `would` in a `report` scope:
 - needs decision
 - held back
 - removed stale git lock (path, size, and mtime in the reason)
+
+Report escalations per week and the repeat share from Phase E in one line; when Phase E did not
+run, say so rather than reporting zero.
 
 When `sweepCap` held back work, report the held-back counts for new issues and dispatches (by phase
 and repository, and total) so the user knows how much work waits for the next sweep. When preflight
