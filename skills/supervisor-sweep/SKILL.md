@@ -181,14 +181,15 @@ check fails or `supervisor --version` is older than 0.5.7, stop and upgrade the 
 phase. It checks `hook-harness` only when `eventWait` is configured, verifying the saved or
 environment hook-harness relay URL (`https:`, or `http:` only for loopback) and token without
 spawning `npx`; hook-harness does not need to be on `PATH`. It checks `labels` only when at least one scope is in `enforce` mode (or when `--enforce-scope <owner>`
-is passed for a [staged rollout](../supervisor-loop/references/rollout.md) pre-check) and
-`labels.needsHuman` is configured, verifying that it exists in every selected repository of those
-scopes. When `labels.needsHuman` is not configured, it reports `ok` (`skipped: labels not
-configured`). When `labels.needsHuman` is missing in a repository, `labels` reports `ok` with detail
-`missing: ...` (without making `supervisor preflight` exit 1): report the affected `<owner>/<repo>`
-in the summary (and send one deduped notification on first sight), do not skip phases or hold back
-dispatches, and never create labels (creating a label is left to a person). Escalation still happens
-in that repository without the label, and the summary notes that the label was missing.
+is passed for a [staged rollout](../supervisor-loop/references/rollout.md) pre-check), verifying
+that `labels.followUp` (default `follow-up`) and, when configured, `labels.needsHuman` exist in every
+selected repository of those scopes, in one query per batch. When a label is missing in a
+repository, `labels` reports `ok` with detail `missing: <owner>/<repo> (<label>); ...` (without
+making `supervisor preflight` exit 1): report the affected `<owner>/<repo>` in the summary (and send
+one deduped notification on first sight), do not skip phases or hold back dispatches, and never
+create labels (creating a label is left to a person). Escalation still happens in that repository
+without `labels.needsHuman`, and the summary notes that the label was missing. Phase F skips the
+repositories reported missing `labels.followUp` (see [late reviews](references/late-reviews.md)). On a CLI older than 0.5.9, preflight does not check the follow-up label (and the config schema rejects `labels.followUp`), so do not set `labels.followUp` there; Phase F falls back to reporting a per-comment blocker when the label is missing.
 
 `supervisor preflight` does not check dispatch targets or the journal server. A failed check there
 covers `supervisor`, `gh`, `pr-shepherd`, and the event-wait tool.
@@ -331,7 +332,7 @@ nowhere.
 
 Follow [references/late-reviews.md](references/late-reviews.md). For each repository it scans PRs
 merged in the last `lateReviewDays` for review comments created after merge or threads unresolved now,
-verifies each against the default branch, and files one `follow-up` issue per root cause. It is
+verifies each against the default branch, and files one issue per root cause with the configured `labels.followUp` label. It is
 incremental, and its cursors (`lateReview.<owner>/<repo>`) advance only after a scan succeeds. In a
 `report` scope it runs the harvest and the noise filter and reports candidate counts per repository,
 then verifies only a labeled sample (see late-reviews).

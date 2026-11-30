@@ -109,7 +109,7 @@ describe('supervisor repos', () => {
       ghRepos: (args: string[]) => done(args[2]!.startsWith('orgs/') ? ORG_LISTING : USER_LISTING),
       ghGraphql: (args: string[]) => {
         graphql.push(args)
-        const data = Object.fromEntries([0, 1, 2, 3].map((i) => [`r${i}`, { needsHuman: {} }]))
+        const data = Object.fromEntries([0, 1, 2, 3].map((i) => [`r${i}`, { l0: {}, l1: {} }]))
         return done(JSON.stringify({ data }))
       },
     }

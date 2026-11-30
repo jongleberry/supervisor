@@ -21,7 +21,7 @@ export interface PreflightReplies {
 const DEFAULT_GRAPHQL = done(
   JSON.stringify({
     data: {
-      r0: { needsHuman: { name: 'needs-human' } },
+      r0: { l0: { name: 'needs-human' }, l1: { name: 'follow-up' } },
     },
   }),
 )

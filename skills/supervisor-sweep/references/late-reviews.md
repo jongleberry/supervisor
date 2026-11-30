@@ -37,7 +37,8 @@ spreads it over several sweeps instead of waiting:
   the window start; never set `fullScanAt` after an incomplete rescan, and a stop in part 2 or 3
   never moves `scannedThrough`. Known limit: a backstop bigger than one rate-limit window keeps
   retrying, and the summary reports it each sweep.
-- If the listing pass itself hits the limit, stop and advance nothing.
+- If the listing pass itself hits the limit, stop and advance nothing, except seed an unset
+  `scannedThrough` to that sweep's window start as part 1 says.
 - Add `rateLimit { remaining resetAt }` to every query. Stop that owner's harvest before the
   remaining budget runs out, or as soon as GraphQL returns `RATE_LIMITED`. Never sleep until
   `resetAt`, never retry in a loop, and add no REST fallback. The general 403 wait-and-retry in
@@ -49,11 +50,16 @@ spreads it over several sweeps instead of waiting:
 
 The scan has three parts:
 
-1. **New merges:** fully scan every PR merged after `scannedThrough` and within `lateReviewDays`
-   (default the last 14 days). Per [Per-sweep cap](../SKILL.md#rules-for-every-phase), held-back work
-   never expires: when `sweepCap.issues` held back candidates on an earlier sweep, start the scan
-   window at the held-back cursor (`scannedThrough`, or the earliest held-back PR's `mergedAt` when
-   `scannedThrough` was unset) even when that is older than `lateReviewDays`.
+1. **New merges:** fully scan every PR merged after `scannedThrough`. Start the scan window at
+   `scannedThrough` whenever it is set and older than `lateReviewDays` (default the last 14 days),
+   otherwise at the `lateReviewDays` window start. `scannedThrough` lags only when work was held
+   back by `sweepCap.issues` (see [Per-sweep cap](../SKILL.md#rules-for-every-phase)), blocked by a
+   missing follow-up label, or cut short by the rate limit, so the lag itself is the signal and
+   held-back work never expires. When `scannedThrough` is unset and the sweep does not fully harvest
+   the repository's window (a label skip, a cap hold, or a rate-limit stop before any PR is fully
+   harvested), set `scannedThrough` to that sweep's `lateReviewDays` window start (for a label skip,
+   `supervisor state set lateReview <owner>/<repo> scannedThrough --json '"<ISO time>"'`) so the
+   lagging cursor carries it forward.
 2. **Active older merges:** PRs merged earlier but still in the window are rescanned only when they
    have new review activity since `activityThrough` (falling back to `scannedThrough` when unset).
    Never use `lastSweepAt`: it advances even when Phase F is skipped or fails, so activity in that
@@ -95,7 +101,10 @@ An implementation-tier subagent verifies each comment against the default branch
 API (or a freshly fetched temporary worktree), never a local checkout's possibly stale ref, and drops
 anything already addressed, non-actionable, or a duplicate of an open issue. File one issue per root
 cause through the `github-issue` skill, linking the PR and comment with a non-closing, fully
-qualified reference. The issue carries the exact existing `follow-up` label; re-fetch it and verify
+qualified reference. The issue carries the exact existing `labels.followUp` label (default `follow-up`). Preflight's
+`labels` check reports repositories missing it (`missing: <owner>/<repo> (<label>)`); skip those
+repositories up front, harvest and file nothing there, leave their comments unreviewed and their
+cursors unadvanced, and list them in the summary. Re-fetch the filed issue and verify
 the label and link. When labeling or linking is unavailable or unauthorized, report the blocker
 instead of filing it unlabeled. Add a harvested comment id to `reviewedComments`
 (`supervisor state reviewed --file <ids file>`, a `{"<owner>/<repo>": [ids]}` file) only once it is
@@ -107,13 +116,13 @@ still found.
 Prune `reviewedComments` after a successful scan. The state keeps `{id, harvestedAt}` per
 repository, not the creation time, and a comment is harvested only after its PR merged. Because
 `supervisor state reviewed --prune-before <ISO time>` applies one cutoff across all repositories,
-pass the earliest active scan-window start across every repository (the earliest of `lateReviewDays`
-and any repository's extended held-back cursor), never a single repository's narrower window start,
-so no other repository's held-back window loses its recorded comment ids. It drops entries older
+pass the earliest active scan-window start across every repository (the earliest of each
+repository's `scannedThrough` and its `lateReviewDays` window start), never a single repository's
+narrower window start, so no other repository's lagging window loses its recorded comment ids. It drops entries older
 than that cutoff under the state lock, alone or together with `--file`.
 
 Advance `scannedThrough` to the newest `mergedAt` scanned (or the sweep start) only after the scan
-succeeds and every candidate for that repository was handled. When `sweepCap.issues` held back
+succeeds (a seeded cursor is only ever replaced by a later one, never moved backward) and every candidate for that repository was handled. When `sweepCap.issues` held back
 candidates for a repository, advance `scannedThrough` only up to the `mergedAt` of the last PR
 whose candidates were all handled and whose `mergedAt` is strictly earlier than the first PR with
 held-back candidates (a PR that shares that timestamp must stay selectable; leave it unadvanced

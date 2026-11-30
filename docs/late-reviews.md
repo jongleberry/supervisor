@@ -29,7 +29,7 @@ Cursors advance only after a scan succeeds, so a failed or skipped scan never hi
 ## Filing
 
 - Each comment is checked against the current default branch. Anything already addressed, not actionable, or a duplicate of an open issue is dropped.
-- What remains is filed as one issue per root cause, with a `follow-up` label and a non-closing link to the PR and comment.
+- What remains is filed as one issue per root cause, with the configured `labels.followUp` label (default `follow-up`) and a non-closing link to the PR and comment. Repositories that preflight reports as missing the label are skipped up front and listed in the summary, with their comments left unreviewed and their cursors unadvanced; the next scan starts at the old cursor even when it is older than the late-review window, because the cursor, seeded to the window start when it was unset, is the only record.
 - A comment counts as handled only once its issue's label and link are verified. If labelling or linking is blocked, the comment stays unhandled and a later sweep retries it.
 
 When a late comment shows that a skill or rule is missing, for example the same review finding on several PRs, it also becomes a change request in [loop 2](skill-feedback.md).

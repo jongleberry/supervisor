@@ -38,6 +38,8 @@ export interface Labels {
   /** @deprecated Ignored; Phase B and default PR triage select open PRs by their provenance comment. */
   automation?: string
   needsHuman?: string
+  /** Label Phase F puts on the issues it files; defaults to `follow-up`. */
+  followUp?: string
 }
 
 export interface SweepCap {
