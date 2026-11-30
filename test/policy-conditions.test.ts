@@ -171,14 +171,10 @@ describe('policy condition evaluation', () => {
     ).toBe('true')
   })
 
-  // TODO(spec): confirm whether supervisor-only `pr/labels` also accepts a bare `pr/labels = 'docs'` form without ANY/ALL.
-  it.skip('allows bare pr/labels without ANY/ALL in supervisor policy', () => {
-    const expr = parseCondition("pr/labels = 'docs'", { supervisorPolicy: true })
-    expect(evaluateCondition(expr, baseCtx)).toBe('true')
-  })
-
-  // TODO(spec): validate repo/<name>.<output> operators against def.yml output types when classifier defs are loaded.
-  it.skip('refuses ordering operator on criteria output from def.yml', () => {
-    expect(() => parseCondition('repo/risk.tier <= high')).toThrow()
+  // The docs never mention pr/labels; a bare form stays refused, as for every list fact.
+  it('refuses a bare pr/labels without ANY/ALL in supervisor policy', () => {
+    expect(() => parseCondition("pr/labels = 'docs'", { supervisorPolicy: true })).toThrow(
+      'requires ANY or ALL',
+    )
   })
 })

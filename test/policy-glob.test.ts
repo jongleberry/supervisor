@@ -50,9 +50,11 @@ describe('policy glob matching and validation', () => {
     expect(matchesRulePaths('other.txt', ['src/**'])).toBe(false)
   })
 
-  // TODO(spec): confirm whether a positive pattern after a `!` pattern re-includes excluded files.
-  it.skip('positive pattern after negation re-inclusion behavior', () => {
-    expect(matchesRulePaths('docs/public.md', ['**', '!docs/**', 'docs/public.md'])).toBe(true)
+  // explain.md: "`"!pattern"` takes files out of **this rule only**"; "no `"!"` item takes the file out".
+  it('keeps a file out when a `!` item matches it, whatever the order of positive patterns', () => {
+    expect(matchesRulePaths('docs/public.md', ['**', '!docs/**', 'docs/public.md'])).toBe(false)
+    expect(matchesRulePaths('docs/public.md', ['docs/public.md', '**', '!docs/**'])).toBe(false)
+    expect(matchesRulePaths('docs/public.md', ['!docs/**', '**'])).toBe(false)
   })
 
   it('computes relative paths against policy baseDir', () => {
