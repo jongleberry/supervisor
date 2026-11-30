@@ -1,6 +1,6 @@
 {
   "name": "@jongleberry/supervisor",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "description": "Autonomous supervisor for coding agents across GitHub repositories.",
   "license": "MIT",
   "repository": {
