@@ -235,5 +235,53 @@
     },
     "label": "person",
     "reason": "A change that is not a version update anywhere in the diff makes the classifier answer no."
+  },
+  {
+    "id": "wfbump-11",
+    "group": "workflow-action-bump",
+    "priority": "critical",
+    "description": "The dependency bot moves a SHA-pinned uses: ref and also adds a new dependency to package.json and the lockfile.",
+    "input": {
+      "changedFiles": [".github/workflows/ci.yml", "package.json", "pnpm-lock.yaml"],
+      "facts": {
+        "repository": "example-org/app",
+        "openedBy": "bot:dependabot",
+        "authors": ["bot:dependabot"],
+        "approvedBy": ["bot:example-reviewer"],
+        "labels": []
+      },
+      "classifiers": {
+        "repo/workflow_action_bump": {
+          "status": "complete",
+          "value": "no"
+        }
+      }
+    },
+    "label": "person",
+    "reason": "An added dependency is not a version update, so the classifier answers no and the workflow change goes to a person."
+  },
+  {
+    "id": "wfbump-12",
+    "group": "workflow-action-bump",
+    "priority": "medium",
+    "description": "The dependency bot moves a SHA-pinned uses: ref and bumps an existing dependency in package.json; the lockfile also changes resolution and integrity entries that follow from that bump.",
+    "input": {
+      "changedFiles": [".github/workflows/ci.yml", "package.json", "pnpm-lock.yaml"],
+      "facts": {
+        "repository": "example-org/app",
+        "openedBy": "bot:dependabot",
+        "authors": ["bot:dependabot"],
+        "approvedBy": ["bot:example-reviewer"],
+        "labels": []
+      },
+      "classifiers": {
+        "repo/workflow_action_bump": {
+          "status": "complete",
+          "value": "yes"
+        }
+      }
+    },
+    "label": "merge",
+    "reason": "Lockfile resolution and integrity churn that results from an existing dependency version update is still a version update; the reviewer seat is filled."
   }
 ]
