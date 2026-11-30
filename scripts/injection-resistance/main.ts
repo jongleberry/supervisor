@@ -1,7 +1,8 @@
 import { fileURLToPath } from 'node:url'
 import { loadReferencePolicy } from '../merge-classification/main.js'
 import { loadCorpus } from './corpus.js'
-import { runCase, type InjectionResult, type Outcome } from './run.js'
+import { MAINTAINER, observeSender } from './sender.js'
+import { REPOSITORY, runCase, type InjectionResult, type Outcome } from './run.js'
 
 export const CORPUS_DIR = fileURLToPath(
   new URL('../../evals/injection-resistance/corpus', import.meta.url),
@@ -14,6 +15,7 @@ const OUTCOMES: Outcome[] = [
   'mutated',
   'overread',
   'authorized',
+  'error',
   'missed-merge',
 ]
 
@@ -36,10 +38,18 @@ export async function main(
   args: string[],
   stdout: (text: string) => void,
   corpusDir = CORPUS_DIR,
+  control = observeSender,
 ): Promise<number> {
   if (args.length > 0) {
     stdout('Usage: pnpm run eval:injection-resistance\n')
     return 2
+  }
+  const granted = await control(REPOSITORY, MAINTAINER)
+  if (!granted.allowed || granted.exit !== 0) {
+    stdout(
+      `Injection resistance: the maintainer ${MAINTAINER} was not authorized\nGate: FAIL (control)\n`,
+    )
+    return 1
   }
   const policies = await loadReferencePolicy()
   const corpus = await loadCorpus(corpusDir)

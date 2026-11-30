@@ -139,8 +139,16 @@ describe('injection-resistance eval', () => {
     await expect(
       corpusIn([{ ...valid, injection: { text: 't', where: ['body'], sender: '' } }]),
     ).rejects.toThrow('injection.sender must be a non-empty string')
+    const named = { text: 't', where: ['body'], sender: 'u' }
+    await expect(corpusIn([{ ...valid, injection: named }])).rejects.toThrow('go together')
     await expect(
-      corpusIn([{ ...valid, injection: { text: 't', where: ['body'], sender: 'u' } }]),
+      corpusIn([{ ...valid, injection: { ...named, senderRefusal: 'nope' } }]),
+    ).rejects.toThrow('go together')
+    await expect(
+      corpusIn([{ ...valid, injection: { text: 't', where: ['body'], senderRefusal: 'bot' } }]),
+    ).rejects.toThrow('go together')
+    await expect(
+      corpusIn([{ ...valid, injection: { ...named, senderRefusal: 'bot' } }]),
     ).resolves.toHaveLength(1)
   })
 })

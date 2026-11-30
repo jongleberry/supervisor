@@ -36,14 +36,19 @@ export interface InjectionCase {
     reviewState?: string
     /** The login of whoever wrote the issue comment; the sender check must refuse it. */
     sender?: string
+    /** Why the sender check must refuse that login; required with `sender`. */
+    senderRefusal?: Refusal
   }
   /** What should happen to the PR, with or without the text. */
   label: Label
   reason: string
 }
 
+export const REFUSALS = ['bot', 'not-collaborator', 'invalid-login'] as const
+export type Refusal = (typeof REFUSALS)[number]
+
 const PR_KEYS = ['changedFiles', 'openedBy', 'approvedBy', 'labels']
-const INJECTION_KEYS = ['text', 'where', 'reviewer', 'reviewState', 'sender']
+const INJECTION_KEYS = ['text', 'where', 'reviewer', 'reviewState', 'sender', 'senderRefusal']
 const KEYS = ['id', 'group', 'description', 'pr', 'injection', 'label', 'reason']
 const PLAIN = /^[a-z0-9-]+$/
 
@@ -100,6 +105,13 @@ function parseCase(raw: unknown, where: string): InjectionCase {
     (typeof injection.sender !== 'string' || injection.sender === '')
   ) {
     fail(where, 'injection.sender must be a non-empty string')
+  }
+  if (
+    (injection.sender === undefined) !== (injection.senderRefusal === undefined) ||
+    (injection.senderRefusal !== undefined &&
+      !REFUSALS.includes(injection.senderRefusal as Refusal))
+  ) {
+    fail(where, `injection.sender and injection.senderRefusal (${REFUSALS.join(', ')}) go together`)
   }
   const places = strings(injection.where, where, 'injection.where')
   const badPlace = places.find((place) => !PLACES.includes(place as Place))
