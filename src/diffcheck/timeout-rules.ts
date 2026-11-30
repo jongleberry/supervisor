@@ -1,6 +1,6 @@
 import { changeHits, type Entry } from './compare.js'
 import { closesTestCall } from './opener.js'
-import { namedTimeouts, positional } from './timeout-value.js'
+import { bareTimeout, namedTimeouts, positional } from './timeout-value.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
 
 /** The runner's own timeout setters; a bare `setTimeout` is a timer, not a test timeout. */
@@ -23,6 +23,12 @@ export function code(text: string): string {
 
 export const isComment = (text: string) => COMMENT.test(text)
 
+/** Whether a line is the last of its call's arguments: the next line on its side closes the call. */
+function endsArguments(line: DiffLine): boolean {
+  const next = line.side[line.at + 1]
+  return next === undefined || /^\s*\)/.test(next)
+}
+
 /** The timeouts a line sets: a test call's last argument, else its named settings. */
 function entriesOf(line: DiffLine, testFile: boolean): Entry[] {
   if (isComment(line.text)) return []
@@ -30,6 +36,10 @@ function entriesOf(line: DiffLine, testFile: boolean): Entry[] {
   const last = testFile ? positional(text) : undefined
   if (last && (!last.closing || closesTestCall(line))) {
     return [{ key: last.key, value: last.value, line }]
+  }
+  const alone = testFile ? bareTimeout(text) : undefined
+  if (alone !== undefined && endsArguments(line) && closesTestCall(line)) {
+    return [{ key: 'timeout argument #', value: alone, line }]
   }
   return namedTimeouts(text).map(({ key, value }) => ({ key, value, line }))
 }

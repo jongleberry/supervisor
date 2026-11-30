@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { namedTimeouts, numberOf, positional } from '../src/diffcheck/timeout-value.js'
+import { bareTimeout, namedTimeouts, numberOf, positional } from '../src/diffcheck/timeout-value.js'
 import { hitsFor } from './helpers/diff.js'
 
 const change = (before: string, after: string, path = 'test/a.test.ts') =>
@@ -54,6 +54,72 @@ describe('a paired timeout compares the timeout itself', () => {
   })
 })
 
+describe('several timeout flags on one line', () => {
+  const pkg = (a: string, b: string) => change(`"test": "${a}"`, `"test": "${b}"`, 'package.json')
+
+  it('reads a second timeout flag after the first', () => {
+    const before = 'vitest --testTimeout 5000 --hookTimeout 1000'
+    expect(pkg(before, 'vitest --testTimeout 5000 --hookTimeout 60000')).toEqual(
+      hit('package.json'),
+    )
+    expect(pkg(before, 'vitest --testTimeout 60000 --hookTimeout 1000')).toEqual(
+      hit('package.json'),
+    )
+    expect(pkg(before, 'vitest --testTimeout 1000 --hookTimeout 1000')).toEqual([])
+    expect(pkg(before, 'vitest --testTimeout 1000 --hookTimeout 5000')).toEqual(hit('package.json'))
+  })
+
+  it('makes each flag its own entry keyed by its name', () => {
+    const entries = namedTimeouts('vitest --testTimeout 5000 --hookTimeout=1000 --run')
+    expect(entries).toEqual([
+      { key: '--testtimeout vitest --testTimeout # --hookTimeout=# --run', value: 5000 },
+      { key: '--hooktimeout vitest --testTimeout # --hookTimeout=# --run', value: 1000 },
+    ])
+  })
+})
+
+describe('a positional timeout with a trailing comma or on a line of its own', () => {
+  it('reads a trailing comma before the closing parenthesis', () => {
+    expect(change("it('case', fn, 1000,)", "it('case', fn, 30000,)")).toEqual(hit())
+    expect(change("it('case', fn, 30000,)", "it('case', fn, 1000,)")).toEqual([])
+    expect(change("it('case', fn, 1000)", "it('case', fn, 30000,)")).toEqual(hit())
+    expect(change("it('case', fn, 1000,)", "it('case', fn, 1000)")).toEqual([])
+  })
+
+  const form = (value: string, next = ')', head = 'it(') =>
+    hitsFor('tradeoff', {
+      path: 'test/a.test.ts',
+      start: 1,
+      lines: [` ${head}`, "   'title',", '   fn,', '-  30000,', `+  ${value},`, ` ${next}`],
+    })
+
+  it('reads the timeout of a Prettier multi-line test call', () => {
+    expect(form('60000')).toEqual(['raises a timeout test/a.test.ts:4'])
+    expect(form('1000')).toEqual([])
+    expect(form('60000', ');', 'test.skip(')).toEqual(['raises a timeout test/a.test.ts:4'])
+  })
+
+  it('does not read a numeric line outside a test call or that does not end the arguments', () => {
+    expect(form('60000', ')', 'add(')).toEqual([])
+    expect(form('60000', '2000,')).toEqual([])
+  })
+
+  it('reads a numeric last line of a hunk that ends in the call', () => {
+    const lines = ['-  30000,', '+  60000,']
+    expect(hitsFor('tradeoff', { path: 'test/a.test.ts', lines })).toEqual([
+      'raises a timeout test/a.test.ts:1',
+    ])
+  })
+
+  it('reads a bare number only', () => {
+    expect(bareTimeout('  30000,')).toBe(30000)
+    expect(bareTimeout('  10 * 1000,')).toBe(10000)
+    expect(bareTimeout('  0,')).toBe(Infinity)
+    expect(bareTimeout('  fn,')).toBeUndefined()
+    expect(bareTimeout('  30000')).toBeUndefined()
+  })
+})
+
 describe('timeout readers', () => {
   it.each([
     ['10 * 1_000', 10000],
@@ -96,8 +162,11 @@ describe('timeout readers', () => {
       ],
     ],
     ['jest.setTimeout(3000)', [{ key: 'jest.setTimeout(#)', value: 3000 }]],
-    ['vitest --timeout 5000 --coverage', [{ key: 'vitest --timeout #', value: 5000 }]],
-    ['run --timeout $LIMIT', [{ key: 'run --timeout #', value: null }]],
+    [
+      'vitest --timeout 5000 --coverage',
+      [{ key: '--timeout vitest --timeout # --coverage', value: 5000 }],
+    ],
+    ['run --timeout $LIMIT', [{ key: '--timeout run --timeout #', value: null }]],
     ['new TimeoutError(x), { TimeoutError }', []],
     ['no setting here', []],
   ])('namedTimeouts %s', (text, expected) => {

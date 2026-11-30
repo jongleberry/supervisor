@@ -2,7 +2,7 @@ const NUM = String.raw`\d[\d_]*(?:\.\d+)?`
 const PRODUCT = String.raw`${NUM}(?:\s*\*\s*${NUM})*`
 /** Any simple expression: `2000`, `10 * 1000`, `LONG_TIMEOUT`, `cfg.ms * 2`. */
 const EXPR = String.raw`[\w$.]+(?:\s*[-+*/]\s*[\w$.]+)*`
-const TAIL = String.raw`\s*\)\s*;?\s*$`
+const TAIL = String.raw`\s*,?\s*\)\s*;?\s*$`
 const LAST = String.raw`[^,(){}]+?`
 const TITLED = String.raw`(?:it|test|describe|suite)\b(?:\.\w+)*(?:\([^()]*\))?\(.*,.*,\s*(${LAST})`
 const HOOK = String.raw`(?:beforeEach|afterEach|beforeAll|afterAll)\b(?:\.\w+)*\(.*,\s*(${LAST})`
@@ -18,14 +18,29 @@ const CALL_TRAILING = new RegExp(String.raw`^\s*(?:${TITLED}|${HOOK})\s*${TAIL}`
 /** An options object that is not the last argument: `it('x', { timeout: 5 }, fn)`. */
 const OPTIONS_BEFORE = /\}\s*,[^,]*$/
 const INLINE_CALLBACK = /=>|\bfunction\b/
-/**
- * A timeout key, setter or flag and what follows it: `timeout: x`, `testTimeout = x`, `setTimeout(x)`,
- * `--timeout 5`. A `...Error` or `...Exception` name is a class, not a setting.
- */
+/** A timeout key or setter and what follows it: `timeout: x`, `testTimeout = x`, `setTimeout(x)`. */
 const KEYED =
-  /([\w-]*timeout(?!\w*(?:error|exception))[\w-]*)['"]?(?:\s*[:=(]|(?<=--\S*)\s+(?=\S)|\s+(?=\d))\s*([^,;})\]]*)/gi
+  /([\w-]*timeout(?!\w*(?:error|exception))[\w-]*)['"]?(?:\s*[:=(]|\s+(?=\d))\s*([^,;})\]]*)/gi
+/**
+ * A timeout flag and its value, which ends at the next space: `--timeout 5000 --hookTimeout=1000`. A
+ * `...Error` or `...Exception` name is a class, not a setting.
+ */
+const FLAG =
+  /(--[\w-]*timeout(?!\w*(?:error|exception))[\w-]*)(\s*[:=(]\s*|\s+(?=\S))([^\s,;})\]]*)/gi
+/** A bare numeric argument line of a call that spans lines: `30000,`. */
+const BARE = new RegExp(String.raw`^\s*(${PRODUCT})\s*,\s*$`)
 /** A timeout name with no value: `{ timeout }` or a bare `testTimeout,`. */
 const SHORTHAND = /(?:^|[{,])\s*([\w-]*timeout(?!\w*(?:error|exception))[\w-]*)\s*(?:[,}]|$)/gi
+
+/**
+ * The timeout on a line of its own, such as the last argument of Prettier's multi-line `it(` / `'title',`
+ * / `fn,` / `30000,` / `)`. Only a number is read: `LIMIT,` cannot be told from the callback `fn,`, and the
+ * caller decides whether the line sits in a test call. This is a line-by-line read, not a parser.
+ */
+export function bareTimeout(text: string): number | undefined {
+  const found = BARE.exec(text)
+  return found ? timeoutOf(found[1]!)! : undefined
+}
 
 /** The number in `expr`, or `null` when it is not a plain number or product of numbers. */
 export function numberOf(expr: string): number | null {
@@ -66,25 +81,34 @@ export function positional(
  * block never proves a raised one in another. `end` is where the value ends; the value runs to it.
  */
 export function blank(text: string, end: number, value: string): string {
-  return `${text.slice(0, end - value.length)}#${text.slice(end)}`
+  return normalize(`${text.slice(0, end - value.length)}#${text.slice(end)}`)
+}
+
+/** A line with its spacing, trailing comma before `)` and trailing `,` or `;` removed. */
+function normalize(text: string): string {
+  return text
     .replace(/\s+/g, ' ')
     .trim()
+    .replace(/,\s*\)/g, ')')
     .replace(/[,;]$/, '')
 }
 
 /** Every timeout setting on a line, by name, with its number or `null` when it is not a plain number. */
 export function namedTimeouts(text: string): { key: string; value: number | null }[] {
-  const keyed = [...text.matchAll(KEYED)].map((match) => {
-    const [whole, name, expr] = match
-    return {
-      key: blank(text, match.index + whole.length, expr!),
-      // A flag takes the next word only: `--timeout 5000 --coverage`.
-      value: timeoutOf(name!.startsWith('--') ? expr!.split(/\s/)[0]! : expr!),
-    }
+  // Each flag is its own entry, keyed by its name and the line with every flag's value blanked.
+  const flagLine = normalize(text.replace(FLAG, (_, name: string, sep: string) => `${name}${sep}#`))
+  const flags = [...text.matchAll(FLAG)].map(([, name, , expr]) => ({
+    key: `${name!.toLowerCase()} ${flagLine}`,
+    value: timeoutOf(expr!),
+  }))
+  const rest = text.replace(FLAG, (flag) => ' '.repeat(flag.length))
+  const keyed = [...rest.matchAll(KEYED)].map((match) => {
+    const [whole, , expr] = match
+    return { key: blank(text, match.index + whole.length, expr!), value: timeoutOf(expr!) }
   })
   const bare = [...text.matchAll(SHORTHAND)].map(([, name]) => ({
     key: `${name!.toLowerCase()}#shorthand`,
     value: null,
   }))
-  return [...keyed, ...bare]
+  return [...flags, ...keyed, ...bare]
 }
