@@ -7,6 +7,7 @@ export interface WaitOptions {
   registry?: string
   intervalMs?: number
   timeoutMs?: number
+  attemptTimeoutMs?: number
   fetchFn?: typeof fetch
   sleep?: (ms: number) => Promise<unknown>
   now?: () => number
@@ -19,12 +20,15 @@ async function pending(
   version: string,
   registry: string,
   fetchFn: typeof fetch,
+  attemptTimeoutMs: number,
 ): Promise<string | undefined> {
-  const res = await fetchFn(`${registry}/${name.replace('/', '%2F')}/${version}`)
+  // One signal bounds the lookup, its body read and the tarball request together.
+  const signal = AbortSignal.timeout(attemptTimeoutMs)
+  const res = await fetchFn(`${registry}/${name.replace('/', '%2F')}/${version}`, { signal })
   if (!res.ok) return `registry has not listed ${name}@${version} (HTTP ${res.status})`
   const tarball = ((await res.json()) as { dist?: { tarball?: string } }).dist?.tarball
   if (!tarball) return `registry lists ${name}@${version} without a tarball URL`
-  const head = await fetchFn(tarball, { method: 'HEAD' })
+  const head = await fetchFn(tarball, { method: 'HEAD', signal })
   return head.ok ? undefined : `tarball ${tarball} is not serving yet (HTTP ${head.status})`
 }
 
@@ -34,6 +38,7 @@ export async function waitForTarball(options: WaitOptions): Promise<void> {
   const registry = options.registry ?? 'https://registry.npmjs.org'
   const intervalMs = options.intervalMs ?? 20_000
   const timeoutMs = options.timeoutMs ?? 600_000
+  const attemptTimeoutMs = options.attemptTimeoutMs ?? 15_000
   const fetchFn = options.fetchFn ?? fetch
   const sleep = options.sleep ?? delay
   const now = options.now ?? Date.now
@@ -42,7 +47,7 @@ export async function waitForTarball(options: WaitOptions): Promise<void> {
   for (;;) {
     let reason: string | undefined
     try {
-      reason = await pending(name, version, registry, fetchFn)
+      reason = await pending(name, version, registry, fetchFn, attemptTimeoutMs)
     } catch (err) {
       reason = `request failed: ${err instanceof Error ? err.message : String(err)}`
     }
@@ -50,13 +55,14 @@ export async function waitForTarball(options: WaitOptions): Promise<void> {
       log(`tarball check passed: ${name}@${version} is listed and its tarball serves`)
       return
     }
-    if (now() + intervalMs > deadline) {
+    const remaining = deadline - now()
+    if (remaining <= 0) {
       throw new Error(
         `${name}@${version} was not installable within ${timeoutMs / 1000}s: ${reason}`,
       )
     }
     log(`waiting: ${reason}`)
-    await sleep(intervalMs)
+    await sleep(Math.min(intervalMs, remaining))
   }
 }
 

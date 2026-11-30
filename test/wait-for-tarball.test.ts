@@ -4,13 +4,19 @@ import { waitForTarball } from '../scripts/wait-for-tarball.js'
 const TARBALL = 'https://registry.npmjs.org/@o/p/-/p-1.0.0.tgz'
 const json = (body: unknown, status = 200): Response => Response.json(body, { status })
 
-function run(responses: Array<Response | Error>, timeoutMs = 100) {
+function run(
+  responses: Array<Response | Error | ((init?: RequestInit) => Promise<Response>)>,
+  timeoutMs = 100,
+  attemptTimeoutMs?: number,
+) {
+  const sleeps: number[] = []
   const urls: string[] = []
   const lines: string[] = []
   let clock = 0
   const fetchFn = (async (url: string, init?: RequestInit) => {
     urls.push(`${init?.method ?? 'GET'} ${url}`)
     const next = responses.shift() ?? new Error('no more responses')
+    if (typeof next === 'function') return next(init)
     if (!(next instanceof Response)) throw next
     return next
   }) as typeof fetch
@@ -19,14 +25,16 @@ function run(responses: Array<Response | Error>, timeoutMs = 100) {
     version: '1.0.0',
     fetchFn,
     sleep: async (ms) => {
+      sleeps.push(ms)
       clock += ms
     },
     now: () => clock,
     log: (line) => lines.push(line),
     intervalMs: 10,
     timeoutMs,
+    attemptTimeoutMs,
   })
-  return { promise, urls, lines }
+  return { promise, urls, lines, sleeps }
 }
 
 describe('waitForTarball', () => {
@@ -67,6 +75,30 @@ describe('waitForTarball', () => {
     await expect(promise).rejects.toThrow(
       '@o/p@1.0.0 was not installable within 0.03s: registry has not listed @o/p@1.0.0 (HTTP 404)',
     )
+  })
+
+  it('does not sleep past the overall deadline', async () => {
+    const { promise, sleeps } = run(
+      Array.from({ length: 20 }, () => json({}, 404)),
+      25,
+    )
+    await expect(promise).rejects.toThrow('within 0.025s')
+    expect(sleeps).toEqual([10, 10, 5])
+  })
+
+  it('counts an attempt that outlives its own timeout as one failed poll', async () => {
+    const hang = (init?: RequestInit) =>
+      new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+      })
+    const { promise, lines } = run(
+      [hang, json({ dist: { tarball: TARBALL } }), new Response()],
+      100,
+      5,
+    )
+    await promise
+    expect(lines[0]).toMatch(/^waiting: request failed: .*timeout/i)
+    expect(lines).toHaveLength(2)
   })
 
   it('uses the global fetch, real timers and console by default', async () => {
