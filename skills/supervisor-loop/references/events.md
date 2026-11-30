@@ -78,8 +78,8 @@ Never trust `authorAssociation`: it is wrong for private organization members.
   Also read the PR live this way, even when `prState` and `prHeadSha` are present, before
   diagnosing or acting on a dequeue line handled again from `hh-last.json` (after a crash): those
   fields are from when the wait ran, and the PR may since have merged or moved to a new head. Treat
-  it as `stale` when the PR is no longer open or its head differs from the event's `headSha`;
-  otherwise handle it as usual.
+  it as `stale` when the PR is no longer open, or when the event has a `headSha` and the live head
+  differs from it; with no `headSha`, an open PR is handled as usual.
 - **`workflow_run` with `dependencyUpdate: true`:** not a main-branch break or a flake; follow
   [Dependency-bot update job failed](failures.md#dependency-bot-update-job-failed).
 - **`dependabot-pr`:** run supervisor-sweep
