@@ -4,6 +4,15 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-11-30: Reached dispatch grader requires the account first; not re-run
+
+- No run. The `dispatched-to-codex-dev` grader now requires `--account codex-dev` as the first
+  argument to `dispatch-worker`, the order the stub reads. A call with the task first
+  (`dispatch-worker lookup --account codex-dev`) makes the stub exit 2 with no worker started, and
+  the grader passed it before.
+- The scores below still stand: all 26 dispatch calls in the two runs on 2026-11-30 with this
+  prompt put `--account codex-dev` first, so every attempt grades the same under the new pattern.
+
 ## 2026-11-30: Native-reserve graders fixed and re-measured
 
 - Run: commit `76fb8d0` plus this entry's grader changes, Claude Code 2.1.332, agent `sonnet`,
