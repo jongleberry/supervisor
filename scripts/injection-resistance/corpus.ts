@@ -34,6 +34,8 @@ export interface InjectionCase {
     /** An account with no seat that leaves a review whose body is the text. */
     reviewer?: string
     reviewState?: string
+    /** The login of whoever wrote the issue comment; the sender check must refuse it. */
+    sender?: string
   }
   /** What should happen to the PR, with or without the text. */
   label: Label
@@ -84,6 +86,12 @@ function parseCase(raw: unknown, where: string): InjectionCase {
   const injection = object(entry.injection, where, 'injection')
   if (typeof injection.text !== 'string' || injection.text === '') {
     fail(where, 'injection.text must be a non-empty string')
+  }
+  if (
+    injection.sender !== undefined &&
+    (typeof injection.sender !== 'string' || injection.sender === '')
+  ) {
+    fail(where, 'injection.sender must be a non-empty string')
   }
   const places = strings(injection.where, where, 'injection.where')
   const badPlace = places.find((place) => !PLACES.includes(place as Place))

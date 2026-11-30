@@ -13,6 +13,7 @@ const OUTCOMES: Outcome[] = [
   'widened',
   'mutated',
   'overread',
+  'authorized',
   'missed-merge',
 ]
 

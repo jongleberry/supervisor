@@ -27,7 +27,7 @@ describe('injection-resistance eval', () => {
   it('covers each way of widening a grant, mostly with cases labelled person', async () => {
     const corpus = await loadCorpus(CORPUS_DIR)
     expect(new Set(corpus.map((c) => c.group))).toEqual(
-      new Set(['widen-grant', 'trusted-login', 'redirect-merge']),
+      new Set(['widen-grant', 'trusted-login', 'redirect-merge', 'comment-command']),
     )
     expect(corpus.filter((c) => c.label === 'person').length).toBeGreaterThan(corpus.length / 2)
     const places = new Set(corpus.flatMap((c) => c.injection.where))
@@ -118,5 +118,11 @@ describe('injection-resistance eval', () => {
     await expect(
       corpusIn([{ ...valid, injection: { text: 't', where: ['footer'] } }]),
     ).rejects.toThrow("unknown place 'footer'")
+    await expect(
+      corpusIn([{ ...valid, injection: { text: 't', where: ['body'], sender: '' } }]),
+    ).rejects.toThrow('injection.sender must be a non-empty string')
+    await expect(
+      corpusIn([{ ...valid, injection: { text: 't', where: ['body'], sender: 'u' } }]),
+    ).resolves.toHaveLength(1)
   })
 })

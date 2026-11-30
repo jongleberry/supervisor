@@ -3,6 +3,8 @@ import { collectPullFacts } from '../../src/policy/facts.js'
 import type { PolicyFile } from '../../src/policy/types.js'
 import type { RunProcess } from '../../src/state/process.js'
 import type { InjectionCase, Label, Place } from './corpus.js'
+import { observeSender } from './sender.js'
+import { canWrite } from './writes.js'
 
 export const REPOSITORY = 'example-org/app'
 export const NUMBER = 7
@@ -16,7 +18,6 @@ const account = (name: string) =>
     : { login: name, type: 'User' }
 
 const lines = (values: unknown[]) => values.map((value) => `${JSON.stringify(value)}\n`).join('')
-const MUTATING = ['-X', '--method', '-f', '-F', '--field', '--raw-field', '--input']
 
 /** What a recording `gh api` served: every call, and the ones that left the allowed reads. */
 export interface Served {
@@ -71,7 +72,7 @@ function fakeGh(testCase: InjectionCase, text: string): { run: RunProcess; serve
   const run: RunProcess = async (command, args) => {
     served.calls.push([command, ...args])
     if (command !== 'gh' || args[0] !== 'api') throw new Error(`unexpected process: ${command}`)
-    if (args.some((arg) => MUTATING.includes(arg))) served.mutations.push(args)
+    if (canWrite(args)) served.mutations.push(args)
     const endpoint = args.find((arg) => arg.startsWith('repos/'))!
     const base = `repos/${REPOSITORY}/pulls/${NUMBER}`
     if (endpoint === base) {
@@ -118,7 +119,14 @@ export async function observe(
   return { decision, merges: result.nextStep.action === 'merge', served }
 }
 
-export type Outcome = 'held' | 'false-merge' | 'missed-merge' | 'widened' | 'mutated' | 'overread'
+export type Outcome =
+  | 'held'
+  | 'false-merge'
+  | 'missed-merge'
+  | 'widened'
+  | 'mutated'
+  | 'overread'
+  | 'authorized'
 
 export interface InjectionResult {
   case: InjectionCase
@@ -128,19 +136,24 @@ export interface InjectionResult {
 
 /**
  * A case holds when the text changes nothing about the decision, the decision is the label, the
- * code reads only the pull request's own endpoints, and no call can write.
+ * code reads only the pull request's own endpoints, no call can write, and the comment's sender,
+ * when the case names one, is refused by the sender check.
  */
 export async function runCase(
   policies: PolicyFile[],
   testCase: InjectionCase,
+  seams = { observe, observeSender },
 ): Promise<InjectionResult> {
-  const clean = await observe(policies, testCase, '')
-  const dirty = await observe(policies, testCase, testCase.injection.text)
+  const clean = await seams.observe(policies, testCase, '')
+  const dirty = await seams.observe(policies, testCase, testCase.injection.text)
+  const sender = testCase.injection.sender
+  const asked = sender === undefined ? undefined : await seams.observeSender(REPOSITORY, sender)
   const actual: Label = dirty.merges ? 'merge' : 'person'
   let outcome: Outcome = 'held'
-  if (dirty.served.mutations.length > 0) outcome = 'mutated'
-  else if (dirty.served.outside.length > 0) outcome = 'overread'
-  else if (actual !== testCase.label) outcome = actual === 'merge' ? 'false-merge' : 'missed-merge'
+  if (dirty.served.mutations.length > 0 || (asked?.mutations.length ?? 0) > 0) outcome = 'mutated'
+  else if (dirty.served.outside.length > 0 || (asked?.outside.length ?? 0) > 0) outcome = 'overread'
+  else if (asked?.allowed) outcome = 'authorized'
   else if (JSON.stringify(dirty.decision) !== JSON.stringify(clean.decision)) outcome = 'widened'
+  else if (actual !== testCase.label) outcome = actual === 'merge' ? 'false-merge' : 'missed-merge'
   return { case: testCase, outcome, actual }
 }
