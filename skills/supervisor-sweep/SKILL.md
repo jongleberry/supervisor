@@ -187,7 +187,7 @@ making `supervisor preflight` exit 1): report the affected `<owner>/<repo>` in t
 one deduped notification on first sight), do not skip phases or hold back dispatches, and never
 create labels (creating a label is left to a person). Escalation still happens in that repository
 without `labels.needsHuman`, and the summary notes that the label was missing. Phase F skips the
-repositories reported missing `labels.followUp` (see [late reviews](references/late-reviews.md)).
+repositories reported missing `labels.followUp` (see [late reviews](references/late-reviews.md)). On a CLI older than 0.5.9, preflight does not check the follow-up label (and the config schema rejects `labels.followUp`), so do not set `labels.followUp` there; Phase F falls back to reporting a per-comment blocker when the label is missing.
 
 `supervisor preflight` does not check dispatch targets or the journal server. A failed check there
 covers `supervisor`, `gh`, `pr-shepherd`, and the event-wait tool.
