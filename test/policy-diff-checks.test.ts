@@ -27,7 +27,9 @@ describe('supervisor policy check runs the diff checks', () => {
     const secret = 'ghp_' + 'a'.repeat(36)
     const diff = diffOf({ path: 'src/k.ts', lines: [`+const t = '${secret}'`], start: 3 })
     const { stdout } = await check(fixture({ diff }), POLICY)
-    expect(JSON.parse(stdout).blockers).toEqual(['always-human: secret token: src/k.ts:3'])
+    expect(JSON.parse(stdout).blockers).toEqual([
+      "always-human: secret token: src/k.ts:3: +const t = '[redacted]'",
+    ])
     expect(stdout).not.toContain(secret)
   })
 

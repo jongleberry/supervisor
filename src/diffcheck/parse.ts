@@ -11,6 +11,8 @@ export function parseDiff(diff: string): DiffFile[] {
   let oldLine = 0
   let newLine = 0
   let block = 0
+  let oldSide: string[] = []
+  let newSide: string[] = []
   for (const raw of diff.split('\n')) {
     const header = DIFF_HEADER.exec(raw)
     if (header) {
@@ -27,6 +29,8 @@ export function parseDiff(diff: string): DiffFile[] {
       newLine = Number(hunk[2])
       inHunk = true
       block += 1
+      oldSide = []
+      newSide = []
     } else if (!inHunk) {
       if (raw.startsWith('new file mode')) file.status = 'added'
       else if (raw.startsWith('deleted file mode')) file.status = 'deleted'
@@ -35,12 +39,32 @@ export function parseDiff(diff: string): DiffFile[] {
         file.oldPath = raw.slice('rename from '.length)
       } else if (raw.startsWith('rename to ')) file.path = raw.slice('rename to '.length)
     } else if (raw.startsWith('+')) {
-      file.lines.push({ kind: 'add', line: newLine, text: raw.slice(1), block })
+      const text = raw.slice(1)
+      newSide.push(text)
+      file.lines.push({
+        kind: 'add',
+        line: newLine,
+        text,
+        block,
+        side: newSide,
+        at: newSide.length - 1,
+      })
       newLine += 1
     } else if (raw.startsWith('-')) {
-      file.lines.push({ kind: 'remove', line: oldLine, text: raw.slice(1), block })
+      const text = raw.slice(1)
+      oldSide.push(text)
+      file.lines.push({
+        kind: 'remove',
+        line: oldLine,
+        text,
+        block,
+        side: oldSide,
+        at: oldSide.length - 1,
+      })
       oldLine += 1
     } else if (raw.startsWith(' ')) {
+      oldSide.push(raw.slice(1))
+      newSide.push(raw.slice(1))
       oldLine += 1
       newLine += 1
       block += 1

@@ -9,6 +9,9 @@ export interface DiffLine {
   text: string
   /** Lines of one uninterrupted run of changes share a block; context or a new hunk starts another. */
   block: number
+  /** The hunk's lines on this line's side (context and its own kind), and this line's index in them. */
+  side: readonly string[]
+  at: number
 }
 
 export interface DiffFile {

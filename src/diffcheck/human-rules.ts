@@ -1,4 +1,5 @@
 import { isProtectedPath } from '../policy/protected.js'
+import { PRIVATE_KEY, SECRET_LITERAL, SECRET_TOKEN, hitLine } from './secrets.js'
 import type { DiffFile, Hit } from './types.js'
 
 export const DOC_FILE = /\.(md|mdx|txt|rst|adoc)$/i
@@ -26,8 +27,6 @@ interface ContentRule {
   pattern: RegExp
   /** Whether a removed line counts too: dropping a lock or a permission changes what is held. */
   removed?: boolean
-  /** Leave the matched line out of the hit: it holds the secret. */
-  redact?: boolean
 }
 
 const CONTENT_RULES: readonly ContentRule[] = [
@@ -44,25 +43,9 @@ const CONTENT_RULES: readonly ContentRule[] = [
     scope: 'ci',
     pattern: /\$\{\{\s*secrets\.|\bsecrets:\s*inherit\b/,
   },
-  {
-    rule: 'private key',
-    scope: 'code',
-    redact: true,
-    pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
-  },
-  {
-    rule: 'secret token',
-    scope: 'code',
-    redact: true,
-    pattern:
-      /\b(gh[pousr]_[A-Za-z0-9]{36,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|sk_live_\w{16,})/,
-  },
-  {
-    rule: 'secret literal',
-    scope: 'code',
-    redact: true,
-    pattern: /\b(secret|password|passwd|api[_-]?key|token)\w*\s*[:=]\s*['"][^'"\s]{12,}['"]/i,
-  },
+  { rule: 'private key', scope: 'code', pattern: PRIVATE_KEY },
+  { rule: 'secret token', scope: 'code', pattern: SECRET_TOKEN },
+  { rule: 'secret literal', scope: 'code', pattern: SECRET_LITERAL },
   {
     rule: 'lock or isolation level',
     scope: 'code',
@@ -126,7 +109,7 @@ function contentHits(file: DiffFile): Hit[] {
   const doc = DOC_FILE.test(file.path)
   const hits: Hit[] = []
   for (const entry of file.lines) {
-    for (const { rule, scope, pattern, removed, redact } of CONTENT_RULES) {
+    for (const { rule, scope, pattern, removed } of CONTENT_RULES) {
       if (scope === 'ci' ? !ci : doc) continue
       if (entry.kind === 'remove' && !removed) continue
       if (!pattern.test(entry.text)) continue
@@ -136,7 +119,7 @@ function contentHits(file: DiffFile): Hit[] {
         rule,
         file: file.path,
         line: entry.line,
-        ...(redact ? {} : { text: `${sign}${entry.text.trim().slice(0, 120)}` }),
+        text: `${sign}${hitLine(entry.text, 120)}`,
       })
     }
   }

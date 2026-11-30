@@ -117,14 +117,14 @@ describe('always-human path rules', () => {
   })
 })
 
-describe('always-human secrets stay out of the hit', () => {
+describe('always-human secrets are masked in the hit', () => {
   it.each([
-    ['private key', '+const k = `-----BEGIN RSA PRIVATE KEY-----`'],
-    ['secret token', `+const t = '${'ghp_' + 'a'.repeat(36)}'`],
-    ['secret literal', "+const apiKey = 'abcdefghijklmnop'"],
-  ])('leaves the text of a %s out', (rule, line) => {
+    ['private key', '+const k = `-----BEGIN RSA PRIVATE KEY-----`', '+const k = `[redacted]`'],
+    ['secret token', `+const t = '${'ghp_' + 'a'.repeat(36)}'`, "+const t = '[redacted]'"],
+    ['secret literal', "+const apiKey = 'abcdefghijklmnop'", '+const [redacted]'],
+  ])('masks the secret of a %s', (rule, line, text) => {
     const found = scanDiff(diffOf({ path: 'src/k.ts', lines: [line] }), ['always-human'])
-    expect(found).toEqual([{ check: 'always-human', rule, file: 'src/k.ts', line: 1 }])
+    expect(found).toEqual([{ check: 'always-human', rule, file: 'src/k.ts', line: 1, text }])
   })
 })
 

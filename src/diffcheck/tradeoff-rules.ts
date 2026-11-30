@@ -1,4 +1,6 @@
 import { DOC_FILE } from './human-rules.js'
+import { closesTestCall } from './opener.js'
+import { hitLine } from './secrets.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
 
 /** Tests, test-runner configuration, CI files and package scripts: where a flake fix trades coverage. */
@@ -62,17 +64,21 @@ const keyOf = (text: string) => KEY.exec(text.replace(TIMER, ''))?.[0]?.toLowerC
 function timeoutHits(file: DiffFile): Hit[] {
   const hits: Hit[] = []
   const positional = TEST_FILE.test(file.path)
-  const timeoutLine = (text: string) => named(text) || (positional && POSITIONAL.test(text))
+  const timeoutLine = (line: DiffLine) =>
+    named(line.text) ||
+    (positional &&
+      POSITIONAL.test(line.text) &&
+      (!/^\s*\}/.test(line.text) || closesTestCall(line)))
   const byBlock = Map.groupBy(file.lines, (line) => line.block)
   for (const lines of byBlock.values()) {
-    const removed = lines.filter((line) => line.kind === 'remove' && timeoutLine(line.text))
-    for (const line of lines.filter((l) => l.kind === 'add' && timeoutLine(l.text))) {
+    const removed = lines.filter((line) => line.kind === 'remove' && timeoutLine(line))
+    for (const line of lines.filter((l) => l.kind === 'add' && timeoutLine(l))) {
       // Pair by the text around the numbers, so a deleted timeout line cannot shift the pairing.
       let index = removed.findIndex((old) => skeleton(old.text) === skeleton(line.text))
       if (index >= 0) {
         const [old] = removed.splice(index, 1)
         if (raisesTimeout(old!.text, line.text)) {
-          hits.push(hit('raises a timeout', file, line, `was: ${old!.text.trim().slice(0, 80)}`))
+          hits.push(hit('raises a timeout', file, line, `was: ${hitLine(old!.text, 80)}`))
         }
         continue
       }
@@ -84,7 +90,7 @@ function timeoutHits(file: DiffFile): Hit[] {
         const [old] = removed.splice(index, 1)
         const [was, now] = [numbers(old!.text)[0], numbers(line.text)[0]]
         if (now !== undefined && (was === undefined || now > was)) {
-          hits.push(hit('raises a timeout', file, line, `was: ${old!.text.trim().slice(0, 80)}`))
+          hits.push(hit('raises a timeout', file, line, `was: ${hitLine(old!.text, 80)}`))
         }
       } else if (NEW_TIMEOUT.test(line.text.replace(TIMER, ''))) {
         hits.push(hit('raises a timeout', file, line, 'was: none'))
@@ -95,7 +101,7 @@ function timeoutHits(file: DiffFile): Hit[] {
 }
 
 function hit(rule: string, file: DiffFile, line: DiffLine, note = ''): Hit {
-  const text = `+${line.text.trim().slice(0, 120)}${note ? ` (${note})` : ''}`
+  const text = `+${hitLine(line.text, 120)}${note ? ` (${note})` : ''}`
   return { check: 'tradeoff', rule, file: file.path, line: line.line, text }
 }
 
