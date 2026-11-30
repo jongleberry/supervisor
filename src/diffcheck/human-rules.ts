@@ -2,6 +2,7 @@ import { isProtectedPath } from '../policy/protected.js'
 import {
   MAX_LINE,
   PRIVATE_KEY,
+  SECRET_ASSIGN,
   SECRET_LITERAL,
   SECRET_TOKEN,
   hitLine,
@@ -55,6 +56,7 @@ const CONTENT_RULES: readonly ContentRule[] = [
   { rule: 'private key', scope: 'code', pattern: PRIVATE_KEY },
   { rule: 'secret token', scope: 'code', pattern: SECRET_TOKEN },
   { rule: 'secret literal', scope: 'code', pattern: SECRET_LITERAL },
+  { rule: 'secret assignment', scope: 'code', pattern: SECRET_ASSIGN },
   {
     rule: 'lock or isolation level',
     scope: 'code',
