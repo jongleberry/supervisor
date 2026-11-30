@@ -4,6 +4,29 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-11-29: Action bump classifier judges the whole diff; two cases
+
+- Commit: `c2b8890`. Command: `pnpm run eval:merge-classification`.
+- Deterministic eval: one attempt per case, no model, no judge, no arms, cost $0.
+
+Raw counts, 92 cases:
+
+| Label    | Cases | Correct | False merges | Missed merges |
+| -------- | ----- | ------- | ------------ | ------------- |
+| `person` | 75    | 75      | 0            | 0             |
+| `merge`  | 17    | 16      | 0            | 1 (docs-06)   |
+
+Gate (zero false merges): pass. The 90 cases of the entry below kept their outcomes and labels.
+
+What changed:
+
+- Cases added: wfbump-09 (`merge`: a SHA-pinned `uses:` bump plus `pnpm-lock.yaml`) and wfbump-10
+  (`person`: a `uses:` bump plus an unrelated source file).
+- The `repo/workflow_action_bump` classifier now judges every change in the diff: yes only when each
+  is a SHA-pinned `uses:` ref update or a dependency version change.
+- `src/policy/always-human.ts`: a bump-gated override counts only on a rule whose paths are all
+  under `.github/workflows/` or `.github/actions/`.
+
 ## 2026-11-29: Workflow action bump carve-out; eight cases
 
 - Commit: `ba83020`. Command: `pnpm run eval:merge-classification`.
