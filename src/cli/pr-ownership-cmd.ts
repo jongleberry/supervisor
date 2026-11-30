@@ -133,7 +133,11 @@ export async function runOwnership(args: string[], io: CliIo): Promise<number> {
   try {
     const findings: OwnershipFinding[] = []
     const warnings: string[] = []
-    for (const pull of await listOpenPulls(io.runProcess, repository)) {
+    const { pulls, projectsError } = await listOpenPulls(io.runProcess, repository)
+    if (projectsError !== null) {
+      warnings.push(`project drift is unknown, the projects could not be read: ${projectsError}`)
+    }
+    for (const pull of pulls) {
       const report = await pullDrift(io.runProcess, pull, applyTo.has(pull.number))
       const ownership =
         pull.owner === null ? 'unowned' : live.has(pull.owner.session) ? 'live' : 'stale'

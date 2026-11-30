@@ -134,7 +134,7 @@ describe('supervisor pr ownership', () => {
       stuck.run,
     )
     expect(bad.code).toBe(1)
-    expect(bad.stderr).toContain('invalid endCursor')
+    expect(bad.stderr).toContain('endCursor')
   })
 
   it('exits 1 on a failing or malformed GitHub read', async () => {

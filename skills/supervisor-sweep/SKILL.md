@@ -422,14 +422,17 @@ pass it in:
 4. Run `supervisor pr ownership <owner>/<repo> --sessions <file> --json`.
 
 - `stale`: the PR's latest author or shepherd provenance comment names a session that is not live.
-  Route it as unowned work, to the owner of its area if there is one.
+  Before routing it, read the PR's latest provenance comment and the live session list again: a
+  session that started after the list was written may now own it. Only if no live session does,
+  route it as unowned work, to the owner of its area if there is one.
 - `unowned`: no provenance comment from the PR's author, so no owner is known. Report it and never
   guess one; pick it up only under the loop's rules for unowned work.
 - `drift`: the PR's milestone or open projects differ from those of the issues it closes. Add
   `--apply-taxonomy --pr <N>` (repeat `--pr`) to write the missing milestone (only when the PR
   has none) and missing open projects. It is a GitHub write and touches only the PRs named, so
   name only those this sweep may act on. A PR with a different milestone is reported and left
-  for its owner.
+  for its owner. A token without `read:project` cannot read projects: the command then warns that
+  project drift is unknown and still reports ownership and milestone drift.
 
 ## Stale git locks
 

@@ -47,7 +47,7 @@ function parseAuthorLogin(raw: unknown, label: string): string | null {
   return raw.login.toLowerCase()
 }
 
-async function runGraphql(
+export async function runGraphql(
   run: RunProcess,
   query: string,
   owner: string,
@@ -79,7 +79,11 @@ async function runGraphql(
   return raw.data
 }
 
-function parsePageInfo(raw: unknown, label: string, prev: string | undefined): string | undefined {
+export function parsePageInfo(
+  raw: unknown,
+  label: string,
+  prev: string | undefined,
+): string | undefined {
   if (!isObject(raw) || typeof raw.hasNextPage !== 'boolean') {
     badResponse(`returned unexpected ${label} pageInfo`)
   }

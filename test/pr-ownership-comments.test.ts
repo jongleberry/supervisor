@@ -67,6 +67,8 @@ describe('supervisor pr ownership with long comment histories', () => {
   it('exits 1 on a malformed or looping older-comments read', async () => {
     const bad = [
       okJson({}),
+      okJson({ data: {} }),
+      okJson({ data: { repository: { pullRequest: null } } }),
       okJson({ data: { repository: { pullRequest: { comments: { nodes: 1 } } } } }),
       olderPage([comment('x')], 'c1'),
     ]

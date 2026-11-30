@@ -61,11 +61,29 @@ export function pageOf(nodes: unknown[], next?: string) {
   })
 }
 
-export function world(pages: ProcessResult[], issues: Record<string, IssueInput | undefined>) {
+/** The page of nodes `pages` holds, as the separate projects query answers it. */
+function projectsOf(page: ProcessResult): ProcessResult {
+  const parsed = JSON.parse(page.stdout) as {
+    data?: { repository?: { pullRequests?: { nodes?: Array<Record<string, unknown>> } } }
+  }
+  const nodes = (parsed.data?.repository?.pullRequests?.nodes ?? []).map((n) => ({
+    number: n.number,
+    projectItems: n.projectItems,
+  }))
+  return okJson({ data: { repository: { pullRequests: { nodes } } } })
+}
+
+export function world(
+  pages: ProcessResult[],
+  issues: Record<string, IssueInput | undefined>,
+  projects?: ProcessResult,
+) {
   return createFakeGh((args) => {
     const query = getFieldArg(args, 'query') ?? ''
     if (query.includes('pullRequests(')) {
-      return pages[getFieldArg(args, 'cursor') === undefined ? 0 : 1]!
+      const page = pages[getFieldArg(args, 'cursor') === undefined ? 0 : 1]!
+      if (!query.includes('projectItems')) return page
+      return projects ?? projectsOf(page)
     }
     if (query.includes('addProjectV2ItemById')) return okJson({ data: {} })
     if (args.includes('PATCH')) return okJson({ milestone: 1 })

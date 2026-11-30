@@ -52,8 +52,9 @@ export async function pullDrift(
       })
       if (pull.milestone === null) addMilestone ??= milestone
     }
-    for (const project of context.projects) {
-      if (!project.open || pull.projects.some((p) => p.id === project.id)) continue
+    // Without the pull request's projects, project drift is unknown, not absent.
+    for (const project of pull.projects === null ? [] : context.projects) {
+      if (!project.open || pull.projects!.some((p) => p.id === project.id)) continue
       drift.push({ kind: 'project', issue, expected: project.title, actual: null })
       addProjects.set(project.id, project.title)
     }
