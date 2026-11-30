@@ -1,3 +1,5 @@
+import { rm } from 'node:fs/promises'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { classifyGh, policy, PR, tempDir, writeTree } from './helpers/classify.js'
 import { PolicyLoadError } from '../src/policy/types.js'
@@ -27,15 +29,19 @@ async function tree(root: string, nested: string): Promise<string> {
   return dir
 }
 
+async function refusal(dir: string): Promise<string> {
+  const error = await loadPolicySet({ dir }, {}, dir).then(
+    () => undefined,
+    (err: unknown) => err,
+  )
+  expect(error).toBeInstanceOf(PolicyLoadError)
+  return (error as PolicyLoadError).message
+}
+
 describe('a repo/classify named by several policy files', () => {
   it('is refused by policy check when the definitions differ', async () => {
     const dir = await tree(def('One'), def('Other'))
-    const error = await loadPolicySet({ dir }, {}, dir).then(
-      () => undefined,
-      (err: unknown) => err,
-    )
-    expect(error).toBeInstanceOf(PolicyLoadError)
-    expect((error as PolicyLoadError).message).toContain('repo/classify is defined differently in')
+    expect(await refusal(dir)).toContain('repo/classify is defined differently in')
   })
 
   it('loads when the definitions are the same', async () => {
@@ -54,13 +60,23 @@ describe('a repo/classify named by several policy files', () => {
     expect(result.stderr).toContain('repo/classify is defined differently in')
   })
 
-  it('leaves a nested definition that is itself invalid to its own report', async () => {
+  it('is refused naming the folder when a nested definition is invalid', async () => {
     const dir = await tree(def('One'), 'wrong')
-    await expect(loadPolicySet({ dir }, {}, dir)).resolves.toBeDefined()
+    const message = await refusal(dir)
+    expect(message).toContain('has no valid definition in')
+    expect(message).toContain('packages/app/.claude/classifiers/classify')
   })
 
-  it('leaves a root definition that is itself invalid to its own report', async () => {
+  it('is refused naming the folder when a nested definition is missing', async () => {
+    const dir = await tree(def('One'), def('One'))
+    await rm(join(dir, 'packages/app/.claude/classifiers/classify/def.yml'))
+    const message = await refusal(dir)
+    expect(message).toContain('has no valid definition in')
+    expect(message).toContain('packages/app/.claude/classifiers/classify')
+  })
+
+  it('is refused when the root definition is invalid', async () => {
     const dir = await tree('wrong', def('One'))
-    await expect(loadPolicySet({ dir }, {}, dir)).resolves.toBeDefined()
+    expect(await refusal(dir)).toContain('has no valid definition in')
   })
 })
