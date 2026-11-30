@@ -23,13 +23,23 @@ An agent delegates a PR with `/shepherd` as the [agent handoff](#agent-handoff).
 - **`/plan` on an issue or PR:** a planning subagent drafts a plan with the `planning` skill. This
   is interactive: ask the human the plan's open questions (a question to a person; in Claude Code,
   for example, `AskUserQuestion`), revise, and post the plan as a comment only after the human has
-  reviewed it. Never post an unreviewed plan.
+  reviewed it. Never post an unreviewed plan. The subagent edits nothing, creates no branch and
+  posts nothing: it returns a draft plan and its open questions, each with a recommended answer.
+  Stop if the issue is closed or the request is gone.
 - **`/fix` on an issue:** an implementation-tier worker in an isolated worktree opens a new PR that
   links the issue through the `supervisor-pr` flow (`pr_create`), which posts the provenance
   comment that selects the PR for Phase B triage. No label is applied at creation, and no `/fix`
-  dispatch is held back for a missing label.
+  dispatch is held back for a missing label. On a 401, a 403 or a rate limit, stop and report an
+  infrastructure failure. Before opening a PR, search for one that owns the issue; a match counts
+  only if it is in the same repository and authored by the automation. Never open a duplicate.
+  Check the head SHA again before pushing, and stop if verification fails. When several approaches
+  would change the scope, report Problem, Options and Recommendation instead of guessing. The
+  worker gives the loop its reason and does not comment; it names any branch it pushed. The default
+  branch moving ahead is not a reason to stop: rebase instead.
 - **`/fix` on a PR:** the worker pushes the fix to that PR's branch, only when the branch is in the
-  same repository; never push to a fork. After the push the head is new, so
+  same repository; never push to a fork. Verify the PR's identity again before editing, and push
+  with an exact lease (`--force-with-lease=<branch>:<expected sha>`). Keep unpublished work and
+  fetch the live head; never `git reset --hard`. After the push the head is new, so
   [ready and merge](ready-and-merge.md) step 5 runs again for it.
 - A `/fix` result merges only when the merge authority allows it; otherwise escalate it.
 
