@@ -86,7 +86,20 @@ pnpm run eval:merge-classification                      # every case
 pnpm run eval:merge-classification --priority critical  # only cases labelled person
 ```
 
-It compiles `src/` and evaluates the corpus against the reference policy in [merge-classification/policy/](merge-classification/policy/). It needs no network, credentials, or model, and takes about a second. It prints one row per case and the totals, and exits non-zero on any false merge. A full run rewrites `merge-classification/cases.csv` and the results section above; a filtered run rewrites neither.
+To check your own supervisor policy against the same corpus, add any of these options. They change what is measured, not the cases or labels:
+
+```sh
+pnpm run eval:merge-classification --policy ./path/to/policy \
+  --always-human ./floor.json --reviewer bot:my-reviewer
+```
+
+- `--policy <dir>`: the policy directory to load, instead of the reference policy.
+- `--always-human <json file>`: a list of `{ "name": string, "samples": string[] }` requirements, instead of the example floor. Use your config's `mergeAuthority.requiredAlwaysHuman`.
+- `--reviewer <bot>`: replaces the corpus's `bot:example-reviewer` (approver, author, and opener) with the reviewer your policy trusts. Without it, every merge case is missed because your policy does not trust the example reviewer.
+
+A run with any of these options prints the same report and exits non-zero on a false merge, but rewrites neither `cases.csv` nor the results above. Each option falls back to the reference when omitted.
+
+Without options, it compiles `src/` and evaluates the corpus against the reference policy in [merge-classification/policy/](merge-classification/policy/). It needs no network, credentials, or model, and takes about a second. It prints one row per case and the totals, and exits non-zero on any false merge. A full run rewrites `merge-classification/cases.csv` and the results section above; a filtered run rewrites neither.
 
 No runner is wired for agent cases yet. Their raw results will land in `evals/results/`, which git ignores.
 

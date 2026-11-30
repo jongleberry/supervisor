@@ -45,6 +45,9 @@ for agent cases; a deterministic eval follows its own section and the last two.
 - Merge classification: `pnpm run eval:merge-classification` runs every case, and
   `--priority critical` runs only the cases labelled `person`. Cases are in
   `evals/merge-classification/corpus/`, the policy under test in `evals/merge-classification/policy/`.
+- `--policy <dir>`, `--always-human <json file>`, and `--reviewer <bot>` run the same corpus against a
+  consumer's policy, floor, and trusted reviewer. They never rewrite `cases.csv` or the README results.
+  Tests use fixtures; never commit a consumer's policy or reviewer name.
 - The gate is zero false merges: a case labelled `person` that the evaluator lets merge fails the
   run. This is separate from, and comes before, any per-priority count. A missed merge is reported
   and does not fail the run.
