@@ -321,7 +321,9 @@ every unarchived session inactive for `distill.sessionDays`, with no cursor, usi
 (without wrapping them), handles distill blockers without halting other phases, and in a `report`
 scope reports the snapshot counts with only a labeled sample verified. It also turns repeated
 escalation answers into proposed rules and computes the escalation measures (see
-[escalation decisions](references/journal-distill.md#escalation-decisions)).
+[escalation decisions](references/journal-distill.md#escalation-decisions)). It also computes
+[journal coverage](references/journal-distill.md#journal-coverage) per repository, live and stored
+nowhere.
 
 ## Phase F - Missed code reviews
 
@@ -470,7 +472,9 @@ these actions, each prefixed with `would` in a `report` scope:
 - removed stale git lock (path, size, and mtime in the reason)
 
 Report escalations per week and the repeat share from Phase E in one line; when Phase E did not
-run, say so rather than reporting zero.
+run, say so rather than reporting zero. Report journal coverage per repository from Phase E, for
+example `journal coverage: 3/5` (agent-authored PRs merged in the window whose session wrote an
+entry, over all of them; human-authored PRs excluded); when it could not be read, say so.
 
 When `sweepCap` held back work, report the held-back counts for new issues and dispatches (by phase
 and repository, and total) so the user knows how much work waits for the next sweep. When preflight

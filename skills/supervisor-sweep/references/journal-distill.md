@@ -54,6 +54,28 @@ the other entries, in the same run:
    escalations per week (those decisions) and the repeat share (those decisions whose question
    already had the same answer earlier in the journal, divided by all of them).
 
+## Journal coverage
+
+Computed live every sweep and stored nowhere (no state key, file or cache); the journal can be read
+only through MCP tools, so this is a procedure and not a CLI command. It runs in every scope, in
+`report` too, because it only reads. Per repository in the scope:
+
+1. List the PRs merged since the previous sweep's window (`lastSweepAt`, or the last 24 hours when
+   unset) with `gh pr list --repo <owner>/<repo> --state merged --search "merged:>=<ISO>" --limit 1000
+   --json number,author,comments --jq '<filter>'`, filtering on the comment node's own `author.login` and
+   `body`. A result at the limit is truncated: narrow the window and rerun.
+2. Keep a PR only when a comment by the PR's own author starts with the line
+   `<!-- supervisor:provenance v1 -->` and has `- role: author`; its `- session: <id>` line is the
+   session. A PR with no such comment is human-authored and is excluded from numerator and
+   denominator.
+3. For each distinct session id, read the journal live with agent-blackboard's `entry_get` (or
+   `session_search` with `sessionId`, which also finds archived sessions with `archived: 1`). The
+   session is covered when it holds at least one entry. A session not found counts as uncovered.
+   Judge nothing about entry quality.
+4. Report `journal coverage: <covered>/<total>` per repository, counting PRs (a session behind two
+   PRs counts twice). A repository with no agent-authored merged PR shows `journal coverage: none`.
+   When the journal cannot be read, say so instead of reporting zero.
+
 ## When the distill cannot run
 
 The distill can fail before inspection — for example when partitioning refuses a session that
