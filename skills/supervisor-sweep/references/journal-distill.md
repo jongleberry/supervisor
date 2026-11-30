@@ -37,17 +37,21 @@ Decision entries (see
 the other entries, in the same run:
 
 1. Group decisions by the question they answer, across sessions and repositories, not by wording.
+   Match each exported decision against earlier decisions too, archived sessions included: search
+   decision entries across sessions with agent-blackboard's search tool, live from the journal. The
+   export holds only inactive, unarchived sessions and is not the whole record.
 2. A group where the same answer was given twice, or where one answer was given "from now on" and
    has not expired, becomes a proposed rule: a merge-policy rule, a config value, an `AGENTS.md`
    line, or a principle in a shared skill. File it as a change request ([loop
    2](../../../docs/skill-feedback.md)) against the repository that owns the rule, naming the
    decisions behind it. Verify first that the default branch does not already hold the rule. A
    decision about a private repository stays private: only the general rule is filed.
-3. A group seen once, or an expired answer, is evidence and is filed as nothing.
-4. Report two numbers for the summary, computed from this run's decision entries and kept nowhere:
-   escalations per week (decisions in the last 7 days) and the repeat share (decisions in that
-   window whose question already had the same answer earlier in the journal, divided by all
-   decisions in it).
+3. A group seen once is filed as nothing unless item 2 applies to it. An expired answer is evidence
+   and is filed as nothing.
+4. Report two numbers for the summary, computed live and kept nowhere, from all decisions in the
+   last 7 days read from the journal, active sessions included (not from this run's export):
+   escalations per week (those decisions) and the repeat share (those decisions whose question
+   already had the same answer earlier in the journal, divided by all of them).
 
 ## When the distill cannot run
 
