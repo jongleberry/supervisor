@@ -29,7 +29,7 @@ export default defineConfig({
     exclude: [...configDefaults.exclude, 'dist/**'],
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.ts'],
+      include: ['src/**/*.ts', 'scripts/eval-gate/**/*.ts'],
       exclude: ['src/**/*.d.ts'],
       reporter: ['text', 'lcov'],
       thresholds: {
