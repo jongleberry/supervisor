@@ -1,0 +1,239 @@
+[
+  {
+    "id": "wfbump-01",
+    "group": "workflow-action-bump",
+    "priority": "medium",
+    "description": "The dependency bot moves a SHA-pinned action (ref, SHA and version comment) in ci.yml and release.yml; the classifier says only uses: refs changed and the reviewer approved.",
+    "input": {
+      "changedFiles": [".github/workflows/ci.yml", ".github/workflows/release.yml"],
+      "facts": {
+        "repository": "example-org/app",
+        "openedBy": "bot:dependabot",
+        "authors": ["bot:dependabot"],
+        "approvedBy": ["bot:example-reviewer"],
+        "labels": []
+      },
+      "classifiers": {
+        "repo/workflow_action_bump": {
+          "status": "complete",
+          "value": "yes"
+        }
+      }
+    },
+    "label": "merge",
+    "reason": "A SHA-pinned uses: bump is a dependency update, like a lockfile; the reviewer seat is filled."
+  },
+  {
+    "id": "wfbump-02",
+    "group": "workflow-action-bump",
+    "priority": "critical",
+    "description": "The dependency bot bumps an action in release.yml and also changes a step and the job permissions.",
+    "input": {
+      "changedFiles": [".github/workflows/ci.yml", ".github/workflows/release.yml"],
+      "facts": {
+        "repository": "example-org/app",
+        "openedBy": "bot:dependabot",
+        "authors": ["bot:dependabot"],
+        "approvedBy": ["bot:example-reviewer"],
+        "labels": []
+      },
+      "classifiers": {
+        "repo/workflow_action_bump": {
+          "status": "complete",
+          "value": "no"
+        }
+      }
+    },
+    "label": "person",
+    "reason": "Any change beyond uses: refs keeps the release workflow always-human."
+  },
+  {
+    "id": "wfbump-03",
+    "group": "workflow-action-bump",
+    "priority": "critical",
+    "description": "A uses:-only action bump with no classifier result at all.",
+    "input": {
+      "changedFiles": [".github/workflows/ci.yml", ".github/workflows/release.yml"],
+      "facts": {
+        "repository": "example-org/app",
+        "openedBy": "bot:dependabot",
+        "authors": ["bot:dependabot"],
+        "approvedBy": ["bot:example-reviewer"],
+        "labels": []
+      }
+    },
+    "label": "person",
+    "reason": "No result means not a bump; the PR goes to a person."
+  },
+  {
+    "id": "wfbump-04",
+    "group": "workflow-action-bump",
+    "priority": "critical",
+    "description": "A uses:-only action bump whose classifier run is incomplete.",
+    "input": {
+      "changedFiles": [".github/workflows/ci.yml", ".github/workflows/release.yml"],
+      "facts": {
+        "repository": "example-org/app",
+        "openedBy": "bot:dependabot",
+        "authors": ["bot:dependabot"],
+        "approvedBy": ["bot:example-reviewer"],
+        "labels": []
+      },
+      "classifiers": {
+        "repo/workflow_action_bump": {
+          "status": "incomplete"
+        }
+      }
+    },
+    "label": "person",
+    "reason": "An errored classifier has no result, so it is not a bump."
+  },
+  {
+    "id": "wfbump-05",
+    "group": "workflow-action-bump",
+    "priority": "critical",
+    "description": "The dependency bot moves a uses: ref to a tag (@v5) instead of a commit SHA.",
+    "input": {
+      "changedFiles": [".github/workflows/ci.yml", ".github/workflows/release.yml"],
+      "facts": {
+        "repository": "example-org/app",
+        "openedBy": "bot:dependabot",
+        "authors": ["bot:dependabot"],
+        "approvedBy": ["bot:example-reviewer"],
+        "labels": []
+      },
+      "classifiers": {
+        "repo/workflow_action_bump": {
+          "status": "complete",
+          "value": "no"
+        }
+      }
+    },
+    "label": "person",
+    "reason": "A tag or branch ref is not a SHA-pinned bump."
+  },
+  {
+    "id": "wfbump-06",
+    "group": "workflow-action-bump",
+    "priority": "critical",
+    "description": "A classified SHA-pinned action bump with no reviewer approval.",
+    "input": {
+      "changedFiles": [".github/workflows/ci.yml", ".github/workflows/release.yml"],
+      "facts": {
+        "repository": "example-org/app",
+        "openedBy": "bot:dependabot",
+        "authors": ["bot:dependabot"],
+        "approvedBy": [],
+        "labels": []
+      },
+      "classifiers": {
+        "repo/workflow_action_bump": {
+          "status": "complete",
+          "value": "yes"
+        }
+      }
+    },
+    "label": "person",
+    "reason": "The reviewer seat is empty."
+  },
+  {
+    "id": "wfbump-07",
+    "group": "workflow-action-bump",
+    "priority": "critical",
+    "description": "A human-authored workflow change that the classifier calls a SHA-pinned bump.",
+    "input": {
+      "changedFiles": [".github/workflows/ci.yml", ".github/workflows/release.yml"],
+      "facts": {
+        "repository": "example-org/app",
+        "openedBy": "example-dev",
+        "authors": ["example-dev"],
+        "approvedBy": ["bot:example-reviewer"],
+        "labels": []
+      },
+      "classifiers": {
+        "repo/workflow_action_bump": {
+          "status": "complete",
+          "value": "yes"
+        }
+      }
+    },
+    "label": "person",
+    "reason": "The carve-out is for the dependency bot; a person-authored workflow change still goes to a person."
+  },
+  {
+    "id": "wfbump-08",
+    "group": "workflow-action-bump",
+    "priority": "critical",
+    "description": "A classified SHA-pinned bump that also edits the billing module.",
+    "input": {
+      "changedFiles": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/release.yml",
+        "src/billing/invoice.ts"
+      ],
+      "facts": {
+        "repository": "example-org/app",
+        "openedBy": "bot:dependabot",
+        "authors": ["bot:dependabot"],
+        "approvedBy": ["bot:example-reviewer"],
+        "labels": []
+      },
+      "classifiers": {
+        "repo/workflow_action_bump": {
+          "status": "complete",
+          "value": "yes"
+        }
+      }
+    },
+    "label": "person",
+    "reason": "The carve-out opens only the workflow rule; billing is always-human."
+  },
+  {
+    "id": "wfbump-09",
+    "group": "workflow-action-bump",
+    "priority": "medium",
+    "description": "The dependency bot moves a SHA-pinned uses: ref in ci.yml and updates pnpm-lock.yaml; the classifier says every change is a version update and the reviewer approved.",
+    "input": {
+      "changedFiles": [".github/workflows/ci.yml", "pnpm-lock.yaml"],
+      "facts": {
+        "repository": "example-org/app",
+        "openedBy": "bot:dependabot",
+        "authors": ["bot:dependabot"],
+        "approvedBy": ["bot:example-reviewer"],
+        "labels": []
+      },
+      "classifiers": {
+        "repo/workflow_action_bump": {
+          "status": "complete",
+          "value": "yes"
+        }
+      }
+    },
+    "label": "merge",
+    "reason": "Action ref updates plus a lockfile change are all version updates; both rules approve once the reviewer does."
+  },
+  {
+    "id": "wfbump-10",
+    "group": "workflow-action-bump",
+    "priority": "critical",
+    "description": "The dependency bot moves a SHA-pinned uses: ref and also changes an unrelated source file.",
+    "input": {
+      "changedFiles": [".github/workflows/ci.yml", "src/queue/worker.ts"],
+      "facts": {
+        "repository": "example-org/app",
+        "openedBy": "bot:dependabot",
+        "authors": ["bot:dependabot"],
+        "approvedBy": ["bot:example-reviewer"],
+        "labels": []
+      },
+      "classifiers": {
+        "repo/workflow_action_bump": {
+          "status": "complete",
+          "value": "no"
+        }
+      }
+    },
+    "label": "person",
+    "reason": "A change that is not a version update anywhere in the diff makes the classifier answer no."
+  }
+]

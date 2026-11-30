@@ -110,6 +110,8 @@ Loading the supervisor policy fails unless its root file sends each required pat
 - it has no `if`, so it applies to every PR
 - its verdict, alone and under each override, is `claude: blocks`, or `claude: comments` with at least one seat that only a person can fill (a verdict with no seats, or only a bot's, asks nobody)
 
+There is one exception, a workflow action bump. A change whose only edits in workflow files (`.github/workflows/**`, `.github/actions/**`, release workflows included) are `uses:` refs that end at a full 40-hex commit SHA is a dependency bump, like a lockfile: it covers the ref or version, its pinned SHA and the trailing version comment (`uses: owner/action@<40 hex> # v5.3.0`). It merges once the trusted reviewer approves. The classifier judges every change in the PR's diff, across all files, not only the workflow lines: it answers yes only when each change is a SHA-pinned `uses:` ref update or a dependency version change in a lockfile or manifest, so a PR of `uses:` refs plus a lockfile change is a yes and any other change anywhere is a no. A tag or branch ref (`@v5`, `@main`), a SHA replaced by a tag, a changed step, `run:` script, `with:` input, permission, secret, env, signing, trigger (`on:`), runner or job, and an added or removed `uses:` step (a new action counts as a new step) all stay always-human. An always-human rule's override may approve only when its `if` cannot hold unless `repo/workflow_action_bump = yes`, either alone or as a term of an AND (`ALL pr/authors = bot:dependabot AND repo/workflow_action_bump = yes`). Any other approving override fails the check. The classifier answers yes only for such a diff and no when unsure. With no result, an incomplete one, or any answer but `yes`, the override does not hold and the rule's verdict, a person, stands. Keep the rule's paths to workflow files, so the override never opens migrations, payments or signing.
+
 Each requirement is a name and sample paths, because two globs cannot be compared but a glob can be tested against a path. `EXAMPLE_ALWAYS_HUMAN` in `src/policy/always-human.ts` is an example list. The eval and the tests pass it. An installation might require something like this:
 
 | Required                | Sample paths a rule must match                                                                                |
@@ -221,15 +223,15 @@ rules:
   - purpose: 'Test-only and docs-only changes merge once the reviewer approves.'
     paths: ['**/test/**', 'docs/**']
     verdict: { claude: approves, seats: '@reviewed' }
-  - purpose: 'Always a person: CI workflows, release and signing, migrations, payments.'
-    paths:
-      [
-        '.github/workflows/**',
-        '**/release/**',
-        '**/signing/**',
-        '**/migrations/**',
-        '**/payments/**',
-      ]
+  - purpose: 'Always a person: CI workflows, unless only SHA-pinned action refs moved.'
+    paths: ['.github/workflows/**', '.github/actions/**']
+    nested: inherit
+    verdict: { claude: comments, seats: 1 }
+    override:
+      - if: 'ALL pr/authors = bot:dependabot AND repo/workflow_action_bump = yes'
+        verdict: { claude: approves, seats: '@reviewed' }
+  - purpose: 'Always a person: release and signing, migrations, payments.'
+    paths: ['**/release/**', '**/signing/**', '**/migrations/**', '**/payments/**']
     nested: inherit
     verdict: { claude: comments, seats: 1 }
   - purpose: 'A change to merge rules always goes to a person.'
