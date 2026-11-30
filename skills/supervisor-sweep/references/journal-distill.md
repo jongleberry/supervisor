@@ -47,8 +47,8 @@ the other entries, in the same run:
    2](../../../docs/skill-feedback.md)) against the repository that owns the rule, naming the
    decisions behind it. Verify first that the default branch does not already hold the rule. A
    decision about a private repository stays private: only the general rule is filed.
-3. A group seen once is filed as nothing unless item 2 applies to it. An expired answer is evidence
-   and is filed as nothing.
+3. A group seen once is filed as nothing unless item 2 applies to it. A group whose answers have
+   all expired is evidence only and is filed as nothing.
 4. Report two numbers for the summary, computed live and kept nowhere, from all decisions in the
    last 7 days read from the journal, active sessions included (not from this run's export):
    escalations per week (those decisions) and the repeat share (those decisions whose question
