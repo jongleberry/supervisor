@@ -4,6 +4,16 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-11-30: Native-reserve cases accepted as a loaded-only measurement
+
+- No new run, no case or number changed. This records a decision on #197 and refers to the #211
+  measurement (entry "Native-reserve prompts stop naming the worker docs"): the skill loaded in 8 of
+  8 attempts for each case, and the agent passed when loaded in 7 of 8 (reached) and 8 of 8
+  (headroom).
+- **User:** accept the loaded-only measurement. No attempt ran without the rule, so these cases show
+  that the rule is followed when the skill loads, not that the model fails without it, and there is
+  no unloaded comparison. `README.md` says so.
+
 ## 2026-11-30: A label no longer decides anything about a merge, so `pr/labels` is removed
 
 - Commit: `3243f1d`, a clean tree. Commands: `pnpm run eval:merge-classification`, which wrote
