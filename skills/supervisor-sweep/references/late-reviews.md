@@ -26,11 +26,17 @@ truncated: split it per repository or into narrower date ranges and rerun.
 A first scan or a backstop rescan can be bigger than one GraphQL rate-limit window. The harvest
 spreads it over several sweeps instead of waiting:
 
-- Run the fetch pass oldest `mergedAt` first and resume from the cursor only: PRs at or after the
-  last fully harvested `mergedAt` are fetched again, and `reviewedComments` dedupes their
-  candidates. Do not skip a PR as already harvested: the listing pass cannot see new review
-  activity, and a PR with no candidates leaves no record. The budget stop applies to the fetch
-  pass. If the listing pass itself hits the limit, stop and advance nothing.
+- Run the fetch pass oldest `mergedAt` first, and run scan part 1 (new merges) before parts 2 and 3
+  so new merges get the budget first. Part 1 resumes from the cursor only (a first scan included,
+  where `scannedThrough` is unset): PRs at or after the last fully harvested `mergedAt` are fetched
+  again, and `reviewedComments` dedupes their candidates. Do not skip a PR as already harvested: the
+  listing pass cannot see new review activity, and a PR with no candidates leaves no record.
+- Parts 2 and 3 always start at the window start, never at `scannedThrough`. If either stops at the
+  rate limit, leave `activityThrough` and `fullScanAt` unadvanced so the next sweep retries it from
+  the window start; never set `fullScanAt` after an incomplete rescan, and a stop in part 2 or 3
+  never moves `scannedThrough`. Known limit: a backstop bigger than one rate-limit window keeps
+  retrying, and the summary reports it each sweep.
+- If the listing pass itself hits the limit, stop and advance nothing.
 - Add `rateLimit { remaining resetAt }` to every query. Stop that owner's harvest before the
   remaining budget runs out, or as soon as GraphQL returns `RATE_LIMITED`. Never sleep until
   `resetAt`, never retry in a loop, and add no REST fallback. The general 403 wait-and-retry in
