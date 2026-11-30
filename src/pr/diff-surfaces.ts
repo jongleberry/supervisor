@@ -16,7 +16,7 @@ export interface Surfaces {
 const DECL_RE =
   /^export\s+(?:default\s+)?(?:declare\s+)?(?:async\s+)?(?:abstract\s+)?(?:function\*?|class|const|let|var|type|interface|enum)\s+([\w$]+)/
 const BRACE_RE = /^export\s*(?:type\s*)?\{([^}]*)(\})?/
-const STAR_RE = /^export\s*\*\s*(?:as\s+[\w$]+\s+)?from\s*['"]([^'"]+)['"]/
+const STAR_RE = /^export\s*\*\s*(?:as\s+([\w$]+)\s+)?from\s*['"]([^'"]+)['"]/
 
 function braceNames(text: string): string[] {
   return text
@@ -26,6 +26,38 @@ function braceNames(text: string): string[] {
     .map((part) => part.split(/\s+as\s+/).pop()!)
 }
 
+const STRING_OR_COMMENT_RE =
+  /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\/.*|\/\*[\s\S]*?\*\//g
+
+/** The text without `//` and `/* *\/` comments; comment markers inside strings stay. */
+function stripComments(text: string): string {
+  return text.replace(STRING_OR_COMMENT_RE, (_all, quoted: string | undefined) => quoted ?? ' ')
+}
+
+/** The names after the first in `export const a = 1, b = 2`: those after a top-level comma. */
+function otherDeclarators(content: string, decl: RegExpExecArray): string[] {
+  if (!/^export\s+(?:declare\s+)?(?:const|let|var)\s/.test(content)) return []
+  const names: string[] = []
+  let depth = 0
+  let quote = ''
+  const rest = stripComments(content.slice(decl[0].length))
+  for (let i = 0; i < rest.length; i++) {
+    const ch = rest[i]!
+    if (quote !== '') {
+      if (ch === '\\') i++
+      else if (ch === quote) quote = ''
+    } else if (ch === '"' || ch === "'" || ch === '`') quote = ch
+    else if ('([{'.includes(ch)) depth++
+    else if (')]}'.includes(ch)) depth--
+    else if (ch === ',' && depth === 0) {
+      // A declarator may carry a type or initializer, or stand bare before the next `,` or `;`.
+      const next = /^\s*([\w$]+)\s*(?:[=:,;]|$)/.exec(rest.slice(i + 1))
+      if (next) names.push(next[1]!)
+    }
+  }
+  return names
+}
+
 function exportNames(content: string, inBlock: boolean): { names: string[]; inBlock: boolean } {
   if (inBlock) {
     return { names: braceNames(content.replace(/\}.*$/, '')), inBlock: !content.includes('}') }
@@ -33,9 +65,10 @@ function exportNames(content: string, inBlock: boolean): { names: string[]; inBl
   const brace = BRACE_RE.exec(content)
   if (brace) return { names: braceNames(brace[1]!), inBlock: brace[2] === undefined }
   const decl = DECL_RE.exec(content)
-  if (decl) return { names: [decl[1]!], inBlock: false }
+  if (decl) return { names: [decl[1]!, ...otherDeclarators(content, decl)], inBlock: false }
   const star = STAR_RE.exec(content)
-  const base = star?.[1]!
+  if (star?.[1] !== undefined) return { names: [star[1]], inBlock: false }
+  const base = star?.[2]!
     .split('/')
     .pop()!
     .replace(/\.[jt]sx?$/, '')
@@ -100,9 +133,10 @@ export function parseDiffSurfaces(diff: string, route: RouteParser = appRouterRo
       (renamedFrom === undefined ? undefined : unquotePath(renamedFrom)) ??
       head?.before ??
       markerPath(meta, '--- ')
+    // A rename names its paths outright; the header is ambiguous when a path holds ` b/`.
     const newPath =
-      head?.after ??
       (renamedTo === undefined ? undefined : unquotePath(renamedTo)) ??
+      head?.after ??
       markerPath(meta, '+++ ')
     if (oldPath === undefined && newPath === undefined) {
       surfaces.warnings.push(
@@ -113,7 +147,13 @@ export function parseDiffSurfaces(diff: string, route: RouteParser = appRouterRo
     if (deleted && oldPath) surfaces.files.push(/[/:]/.test(oldPath) ? `"${oldPath}"` : oldPath)
     if ((deleted || renamedFrom !== undefined) && oldPath) {
       const found = route(oldPath)
-      if (found) surfaces.routes.push(found)
+      // A rename that keeps the route (a moved group folder, say) removes nothing.
+      if (
+        found &&
+        !(renamedFrom !== undefined && newPath !== undefined && route(newPath) === found)
+      ) {
+        surfaces.routes.push(found)
+      }
     }
     const isManifest = (path?: string) => /(?:^|\/)package\.json$/.test(String(path))
     // A rename to a name that is not a manifest removes the manifest, as a deletion does.

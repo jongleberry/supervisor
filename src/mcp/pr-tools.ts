@@ -102,15 +102,26 @@ export async function handlePrCreate(
     })
     try {
       const written = await finishPrWrite(args.repository, pull, prepared, true, deps.runProcess)
-      const advisories = await adviseSupersession(
-        deps.runProcess,
-        args.repository,
-        base,
-        args.head,
-        deps.cwd,
-        await resolveRouteParser(deps.env, deps.cwd, args.repository),
-      )
-      return okResult({ ...written, ...(advisories.length > 0 ? { advisories } : {}) })
+      // The advisory is best effort: the PR is written, so a failed setup is only a warning.
+      let advisories: string[] = []
+      let warnings: string[] = []
+      try {
+        advisories = await adviseSupersession(
+          deps.runProcess,
+          args.repository,
+          base,
+          args.head,
+          deps.cwd,
+          await resolveRouteParser(deps.env, deps.cwd, args.repository),
+        )
+      } catch (err) {
+        warnings = [`The supersession advisory was skipped: ${(err as Error).message}`]
+      }
+      return okResult({
+        ...written,
+        ...(advisories.length > 0 ? { advisories } : {}),
+        ...(warnings.length > 0 ? { warnings } : {}),
+      })
     } catch (err) {
       throw new PrToolError(
         'pr-partially-written',
@@ -156,7 +167,16 @@ export async function handlePrUpdate(
     )
     if (audit.errors.length > 0) {
       const details = audit.errors.map((e) => `- [${e.rule}] ${e.message}`).join('\n')
-      throw new PrToolError('validation-failed', `PR validation failed:\n${details}`)
+      // A client that reads only the text still sees the advisories and warnings.
+      const notes = [
+        ...audit.advisories.map((a) => `- advisory: ${a}`),
+        ...audit.warnings.map((w) => `- warning: ${w}`),
+      ]
+      throw new PrToolError(
+        'validation-failed',
+        `PR validation failed:\n${[details, ...notes].join('\n')}`,
+        { details: auditNotes(audit) },
+      )
     }
     const pull =
       existing !== undefined && args.title === undefined && args.body === undefined

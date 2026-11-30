@@ -9,7 +9,7 @@ async function readFileAt(run: RunProcess, repo: string, path: string, ref: stri
       run,
       [
         'api',
-        `repos/${repo}/contents/${path}?ref=${ref}`,
+        `repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(ref)}`,
         '-H',
         'Accept: application/vnd.github.raw',
       ],
@@ -76,12 +76,29 @@ export async function withRemovedScripts(
   return { surfaces: { ...surfaces, scripts }, warnings }
 }
 
-async function gitShow(run: RunProcess, cwd: string, spec: string): Promise<string | undefined> {
-  const done = await run('git', ['show', spec], { cwd })
+/**
+ * The file at a ref: empty when the ref has no such path, undefined when git failed. `ls-tree`
+ * succeeds with no output for a missing path, so no locale-dependent message is matched.
+ */
+async function gitShow(
+  run: RunProcess,
+  cwd: string,
+  ref: string,
+  path: string,
+): Promise<string | undefined> {
+  const listed = await run('git', ['ls-tree', '--full-tree', '--name-only', ref, '--', path], {
+    cwd,
+  })
+  if (listed.code !== 0) return undefined
+  if (listed.stdout.trim() === '') return ''
+  const done = await run('git', ['show', `${ref}:${path}`], { cwd })
   return done.code === 0 ? done.stdout : undefined
 }
 
-/** Adds scripts removed from changed package.json files between the merge base and `head`. */
+/**
+ * Adds scripts removed from changed package.json files between the merge base and `head`. A
+ * manifest that cannot be read is skipped with a warning, never reported as all scripts removed.
+ */
 export async function withLocalRemovedScripts(
   run: RunProcess,
   surfaces: Surfaces,
@@ -94,16 +111,21 @@ export async function withLocalRemovedScripts(
   if (mergeBase.code !== 0) return surfaces
   const from = mergeBase.stdout.trim()
   const scripts: string[] = []
+  const warnings = [...surfaces.warnings]
   for (const { before: oldPath, after: newPath } of surfaces.packageJsons) {
-    // Advisory path: a failed `git show` or an unparseable manifest silently contributes no
-    // scripts. A path missing on a side (added or deleted manifest) reads as empty.
-    const before = (await gitShow(run, cwd, `${from}:${oldPath}`)) ?? ''
-    const after = (await gitShow(run, cwd, `${head}:${newPath}`)) ?? ''
+    // A path missing on a side (added or deleted manifest) reads as empty; an unparseable
+    // manifest contributes no scripts.
+    const before = await gitShow(run, cwd, from, oldPath)
+    const after = await gitShow(run, cwd, head, newPath)
+    if (before === undefined || after === undefined) {
+      warnings.push(`Removed scripts of ${newPath} were not checked: git show failed.`)
+      continue
+    }
     try {
       scripts.push(...removedScripts(before, after))
     } catch {
       continue
     }
   }
-  return { ...surfaces, scripts }
+  return { ...surfaces, scripts, warnings }
 }

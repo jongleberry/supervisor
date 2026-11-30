@@ -62,24 +62,31 @@ export async function searchIssues(
   const hits = new Map<number, SupersessionHit>()
   const warnings: string[] = []
   for (const term of terms) {
-    const raw = await ghJson(
-      run,
-      [
-        'issue',
-        'list',
-        '--repo',
-        repository,
-        '--search',
-        term,
-        '--state',
-        'open',
-        '--json',
-        'number,title,url',
-        '--limit',
-        String(SEARCH_LIMIT),
-      ],
-      'issue list',
-    )
+    let raw: unknown
+    try {
+      raw = await ghJson(
+        run,
+        [
+          'issue',
+          'list',
+          '--repo',
+          repository,
+          '--search',
+          term,
+          '--state',
+          'open',
+          '--json',
+          'number,title,url',
+          '--limit',
+          String(SEARCH_LIMIT),
+        ],
+        'issue list',
+      )
+    } catch (error) {
+      // One failed term keeps the hits of the others; the missing term is a warning.
+      warnings.push(`The open-issue search for "${term}" failed: ${(error as Error).message}`)
+      continue
+    }
     const items = Array.isArray(raw) ? raw : []
     if (items.length >= SEARCH_LIMIT) {
       warnings.push(
