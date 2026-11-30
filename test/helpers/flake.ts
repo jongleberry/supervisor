@@ -6,6 +6,9 @@ export interface FakeRun {
   id: number
   at: string
   attempt?: number
+  /** The run's event and head repository, when not a push or merge_group run of `o/r`. */
+  event?: string
+  repo?: string
   sha?: string
   /** The target job's conclusion in the latest attempt; undefined means the job did not run. */
   job?: string | null | undefined
@@ -56,7 +59,8 @@ export function fakeGh(history: FakeHistory) {
     const listing = /\/workflows\/ci\.yml\/runs\?(.*?)&status=completed&per_page=50&page=(\d+)/
     const listed = listing.exec(endpoint)
     if (listed) {
-      const source = listed[1] === 'event=merge_group' ? (history.queue ?? []) : history.main
+      const queued = listed[1] === 'event=merge_group'
+      const source = queued ? (history.queue ?? []) : history.main
       const page = Number(listed[2])
       const slice = source.slice((page - 1) * PER_PAGE, page * PER_PAGE)
       return lines(
@@ -64,7 +68,8 @@ export function fakeGh(history: FakeHistory) {
           id: item.id,
           head_sha: item.sha ?? SHA,
           run_attempt: item.attempt ?? 1,
-          status: 'completed',
+          event: item.event ?? (queued ? 'merge_group' : 'push'),
+          repo: item.repo ?? 'o/r',
           at: item.at,
         })),
       )

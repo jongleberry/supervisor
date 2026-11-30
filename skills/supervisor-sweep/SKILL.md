@@ -351,8 +351,10 @@ ids already in `handledFailures`, and record every handled run (in a `report` re
 
 Flakes, flake dedupe, and ejections the merge authority does not cover follow failures; every sweep
 re-checks each open flake issue's owner there. An open flake issue whose fix PR has merged (linked
-by `Part of #N`, or a merged PR that names the issue) is owned and waiting on the threshold: do not
-dispatch another fixer for it. Run `supervisor flake status` (see
+by `Part of #N`, or a merged PR that names the issue) is owned and waiting on the threshold, as long as no failure of the job has occurred since the fix
+PR's `mergedAt`: do not dispatch another fixer for it. If `supervisor flake status --json` shows a
+`lastFailureAt` later than `mergedAt`, the fix failed: comment on the issue with the run, treat it
+as unowned and dispatch a new fixer (the new PR uses `Part of #N`). Otherwise run `supervisor flake status` (see
 [Closing a flake issue](../supervisor-loop/references/failures.md#handling-a-failure)) and close the
 issue only when it reports `closable`; it is read-only and stores nothing.
 

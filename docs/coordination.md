@@ -20,7 +20,7 @@ The supervisor owns coordination. It is the one place that knows who is working 
 An agent's PR is ejected by a test that fails on unrelated code. Before it does anything about the test:
 
 1. It asks the supervisor, rather than filing an issue or writing a fix.
-2. The supervisor checks the ledger, the claims, open PRs and its own workers.
+2. The supervisor checks open flake issues, the claims, open PRs and its own workers.
 3. It answers with one of:
    - **Someone is on it:** the issue, the owner and the fix PR, if there is one. The agent rebases once the fix merges, and does nothing else about the flake.
    - **The supervisor is on it:** the same, with its own worker as the owner.

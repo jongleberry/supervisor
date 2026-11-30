@@ -110,7 +110,8 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   is fixed right away. In the tick it is seen, each one either gets that fixer dispatched or is
   confirmed to have an owner: an open fix PR, an agent that has claimed it, or a merged fix PR
   (linked by `Part of #N`, or a merged PR that names the issue) with the issue now waiting on the
-  close threshold. During a sweep,
+  close threshold, and only while no failure of the job has occurred since that PR's `mergedAt`
+  (see "Closing a flake issue"). During a sweep,
   filing new flake issues counts toward `sweepCap.issues` and dispatching fixers (for flakes, real
   default-branch breakage, or failed dependency-bot update jobs) counts toward `sweepCap.dispatches`
   (see [Per-sweep cap](../../supervisor-sweep/SKILL.md#rules-for-every-phase)). Work over either
@@ -120,9 +121,15 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   sweep lists open flake issues in every repository (`flake` or `flaky` in the title or body) and
   re-checks that each still has an owner (an open fix PR, an agent that claimed it by issue
   comment, pane title, or the harness's list of live agents, or a merged fix PR as above, which
-  gets `supervisor flake status` instead of a fixer), dispatching a fixer (up to
+  gets `supervisor flake status` instead of a fixer, unless the fix failed), dispatching a fixer (up to
   `sweepCap.dispatches`) for any that lost it. Delegation rules still route an area to its named
   session.
+- **A fix that failed.** Read the merged fix PR's `mergedAt` and run `supervisor flake status
+  --json` for the job. If `lastFailureAt` is later than `mergedAt`, the job failed or passed on
+  retry after the fix: the fix did not work. Comment once on the issue with that run id and
+  `lastFailure.kind`, treat the issue as unowned, and dispatch a new fixer (within
+  `sweepCap.dispatches`). The new fix PR uses `Part of #N` again. If `lastFailureAt` is null or not
+  later than `mergedAt`, the issue stays owned and waits on the threshold.
 - **Closing a flake issue.** After a fix PR merges, run
   `supervisor flake status <owner>/<repo> --workflow <file> --job <name>`. It computes the answer
   live from the default branch's and merge queue's run history and stores nothing. Close the issue

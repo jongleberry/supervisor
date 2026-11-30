@@ -23,7 +23,15 @@ const GH_TIMEOUT_MS = 120_000
 
 /** `run_started_at` moves to the start of the latest attempt on a re-run; `created_at` never does. */
 const RUNS_JQ =
-  '.workflow_runs[] | {id, head_sha, run_attempt, status, at: (.run_started_at // .created_at)}'
+  '.workflow_runs[] | {id, head_sha, run_attempt, event, repo: .head_repository.full_name, ' +
+  'at: (.run_started_at // .created_at)}'
+
+/** Only runs of the repository's own commits count: not a fork's `pull_request` run on a branch of the same name. */
+const OWN_EVENTS = new Set(['push', 'merge_group'])
+
+function sameRepository(name: unknown, repository: string): boolean {
+  return typeof name === 'string' && name.toLowerCase() === repository.toLowerCase()
+}
 
 /** The default branch's name. */
 export async function defaultBranch(run: RunProcess, repository: string): Promise<string> {
@@ -59,6 +67,8 @@ export async function listRuns(
       `?${filter}&status=completed&per_page=${PER_PAGE}&page=${page}`
     const rows = await ghObjects(run, endpoint, RUNS_JQ)
     for (const row of rows) {
+      const own = OWN_EVENTS.has(row.event as string) && sameRepository(row.repo, repository)
+      if (!own) continue
       runs.push({
         id: count(row.id, 'run id'),
         headSha: commitSha(row.head_sha, 'run head SHA'),

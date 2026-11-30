@@ -32,6 +32,8 @@ export interface FlakeStatus {
   job: string
   /** The newest occurrence of either kind, or null when none is in the runs read. */
   lastFailure: Occurrence | null
+  /** `lastFailure.at`, or null: compare it with a fix PR's merge time. */
+  lastFailureAt: string | null
   greenRunsSince: number
   threshold: number
   closable: boolean
@@ -111,6 +113,7 @@ export async function flakeStatus(run: RunProcess, query: FlakeQuery): Promise<F
     workflow: query.workflow,
     job: query.job,
     lastFailure,
+    lastFailureAt: lastFailure?.at ?? null,
     greenRunsSince,
     threshold: query.threshold,
     closable: greenRunsSince >= query.threshold,
