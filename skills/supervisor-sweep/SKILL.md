@@ -278,7 +278,7 @@ It creates a milestone for a shared theme, never a project.
 ## Phase E - Journal distill
 
 Follow [references/journal-distill.md](references/journal-distill.md). Once per scope, it distills
-completed sessions since the last sweep (`lastSweepAt`) using agent-blackboard's own distill skill and tools
+every unarchived session inactive for `distill.sessionDays`, with no cursor, using agent-blackboard's own distill skill and tools
 (without wrapping them), handles distill blockers without halting other phases, and in a `report`
 scope reports the snapshot counts with only a labeled sample verified.
 

@@ -11,12 +11,12 @@ Confirm `distill.sessionDays` is configured before running; stop and ask when it
 
 Once per scope:
 
-1. Run the distill skill once for the scope with these inputs: `since` = `lastSweepAt` (compared
-   with each session's `lastEntryAt ?? createdAt`; omitted when it is unset or when
-   `distill.archive` is true, because archiving is what takes a handled session out of the next
-   window), `inactiveForHours` = `distill.sessionDays * 24`
-   (passed to `snapshot_export`), a repository filter naming that scope's repositories, and
-   `archive` = `distill.archive`.
+1. Run the distill skill once for the scope with these inputs: no `since`, `inactiveForHours` =
+   `distill.sessionDays * 24` (passed to `snapshot_export`), a repository filter naming that
+   scope's repositories, and `archive` = `distill.archive`. Every sweep distills every unarchived
+   session that has been inactive that long. When `distill.archive` is true, archiving is what takes
+   a handled session out of the next window. When it is false, the same sessions are distilled again
+   on each sweep, and the `github-issue` skill's duplicate search stops repeat filings.
 2. File the verified follow-ups through the `github-issue` skill, each in the repository it
    concerns, up to the sweep's remaining `sweepCap.issues` budget (see
    [Per-sweep cap](../SKILL.md#rules-for-every-phase)). A finding about a private repository stays
@@ -27,9 +27,8 @@ Once per scope:
    and its partitions in cleanup.
 4. When Phase E succeeds for a scope that had a recorded Phase E blocker in `escalations`, remove
    that resolved key (`supervisor state remove escalations <key>`).
-5. Keep no cursor for Phase E: the next sweep reads its window live, from `lastSweepAt` and from
-   the sessions still unarchived. `lastSweepAt` stays put on an interrupted sweep (see
-   [usage limits](usage-limits.md)), so the window is never skipped.
+5. Keep no cursor for Phase E. Held-back follow-ups, a failed distill, a `report` scope and an
+   interrupted sweep all leave their sessions unarchived, so the next sweep reads them again.
 
 ## When the distill cannot run
 
