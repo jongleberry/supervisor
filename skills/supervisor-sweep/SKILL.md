@@ -92,7 +92,9 @@ Requires `@jongleberry/supervisor` 0.5.7 or newer (`pnpm add -g @jongleberry/sup
 - **Archived repositories:** a repository can be archived after the sweep listed it, and a push
   to it then fails with a 403 that loses the worker's work. Right before dispatching any worker or
   merging, run `supervisor repos --check <owner>/<repo>`; when it exits 1, skip the repository and
-  report its reason. `supervisor state merge-record` and `merge-stack` refuse an archived
+  report its reason. If the CLI rejects `repos` as an unknown command (a CLI older than 0.5.9), read
+  `archived` and `disabled` with `gh api repos/<owner>/<repo> --jq '{archived, disabled}'` instead.
+  `supervisor state merge-record` and `merge-stack` refuse an archived
   repository too. Workers list repositories with `supervisor repos --json`, never with their own
   `gh api` call.
 - **Worker account:** choose the account for each worker with the `ratchet-workflows:usage-aware-dispatch` skill. Workers spend the

@@ -46,8 +46,9 @@ async function check(repository: string, json: boolean, io: CliIo, read: GhRead)
 
 async function list(owner: string | undefined, json: boolean, io: CliIo, read: GhRead) {
   const loaded = await loadConfig(io.env, process.cwd())
+  const wanted = owner?.toLowerCase()
   const scopes = loaded.config.scopes.filter(
-    (scope) => owner === undefined || scope.owner === owner,
+    (scope) => wanted === undefined || scope.owner.toLowerCase() === wanted,
   )
   if (scopes.length === 0) {
     throw new Error(`supervisor config ${loaded.path}: no scope has owner ${owner}`)

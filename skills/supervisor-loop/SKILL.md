@@ -130,7 +130,13 @@ owned lanes are left out unless the user asks.
    archived and disabled repositories already dropped; `repositories` is the union as
    `<owner>/<repo>`. Pass `--owner <owner>` to list one owner. Right before sending a worker to a
    repository or merging there, run `supervisor repos --check <owner>/<repo>`: it exits 1 naming the
-   repository when it was archived since the listing, and you skip it with that reason. The
+   repository when it was archived since the listing, and you skip it with that reason. If the CLI
+   rejects `repos` as an unknown command (a CLI older than 0.5.9), fall back to enumerating each
+   scope by hand: `gh api --paginate '<endpoint>' --jq '.[] | select((.archived or .disabled) | not) | {name, fork}'`,
+   with the endpoint the [`kind` key](references/config.md#scopes) gives; keep the names in `repos`
+   (all of them for `"*"`), drop forks when `excludeForks` is true, and drop `excludedRepos`. A user
+   scope whose owner is the signed-in user needs `user/repos?affiliation=owner`, or private
+   repositories are missed. The
    checkout of `<name>` is `<checkoutRoot>/<name>` of its scope; work in a temporary worktree, never
    on its current branch.
 3. Open `stateDir`. `state.json` holds these fields and no others (`supervisor state` creates the

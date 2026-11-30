@@ -94,6 +94,8 @@ describe('supervisor repos', () => {
     const loop = await loopOf()
     const one = await loop.cli(['repos', '--owner', 'example-org'], world().run)
     expect(names(one.stdout)).toEqual(['example-org/alpha', 'example-org/zeta'])
+    const cased = await loop.cli(['repos', '--owner', 'Example-ORG'], world().run)
+    expect(names(cased.stdout)).toEqual(['example-org/alpha', 'example-org/zeta'])
     const none = await loop.cli(['repos', '--owner', 'nobody'], world().run)
     expect(none).toMatchObject({ code: 1, stdout: '' })
     expect(none.stderr).toContain('no scope has owner nobody')
