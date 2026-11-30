@@ -47,9 +47,15 @@ Subcommands:
                                           blocker, pr-shepherd ready to merge the head, no
                                           author-only warning, and a rule; ${STOPPED_EXIT} while
                                           the stop switch is set
-  merge-stack --pr <owner/repo#N> --review <text> --always-human <text> [--classifiers <dir>]
+  merge-stack --pr <owner/repo#N> --always-human <text> [--reviewer <account>]
+               [--classifiers <dir>]
                                           Record every open layer of the native stack of that
-                                          pull request (any layer) with the merge-record check at
+                                          pull request (any layer), but only when the newest final
+                                          review by finalReview.reviewer (or --reviewer) of every
+                                          layer approves its live head, naming each layer that has
+                                          no review, a stale head or no approval; the record's
+                                          review comes from that check. Each layer gets the
+                                          merge-record check at
                                           its live head, then print the one "pr-shepherd apply
                                           merge --expected-stack" command that pins those heads,
                                           for the attended session to run (it merges nothing).

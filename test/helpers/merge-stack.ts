@@ -24,4 +24,4 @@ export const ALLOWED = {
   seats: [],
   readiness: { ready: true, action: 'merge' },
 }
-export const WHO = ['--review', 'reviewer approved', '--always-human', 'clear, checker']
+export const WHO = ['--reviewer', 'reviewer', '--always-human', 'clear, checker']

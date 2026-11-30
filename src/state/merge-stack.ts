@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util'
 import { need, TEXT, UsageError, type StateContext } from './context.js'
 import { dumps, type JsonObject } from './json.js'
 import { PULL_REF } from './late-review.js'
+import { approvedReviews } from './merge-stack-review.js'
 import { checkedForRecord } from './merge-check.js'
 import { refuseWhenStopped } from './stop.js'
 import { arrayField, loadState, saveState, StateError, withStateLock } from './store.js'
@@ -117,27 +118,32 @@ function mergeCommand(repository: string, all: StackLayer[]): string[] {
 }
 
 /**
- * Record every open layer of one native stack, each at its live head, with the check `merge-record`
- * runs, then print the one `pr-shepherd apply merge` that lands the stack only while every layer is
+ * Record every open layer of one native stack, each at its live head, once the trusted reviewer has
+ * approved every layer's head, with the check `merge-record` runs, then print the one `pr-shepherd apply merge` that lands the stack only while every layer is
  * still at the head that was recorded. The attended session runs that command; this one merges
  * nothing. No record is written unless every layer passes and the stack is unchanged.
  */
 export async function mergeStack(args: string[], ctx: StateContext): Promise<number> {
   await refuseWhenStopped(ctx.dir, command)
-  const flags = ['pr', 'review', 'always-human'] as const
-  const options = { ...Object.fromEntries(flags.map((flag) => [flag, TEXT])), classifiers: TEXT }
+  const flags = ['pr', 'always-human'] as const
+  const options = {
+    ...Object.fromEntries(flags.map((flag) => [flag, TEXT])),
+    classifiers: TEXT,
+    reviewer: TEXT,
+  }
   const { values } = parseArgs({ args, options }) as { values: Record<string, string | undefined> }
-  const [pr, review, alwaysHuman] = flags.map((flag) => {
+  const [pr, alwaysHuman] = flags.map((flag) => {
     const value = need(values[flag], flag).trim()
     if (value === '') {
       throw new UsageError(`--${flag} must not be empty`)
     }
     return value
-  }) as [string, string, string]
+  }) as [string, string]
   if (!PULL_REF.test(pr)) {
     refuse(`--pr '${pr}' must look like owner/repo#N`)
   }
   const { repository, layers, all } = await openLayers(pr, ctx)
+  const reviews = await approvedReviews(repository, layers, values.reviewer?.trim(), ctx)
   const records: JsonObject[] = []
   for (const layer of layers) {
     const ref = `${repository}#${layer.pr}`
@@ -146,6 +152,7 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
     try {
       const { rules, classifiers, seats, readiness } = await checkedForRecord(ref, head, file, ctx)
       const at = ctx.now()
+      const review = reviews.get(layer.pr)!
       records.push({ pr: ref, head, at, rules, classifiers, seats, readiness, review, alwaysHuman })
     } catch (error) {
       refuse(`${ref} is refused, so no layer is recorded: ${(error as Error).message}`, error)

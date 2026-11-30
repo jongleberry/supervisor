@@ -86,9 +86,13 @@ supervisor's own:
 - **Merge only through `merge-stack`.** Never run `gh stack merge`, `pr-shepherd stack --merge`,
   `--merge-ready` or `--merge-through` as the merge: none of them pins the heads the merge
   record checked. Once every layer is ready and passes step 5, run
-  `supervisor state merge-stack --pr <owner>/<repo>#<N> --review '<text>' --always-human '<text>'
-  [--classifiers <dir>]` (`<N>` is any layer; `<dir>` holds `<layer number>.json`, one
-  `classify-collect` file per layer that needs one). It runs the `merge-record` check on every open
+  `supervisor state merge-stack --pr <owner>/<repo>#<N> --always-human '<text>'
+  [--reviewer <account>] [--classifiers <dir>]` (`<N>` is any layer; `<dir>` holds
+  `<layer number>.json`, one `classify-collect` file per layer that needs one). It first requires
+  the trusted reviewer (`finalReview.reviewer`, or `--reviewer`) to have approved every open
+  layer's live head, naming each layer with no review, a stale head, or no approval, whether or not
+  the policy names `claude/code_review`; each record's `review` comes from that check, so there is
+  no `--review`. It then runs the `merge-record` check on every open
   layer at its live head, writes one record per layer only when all pass, and prints one
   `pr-shepherd apply merge ... --expected-stack <json>` command that pins exactly those heads.
   The attended session runs that printed command itself; a subagent never does. A push to any
