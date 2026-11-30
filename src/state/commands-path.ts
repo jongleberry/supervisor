@@ -68,14 +68,32 @@ function checked(keys: string[]): string[] {
   return keys
 }
 
+/** A key under an array field cannot be set or removed; the error names the command that writes it. */
+function notUnderArray(keys: string[], verb: string): void {
+  const field = keys[0]!
+  if (keys.length > 1 && FIELDS[field] === 'array') {
+    // mergeRecords has no command that edits a record by key, so it gets no hint.
+    const use =
+      field === 'mergeRecords'
+        ? ''
+        : field === 'routed'
+          ? '; use "supervisor state route" or "supervisor state annotate-route"'
+          : '; use "supervisor state append"'
+    throw new StateError(
+      `supervisor state: ${field} is an array, so "${verb}" cannot address a key in it${use}`,
+    )
+  }
+}
+
 export async function setValue(args: string[], ctx: StateContext): Promise<void> {
   const { values, path, keys, last } = onePath(args, { json: TEXT })
   const value = parseJson(need(values.json, 'json'), '--json')
   if (keys.length === 1) {
     expectKind(value, FIELDS[last]!, last)
   }
+  notUnderArray(checked(keys), 'set')
   const state = await loadState(ctx.dir)
-  put(parentOf(state, checked(keys), true), last, value)
+  put(parentOf(state, keys, true), last, value)
   await saveState(ctx.dir, state)
   ctx.print({ [path]: value })
 }
@@ -99,6 +117,7 @@ export async function appendValue(args: string[], ctx: StateContext): Promise<vo
 
 export async function removeValue(args: string[], ctx: StateContext): Promise<void> {
   const { path, keys, last } = onePath(args, {})
+  notUnderArray(keys, 'remove')
   const state = await loadState(ctx.dir)
   let removed = false
   if (Object.hasOwn(state, keys[0]!)) {

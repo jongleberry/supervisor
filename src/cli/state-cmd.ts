@@ -15,6 +15,7 @@ import { refuseWhenStopped, StoppedError, STOPPED_EXIT } from '../state/stop.js'
 import { timestamp, withStateLock } from '../state/store.js'
 import type { CliIo } from './run.js'
 import { STATE_HELP } from './state-help.js'
+import { closestSubcommand } from './state-suggest.js'
 
 type Locked = (args: string[], ctx: StateContext) => Promise<void>
 
@@ -58,7 +59,9 @@ async function dispatch(name: string, args: string[], ctx: StateContext): Promis
   }
   const command = Object.hasOwn(LOCKED, name) ? LOCKED[name] : undefined
   if (command === undefined) {
-    throw new UsageError(`unknown subcommand: ${name}`)
+    const close = closestSubcommand(name, [...Object.keys(LOCKED), ...Object.keys(UNLOCKED)])
+    const hint = close === undefined ? '' : `; did you mean "${close}"?`
+    throw new UsageError(`unknown subcommand "${name}"${hint}`)
   }
   if (ACTS.includes(name)) {
     // Checked before the lock is taken, so a stuck lock never delays the refusal.
