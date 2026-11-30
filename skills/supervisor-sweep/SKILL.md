@@ -297,6 +297,23 @@ repositories ends in a milestone or project, closed, worked on now (a one-off, o
 loop's [failures](../supervisor-loop/references/failures.md)), or listed once as `needs decision`.
 It creates a milestone for a shared theme, never a project.
 
+**Completion audit.** Before a PR it owns merges, run
+`supervisor pr audit <owner>/<repo> <pr> --json`. It reads GitHub live, writes nothing and exits 0
+with its findings. The loop acts on them as follows, and never closes, moves or comments on an
+issue or milestone on its own:
+
+- `issue-supersession`: an open issue matches something the PR removed. The PR's owner decides: add
+  `Closes #N` to the description when the PR resolves it, or a keep-open marker when it does not.
+- `milestone-completion`: the PR completes a milestone and an open sibling has no disposition. The
+  owner adds `Closes #N`, a `Refs #N` under `## Related issues` with an issue comment, or a
+  keep-open marker.
+- `advisories`: projects the PR nearly completes. Report them in the sweep summary; no disposition
+  is required.
+- `warnings`: the audit could not search or read a diff. Note it and continue.
+
+`pr_update` enforces the first two as validation errors; see
+[supervisor-pr](../supervisor-pr/SKILL.md).
+
 ## Phase E - Journal distill
 
 Follow [references/journal-distill.md](references/journal-distill.md). Once per scope, it distills

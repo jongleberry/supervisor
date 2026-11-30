@@ -1,0 +1,68 @@
+import { stripCodeFences } from './validate.js'
+
+/** The one list of reasons a keep-open marker may give. */
+export const KEEP_OPEN_CLASSIFICATIONS = [
+  'evidence-gated',
+  'live-credential-required',
+  'locally-actionable',
+  'unrelated',
+] as const
+
+export interface Dispositions {
+  /** Issues the description closes, as lowercase `owner/repo#N`. */
+  closes: Set<string>
+  /** Issues named by `Refs`/`Part of` in the `## Related issues` section. */
+  refs: Set<string>
+  /** Issues with a valid keep-open marker. */
+  keepOpen: Set<string>
+}
+
+const KEY = '(?:([\\w.-]+\\/[\\w.-]+))?#([1-9]\\d{0,9})'
+const CLOSING_RE = new RegExp(`\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\\s+${KEY}\\b`, 'gi')
+const REFS_RE = new RegExp(`\\b(?:refs?|part of)\\s+${KEY}\\b`, 'gi')
+const MARKER_RE = new RegExp(
+  `<!--\\s*issue-audit:\\s*keep-open\\s+${KEY}\\s+because\\s+([\\w-]+):([\\s\\S]*?)-->`,
+  'gi',
+)
+
+/** Lowercase `owner/repo#N`; a bare `#N` belongs to `repository`. */
+export function issueKey(repository: string, number: number | string, repo?: string): string {
+  return `${(repo ?? repository).toLowerCase()}#${number}`
+}
+
+function stripInlineCode(text: string): string {
+  return text.replace(/(`+)[^`\n]*?\1/g, '')
+}
+
+function relatedIssuesSection(text: string): string {
+  const lines: string[] = []
+  let inSection = false
+  for (const line of text.split('\n')) {
+    if (/^##\s/.test(line)) inSection = /^##\s+related issues\s*$/i.test(line)
+    else if (inSection) lines.push(line)
+  }
+  return lines.join('\n')
+}
+
+/**
+ * Reads how a description dispositions issues. Text in a code fence or inline code never counts,
+ * and `Refs` and `Part of` count only in the related-issues section outside HTML comments.
+ */
+export function parseDispositions(body: string, repository: string): Dispositions {
+  const clean = stripInlineCode(stripCodeFences(body))
+  const visible = clean.replace(/<!--[\s\S]*?-->/g, '')
+  const closes = new Set<string>()
+  for (const m of visible.matchAll(CLOSING_RE)) closes.add(issueKey(repository, m[2]!, m[1]))
+  const refs = new Set<string>()
+  for (const m of relatedIssuesSection(visible).matchAll(REFS_RE)) {
+    refs.add(issueKey(repository, m[2]!, m[1]))
+  }
+  const keepOpen = new Set<string>()
+  for (const m of clean.matchAll(MARKER_RE)) {
+    const valid =
+      (KEEP_OPEN_CLASSIFICATIONS as readonly string[]).includes(m[3]!.toLowerCase()) &&
+      m[4]!.trim() !== ''
+    if (valid) keepOpen.add(issueKey(repository, m[2]!, m[1]))
+  }
+  return { closes, refs, keepOpen }
+}

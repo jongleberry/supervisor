@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest'
+import { auditPr } from '../src/pr/pr-audit.js'
+import type { ProcessResult } from '../src/state/process.js'
+import { okJson } from './helpers/pr.js'
+import { fail, M, milestoneIssue, ok, REPO, siblings, world } from './helpers/pr-audit.js'
+
+describe('milestone completion audit', () => {
+  const body = `Closes #10`
+  const base = { diff: ok('') }
+
+  it('reports siblings at remainder 3 and clears each disposition', async () => {
+    const issues = { '10': milestoneIssue('OPEN', M) }
+    const gh = world({ ...base, issues, milestone: siblings(4) })
+    const audit = await auditPr(gh.run, REPO, 7, body)
+    expect(audit.errors).toHaveLength(3)
+    expect(audit.errors[0]).toEqual({
+      rule: 'milestone-completion',
+      message:
+        '#11 ("Sibling 1") is an open sibling in milestone "Ship it", which this PR is completing (≤ 3 issues remain). Add "Closes #11", "Refs #11" with an explanation and issue comment, or <!-- issue-audit: keep-open #11 because <classification>: <reason> --> if it should stay open.',
+    })
+    const dispositioned = [
+      body,
+      'Closes #11',
+      '## Related issues\n\nRefs #11\nPart of example-org/example-repo#12',
+      '<!-- issue-audit: keep-open #11 because evidence-gated: waiting -->',
+      '<!-- issue-audit: keep-open #12 because locally-actionable: later -->\nCloses #13',
+    ].join('\n')
+    expect((await auditPr(gh.run, REPO, 7, dispositioned)).errors).toEqual([])
+  })
+
+  it('ignores refs outside the related issues section, comments and code', async () => {
+    const gh = world({
+      ...base,
+      issues: { '10': milestoneIssue('OPEN', M) },
+      milestone: siblings(2),
+    })
+    const text = `${body}\nRefs #11\n## Related issues\n\`Refs #11\`\n<!-- Refs #11 -->\n## Other\nRefs #11`
+    expect((await auditPr(gh.run, REPO, 7, text)).errors).toHaveLength(1)
+  })
+
+  it('reports nothing for zero remaining, many remaining, no milestone or a closed milestone', async () => {
+    const run = (issue: Record<string, unknown>, milestone: ProcessResult) =>
+      world({ ...base, issues: { '10': issue }, milestone }).run
+    const cases: Array<[string, ProcessResult]> = [
+      ['open milestone, none left', okJson([{ number: 10, title: 'self' }])],
+      ['too many left', siblings(5)],
+      ['non-array', okJson({})],
+    ]
+    for (const [label, milestone] of cases) {
+      expect(
+        (await auditPr(run(milestoneIssue('OPEN', M), milestone), REPO, 7, body)).errors,
+        label,
+      ).toEqual([])
+    }
+    const left = siblings(2)
+    expect((await auditPr(run(milestoneIssue('OPEN', null), left), REPO, 7, body)).errors).toEqual(
+      [],
+    )
+    expect(
+      (await auditPr(run(milestoneIssue('OPEN', { ...M, state: 'CLOSED' }), left), REPO, 7, body))
+        .errors,
+    ).toEqual([])
+    expect((await auditPr(run(milestoneIssue('CLOSED', M), left), REPO, 7, body)).errors).toEqual(
+      [],
+    )
+    expect((await auditPr(run(milestoneIssue('OPEN', M), fail()), REPO, 7, body)).errors).toEqual(
+      [],
+    )
+  })
+
+  it('writes a sibling in another repository fully qualified, and skips unresolved issues', async () => {
+    const gh = world({
+      ...base,
+      issues: { '10': milestoneIssue('OPEN', M) },
+      milestone: siblings(2),
+    })
+    const audit = await auditPr(gh.run, REPO, 7, `Closes other-org/other#10\nCloses #404`)
+    expect(audit.errors[0]!.message).toContain(
+      'Add "Closes other-org/other#11", "Refs other-org/other#11"',
+    )
+    expect(audit.errors[0]!.message).toContain('keep-open other-org/other#11 because')
+  })
+
+  it('treats a key naming the audited repository like a bare number', async () => {
+    const gh = world({
+      ...base,
+      issues: { '10': milestoneIssue('OPEN', M) },
+      milestone: siblings(2),
+    })
+    const audit = await auditPr(
+      gh.run,
+      REPO,
+      7,
+      `Closes ${REPO.toUpperCase()}#10\n## Related issues\nRefs ${REPO}#11`,
+    )
+    expect(audit.errors).toHaveLength(0)
+  })
+})

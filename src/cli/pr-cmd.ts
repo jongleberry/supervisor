@@ -1,11 +1,14 @@
 import { parseArgs } from 'node:util'
 import { REPOSITORY } from '../policy/facts-gh.js'
+import { readPull } from '../pr/github.js'
+import { auditPr, formatAudit } from '../pr/pr-audit.js'
 import { listProvenancePulls } from '../pr/list.js'
 import { FLAG, UsageError } from '../state/context.js'
 import { dumps } from '../state/json.js'
 import type { CliIo } from './run.js'
 
 const PR_HELP = `Usage: supervisor pr list <owner>/<repo> [--json]
+       supervisor pr audit <owner>/<repo> <pr> [--json]
 
 Lists open pull requests in <owner>/<repo> that carry a supervisor provenance comment
 posted by the pull request's author (a comment whose first line is
@@ -15,8 +18,14 @@ the GitHub GraphQL API.
 Output is one line per pull request ("<owner>/<repo>#<N>  <title>", with "[draft] " for
 drafts) sorted by pull request number, or one JSON array with --json.
 
+"audit" reads one pull request live and reports, without writing anything, the open issues its
+removals (deleted files, exports, routes, package scripts) may supersede, the milestone it is
+completing (blocking in pr_update, a finding here), and the projects it nearly completes
+(advisory). It exits 0 when it reports findings and 1 only when GitHub cannot be read.
+
 Options:
   --json       Print a JSON array of {repository, number, title, url, isDraft} objects
+               (audit: one {errors, advisories, warnings} object)
   -h, --help   Show help
 `
 
@@ -66,6 +75,48 @@ async function runList(args: string[], io: CliIo): Promise<number> {
   }
 }
 
+async function runAudit(args: string[], io: CliIo): Promise<number> {
+  if (args.includes('--help') || args.includes('-h')) {
+    io.stdout(PR_HELP)
+    return 0
+  }
+  let json: boolean
+  let repository: string
+  let pr: number
+  try {
+    const parsed = parseArgs({ args, options: { json: FLAG }, allowPositionals: true })
+    json = parsed.values.json === true
+    if (parsed.positionals.length !== 2) {
+      throw new UsageError('expected <owner>/<repo> and a pull request number')
+    }
+    repository = parsed.positionals[0]!
+    if (!REPOSITORY.test(repository)) {
+      throw new UsageError(`'${repository}' must look like owner/repo`)
+    }
+    pr = Number(parsed.positionals[1])
+    if (!Number.isSafeInteger(pr) || pr < 1) {
+      throw new UsageError(`'${parsed.positionals[1]}' must be a positive pull request number`)
+    }
+  } catch (error) {
+    io.stderr(`supervisor pr audit: ${(error as Error).message}\n${PR_HELP}`)
+    return 2
+  }
+  try {
+    const pull = await readPull(io.runProcess, repository, pr)
+    const audit = await auditPr(io.runProcess, repository, pr, pull.body)
+    if (json) {
+      io.stdout(`${dumps({ ...audit })}\n`)
+    } else {
+      const lines = formatAudit(audit)
+      io.stdout(lines.length > 0 ? `${lines.join('\n')}\n` : 'No findings.\n')
+    }
+    return 0
+  } catch (error) {
+    io.stderr(`supervisor pr audit: ${(error as Error).message}\n`)
+    return 1
+  }
+}
+
 /** `supervisor pr`: pull-request selection commands for sweeps and triage. */
 export async function runPrCommand(args: string[], io: CliIo): Promise<number> {
   const [subcommand, ...rest] = args
@@ -75,6 +126,9 @@ export async function runPrCommand(args: string[], io: CliIo): Promise<number> {
   }
   if (subcommand === 'list') {
     return await runList(rest, io)
+  }
+  if (subcommand === 'audit') {
+    return await runAudit(rest, io)
   }
   io.stderr(`Unknown pr subcommand: ${subcommand ?? '(none)'}\n${PR_HELP}`)
   return 2

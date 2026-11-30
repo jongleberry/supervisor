@@ -6,10 +6,11 @@ const ISSUE_TAXONOMY_QUERY = `
 query($owner: String!, $repo: String!, $issue: Int!) {
   repository(owner: $owner, name: $repo) {
     issue(number: $issue) {
+      state
       milestone { number state title }
       projectItems(first: 20) {
         nodes {
-          project { id title closed }
+          project { id title closed url }
         }
       }
     }
@@ -28,11 +29,21 @@ export interface IssueTaxonomy {
   projects: Array<{ id: string; title: string }>
 }
 
-export async function readIssueTaxonomy(
+/**
+ * What one issue belongs to, with the state of each milestone and project, so the taxonomy
+ * copy and the completion audit judge a closed milestone or project the same way.
+ */
+export interface IssueContext {
+  state: string | undefined
+  milestone: { number: number; title: string; open: boolean } | null
+  projects: Array<{ id: string; title: string; url: string; open: boolean }>
+}
+
+export async function readIssueContext(
   run: RunProcess,
   repository: string,
   issue: number,
-): Promise<IssueTaxonomy> {
+): Promise<IssueContext> {
   const [owner, repo] = repository.split('/') as [string, string]
   const raw = await ghJson(
     run,
@@ -56,33 +67,52 @@ export async function readIssueTaxonomy(
   if (!issueObj) {
     throw new PrToolError('not-found', `Issue ${repository}#${issue} was not found.`)
   }
-  let milestone: { number: number; title: string } | null = null
+  let milestone: IssueContext['milestone'] = null
   if (
     isObject(issueObj.milestone) &&
-    issueObj.milestone.state === 'OPEN' &&
     typeof issueObj.milestone.number === 'number' &&
     typeof issueObj.milestone.title === 'string'
   ) {
-    milestone = { number: issueObj.milestone.number, title: issueObj.milestone.title }
+    milestone = {
+      number: issueObj.milestone.number,
+      title: issueObj.milestone.title,
+      open: issueObj.milestone.state === 'OPEN',
+    }
   }
-  const projects: Array<{ id: string; title: string }> = []
+  const projects: IssueContext['projects'] = []
   const seen = new Set<string>()
   const items = isObject(issueObj.projectItems) ? issueObj.projectItems : undefined
   const nodes = items && Array.isArray(items.nodes) ? items.nodes : []
   for (const node of nodes) {
     if (!isObject(node) || !isObject(node.project)) continue
     const proj = node.project
-    if (
-      proj.closed === false &&
-      typeof proj.id === 'string' &&
-      typeof proj.title === 'string' &&
-      !seen.has(proj.id)
-    ) {
+    if (typeof proj.id === 'string' && typeof proj.title === 'string' && !seen.has(proj.id)) {
       seen.add(proj.id)
-      projects.push({ id: proj.id, title: proj.title })
+      projects.push({
+        id: proj.id,
+        title: proj.title,
+        url: typeof proj.url === 'string' ? proj.url : '',
+        open: proj.closed === false,
+      })
     }
   }
-  return { milestone, projects }
+  const state = typeof issueObj.state === 'string' ? issueObj.state : undefined
+  return { state, milestone, projects }
+}
+
+/** The open milestone and open projects of an issue: what a PR inherits. */
+export async function readIssueTaxonomy(
+  run: RunProcess,
+  repository: string,
+  issue: number,
+): Promise<IssueTaxonomy> {
+  const context = await readIssueContext(run, repository, issue)
+  return {
+    milestone: context.milestone?.open
+      ? { number: context.milestone.number, title: context.milestone.title }
+      : null,
+    projects: context.projects.filter((p) => p.open).map((p) => ({ id: p.id, title: p.title })),
+  }
 }
 
 export async function applyIssueTaxonomy(
