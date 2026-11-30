@@ -119,9 +119,8 @@ function validateClassifier(
       throw new Error("Operator not allowed on bare 'claude/code_review' answer")
     }
   }
-  // TODO(spec): validate repo/<name>.<output> operators against def.yml output types (criteria allows only `=` and
-  // `!=`; ordinal and numeric allow all six). Definitions load per classifier at classify time (classifier-def.ts), not
-  // when a policy parses, so this needs the definitions read before conditions are validated.
+  // `repo/<name>` operators and outputs are checked against def.yml when the policy set loads
+  // (classifier-validate.ts), since a definition is a file this pure parser never reads.
 }
 
 export function validateComparison(
