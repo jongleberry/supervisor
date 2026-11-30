@@ -43,7 +43,7 @@ describe('supervisor preflight', () => {
       'ok   pr-shepherd-version: matches the bundled 1.2.3',
       `ok   hook-harness: ${TEST_RELAY_URL}`,
       'ok   stop: not stopped',
-      'ok   labels: 1 repo checked (needs-human)',
+      'ok   labels: 1 repo checked (needs-human, follow-up)',
     ])
     expect(seen.slice(0, 3)).toEqual([
       'supervisor --version',

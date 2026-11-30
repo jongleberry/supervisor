@@ -231,6 +231,12 @@
         "needsHuman": {
           "type": "string",
           "minLength": 1
+        },
+        "followUp": {
+          "type": "string",
+          "minLength": 1,
+          "default": "follow-up",
+          "description": "Label Phase F puts on the follow-up issues it files; preflight checks that it exists."
         }
       }
     },

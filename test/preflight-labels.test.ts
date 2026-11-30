@@ -19,31 +19,6 @@ describe('supervisor preflight labels check', () => {
     expect(seen).toEqual(['supervisor --version', 'gh auth status', 'pr-shepherd --version'])
   })
 
-  it('skips as ok with no gh api calls when labels.needsHuman is omitted (even with deprecated labels.automation)', async () => {
-    const omitted = await makeLoop({ labels: undefined })
-    const { run, seen } = fake(GOOD)
-    const result = await omitted.cli(['preflight'], run)
-    expect(result.code).toBe(0)
-    expect(result.stdout).toContain('ok   labels: skipped: labels not configured\n')
-    expect(seen).toEqual(['supervisor --version', 'gh auth status', 'pr-shepherd --version'])
-
-    const empty = await makeLoop({ labels: {} })
-    const emptyResult = await empty.cli(['preflight'], fake(GOOD).run)
-    expect(emptyResult.code).toBe(0)
-    expect(emptyResult.stdout).toContain('ok   labels: skipped: labels not configured\n')
-
-    const onlyAutomation = await makeLoop({ labels: { automation: 'automation' } })
-    const autoCalls = fake(GOOD)
-    const autoResult = await onlyAutomation.cli(['preflight'], autoCalls.run)
-    expect(autoResult.code).toBe(0)
-    expect(autoResult.stdout).toContain('ok   labels: skipped: labels not configured\n')
-    expect(autoCalls.seen).toEqual([
-      'supervisor --version',
-      'gh auth status',
-      'pr-shepherd --version',
-    ])
-  })
-
   it('ignores deprecated labels.automation and checks only labels.needsHuman', async () => {
     const both = await makeLoop({
       labels: { automation: 'automation', needsHuman: 'needs-human' },
@@ -55,19 +30,23 @@ describe('supervisor preflight labels check', () => {
         ...GOOD,
         ghGraphql: (args) => {
           graphqlArgs = args
-          return done(JSON.stringify({ data: { r0: { needsHuman: { name: 'needs-human' } } } }))
+          return done(
+            JSON.stringify({
+              data: { r0: { l0: { name: 'needs-human' }, l1: { name: 'follow-up' } } },
+            }),
+          )
         },
       }).run,
     )
     expect(result.code).toBe(0)
-    expect(result.stdout).toContain('ok   labels: 1 repo checked (needs-human)\n')
+    expect(result.stdout).toContain('ok   labels: 1 repo checked (needs-human, follow-up)\n')
     expect(graphqlArgs.join(' ')).not.toContain('automation')
 
     const missing = await both.cli(
       ['preflight'],
       fake({
         ...GOOD,
-        ghGraphql: done(JSON.stringify({ data: { r0: { needsHuman: null } } })),
+        ghGraphql: done(JSON.stringify({ data: { r0: { l0: null, l1: { name: 'follow-up' } } } })),
       }).run,
     )
     expect(missing.code).toBe(0)
@@ -85,7 +64,7 @@ describe('supervisor preflight labels check', () => {
       ghGraphql: done(
         JSON.stringify({
           data: {
-            r0: { needsHuman: null },
+            r0: { l0: null, l1: { name: 'follow-up' } },
           },
         }),
       ),
@@ -126,16 +105,16 @@ describe('supervisor preflight labels check', () => {
       ghGraphql: done(
         JSON.stringify({
           data: {
-            r0: { needsHuman: { name: 'needs-human' } },
-            r1: { needsHuman: { name: 'needs-human' } },
-            r2: { needsHuman: { name: 'needs-human' } },
+            r0: { l0: { name: 'needs-human' }, l1: { name: 'follow-up' } },
+            r1: { l0: { name: 'needs-human' }, l1: { name: 'follow-up' } },
+            r2: { l0: { name: 'needs-human' }, l1: { name: 'follow-up' } },
           },
         }),
       ),
     })
     const result = await loop.cli(['preflight'], run)
     expect(result.code).toBe(0)
-    expect(result.stdout).toContain('ok   labels: 3 repos checked (needs-human)\n')
+    expect(result.stdout).toContain('ok   labels: 3 repos checked (needs-human, follow-up)\n')
     expect(userCalls).toBe(1)
     expect(seen.some((cmd) => cmd.includes('users/other-user/repos?per_page=100'))).toBe(true)
   })
@@ -157,8 +136,8 @@ describe('supervisor preflight labels check', () => {
         ghGraphql: done(
           JSON.stringify({
             data: {
-              r0: { needsHuman: null },
-              r1: { needsHuman: { name: 'needs-human' } },
+              r0: { l0: null, l1: { name: 'follow-up' } },
+              r1: { l0: { name: 'needs-human' }, l1: { name: 'follow-up' } },
             },
           }),
         ),
@@ -185,7 +164,8 @@ describe('supervisor preflight labels check', () => {
         const data: Record<string, unknown> = {}
         for (const match of matches) {
           data[`r${match[1]}`] = {
-            needsHuman: { name: 'needs-human' },
+            l0: { name: 'needs-human' },
+            l1: { name: 'follow-up' },
           }
         }
         return done(JSON.stringify({ data, errors: [] }))
@@ -194,6 +174,6 @@ describe('supervisor preflight labels check', () => {
     const result = await loop.cli(['preflight'], run)
     expect(result.code).toBe(0)
     expect(graphqlCalls).toBe(2)
-    expect(result.stdout).toContain('ok   labels: 27 repos checked (needs-human)\n')
+    expect(result.stdout).toContain('ok   labels: 27 repos checked (needs-human, follow-up)\n')
   })
 })

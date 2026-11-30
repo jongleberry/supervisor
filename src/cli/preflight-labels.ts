@@ -5,6 +5,7 @@ import { isObject } from '../state/json.js'
 import type { RunProcess } from '../state/process.js'
 import { firstLine, type Check } from './preflight-checks.js'
 
+const DEFAULT_FOLLOW_UP = 'follow-up'
 const TIMEOUT_MS = 120_000
 const LABEL_BATCH_SIZE = 25
 
@@ -41,17 +42,17 @@ function graphqlErrorMessage(errors: unknown): string | undefined {
 async function checkBatch(
   run: RunProcess,
   batch: readonly RepoRef[],
-  labelName: string,
+  labelNames: readonly string[],
 ): Promise<string[]> {
-  const vars = ['$needsHuman:String!']
+  const vars = labelNames.map((_, j) => `$l${j}:String!`)
   const fields: string[] = []
-  const args = ['api', 'graphql', '-f', `needsHuman=${labelName}`]
+  const args = ['api', 'graphql']
+  labelNames.forEach((labelName, j) => args.push('-f', `l${j}=${labelName}`))
+  const labelFields = labelNames.map((_, j) => `l${j}:label(name:$l${j}){name}`).join(' ')
   for (let i = 0; i < batch.length; i += 1) {
     const repo = batch[i]!
     vars.push(`$o${i}:String!`, `$n${i}:String!`)
-    fields.push(
-      `r${i}:repository(owner:$o${i},name:$n${i}){needsHuman:label(name:$needsHuman){name}}`,
-    )
+    fields.push(`r${i}:repository(owner:$o${i},name:$n${i}){${labelFields}}`)
     args.push('-f', `o${i}=${repo.owner}`, '-f', `n${i}=${repo.name}`)
   }
   args.splice(2, 0, '-f', `query=query(${vars.join(',')}){${fields.join(' ')}}`)
@@ -81,17 +82,20 @@ async function checkBatch(
     if (!isObject(entry)) {
       throw new Error(`repository ${repo.owner}/${repo.name} not found in GraphQL response`)
     }
-    if (!isObject(entry.needsHuman)) {
-      missing.push(`${repo.owner}/${repo.name} (${labelName})`)
-    }
+    labelNames.forEach((labelName, j) => {
+      if (!isObject(entry[`l${j}`])) {
+        missing.push(`${repo.owner}/${repo.name} (${labelName})`)
+      }
+    })
   }
   return missing
 }
 
 /**
- * Verify that configured `labels.needsHuman` exists in every repository selected by scopes in
+ * Verify that `labels.followUp` (default `follow-up`) and the configured `labels.needsHuman` exist in every repository selected by scopes in
  * `enforce` mode (plus any owner named with `--enforce-scope` for pre-switch rollout checks).
- * When `labels.needsHuman` is not configured, the check is skipped as ok. Missing labels are
+ * Only `labels.needsHuman` is skipped when not configured. Both labels are read in one GraphQL
+ * query per batch. Missing labels are
  * reported in the detail with `ok: true` so preflight does not exit 1; creating labels is left to
  * a person.
  */
@@ -120,9 +124,8 @@ export async function checkLabels(
     return { name, ok: true, detail: 'skipped: no scopes in enforce mode' }
   }
   const needsHuman = loaded.config.labels?.needsHuman
-  if (needsHuman === undefined) {
-    return { name, ok: true, detail: 'skipped: labels not configured' }
-  }
+  const followUp = loaded.config.labels?.followUp ?? DEFAULT_FOLLOW_UP
+  const labelNames = needsHuman === undefined ? [followUp] : [needsHuman, followUp]
   if (!ghOk) {
     return { name, ok: false, detail: 'skipped: gh check failed' }
   }
@@ -134,7 +137,7 @@ export async function checkLabels(
     const missing: string[] = []
     for (let i = 0; i < repos.length; i += LABEL_BATCH_SIZE) {
       const batch = repos.slice(i, i + LABEL_BATCH_SIZE)
-      missing.push(...(await checkBatch(run, batch, needsHuman)))
+      missing.push(...(await checkBatch(run, batch, labelNames)))
     }
     if (missing.length > 0) {
       return { name, ok: true, detail: `missing: ${missing.join('; ')}` }
@@ -143,7 +146,7 @@ export async function checkLabels(
     return {
       name,
       ok: true,
-      detail: `${repos.length} ${noun} checked (${needsHuman})`,
+      detail: `${repos.length} ${noun} checked (${labelNames.join(', ')})`,
     }
   } catch (error) {
     return { name, ok: false, detail: firstLine((error as Error).message) }

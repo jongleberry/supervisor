@@ -169,9 +169,10 @@ owned lanes are left out unless the user asks.
 4. Run the sweep [Preflight](../supervisor-sweep/SKILL.md#preflight) once, starting with
    `supervisor preflight --json`; it holds the full rules. Check `hook-harness` only when
    `eventWait` is configured; if it fails, continue and use the fallback pacing in Step 2. If
-   `labels` reports missing `labels.needsHuman` in `enforce` scopes (`detail` starts with
-   `missing:`), report the affected repositories and continue without creating labels: escalation
-   still proceeds without `labels.needsHuman`.
+   `labels` reports a missing `labels.needsHuman` or `labels.followUp` in `enforce` scopes
+   (`detail` starts with `missing:`), report the affected repositories and continue without creating
+   labels: escalation still proceeds without `labels.needsHuman`, and Phase F skips repositories
+   missing `labels.followUp`.
 
 ## Step 2 - Schedule and event waits
 

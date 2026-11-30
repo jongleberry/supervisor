@@ -67,7 +67,10 @@ An implementation-tier subagent verifies each comment against the default branch
 API (or a freshly fetched temporary worktree), never a local checkout's possibly stale ref, and drops
 anything already addressed, non-actionable, or a duplicate of an open issue. File one issue per root
 cause through the `github-issue` skill, linking the PR and comment with a non-closing, fully
-qualified reference. The issue carries the exact existing `follow-up` label; re-fetch it and verify
+qualified reference. The issue carries the exact existing `labels.followUp` label (default `follow-up`). Preflight's
+`labels` check reports repositories missing it (`missing: <owner>/<repo> (<label>)`); skip those
+repositories up front, harvest and file nothing there, leave their comments unreviewed and their
+cursors unadvanced, and list them in the summary. Re-fetch the filed issue and verify
 the label and link. When labeling or linking is unavailable or unauthorized, report the blocker
 instead of filing it unlabeled. Add a harvested comment id to `reviewedComments`
 (`supervisor state reviewed --file <ids file>`, a `{"<owner>/<repo>": [ids]}` file) only once it is
