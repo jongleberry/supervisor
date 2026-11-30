@@ -404,6 +404,32 @@ scheduled prompts (default exactly one), following
 [references/scheduled-prompts.md](references/scheduled-prompts.md). A prompt aimed at an area with
 an owner goes to that owner as one routed message.
 
+## Stale ownership and taxonomy drift
+
+Each full sweep, per selected repository, reports pull requests whose owner is gone and pull
+requests that drifted from the issue they close. Nothing is stored: `supervisor pr ownership`
+reads GitHub live. The CLI cannot call `ListAgents`, so build the live session list first and
+pass it in:
+
+1. Run `herdr agent list`, and `herdr --machine <label> agent list` for each other configured
+   machine, and take each worker's session id.
+2. Call `ListAgents` for the Claude sessions of this machine.
+3. Write the ids as one JSON array to a file in the scratchpad (strings, or objects with an
+   `id`). The ids must be in the form a provenance comment's `session` field records. If a source
+   could not be read, stop here and report that: a list missing a machine would make its claims
+   look stale. An empty list is refused. agent-blackboard records only friction, so it is never a
+   session source.
+4. Run `supervisor pr ownership <owner>/<repo> --sessions <file> --json`.
+
+- `stale`: the PR's latest author or shepherd provenance comment names a session that is not live.
+  Route it as unowned work, to the owner of its area if there is one.
+- `unowned`: no provenance comment from the PR's author, so no owner is known. Report it and never
+  guess one; pick it up only under the loop's rules for unowned work.
+- `drift`: the PR's milestone or open projects differ from those of the issues it closes. Add
+  `--apply-taxonomy` to write the missing milestone (only when the PR has none) and missing open
+  projects; it is a GitHub write, so run it only for PRs this sweep may act on. A PR with a
+  different milestone is reported and left for its owner.
+
 ## Stale git locks
 
 Each full sweep, never `--dry-run` (which runs it without `--remove-safe`), runs

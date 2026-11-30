@@ -4,12 +4,14 @@ import { REPOSITORY } from '../policy/facts-gh.js'
 import { readPull } from '../pr/github.js'
 import { auditPr, formatAudit } from '../pr/pr-audit.js'
 import { listProvenancePulls } from '../pr/list.js'
+import { runOwnership } from './pr-ownership-cmd.js'
 import { FLAG, UsageError } from '../state/context.js'
 import { dumps } from '../state/json.js'
 import type { CliIo } from './run.js'
 
 const PR_HELP = `Usage: supervisor pr list <owner>/<repo> [--json]
        supervisor pr audit <owner>/<repo> <pr> [--json]
+       supervisor pr ownership <owner>/<repo> --sessions <file> [--apply-taxonomy] [--json]
 
 Lists open pull requests in <owner>/<repo> that carry a supervisor provenance comment
 posted by the pull request's author (a comment whose first line is
@@ -18,6 +20,8 @@ the GitHub GraphQL API.
 
 Output is one line per pull request ("<owner>/<repo>#<N>  <title>", with "[draft] " for
 drafts) sorted by pull request number, or one JSON array with --json.
+
+"ownership" reports stale and unowned claims and taxonomy drift (supervisor pr ownership --help).
 
 "audit" reads one pull request live and reports, without writing anything, the open issues its
 removals (deleted files, exports, routes, package scripts) may supersede, the milestone it is
@@ -128,6 +132,9 @@ export async function runPrCommand(args: string[], io: CliIo): Promise<number> {
   }
   if (subcommand === 'list') {
     return await runList(rest, io)
+  }
+  if (subcommand === 'ownership') {
+    return await runOwnership(rest, io)
   }
   if (subcommand === 'audit') {
     return await runAudit(rest, io)
