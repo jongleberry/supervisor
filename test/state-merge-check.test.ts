@@ -64,6 +64,12 @@ describe('checkedForRecord', () => {
     ])
   })
 
+  it('checks the pull request against the reviewer the caller resolved, not the configured one', async () => {
+    vi.mocked(pullCheckResult).mockResolvedValue(allowed() as never)
+    await checkedForRecord(PR, HEAD, undefined, ctx, 'cli-reviewer')
+    expect(vi.mocked(pullCheckResult).mock.calls[0]![5]).toBe('cli-reviewer')
+  })
+
   it('refuses a result that does not allow the merge', async () => {
     const other = { ...allowed().pull }
     const cases: Array<[Record<string, unknown>, string]> = [

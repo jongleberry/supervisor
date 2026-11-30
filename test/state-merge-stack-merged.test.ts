@@ -12,6 +12,7 @@ vi.mock('../src/state/merge-check.js', () => ({
 }))
 
 vi.mock('../src/state/merge-stack-review.js', () => ({
+  trustedReviewer: async (arg: string | undefined) => arg ?? 'reviewer',
   approvedReviews: async (_repository: string, layers: { pr: number }[]) =>
     new Map(layers.map((l) => [l.pr, `reviewer approved ${l.pr}`])),
 }))
