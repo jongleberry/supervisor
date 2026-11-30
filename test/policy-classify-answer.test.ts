@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { classifyGh, policy, PR, tempDir } from './helpers/classify.js'
@@ -12,8 +12,15 @@ async function prepared(): Promise<string> {
   return out
 }
 
-const answer = (out: string, reply: string, name = 'flake_fix') =>
-  policy(['classify-answer', '--out', out, '--name', name, '--json', reply], classifyGh().run)
+/** Stage a reply in `<out>/<name>.reply`, as the skill does, then run classify-answer on it. */
+async function answer(out: string, reply: string, name = 'flake_fix') {
+  const file = join(out, `${name}.reply`)
+  await writeFile(file, reply)
+  return await policy(
+    ['classify-answer', '--out', out, '--name', name, '--reply-file', file],
+    classifyGh().run,
+  )
+}
 
 const exists = (path: string) =>
   readFile(path, 'utf8').then(
@@ -22,7 +29,7 @@ const exists = (path: string) =>
   )
 
 describe('supervisor policy classify-answer', () => {
-  it('writes a valid reply byte for byte, and classify-collect reads it', async () => {
+  it('writes a valid reply file byte for byte, and classify-collect reads it', async () => {
     const out = await prepared()
     const path = join(out, 'flake_fix.answer.json')
     const result = await answer(out, '{ "answer":"yes" }\n')
@@ -34,9 +41,10 @@ describe('supervisor policy classify-answer', () => {
     expect(results['repo/flake_fix'].value).toBe('yes')
   })
 
-  it('refuses a reply that is not allowed, with the reason, and writes nothing', async () => {
+  it('refuses a reply that is not allowed, with the reason, and writes no answer', async () => {
     const cases: Array<[string, string]> = [
       ['I think yes', 'not JSON'],
+      ["I can't tell'; touch pwned; echo '$(id) `id` \"x\"", 'not JSON'],
       ['["yes"]', 'not a JSON object'],
       ['{"answer": "maybe"}', 'missing or not an allowed value'],
       ['{}', "output 'answer' is missing"],
@@ -53,11 +61,37 @@ describe('supervisor policy classify-answer', () => {
     }
   })
 
+  it('judges shell metacharacters on content alone', async () => {
+    const out = await prepared()
+    const reply = `{"answer": "yes"}\n# it's "quoted"; $(id) \`id\` && rm -rf /\n`
+    expect((await answer(out, reply)).code).toBe(1)
+    expect(await exists(join(out, 'flake_fix.answer.json'))).toBe(false)
+    const ok = await answer(out, `{"answer": "yes"}`)
+    expect(ok.code).toBe(0)
+  })
+
   it('keeps an earlier answer when a later reply is refused', async () => {
     const out = await prepared()
     await answer(out, '{"answer": "no"}')
     expect((await answer(out, 'oops')).code).toBe(1)
     expect(await readFile(join(out, 'flake_fix.answer.json'), 'utf8')).toBe('{"answer": "no"}')
+  })
+
+  it('refuses a reply file outside --out, a missing one, and a symlink out of it', async () => {
+    const out = await prepared()
+    const elsewhere = await tempDir()
+    const outside = join(elsewhere, 'reply')
+    await writeFile(outside, '{"answer": "yes"}')
+    await symlink(outside, join(out, 'link.reply'))
+    for (const file of [outside, join(out, 'link.reply'), out, join(out, 'missing.reply')]) {
+      const result = await policy(
+        ['classify-answer', '--out', out, '--name', 'flake_fix', '--reply-file', file],
+        classifyGh().run,
+      )
+      expect(result.code).toBe(1)
+      expect(result.stderr).toMatch(/the reply file (is not inside --out|cannot be read)/)
+      expect(await exists(join(out, 'flake_fix.answer.json'))).toBe(false)
+    }
   })
 
   it('refuses an unknown classifier name and one the manifest lists with an error', async () => {
@@ -77,22 +111,36 @@ describe('supervisor policy classify-answer', () => {
     expect(broken.stderr).toContain('it has no input: No def.yml')
   })
 
-  it('is a usage error without --name or --json, with other options, or without a manifest', async () => {
+  it('is a usage error without --name or --reply-file, with other options, or without a manifest', async () => {
     const out = await prepared()
     const run = classifyGh().run
     const missing = await policy(['classify-answer', '--out', out, '--name', 'flake_fix'], run)
     expect(missing.code).toBe(2)
-    expect(missing.stderr).toContain('--name and --json are required.')
+    expect(missing.stderr).toContain('--name and --reply-file are required.')
     for (const extra of [['x'], ['--reviewer', 'a'], ['--supervisor-policy']]) {
       const result = await policy(
-        ['classify-answer', '--out', out, '--name', 'a', '--json', '{}', ...extra],
+        ['classify-answer', '--out', out, '--name', 'a', '--reply-file', 'f', ...extra],
         run,
       )
       expect(result.code).toBe(2)
-      expect(result.stderr).toContain('classify-answer takes only --out, --name and --json.')
+      expect(result.stderr).toContain('classify-answer takes only --out, --name and --reply-file.')
     }
     const none = await answer(await tempDir(), '{}')
     expect(none.code).toBe(2)
     expect(none.stderr).toContain('manifest.json')
+  })
+
+  it('has no --json option: the reply cannot be passed on the command line', async () => {
+    const out = await prepared()
+    const result = await policy(
+      ['classify-answer', '--out', out, '--name', 'flake_fix', '--json', '{"answer": "yes"}'],
+      classifyGh().run,
+    )
+    expect(result).toMatchObject({
+      code: 2,
+      stdout: '',
+      stderr: 'Unknown or incomplete option: --json\n',
+    })
+    expect(await exists(join(out, 'flake_fix.answer.json'))).toBe(false)
   })
 })

@@ -43,7 +43,7 @@ const VALUE_OPTIONS = new Set([
   '--out',
   '--reviewer',
   '--name',
-  '--json',
+  '--reply-file',
   '--fields',
 ])
 
@@ -66,8 +66,8 @@ function parseArgs(args: string[]): ClassifyArgs | string | OptionError {
 
 async function prepare(args: ClassifyArgs, io: CliIo): Promise<number | string> {
   if (args.values.has('--reviewer')) return '--reviewer is only valid with classify-collect.'
-  if (args.values.has('--name') || args.values.has('--json')) {
-    return '--name and --json are only valid with classify-answer.'
+  if (args.values.has('--name') || args.values.has('--reply-file')) {
+    return '--name and --reply-file are only valid with classify-answer.'
   }
   const [repository, number, ...extra] = args.positionals
   if (repository === undefined || number === undefined || extra.length > 0) {

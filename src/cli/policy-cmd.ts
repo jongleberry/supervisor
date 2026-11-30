@@ -16,7 +16,7 @@ const POLICY_HELP = `Usage:
                           [--repo-dir <checkout>] [--fields <names>]
   supervisor policy classify-prepare <owner>/<repo> <pr> [--dir <dir>] --out <out dir>
                           [--supervisor-policy] [--repo-dir <checkout>] [--fields <names>]
-  supervisor policy classify-answer --out <out dir> --name <classifier> --json <reply>
+  supervisor policy classify-answer --out <out dir> --name <classifier> --reply-file <file>
   supervisor policy classify-collect --out <out dir> [--reviewer <account>]
 
 classify-prepare reads the pull request's head and diff with \`gh api\`, finds the repo/<name>
@@ -26,10 +26,12 @@ It prints <out dir>/manifest.json, and sets codeReview: true when any policy nam
 claude/code_review. A classifier whose definition cannot be loaded is listed with its error and gets
 no input file. A diff too large for GitHub to return whole fails the command.
 An agent answers each input file with one JSON object, {"<output>": <value>, ...}.
-classify-answer checks that reply against the outputs the named classifier's definition allows
-(from <out dir>/manifest.json) and, only when it is allowed, writes it to the answer path. A
-reply that is not allowed, or a name the manifest does not list, exits 1 with the reason and
-writes nothing. classify-collect checks each answer against the outputs the definition allows,
+The reply is first written with a file-writing tool to a file inside <out dir>, never put in a
+shell command. classify-answer reads that --reply-file (it must be inside <out dir>), checks it
+against the outputs the named classifier's definition allows (from <out dir>/manifest.json) and,
+only when it is allowed, writes the same bytes to the answer path. A reply that is not allowed, a
+file outside <out dir>, or a name the manifest does not list exits 1 with the reason and writes
+no answer. classify-collect checks each answer against the outputs the definition allows,
 maps the newest final review of the head by --reviewer (or finalReview.reviewer in config) to
 claude/code_review when codeReview is set, writes the valid results to <out dir>/classifiers.json
 for check --classifiers, and prints its path. An answer or final review that is missing, untrusted
