@@ -1,0 +1,17 @@
+version: 1
+rules:
+  - purpose: Source changes need a writer who did not author them
+    paths:
+      - 'src/**'
+    verdict:
+      claude: approves
+      seats:
+        - count: 1
+          from:
+            - writers
+            - '!pr/authors'
+    override:
+      - if: 'ALL pr/authors = [writers, bot:dependabot]'
+        verdict:
+          claude: approves
+          seats: 0

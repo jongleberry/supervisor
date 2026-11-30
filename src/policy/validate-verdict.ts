@@ -14,6 +14,7 @@ const VERDICT_KEYS = new Set(['claude', 'seats', 'max_age'])
 const SET_KEYS = new Set(['count', 'from'])
 const SPECIAL_PEOPLE = new Set([
   'humans',
+  'writers',
   'bots',
   'everyone',
   'nobody',

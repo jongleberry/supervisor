@@ -52,12 +52,14 @@ export function accountMatchesList(
   const bots = new Set(facts.bots ?? [])
   const teams = facts.teams ?? {}
   const authors = new Set(facts.authors ?? [])
+  const writers = new Set(facts.writers ?? [])
   const isBot = account.startsWith('bot:') || bots.has(account)
 
   const matchSingle = (item: string): boolean => {
     if (item === 'everyone') return true
     if (item === 'humans') return !isBot
     if (item === 'bots') return isBot
+    if (item === 'writers') return !isBot && writers.has(account)
     if (item === 'pr/authors') return authors.has(account)
     if (item === 'pr/opened_by') return facts.openedBy === account
     if (item.includes('/')) return (teams[item] ?? []).includes(account)
