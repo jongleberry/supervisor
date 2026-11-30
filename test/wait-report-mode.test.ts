@@ -50,6 +50,32 @@ describe('supervisor wait: report-mode scopes', () => {
   })
 })
 
+describe('supervisor wait: eventWait.updateCheck off', () => {
+  afterEach(cleanupLoops)
+
+  const OFF = {
+    scopes: [{ owner: 'example-org', kind: 'org', repos: '*', mode: 'enforce' }],
+    eventWait: { updateCheck: 'off' },
+  }
+
+  it('adds no pending update check for a dependency-bot merge', async () => {
+    const loop = await makeLoop(OFF)
+    const events = [mergeEvent('m1', 'example-repo', 4, 'dependabot[bot]')]
+    const world = makeWorld({ replies: [{ events }, { events: [], timedOut: true }] })
+    const [summary] = lines((await loop.cli(WAIT, world.run, undefined, world.io)).stdout)
+    expect(summary).not.toHaveProperty('pendingUpdateChecks')
+    expect((await loop.state()).pendingUpdateChecks).toEqual([])
+  })
+
+  it('does not return updateCheckDue for a stored entry', async () => {
+    const loop = await makeLoop(OFF)
+    await loop.seed({ pendingUpdateChecks: [{ repo: 'example-org/example-repo', at: OLD }] })
+    const world = makeWorld({ replies: [{ events: [], timedOut: true }] })
+    const [summary] = lines((await loop.cli(WAIT, world.run, undefined, world.io)).stdout)
+    expect(summary).toEqual({ gap: false, timedOut: true, events: 0 })
+  })
+})
+
 describe('inReportMode', () => {
   const org = { owner: 'Example-Org', kind: 'org' as const }
 

@@ -30,6 +30,7 @@ export interface EventWait {
   timeout?: string
   advance?: boolean
   updateCheckDelay?: string
+  updateCheck?: 'on' | 'off'
 }
 
 export interface Labels {
