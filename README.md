@@ -72,4 +72,4 @@ pnpm run pack:check    # verify pnpm pack --dry-run file list
 
 ## Release
 
-Bump `version` in `package.json` on `main`, then publish a GitHub Release tagged `v<version>` (`release.yml` tests, packs, and publishes to npm via OIDC).
+A release is one run: Actions, Release, Run workflow, started from `main` (a run on any other branch fails at once), with a `bump` choice (patch, minor or major). The workflow checks `main`, bumps `package.json`, commits `Release vX.Y.Z`, tags it, pushes both with the release App token, publishes that commit to npm via OIDC, waits for the tarball to serve, then creates the GitHub release with generated notes. Do not bump `version` by hand. If `main` moves during the run, the push fails as a non-fast-forward, so start a new run. A failed publish is fixed with "Re-run failed jobs" on the same run, not by starting a new run, which would bump again. `MIN_CLI_VERSION` in `src/cli/version.ts` and the skills' "or newer" lines are separate: raise them by hand in a PR only when the skills need a newer CLI.
