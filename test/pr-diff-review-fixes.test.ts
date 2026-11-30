@@ -51,6 +51,21 @@ describe('destructure with a context opener', () => {
     expect(warningsOf(' export const { a } = x, b = 1,', '-  c = 2')).toEqual([])
   })
 
+  it('tracks the pattern by its own brackets, not an object-literal initializer', () => {
+    expect(warningsOf(' export const { a } = {', '-  b: 1,', ' }')).toEqual([])
+    expect(warningsOf(' export const { a = (1, 2) } = {', '-  b: 1,', ' }')).toEqual([])
+    expect(warningsOf(' export const {', '-  a: { c },', ' } = {', '-  b: 1,', ' }')).toHaveLength(
+      1,
+    )
+  })
+
+  it('warns for a destructure that follows a top-level comma', () => {
+    expect(warningsOf(' export const first = 1, {', '-  a,', ' } = x')).toEqual([
+      expect.stringContaining('src/a.ts could not be read'),
+    ])
+    expect(warningsOf(' export const first = 1, [', '-  a,', ' ] = x')).toHaveLength(1)
+  })
+
   it('reads the opener from the hunk header', () => {
     const diff = edit('-  a,').replace('@@ -1,9 +1,9 @@', '@@ -1,9 +1,9 @@ export const {')
     expect(parseDiffSurfaces(diff).warnings).toHaveLength(1)

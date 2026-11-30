@@ -26,10 +26,12 @@ export interface DeclScan {
   quote: string
   /** A top-level comma ended the text, so the next declarator name is still to come. */
   expectName: boolean
+  /** The depth inside a destructured declarator's own brackets, 0 outside one. */
+  pattern: number
 }
 
 export function freshScan(): DeclScan {
-  return { depth: 0, angle: 0, quote: '', expectName: false }
+  return { depth: 0, angle: 0, quote: '', expectName: false, pattern: 0 }
 }
 
 // A declarator may carry a type or initializer, or stand bare before the next `,` or `;`.
@@ -55,7 +57,7 @@ export function readDeclarators(
 ): { names: string[]; scan: DeclScan | null; unread: boolean } {
   const names: string[] = []
   let unread = false
-  let { depth, angle, quote, expectName } = scan
+  let { depth, angle, quote, expectName, pattern } = scan
   let text = line
   if (quote !== '') {
     // The line starts inside a string: its `//` or `/*` is text, so skip to the closing quote
@@ -73,16 +75,25 @@ export function readDeclarators(
       else if (ch === quote) quote = ''
       continue
     }
+    let opensPattern = false
     if (expectName && depth === 0 && angle === 0 && !/\s/.test(ch)) {
       const next = NAME_RE.exec(rest.slice(i))
       if (next) names.push(next[1]!)
       // A destructured declarator has no single name to report.
-      else unread = true
+      else {
+        unread = true
+        opensPattern = '{['.includes(ch)
+      }
       expectName = false
     }
     if (ch === '"' || ch === "'" || ch === '`') quote = ch
-    else if ('([{'.includes(ch)) depth++
-    else if (')]}'.includes(ch)) depth--
+    else if ('([{'.includes(ch)) {
+      depth++
+      if (opensPattern || pattern > 0) pattern++
+    } else if (')]}'.includes(ch)) {
+      depth--
+      if (pattern > 0) pattern--
+    }
     // `<` opens a generic only when it follows a name or `>`; `=>` is an arrow, not a close.
     else if (ch === '<' && /[\w$>]/.test(rest.charAt(i - 1))) angle++
     else if (ch === '>' && angle > 0 && rest[i - 1] !== '=') angle--
@@ -90,5 +101,5 @@ export function readDeclarators(
     else if (ch === ',' && depth === 0 && angle === 0) expectName = true
   }
   const carries = quote !== '' || depth > 0 || angle > 0 || expectName
-  return { names, scan: carries ? { depth, angle, quote, expectName } : null, unread }
+  return { names, scan: carries ? { depth, angle, quote, expectName, pattern } : null, unread }
 }
