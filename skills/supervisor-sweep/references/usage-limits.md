@@ -10,7 +10,8 @@ Native subagents always run on the supervisor session's own account, which is th
 so their work draws down the reserve kept for the supervisor and its merges. Send them only work
 small enough to fit above the reserve. Send larger work to workers on other accounts (herdr workers
 on another harness or account). Once the reserve is reached, spawn no more native subagents in the
-sweep.
+sweep. The fit check uses the quota left after subtracting native work already running or
+launched, so it is checked again before each launch in a fan-out.
 
 ## When subagents stop on a usage limit
 

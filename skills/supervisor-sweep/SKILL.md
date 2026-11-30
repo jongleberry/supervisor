@@ -94,7 +94,8 @@ Requires `@jongleberry/supervisor` 0.5.7 or newer (`pnpm add -g @jongleberry/sup
   merges always have quota. Native subagents always run on the supervisor session's own account,
   which is the merging account, so they spend the reserve. Give them only work small enough to fit
   above it; send larger work to workers on other accounts. Once the reserve is reached, spawn no
-  more native subagents. See [usage limits](references/usage-limits.md#native-subagents-and-the-reserve).
+  more native subagents. The fit check uses the quota left after subtracting native work already
+  running or launched, so it is checked again before each launch in a fan-out. See [usage limits](references/usage-limits.md#native-subagents-and-the-reserve).
 - **Reviewed head:** act only on the reviewed head, re-read as in
   [ready and merge](../supervisor-loop/references/ready-and-merge.md) step 2.
 - **Model tiers:** fan work out to subagents. The mechanical tier lists, classifies, and harvests,

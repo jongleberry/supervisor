@@ -116,8 +116,9 @@ commands that write config as standalone commands (same section).
 Choose the account for each worker with the `ratchet-workflows:usage-aware-dispatch` skill. Keep a
 reserve on the merging account: workers spend the other accounts first and stop at that reserve, so
 the supervisor and its merges always have quota. Native subagents run on the supervisor session's
-own account, the merging account, so they spend that reserve: give them only small work, send
-larger work to workers on other accounts, and spawn no more once the reserve is reached.
+own account, the merging account, so they spend that reserve: give them only work that fits above
+the reserve, send larger work to workers on other accounts, and spawn no more once the reserve is
+reached.
 
 Reports to the user are short, with blockers and decisions first. Quiet merges and progress in
 owned lanes are left out unless the user asks.
