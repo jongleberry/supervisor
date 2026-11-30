@@ -119,7 +119,8 @@ export async function readPrDiff(
     )
     return { diff, warnings: [] }
   } catch (error) {
-    if (!(error instanceof PrToolError) || error.code !== 'gh-failed') throw error
+    const fallback = error instanceof PrToolError && error.code === 'gh-failed'
+    if (!fallback) throw error
   }
   const files = await ghJsonLines(
     run,

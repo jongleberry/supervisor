@@ -9,6 +9,7 @@ export const PR_TOOL_ERROR_CODES = [
   'gh-failed',
   'gh-invalid-response',
   'not-found',
+  'insufficient-scope',
   'pr-partially-written',
 ] as const
 
@@ -33,11 +34,19 @@ export class PrToolError extends Error {
 
 const GH_TIMEOUT_MS = 120_000
 
+/** The one place a gh failure's text becomes a code; callers branch on the code. */
+function ghFailureCode(stderr: string): PrToolErrorCode {
+  if (/insufficient_scopes|required scopes|'project' scope/.test(stderr))
+    return 'insufficient-scope'
+  if (/\bHTTP 404\b|\bNot Found\b/.test(stderr)) return 'not-found'
+  return 'gh-failed'
+}
+
 export async function runGh(run: RunProcess, args: string[], label: string): Promise<string> {
   const done = await run('gh', args, { timeoutMs: GH_TIMEOUT_MS })
   if (done.code !== 0) {
     const detail = stripCredentials(done.stderr.trim()).text.slice(0, 200)
-    throw new PrToolError('gh-failed', `gh ${label} exited ${done.code}: ${detail}`)
+    throw new PrToolError(ghFailureCode(done.stderr), `gh ${label} exited ${done.code}: ${detail}`)
   }
   return done.stdout
 }

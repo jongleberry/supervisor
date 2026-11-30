@@ -43,6 +43,25 @@ describe('a renamed package.json', () => {
   })
 })
 
+describe('a package.json renamed to a name that is not a manifest', () => {
+  const BACKUP = [
+    'diff --git a/package.json b/package.json.bak',
+    'rename from package.json',
+    'rename to package.json.bak',
+    '',
+  ].join('\n')
+
+  it('reads the old manifest as removed, as a deletion does', async () => {
+    const gh = world({ diff: ok(BACKUP), search })
+    await auditPr(gh.run, REPO, 7, '')
+    const reads = gh.calls.flatMap((c) => c.args.filter((a) => a.includes('/contents/')))
+    expect(reads).toEqual([
+      `repos/${REPO}/contents/package.json?ref=m1`,
+      `repos/${REPO}/contents/package.json?ref=h1`,
+    ])
+  })
+})
+
 describe('an unreadable diff block', () => {
   const BAD = 'diff --git garbled\ndeleted file mode 100644\n'
 

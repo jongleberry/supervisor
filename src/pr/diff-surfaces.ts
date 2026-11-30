@@ -115,8 +115,11 @@ export function parseDiffSurfaces(diff: string, route: RouteParser = appRouterRo
       const found = route(oldPath)
       if (found) surfaces.routes.push(found)
     }
-    const manifest = deleted ? oldPath : newPath
-    if (manifest && /(?:^|\/)package\.json$/.test(manifest)) {
+    const isManifest = (path?: string) => /(?:^|\/)package\.json$/.test(String(path))
+    // A rename to a name that is not a manifest removes the manifest, as a deletion does.
+    const removed = deleted || (renamedFrom !== undefined && !isManifest(newPath))
+    const manifest = removed ? oldPath : newPath
+    if (manifest && isManifest(manifest)) {
       surfaces.packageJsons.push({ before: oldPath ?? manifest, after: manifest })
     }
     if (hunk !== -1 && /\.[cm]?[jt]sx?$/.test(oldPath ?? '')) {

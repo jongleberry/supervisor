@@ -1,6 +1,6 @@
 import { isObject } from '../state/json.js'
 import type { RunProcess } from '../state/process.js'
-import { ghJson } from './gh-client.js'
+import { ghJson, PrToolError } from './gh-client.js'
 import { issueKey, type Dispositions } from './issue-audit.js'
 import { readIssueContext, type IssueContext } from './taxonomy.js'
 
@@ -45,7 +45,7 @@ export interface CompletionAudit {
 }
 
 function isScopeError(error: unknown): boolean {
-  return /insufficient_scopes|required scopes|'project' scope/.test((error as Error).message)
+  return error instanceof PrToolError && error.code === 'insufficient-scope'
 }
 
 function parseKey(key: string): [string, number] {

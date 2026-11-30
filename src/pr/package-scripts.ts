@@ -1,6 +1,6 @@
 import type { RunProcess } from '../state/process.js'
 import { removedScripts, type Surfaces } from './diff-surfaces.js'
-import { ghJson, runGh } from './gh-client.js'
+import { ghJson, PrToolError, runGh } from './gh-client.js'
 
 /** The manifest at a ref: empty when it does not exist there, a thrown error on any other failure. */
 async function readFileAt(run: RunProcess, repo: string, path: string, ref: string) {
@@ -16,7 +16,7 @@ async function readFileAt(run: RunProcess, repo: string, path: string, ref: stri
       'api contents',
     )
   } catch (error) {
-    if (/\bHTTP 404\b|\bNot Found\b/.test((error as Error).message)) return ''
+    if (error instanceof PrToolError && error.code === 'not-found') return ''
     throw error
   }
 }

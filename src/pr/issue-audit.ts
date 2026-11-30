@@ -18,8 +18,13 @@ export interface Dispositions {
 }
 
 const KEY = '(?:([\\w.-]+\\/[\\w.-]+))?#([1-9]\\d{0,9})'
+const REF = '(?:[\\w.-]+\\/[\\w.-]+)?#[1-9]\\d{0,9}\\b'
 const CLOSING_RE = new RegExp(`\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\\s+${KEY}\\b`, 'gi')
-const REFS_RE = new RegExp(`\\b(?:refs?|part of)\\s+${KEY}\\b`, 'gi')
+// A `Refs` line may name several issues: `Refs #11, #12 and #13`. One explanation covers them all.
+const REFS_RE = new RegExp(`\\b(?:refs?|part of)\\s+(${REF}(?:\\s*(?:,|&|and)\\s*${REF})*)`, 'gi')
+const REF_RE = new RegExp(KEY, 'g')
+// Other issue references and URLs are not an explanation of the one before them.
+const OTHER_REFS_RE = /https?:\/\/\S*\/(?:issues|pull)\/\d+|(?:[\w.-]+\/[\w.-]+)?#\d+/g
 const MARKER_RE = new RegExp(
   `<!--\\s*issue-audit:\\s*keep-open\\s+${KEY}\\s+because\\s+([\\w-]+):([\\s\\S]*?)-->`,
   'gi',
@@ -46,7 +51,7 @@ function relatedIssuesSection(text: string): string {
 
 /** True when text follows a `Refs` on its line or on its indented continuation lines. */
 function explained(rest: string, following: string[]): boolean {
-  const words = (text: string) => /[\p{L}\p{N}]/u.test(text)
+  const words = (text: string) => /[\p{L}\p{N}]/u.test(text.replace(OTHER_REFS_RE, ''))
   if (words(rest)) return true
   for (const line of following) {
     if (!/^[ \t]+\S/.test(line) || /^\s*[-*+]\s/.test(line)) return false
@@ -58,7 +63,9 @@ function explained(rest: string, following: string[]): boolean {
 /**
  * Reads how a description dispositions issues. Text in a code fence or inline code never counts,
  * and `Refs` and `Part of` count only in the related-issues section outside HTML comments, and
- * only with an explanation on the same line or an indented continuation line.
+ * only with an explanation on the same line or an indented continuation line. Other issue
+ * references do not explain: in `Refs #11, #12` neither issue is explained, while
+ * `Refs #11, #12: both deferred` explains both.
  */
 export function parseDispositions(body: string, repository: string): Dispositions {
   const clean = stripInlineCode(stripCodeFences(body))
@@ -69,9 +76,8 @@ export function parseDispositions(body: string, repository: string): Disposition
   const related = relatedIssuesSection(visible).split('\n')
   related.forEach((line, index) => {
     for (const m of line.matchAll(REFS_RE)) {
-      if (explained(line.slice(m.index + m[0].length), related.slice(index + 1))) {
-        refs.add(issueKey(repository, m[2]!, m[1]))
-      }
+      if (!explained(line.slice(m.index + m[0].length), related.slice(index + 1))) continue
+      for (const ref of m[1]!.matchAll(REF_RE)) refs.add(issueKey(repository, ref[2]!, ref[1]))
     }
   })
   const keepOpen = new Set<string>()
