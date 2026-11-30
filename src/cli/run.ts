@@ -98,6 +98,9 @@ Commands:
   repos --check <owner>/<repo>         Check live that a repository is not archived; exit 1 if it is
   git-locks [--remove-safe] [--json]   List .git/*.lock files in configured checkouts; remove stale ones
   pr list <owner>/<repo> [--json]      List open PRs carrying a supervisor provenance comment
+  pr ownership <owner>/<repo> --sessions <f> [--apply-taxonomy --pr <N>...] [--json]
+                                       Report PRs whose owner session is not live or unknown, and
+                                       milestone/project drift from the closing issue
   mcp                                  Start the stdio MCP server
 
 Options:
