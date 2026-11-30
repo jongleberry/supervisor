@@ -16,8 +16,8 @@ const TITLED = /^[^'"`]*(['"`])(?:\\.|(?!\1).)*\1/
 const keyOf = (text: string) => TITLED.exec(text)?.[0].trim() ?? text.trim()
 
 function removed(rule: string, file: DiffFile, line?: { line: number; text: string }): Hit {
-  const text = line ? `-${hitLine(line.text, 120)}` : undefined
-  return { check: 'tradeoff', rule, file: file.path, ...(line ? { line: line.line, text } : {}) }
+  const where = line ? { line: line.line, text: `-${hitLine(line.text, 120)}` } : {}
+  return { check: 'tradeoff', rule, file: file.path, ...where }
 }
 
 /**
