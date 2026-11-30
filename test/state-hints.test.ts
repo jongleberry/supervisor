@@ -30,6 +30,11 @@ describe('supervisor state error hints', () => {
     expect(other.code).toBe(1)
     expect(other.stderr).toContain('use "supervisor state append"')
     expect((await loop.cli(['state', 'set', 'routed', '--json', '[]'])).code).toBe(0)
+    const records = await loop.cli(['state', 'remove', 'mergeRecords', 'x'])
+    expect(records.code).toBe(1)
+    expect(records.stderr).toBe(
+      'supervisor state: mergeRecords is an array, so "remove" cannot address a key in it\n',
+    )
     const append = await loop.cli(['state', 'append', 'intake', 'x', '--json', '1'])
     expect(append.stderr).toBe('state.json: intake must be object, got array\n')
   })

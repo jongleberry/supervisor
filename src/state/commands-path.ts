@@ -72,12 +72,15 @@ function checked(keys: string[]): string[] {
 function notUnderArray(keys: string[], verb: string): void {
   const field = keys[0]!
   if (keys.length > 1 && FIELDS[field] === 'array') {
+    // mergeRecords has no command that edits a record by key, so it gets no hint.
     const use =
-      field === 'routed'
-        ? '"supervisor state route" or "supervisor state annotate-route"'
-        : '"supervisor state append"'
+      field === 'mergeRecords'
+        ? ''
+        : field === 'routed'
+          ? '; use "supervisor state route" or "supervisor state annotate-route"'
+          : '; use "supervisor state append"'
     throw new StateError(
-      `supervisor state: ${field} is an array, so "${verb}" cannot address a key in it; use ${use}`,
+      `supervisor state: ${field} is an array, so "${verb}" cannot address a key in it${use}`,
     )
   }
 }

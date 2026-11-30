@@ -23,7 +23,7 @@ const failure = envelope({
 })
 const REFUSAL =
   'supervisor wait: hh-last.json holds events that were not advanced: ' +
-  'e1 (example-repo workflow_run); run "supervisor state advance-hh" first\n'
+  'e1 (example-org/example-repo workflow_run); run "supervisor state advance-hh" first\n'
 
 async function leave(stateDir: string, text: string): Promise<void> {
   await mkdir(stateDir, { recursive: true })
@@ -59,8 +59,20 @@ describe('supervisor wait over a result that was not advanced', () => {
     expect(refused.code).toBe(4)
     expect(refused.stderr).toBe(
       'supervisor wait: hh-last.json holds events that were not advanced: ' +
-        'bare, a (r push), c (r push), and 2 more; run "supervisor state advance-hh" first\n',
+        'bare, a (example-org/r push), c (example-org/r push), and 2 more; run "supervisor state advance-hh" first\n',
     )
+  })
+
+  it('prints a repository as owner/repo only when the event names both', async () => {
+    const loop = await makeLoop(ORG_ONLY)
+    const events = [
+      envelope({ id: 'a', repo: 'other-org/full', event: 'push' }),
+      { id: 'b', repo: 'solo', event: 'push' },
+      { id: 'c', repo: 'solo', owner: 7 },
+    ]
+    await leave(loop.stateDir, JSON.stringify({ events }))
+    const refused = await loop.cli(WAIT, makeWorld({ replies: [] }).run)
+    expect(refused.stderr).toContain('a (other-org/full push), b (solo push), c (solo);')
   })
 
   it('does not refuse an absent file, one with no events, or ids already seen', async () => {

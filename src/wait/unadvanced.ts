@@ -25,9 +25,14 @@ export class UnadvancedError extends Error {
 /** How many held events the exit-4 message names before it counts the rest. */
 const LISTED = 3
 
-/** An event as its id, then its repository and kind when it has them. */
+/** An event as its id, then its repository (`<owner>/<repo>`) and kind when it has them. */
 function describeEvent(event: JsonObject): string {
-  const detail = [event.repo, event.event].filter((part) => typeof part === 'string').join(' ')
+  const { repo, owner } = event
+  const full =
+    typeof repo === 'string' && !repo.includes('/') && typeof owner === 'string'
+      ? `${owner}/${repo}`
+      : repo
+  const detail = [full, event.event].filter((part) => typeof part === 'string').join(' ')
   return detail === '' ? String(event.id) : `${String(event.id)} (${detail})`
 }
 
