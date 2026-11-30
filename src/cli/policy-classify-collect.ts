@@ -9,7 +9,7 @@ import type { ClassifyArgs, Manifest, ManifestEntry } from './policy-classify.js
 import { reviewerFromConfig } from '../config/policy.js'
 import type { CliIo } from './run.js'
 
-async function readManifest(out: string): Promise<Manifest> {
+export async function readManifest(out: string): Promise<Manifest> {
   const raw = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8')) as unknown
   if (!isObject(raw) || !isObject(raw.pull) || !Array.isArray(raw.classifiers)) {
     throw new Error('manifest.json is not a classify-prepare manifest')

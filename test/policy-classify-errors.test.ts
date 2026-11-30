@@ -36,7 +36,6 @@ describe('supervisor policy classify-prepare, when it cannot go on', () => {
     const out = await tempDir()
     for (const args of [
       ['classify-prepare', '--dir', DIR],
-      ['classify-prepare', '--out', out, '--dir', DIR, '--bogus'],
       ['classify-prepare', '--out', out, '--dir', DIR],
       ['classify-prepare', '--out', out, '--dir', DIR, 'a/b', '7', 'extra'],
       ['classify-prepare', '--out', out, '--dir', DIR, '../x', '7'],

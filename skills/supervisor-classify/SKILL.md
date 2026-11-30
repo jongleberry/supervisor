@@ -8,7 +8,8 @@ description: Use when a merge policy names a repo/<name> classifier or claude/co
 Get the `repo/<name>` and `claude/code_review` classifier results for one PR head. The supervisor
 session never answers a classifier itself: a fresh `supervisor-classifier` subagent answers each
 `repo/<name>` classifier from one question and one diff alone, and `classify-collect` maps the
-final review of that head to `claude/code_review`.
+final review of that head to `claude/code_review`. `classify-answer` refuses a reply that is not
+allowed when it is written; `classify-collect` still checks every answer again.
 
 1. **Prepare.** Run
    `supervisor policy classify-prepare <owner>/<repo> <N> [--dir <policy dir>] --out <out dir>` with
@@ -21,8 +22,12 @@ final review of that head to `claude/code_review`.
    `--classifiers`.
 2. **Answer.** For each classifier with an `input`, spawn one fresh `supervisor-classifier`
    subagent. Its whole prompt is the path of the `input` file. Use the classifier's `model` when
-   the harness can select it. Write the reply, byte for byte, to the `answer` path with a
-   file-writing tool. When `classifiers` is empty (for example, when the policy names only
+   the harness can select it. Write each reply, byte for byte, with
+   `supervisor policy classify-answer --out <out dir> --name <classifier> --json '<reply>'`, never
+   with a file-writing tool. It checks the reply against the outputs the classifier's definition
+   allows and writes it to the `answer` path only when it is allowed. A refused reply exits 1 with
+   the reason and writes nothing: it counts as an unparseable reply when it is not JSON, so run that
+   classifier once more (see the rules), and otherwise leave it with no answer. When `classifiers` is empty (for example, when the policy names only
    `claude/code_review`), skip straight to step 3.
 3. **Collect.** Run `supervisor policy classify-collect --out <out dir>` (add
    `--reviewer <account>` if `finalReview.reviewer` is not set in the supervisor config). It checks

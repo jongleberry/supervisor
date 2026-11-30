@@ -6,7 +6,9 @@ import { findClassifiers, usesCodeReview } from '../policy/classify-find.js'
 import { readDiff, readHead } from '../policy/classify-gh.js'
 import { loadPolicySet } from '../policy/run-check.js'
 import { FactsError, PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
+import { answerClassifier } from './policy-classify-answer.js'
 import { collectClassifiers } from './policy-classify-collect.js'
+import { jsonText, OptionError, unknownOption } from './policy-fields.js'
 import { resolveCliPolicy } from './policy-resolve.js'
 import type { CliIo } from './run.js'
 
@@ -35,10 +37,18 @@ export interface ClassifyArgs {
   values: Map<string, string>
 }
 
-const VALUE_OPTIONS = new Set(['--dir', '--repo-dir', '--out', '--reviewer'])
+const VALUE_OPTIONS = new Set([
+  '--dir',
+  '--repo-dir',
+  '--out',
+  '--reviewer',
+  '--name',
+  '--json',
+  '--fields',
+])
 
 /** The parsed arguments, or the usage error to print. */
-function parseArgs(args: string[]): ClassifyArgs | string {
+function parseArgs(args: string[]): ClassifyArgs | string | OptionError {
   const values = new Map<string, string>()
   const positionals: string[] = []
   let supervisorPolicy = false
@@ -47,7 +57,7 @@ function parseArgs(args: string[]): ClassifyArgs | string {
     if (VALUE_OPTIONS.has(arg) && i + 1 < args.length) values.set(arg, args[++i]!)
     else if (arg === '--supervisor-policy') supervisorPolicy = true
     else if (!arg.startsWith('-')) positionals.push(arg)
-    else return `Unknown or incomplete option: ${arg}`
+    else return unknownOption(arg)
   }
   const out = values.get('--out')
   if (!out) return '--out is required.'
@@ -56,6 +66,9 @@ function parseArgs(args: string[]): ClassifyArgs | string {
 
 async function prepare(args: ClassifyArgs, io: CliIo): Promise<number | string> {
   if (args.values.has('--reviewer')) return '--reviewer is only valid with classify-collect.'
+  if (args.values.has('--name') || args.values.has('--json')) {
+    return '--name and --json are only valid with classify-answer.'
+  }
   const [repository, number, ...extra] = args.positionals
   if (repository === undefined || number === undefined || extra.length > 0) {
     return 'Expected <owner>/<repo> <pr>.'
@@ -101,24 +114,26 @@ async function prepare(args: ClassifyArgs, io: CliIo): Promise<number | string> 
     classifiers,
     ...(codeReview ? { codeReview: true } : {}),
   }
-  const text = `${JSON.stringify(manifest, null, 2)}\n`
-  await writeFile(join(args.out, 'manifest.json'), text)
-  io.stdout(text)
+  // The manifest file is always whole; --fields only narrows what is printed.
+  await writeFile(join(args.out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
+  io.stdout(jsonText(manifest, args.values.get('--fields')))
   return 0
 }
 
 export async function runClassify(
-  command: 'prepare' | 'collect',
+  command: 'prepare' | 'collect' | 'answer',
   argv: string[],
   io: CliIo,
   help: string,
 ): Promise<number> {
   const args = parseArgs(argv)
+  if (args instanceof OptionError) {
+    io.stderr(`${args.message}\n`)
+    return 2
+  }
   try {
-    const result =
-      typeof args === 'string'
-        ? args
-        : await (command === 'prepare' ? prepare : collectClassifiers)(args, io)
+    const run = { prepare, collect: collectClassifiers, answer: answerClassifier }[command]
+    const result = typeof args === 'string' ? args : await run(args, io)
     if (typeof result === 'number') return result
     io.stderr(`${result}\n${help}`)
     return 2

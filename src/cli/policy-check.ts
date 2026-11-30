@@ -1,6 +1,5 @@
-import { readFile } from 'node:fs/promises'
 import { evaluatePolicies } from '../policy/evaluate.js'
-import { FactsError, PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
+import { PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
 import type { PullFacts } from '../policy/facts.js'
 import { checkPull, type PullCheckResult } from '../policy/pull-check.js'
 import {
@@ -13,7 +12,8 @@ import {
   type PullCheckRequest,
 } from '../policy/run-check.js'
 import type { EvaluationInput } from '../policy/types.js'
-import { isObject } from '../state/json.js'
+import { readInput, readJson } from './policy-check-input.js'
+import { jsonText, OptionError, unknownOption } from './policy-fields.js'
 import { resolveCliPolicy } from './policy-resolve.js'
 import { formatHumanCheck, formatPullCheck } from './policy-format.js'
 import type { CliIo } from './run.js'
@@ -24,12 +24,14 @@ interface CheckArgs {
   input?: string
   classifiers?: string
   repoDir?: string
+  fields?: string
   json: boolean
   supervisorPolicy: boolean
   printInput: boolean
 }
 
-const VALUE_OPTIONS: Record<string, 'dir' | 'input' | 'classifiers' | 'repoDir'> = {
+const VALUE_OPTIONS: Record<string, 'dir' | 'input' | 'classifiers' | 'repoDir' | 'fields'> = {
+  '--fields': 'fields',
   '--dir': 'dir',
   '--input': 'input',
   '--classifiers': 'classifiers',
@@ -42,7 +44,7 @@ const FLAGS: Record<string, 'json' | 'supervisorPolicy' | 'printInput'> = {
 }
 
 /** The parsed arguments, or the usage error to print. */
-function parseArgs(args: string[]): CheckArgs | string {
+function parseArgs(args: string[]): CheckArgs | string | OptionError {
   const parsed: CheckArgs = {
     positionals: [],
     json: false,
@@ -56,7 +58,7 @@ function parseArgs(args: string[]): CheckArgs | string {
     if (value && i + 1 < args.length) parsed[value] = args[++i]!
     else if (flag) parsed[flag] = true
     else if (!arg.startsWith('-')) parsed.positionals.push(arg)
-    else return `Unknown or incomplete option: ${arg}`
+    else return unknownOption(arg)
   }
   const [repository, number, ...extra] = parsed.positionals
   if (repository === undefined) {
@@ -71,41 +73,6 @@ function parseArgs(args: string[]): CheckArgs | string {
   if (!PULL_NUMBER.test(number)) return `'${number}' must be a pull request number.`
   if (parsed.input) return '--input cannot be combined with <owner>/<repo> <pr>.'
   return parsed
-}
-
-async function readJson(path: string, what: string): Promise<unknown> {
-  try {
-    return JSON.parse(await readFile(path, 'utf8')) as unknown
-  } catch (err) {
-    throw new FactsError(`Cannot read ${what} JSON: ${(err as Error).message}`, { cause: err })
-  }
-}
-
-const COLLECTED_KEYS = ['pull', 'readiness', 'blockers'] as const
-
-/**
- * A written input, or one that --print-input printed. A printed one carries the head, whether
- * pr-shepherd would merge it, and the blockers; they must hold a merge on replay as they do
- * live, so it needs all three. An input from before pr-shepherd, with `checks`, is refused.
- */
-async function readInput(path: string): Promise<EvaluationInput | PullFacts> {
-  const raw = await readJson(path, 'input')
-  if (!isObject(raw) || !Array.isArray(raw.changedFiles)) {
-    throw new FactsError('Input JSON must be an object with a changedFiles array')
-  }
-  if ('checks' in raw) {
-    throw new FactsError(
-      'This input has the old checks key: print it again with --print-input, which now carries readiness',
-    )
-  }
-  if (COLLECTED_KEYS.some((key) => key in raw)) {
-    const whole = isObject(raw.pull) && isObject(raw.readiness) && Array.isArray(raw.blockers)
-    if (!whole) throw new FactsError('A printed input needs pull, readiness and blockers together')
-    if (typeof (raw.readiness as { ready?: unknown }).ready !== 'boolean') {
-      throw new FactsError('A printed input needs readiness.ready as true or false')
-    }
-  }
-  return raw as unknown as EvaluationInput | PullFacts
 }
 
 export async function readClassifiers(path: string): Promise<ClassifiersInput> {
@@ -153,6 +120,9 @@ export async function pullCheckResult(
   return await runPullCheck(request, deps)
 }
 
+/** --fields selects from the JSON object, so it prints JSON as --json does. */
+const wantsJson = (args: CheckArgs): boolean => args.json || args.fields !== undefined
+
 async function checkPullRequest(args: CheckArgs, io: CliIo): Promise<number> {
   const [repository, number] = args.positionals as [string, string]
   const deps: PullCheckDeps = {
@@ -165,16 +135,20 @@ async function checkPullRequest(args: CheckArgs, io: CliIo): Promise<number> {
   if (args.printInput) {
     const request = await pullCheckRequest(repository, number, classifiers, args, deps)
     const { facts } = await collectPullCheckFacts(request, deps)
-    io.stdout(`${JSON.stringify(facts, null, 2)}\n`)
+    io.stdout(jsonText(facts, args.fields))
     return 0
   }
   const result = await pullCheckResult(repository, number, classifiers, args, deps)
-  io.stdout(args.json ? `${JSON.stringify(result, null, 2)}\n` : formatPullCheck(result))
+  io.stdout(wantsJson(args) ? jsonText(result, args.fields) : formatPullCheck(result))
   return result.nextStep.action === 'merge' ? 0 : 1
 }
 
 export async function runCheck(argv: string[], io: CliIo, help: string): Promise<number> {
   const args = parseArgs(argv)
+  if (args instanceof OptionError) {
+    io.stderr(`${args.message}\n`)
+    return 2
+  }
   if (typeof args === 'string') {
     io.stderr(`${args}\n${help}`)
     return 2
@@ -188,7 +162,7 @@ export async function runCheck(argv: string[], io: CliIo, help: string): Promise
     const collected = 'blockers' in input
     const result = collected ? checkPull(policies, input) : evaluatePolicies(policies, input)
     const text = collected ? formatPullCheck(result as PullCheckResult) : formatHumanCheck(result)
-    io.stdout(args.json ? `${JSON.stringify(result, null, 2)}\n` : text)
+    io.stdout(wantsJson(args) ? jsonText(result, args.fields) : text)
     return result.nextStep.action === 'merge' ? 0 : 1
   } catch (err) {
     io.stderr(`${(err as Error).message}\n`)
