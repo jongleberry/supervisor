@@ -11,6 +11,11 @@ vi.mock('../src/state/merge-check.js', () => ({
   },
 }))
 
+vi.mock('../src/state/merge-stack-review.js', () => ({
+  approvedReviews: async (_repository: string, layers: { pr: number }[]) =>
+    new Map(layers.map((l) => [l.pr, `reviewer approved ${l.pr}`])),
+}))
+
 describe('supervisor state merge-stack on a partly merged stack', () => {
   let loop: Loop
   const reads: StackLayer[][] = []
@@ -42,7 +47,7 @@ describe('supervisor state merge-stack on a partly merged stack', () => {
       pr: `${REPO}#7`,
       head: sha('a'),
       at: NOW,
-      review: 'reviewer approved',
+      review: 'reviewer approved 7',
       alwaysHuman: 'clear, checker',
     })
     const out = JSON.parse(done.stdout)

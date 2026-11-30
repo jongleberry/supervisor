@@ -208,12 +208,17 @@ pr-shepherd saw rather than the heads that were checked:
 
 ```bash
 supervisor state merge-stack --pr <owner>/<repo>#<N> \
-  --review '<reviewer> <state>' --always-human 'clear, <who checked>' \
+  --always-human 'clear, <who checked>' [--reviewer <account>] \
   [--classifiers <dir of <layer number>.json files>]
 ```
 
 - `<N>` is any layer. The command reads the stack's open layers, bottom-up, through pr-shepherd's
-  typed API, and runs the `merge-record` check on each at its live head.
+  typed API. It first requires the newest final review by the trusted reviewer
+  (`finalReview.reviewer`, or `--reviewer`) of every open layer to approve that layer's live head,
+  found as `classify-collect` finds it, and it does so whether or not the policy names
+  `claude/code_review`. Each failing layer is named with its reason: no review, a stale head, or not
+  approved. Each record's `review` is `<reviewer> approved <head>` from that check; there is no
+  `--review` text to supply. It then runs the `merge-record` check on each layer at its live head.
 - It exits 1 and records nothing unless every layer passes, and unless the stack is unchanged
   (no layer added, removed or pushed) when the checks are done. It exits 3 while the stop switch is
   set, checked before the work and again under the state lock before any record is appended.

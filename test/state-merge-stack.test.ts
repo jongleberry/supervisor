@@ -13,6 +13,11 @@ vi.mock('../src/state/merge-check.js', () => ({
   },
 }))
 
+vi.mock('../src/state/merge-stack-review.js', () => ({
+  approvedReviews: async (_repository: string, layers: { pr: number }[]) =>
+    new Map(layers.map((l) => [l.pr, `reviewer approved ${l.pr}`])),
+}))
+
 const dflt = vi.hoisted(() => ({ fn: vi.fn() }))
 vi.mock('../src/cli/shepherd-stack.js', () => ({ shepherdStack: dflt.fn }))
 
@@ -128,7 +133,17 @@ describe('supervisor state merge-stack', () => {
   it('exits 2 on a missing, empty or malformed argument', async () => {
     const bare = await loop.cli(['state', 'merge-stack', '--pr', `${REPO}#8`])
     expect(bare).toMatchObject({ code: 2 })
-    expect(bare.stderr).toContain('--review is required')
+    expect(bare.stderr).toContain('--always-human is required')
+    const old = await loop.cli([
+      'state',
+      'merge-stack',
+      '--pr',
+      `${REPO}#8`,
+      '--review',
+      'x',
+      ...WHO,
+    ])
+    expect(old).toMatchObject({ code: 2 })
     const empty = await loop.cli(['state', 'merge-stack', '--pr', ' ', ...WHO])
     expect(empty.stderr).toContain('--pr must not be empty')
     const bad = await run([], 'nope')
