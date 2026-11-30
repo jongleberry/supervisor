@@ -16,23 +16,23 @@ Add it only after verifying it.
 A harness with no recurring-job tool still runs single sweeps on request: the user (or another
 session) asks for `supervisor-sweep`, one pass runs, and the run ends. The sweep's claim
 (`supervisor state sweep-start`) keeps passes from overlapping. Without a recurring job or an event
-wait running, nothing re-runs the sweep, so say so in the first report. Merging stays with an
-attended Claude Code session (see
-[merge authority](merge-authority.md)); other harnesses run workers and sweeps.
+wait running, nothing re-runs the sweep, so say so in the first report. Merging follows
+[merge authority](merge-authority.md) alone: an attended session may merge when its host and model
+appear in the configured `mergeAuthority.hosts` and `mergeAuthority.models`. This page adds no
+harness-specific merge rule.
 
 ## Claude Code
 
 `harness: "claude-code"`.
 
-| Capability                 | Tool                                                                    |
-| -------------------------- | ----------------------------------------------------------------------- |
-| Recurring job              | `CronCreate`, or a cloud routine                                        |
-| Self-paced wake-up         | `ScheduleWakeup` under `/loop`                                          |
-| Background command         | Bash with `run_in_background`                                           |
-| Isolated worker            | `Agent` with `isolation: "worktree"`                                    |
-| Message to another session | `SendMessage`, or `herdr agent prompt`                                  |
-| Escalation to a person     | A push notification                                                     |
-| Journal and PR tools       | The MCP tools, under the prefix the host gives them (search for a name) |
+| Capability                 | Tool                                   |
+| -------------------------- | -------------------------------------- |
+| Recurring job              | `CronCreate`, or a cloud routine       |
+| Self-paced wake-up         | `ScheduleWakeup` under `/loop`         |
+| Background command         | Bash with `run_in_background`          |
+| Isolated worker            | `Agent` with `isolation: "worktree"`   |
+| Message to another session | `SendMessage`, or `herdr agent prompt` |
+| Escalation to a person     | A push notification                    |
 
 ## Codex
 
@@ -46,7 +46,6 @@ Verified from `codex --help`; use `codex` as the `harness` value.
 | Isolated worker            | `codex --worktree` (a session in a new managed Git worktree); `codex exec` runs it headless |
 | Message to another session | `codex queue` (queue a message for an existing session), or `herdr agent prompt`            |
 | Escalation to a person     | none known                                                                                  |
-| Journal and PR tools       | MCP servers (`codex mcp`); the host names the tools                                         |
 
 ## Grok
 
@@ -60,7 +59,6 @@ Verified from `grok --help`; use `grok` as the `harness` value.
 | Isolated worker            | `grok --worktree` (a session in a new git worktree); `grok -p` is a single-turn headless run |
 | Message to another session | `herdr agent prompt`; none else known                                                        |
 | Escalation to a person     | none known                                                                                   |
-| Journal and PR tools       | MCP servers (`grok mcp`); the host names the tools                                           |
 
 ## Antigravity
 
@@ -74,10 +72,16 @@ Verified from `agy --help`; use `agy` as the `harness` value. Its help shows no 
 | Isolated worker            | none known (`agy -p` is a single non-interactive run) |
 | Message to another session | `herdr agent prompt`; none else known                 |
 | Escalation to a person     | none known                                            |
-| Journal and PR tools       | MCP servers (`agy mcp`); the host names the tools     |
 
 `herdr agent prompt` is a separate CLI, not part of any harness's help; it applies wherever the
 session runs under herdr.
+
+## Other tools
+
+The journal and PR tools are MCP tools, not one of the six capabilities. Each host prefixes their
+names differently, so search for the tool name. Claude Code gives them under
+`mcp__<server>__<tool>`. Codex, Grok and Antigravity manage MCP servers with `codex mcp`,
+`grok mcp` and `agy mcp` (from their help); the host names the tools.
 
 ## Adding a harness
 
