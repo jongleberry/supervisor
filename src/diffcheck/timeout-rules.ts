@@ -33,15 +33,18 @@ function endsArguments(line: DiffLine): boolean {
 function entriesOf(line: DiffLine, testFile: boolean): Entry[] {
   if (isComment(line.text)) return []
   const text = code(line.text)
+  // The titles stay in the pairing key: `it('fast', fn, 1000)` is not `it('slow', fn, 1000)`.
+  const titles = [...line.text.matchAll(TITLE)].map(([title]) => title).join(' ')
+  const keyed = (key: string, value: number | null): Entry[] => [
+    { key: `${titles}${key}`, value, line },
+  ]
   const last = testFile ? positional(text) : undefined
-  if (last && (!last.closing || closesTestCall(line))) {
-    return [{ key: last.key, value: last.value, line }]
-  }
+  if (last && (!last.closing || closesTestCall(line))) return keyed(last.key, last.value)
   const alone = testFile ? bareTimeout(text) : undefined
   if (alone !== undefined && endsArguments(line) && closesTestCall(line)) {
-    return [{ key: 'timeout argument #', value: alone, line }]
+    return keyed('timeout argument #', alone)
   }
-  return namedTimeouts(text).map(({ key, value }) => ({ key, value, line }))
+  return namedTimeouts(text).flatMap(({ key, value }) => keyed(key, value))
 }
 
 /**

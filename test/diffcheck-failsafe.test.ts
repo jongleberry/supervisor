@@ -53,7 +53,7 @@ describe('a timeout is flagged unless it is proved the same or lower', () => {
   })
 
   it.each([
-    ['a renamed test with a lowered timeout', "it('a', fn, 20000)", "it('b', fn, 2000)"],
+    ['a lowered timeout on an unchanged title', "it('a', fn, 20000)", "it('a', fn, 2000)"],
     ['a lowered closing timeout', '}, 2000)', '}, 1000)'],
   ])('keeps %s clean', (_name, before, after) => {
     expect(hits(T, [`-  ${before}`, `+  ${after}`])).toEqual([])

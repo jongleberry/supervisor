@@ -10,13 +10,16 @@ describe('a paired timeout compares the timeout itself', () => {
   it('catches a raise on a renamed test whose title holds a number', () => {
     const before = "it('case 1', { timeout: 1000 }, fn)"
     expect(change(before, "it('case 1 renamed', { timeout: 2000 }, fn)")).toEqual(hit())
-    expect(change(before, "it('case 2', { timeout: 1000 }, fn)")).toEqual([])
+    expect(change(before, "it('case 2', { timeout: 1000 }, fn)")).toEqual(hit())
+    expect(change(before, "it('case 1', { timeout: 1000 }, fn)")).toEqual([])
   })
 
-  it('does not hit a lowered timeout on a renamed test', () => {
+  it('does not hit a lowered timeout on an unchanged title, but hits a renamed test', () => {
     const before = "it('case 1', { timeout: 2000 }, fn)"
-    expect(change(before, "it('case 2', { timeout: 1000 }, fn)")).toEqual([])
-    expect(change("it('case 1', fn, 2000)", "it('case 1 b', fn, 1000)")).toEqual([])
+    expect(change(before, "it('case 1', { timeout: 1000 }, fn)")).toEqual([])
+    expect(change(before, "it('case 2', { timeout: 1000 }, fn)")).toEqual(hit())
+    expect(change("it('case 1', fn, 2000)", "it('case 1', fn, 1000)")).toEqual([])
+    expect(change("it('case 1', fn, 2000)", "it('case 1 b', fn, 1000)")).toEqual(hit())
   })
 
   it.each([
@@ -117,6 +120,28 @@ describe('a positional timeout with a trailing comma or on a line of its own', (
     expect(bareTimeout('  0,')).toBe(Infinity)
     expect(bareTimeout('  fn,')).toBeUndefined()
     expect(bareTimeout('  30000')).toBeUndefined()
+  })
+})
+
+describe('a test title stays in the pairing key', () => {
+  const swap = (removed: string[], added: string[]) =>
+    hitsFor('tradeoff', {
+      path: 'test/a.test.ts',
+      start: 3,
+      lines: [...removed.map((l) => `-${l}`), ...added.map((l) => `+${l}`)],
+    })
+
+  it('reports the raise of one test when another test with the same shape was lowered', () => {
+    expect(
+      swap(
+        ["it('fast', fn, 1000)", "it('slow', fn, 9000)"],
+        ["it('fast', fn, 5000)", "it('slow', fn, 1000)"],
+      ),
+    ).toEqual(hit())
+  })
+
+  it('still pairs an unchanged title when only the value is lowered', () => {
+    expect(swap(["it('fast', fn, 9000)"], ["it('fast', fn, 1000)"])).toEqual([])
   })
 })
 
