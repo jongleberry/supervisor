@@ -186,7 +186,7 @@ export async function listOpenPulls(run: RunProcess, repository: string): Promis
       if (pull.owner === null && author !== undefined && before !== undefined) {
         pull.owner = await olderOwner(run, repository, pull.number, author, before)
       }
-      pull.projects = projects === null ? null : (projects.get(pull.number) ?? [])
+      pull.projects = projects === null ? null : (projects.get(pull.number) ?? null)
       pulls.push(pull)
     }
     cursor = parsePageInfo(conn.pageInfo, 'pullRequests', cursor)

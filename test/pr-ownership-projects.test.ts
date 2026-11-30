@@ -67,11 +67,14 @@ describe('supervisor pr ownership without read:project', () => {
     }
   })
 
-  it('treats a pull request missing from the project page as having no projects', async () => {
+  it('reports project drift as unknown for a pull request missing from the project page', async () => {
     const gh = world([pageOf([pullNode({ number: 1 })])], ISSUES, projectsBody([]))
     const file = await sessionsFile(['a'])
     const res = await runPrCli(['pr', 'ownership', REPO, '--sessions', file], gh.run)
-    expect(res.stdout).toBe('#1  PR 1\n  unowned: no provenance comment\n')
+    expect(res.stdout).toBe(
+      '#1  PR 1\n  unowned: no provenance comment\n' +
+        'warning: project drift is unknown for #1, it was not on the projects page\n',
+    )
   })
 
   it('reads the projects of each page', async () => {

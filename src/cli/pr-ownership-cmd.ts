@@ -15,7 +15,7 @@ Reads every open pull request in <owner>/<repo> live and reports, without storin
             (no owner is guessed)
   drift     its milestone or open projects differ from those of the issues it closes
 Pull requests whose owner is live and that do not drift are not listed. Exits 0 with its
-findings and 1 only when GitHub or the session file cannot be read.
+findings, 1 when GitHub cannot be read, and 2 on a bad command line or session file.
 
 --sessions <file> is the live session list, written by the agent from herdr (agent list, with
 --machine <label> for each other configured machine) and its own session list (ListAgents):
@@ -138,6 +138,11 @@ export async function runOwnership(args: string[], io: CliIo): Promise<number> {
       warnings.push(`project drift is unknown, the projects could not be read: ${projectsError}`)
     }
     for (const pull of pulls) {
+      if (projectsError === null && pull.projects === null) {
+        warnings.push(
+          `project drift is unknown for #${pull.number}, it was not on the projects page`,
+        )
+      }
       const report = await pullDrift(io.runProcess, pull, applyTo.has(pull.number))
       const ownership =
         pull.owner === null ? 'unowned' : live.has(pull.owner.session) ? 'live' : 'stale'
