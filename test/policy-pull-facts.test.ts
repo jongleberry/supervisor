@@ -153,6 +153,16 @@ describe('supervisor policy check <owner>/<repo> <pr> --print-input', () => {
     expect(input.blockers).toEqual(['The pull request is not open', 'The pull request is a draft'])
   })
 
+  it('adds the archived blocker when the repository is archived during collection', async () => {
+    const { input } = await collect(fixture({ archivedAfter: true }))
+    expect(input.blockers).toEqual([`The repository ${REPO} is archived`])
+  })
+
+  it('adds the archived blocker once when it was archived at both reads', async () => {
+    const { input } = await collect(fixture({ pull: { archived: true }, archivedAfter: true }))
+    expect(input.blockers).toEqual([`The repository ${REPO} is archived`])
+  })
+
   it('fails closed, exit 2 and no output, when the facts cannot be read whole', async () => {
     const cases: Array<[Partial<GhFixture>, string]> = [
       [{ pull: { files: 3000 } }, 'changes 3000 files and the API lists at most 3000'],

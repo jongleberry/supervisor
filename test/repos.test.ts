@@ -137,6 +137,24 @@ describe('supervisor repos', () => {
     })
   })
 
+  it('groups scopes whose owners differ only in case, listing a repository once', async () => {
+    const loop = await makeLoop({
+      scopes: [
+        { owner: 'Example-Org', kind: 'org', repos: ['alpha'], mode: 'enforce' },
+        { owner: 'example-org', kind: 'org', repos: ['alpha', 'zeta'], mode: 'report' },
+      ],
+    })
+    const result = await loop.cli(['repos', '--json'], world().run)
+    const parsed = JSON.parse(result.stdout)
+    expect(parsed.repositories).toEqual(['Example-Org/alpha', 'Example-Org/zeta'])
+    expect(
+      parsed.scopes.map((scope: { owner: string; mode: string }) => [scope.owner, scope.mode]),
+    ).toEqual([
+      ['Example-Org', 'enforce'],
+      ['example-org', 'report'],
+    ])
+  })
+
   it('shows its help', async () => {
     const result = await (await loopOf()).cli(['repos', '--help'])
     expect(result.stdout).toContain('Usage: supervisor repos')

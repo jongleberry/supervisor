@@ -17,11 +17,12 @@ export interface OwnerRepos {
 function groupByOwner(scopes: readonly Scope[]): Map<string, Scope[]> {
   const byOwner = new Map<string, Scope[]>()
   for (const scope of scopes) {
-    const existing = byOwner.get(scope.owner)
+    const key = scope.owner.toLowerCase()
+    const existing = byOwner.get(key)
     if (existing) {
       existing.push(scope)
     } else {
-      byOwner.set(scope.owner, [scope])
+      byOwner.set(key, [scope])
     }
   }
   return byOwner
@@ -36,8 +37,9 @@ function groupByOwner(scopes: readonly Scope[]): Map<string, Scope[]> {
 export async function listSelected(read: GhRead, scopes: readonly Scope[]): Promise<OwnerRepos[]> {
   const owners: OwnerRepos[] = []
   let login: string | undefined
-  for (const [owner, ownerScopes] of groupByOwner(scopes)) {
+  for (const ownerScopes of groupByOwner(scopes).values()) {
     const first = ownerScopes[0]!
+    const owner = first.owner
     if (first.kind === 'user') {
       login ??= (await read(['api', 'user', '--jq', '.login'])).trim()
     }
