@@ -72,6 +72,8 @@ Commands:
   policy check [--dir <d>] --input <f> Evaluate a written input file against policies
   policy classify-prepare <owner>/<repo> <pr> --dir <d> --out <o>
                                        Write the input file for each repo/<name> classifier
+  policy classify-answer --out <o> --name <n> --reply-file <f>
+                                       Check one classifier reply, then write it to its answer path
   policy classify-collect --out <o> [--reviewer <a>]
                                        Check answers, map final review, and write classifier results
   prepush [--range <a>..<b>]           Scan outgoing commits for private names, emails, hostnames

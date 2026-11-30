@@ -11,10 +11,12 @@ const POLICY_HELP = `Usage:
   supervisor policy explain <dir> [path] [--repo-dir <checkout>]
   supervisor policy check <owner>/<repo> <pr> [--dir <dir>] [--supervisor-policy] [--json]
                           [--classifiers <json>] [--print-input] [--repo-dir <checkout>]
+                          [--fields <names>]
   supervisor policy check [--dir <dir>] --input <json> [--supervisor-policy] [--json]
-                          [--repo-dir <checkout>]
+                          [--repo-dir <checkout>] [--fields <names>]
   supervisor policy classify-prepare <owner>/<repo> <pr> [--dir <dir>] --out <out dir>
-                          [--supervisor-policy] [--repo-dir <checkout>]
+                          [--supervisor-policy] [--repo-dir <checkout>] [--fields <names>]
+  supervisor policy classify-answer --out <out dir> --name <classifier> --reply-file <file>
   supervisor policy classify-collect --out <out dir> [--reviewer <account>]
 
 classify-prepare reads the pull request's head and diff with \`gh api\`, finds the repo/<name>
@@ -23,8 +25,13 @@ classifiers the policies in <dir> name (--dir resolves as for check), and writes
 It prints <out dir>/manifest.json, and sets codeReview: true when any policy names
 claude/code_review. A classifier whose definition cannot be loaded is listed with its error and gets
 no input file. A diff too large for GitHub to return whole fails the command.
-An agent answers each input file with one JSON object, {"<output>": <value>, ...}, written to
-the answer path. classify-collect checks each answer against the outputs the definition allows,
+An agent answers each input file with one JSON object, {"<output>": <value>, ...}.
+The reply is first written with a file-writing tool to a file inside <out dir>, never put in a
+shell command. classify-answer reads that --reply-file (it must be inside <out dir>), checks it
+against the outputs the named classifier's definition allows (from <out dir>/manifest.json) and,
+only when it is allowed, writes the same bytes to the answer path. A reply that is not allowed, a
+file outside <out dir>, or a name the manifest does not list exits 1 with the reason and writes
+no answer. classify-collect checks each answer against the outputs the definition allows,
 maps the newest final review of the head by --reviewer (or finalReview.reviewer in config) to
 claude/code_review when codeReview is set, writes the valid results to <out dir>/classifiers.json
 for check --classifiers, and prints its path. An answer or final review that is missing, untrusted
@@ -57,6 +64,10 @@ the configured checkout when --dir was omitted, else the current directory).
   --classifiers <json>  Classifier results to evaluate with: {"<name>": {"status": ...}}.
                         Without it no classifier has a result.
   --print-input         Print the collected input as JSON and do not evaluate.
+  --fields <names>      Print only these fields of the JSON, as a comma-separated list where a.b
+                        reads b inside a ("nextStep.action,blockers"). check prints JSON as with
+                        --json; classify-prepare prints the manifest this way (the file stays
+                        whole). An unknown field is an error naming it.
   --input <json>        Evaluate a written input file instead of a pull request.
   --repo-dir <checkout> Treat the policy directory as the supervisor policy and add the
                         repository's own .supervisor/approvals.yml files from a default-branch
@@ -110,6 +121,7 @@ export async function runPolicyCommand(args: string[], io: CliIo): Promise<numbe
   if (subcommand === 'check') return await runCheck(rest, io, POLICY_HELP)
   if (subcommand === 'classify-prepare') return await runClassify('prepare', rest, io, POLICY_HELP)
   if (subcommand === 'classify-collect') return await runClassify('collect', rest, io, POLICY_HELP)
+  if (subcommand === 'classify-answer') return await runClassify('answer', rest, io, POLICY_HELP)
   io.stderr(`Unknown policy subcommand: ${subcommand ?? '(none)'}\n${POLICY_HELP}`)
   return 2
 }
