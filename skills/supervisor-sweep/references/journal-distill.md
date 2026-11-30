@@ -30,6 +30,25 @@ Once per scope:
 5. Keep no cursor for Phase E. Held-back follow-ups, a failed distill, a `report` scope and an
    interrupted sweep all leave their sessions unarchived, so the next sweep reads them again.
 
+## Escalation decisions
+
+Decision entries (see
+[escalation answers](../../supervisor-loop/references/escalation-answers.md)) are distilled with
+the other entries, in the same run:
+
+1. Group decisions by the question they answer, across sessions and repositories, not by wording.
+2. A group where the same answer was given twice, or where one answer was given "from now on" and
+   has not expired, becomes a proposed rule: a merge-policy rule, a config value, an `AGENTS.md`
+   line, or a principle in a shared skill. File it as a change request ([loop
+   2](../../../docs/skill-feedback.md)) against the repository that owns the rule, naming the
+   decisions behind it. Verify first that the default branch does not already hold the rule. A
+   decision about a private repository stays private: only the general rule is filed.
+3. A group seen once, or an expired answer, is evidence and is filed as nothing.
+4. Report two numbers for the summary, computed from this run's decision entries and kept nowhere:
+   escalations per week (decisions in the last 7 days) and the repeat share (decisions in that
+   window whose question already had the same answer earlier in the journal, divided by all
+   decisions in it).
+
 ## When the distill cannot run
 
 The distill can fail before inspection — for example when partitioning refuses a session that
