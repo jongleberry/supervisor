@@ -144,6 +144,21 @@ describe('--fields on classify-prepare', () => {
     expect(await readFile(old, 'utf8')).toBe('{"answer": "yes"}')
   })
 
+  it('refuses a name below a scalar pull field before changing the out dir', async () => {
+    const out = await tempDir()
+    const old = join(out, 'flake_fix.answer.json')
+    await writeFile(old, '{"answer": "yes"}')
+    const gh = classifyGh()
+    const args = ['classify-prepare', ...PR, '--dir', FLAKE, '--out', out]
+    for (const name of ['pull.head.extra', 'pull.repository.x', 'pull.number.x']) {
+      const result = await policy([...args, '--fields', name], gh.run)
+      expect(result).toMatchObject({ code: 2, stdout: '', stderr: `Unknown field: ${name}\n` })
+    }
+    expect(gh.calls).toEqual([])
+    expect(await readdir(out)).toEqual(['flake_fix.answer.json'])
+    expect(await readFile(old, 'utf8')).toBe('{"answer": "yes"}')
+  })
+
   it('answers an unknown option or field with one line, and rejects the answer options', async () => {
     const out = await tempDir()
     const args = ['classify-prepare', ...PR, '--dir', FLAKE, '--out', out]

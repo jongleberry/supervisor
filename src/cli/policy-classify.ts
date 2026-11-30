@@ -43,15 +43,15 @@ const PULL_KEYS = new Set(['repository', 'number', 'head'])
 
 /**
  * Checks only what a `--fields` list can be checked against before prepare writes anything: the
- * top-level key and, under `pull`, its subkey. Deeper names under `classifiers` depend on the
+ * top-level key and, under `pull`, its subkey (no deeper, as each is a scalar). Deeper names under `classifiers` depend on the
  * manifest that is built, so the printing step checks them.
  */
 function checkEarlyFields(spec: string): void {
   for (const name of fieldNames(spec)) {
-    const [top, sub] = name.split('.')
-    if (!MANIFEST_KEYS.has(top!) || (top === 'pull' && sub !== undefined && !PULL_KEYS.has(sub))) {
-      throw new OptionError(`Unknown field: ${name}`)
-    }
+    const [top, sub, ...below] = name.split('.')
+    // Every `pull` field is a string or a number, so nothing can be selected below one.
+    const badPull = top === 'pull' && sub !== undefined && (!PULL_KEYS.has(sub) || below.length > 0)
+    if (!MANIFEST_KEYS.has(top!) || badPull) throw new OptionError(`Unknown field: ${name}`)
   }
 }
 
