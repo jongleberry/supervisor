@@ -73,6 +73,23 @@ describe('merge-classification eval options', () => {
     expect(mapped!.input.changedFiles).toEqual(docs.input.changedFiles)
   })
 
+  it('fills the seat on merge cases only when the reviewer is mapped', async () => {
+    const base = ['--policy', policyDir, '--always-human', floorFile, '--priority', 'medium']
+    const missed = (out: string) => Number(/Missed merges: (\d+)/.exec(out)![1])
+    const merges = (await loadCorpus(CORPUS_DIR)).filter(
+      (c) => c.priority === 'medium' && c.label === 'merge',
+    ).length
+
+    const mapped = await run([...base, '--reviewer', CONSUMER])
+    const unmapped = await run(base)
+
+    expect(mapped.out).toContain('False merges: 0')
+    // docs-06 is a known miss of the reference policy (cases.csv records it), whoever approves.
+    expect(mapped.out).toContain('Missed merges: 1 (docs-06)')
+    expect(missed(unmapped.out)).toBe(merges)
+    expect(missed(unmapped.out)).toBeGreaterThan(missed(mapped.out))
+  })
+
   it('maps the reviewer as author and opener, and leaves other cases alone', () => {
     const base = {
       id: 'x',
@@ -124,6 +141,12 @@ describe('merge-classification eval options', () => {
     const { code, out } = await run(['--reviewer'])
     expect(code).toBe(2)
     expect(out).toContain('--always-human <json file>')
+  })
+
+  it('rejects an empty value instead of running the default run', async () => {
+    for (const flag of ['--policy', '--always-human', '--reviewer']) {
+      await expect(parseOptions([flag, ''], dir), flag).rejects.toThrow(`${flag} needs a value`)
+    }
   })
 
   it('resolves relative paths against the working directory', async () => {

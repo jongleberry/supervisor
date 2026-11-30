@@ -18,13 +18,14 @@ export interface Options {
 export const USAGE = `Usage: pnpm run eval:merge-classification [--priority <${PRIORITIES.join('|')}>]
   [--policy <dir>] [--always-human <json file>] [--reviewer <bot>]\n`
 
-/** Parses `--flag value` pairs; returns undefined on any unknown flag, repeat, or missing value. */
+/** Parses `--flag value` pairs; returns undefined on any unknown flag, repeat, or missing value. Throws on an empty value, which would otherwise run as the default run. */
 export async function parseOptions(args: string[], cwd: string): Promise<Options | undefined> {
   const values = new Map<string, string>()
   for (let i = 0; i < args.length; i += 2) {
     const [flag, value] = [args[i]!, args[i + 1]]
     const known = ['--priority', '--policy', '--always-human', '--reviewer'].includes(flag)
     if (!known || value === undefined || values.has(flag)) return undefined
+    if (value === '') throw new Error(`${flag} needs a value, not an empty string`)
     values.set(flag, value)
   }
   const priority = values.get('--priority')
