@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   ci:
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,17 +31,7 @@ jobs:
       - run: pnpm run format:check
       - run: pnpm run lint
       - run: pnpm run typecheck
-      - name: Show the CPU and memory the test run gets
-        run: |
-          echo "nproc: $(nproc)"
-          echo "cgroup cpu.max: $(cat /sys/fs/cgroup/cpu.max 2>&1)"
-          echo "cgroup cpu.stat:"; cat /sys/fs/cgroup/cpu.stat 2>&1 | head -8
-          node -p "'availableParallelism: ' + require('node:os').availableParallelism()"
-          free -m
       - run: pnpm run test:coverage
-      - name: Show CPU throttling after the test run
-        if: always()
-        run: cat /sys/fs/cgroup/cpu.stat 2>&1 | head -8
       - run: pnpm run build
       - run: pnpm run pack:check
       - name: Upload coverage to Codecov
