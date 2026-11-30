@@ -6,13 +6,17 @@ import type { DiffFile, DiffLine, Hit } from './types.js'
 /** The runner's own timeout setters; a bare `setTimeout` is a timer, not a test timeout. */
 const TIMER = /(?<!\b(?:jest|vi|vitest)\.)\b(?:set|clear)Timeout\b/g
 const COMMENT = /^\s*(?:\/\/|#|\*|\/\*)/
-/** A string that is the first argument of a call, such as a test title: `it('timeout 5', fn)`. */
-const TITLE = /([\w)])\s*\(\s*(['"`])(?:\\.|(?!\2).)*\2/g
+/**
+ * The title of a test-framework call: `it('timeout 5', fn)`, `describe.only("x")`, `test.each(rows)('x')`.
+ * A string passed to any other call, such as a command run by `execSync`, is read.
+ */
+const TITLE =
+  /((?<![\w$])(?:x|f)?(?:it|test|describe|suite|context|specify|bench)(?:\.\w+)*(?:\([^()]*\)|`[^`]*`)?)\s*\(\s*(['"`])(?:\\.|(?!\2).)*\2/g
 
 /** A line without its test titles, trailing comment and timers: what is left can set a timeout. */
 export function code(text: string): string {
   return text
-    .replace(TITLE, (_, before: string, quote: string) => `${before}(${quote}${quote}`)
+    .replace(TITLE, (_, head: string, quote: string) => `${head}(${quote}${quote}`)
     .replace(/\s(?:#|\/\/).*$/, '')
     .replace(TIMER, '')
 }

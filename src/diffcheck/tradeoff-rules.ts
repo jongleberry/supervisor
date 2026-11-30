@@ -1,6 +1,7 @@
 import { DOC_FILE } from './human-rules.js'
 import { hit } from './compare.js'
 import { MAX_LINE, longLineHit } from './secrets.js'
+import { removalHits } from './removal-rules.js'
 import { retryHits } from './retry-rules.js'
 import { timeoutHits } from './timeout-rules.js'
 import type { DiffFile, Hit } from './types.js'
@@ -11,7 +12,7 @@ const SCOPE = [
   /\.(test|spec)\.\w+$|(^|\/)test_[^/]*\.py$|_test\.(go|py)$|(^|\/)conftest\.py$/,
   /(^|\/)(vitest|jest|playwright|cypress|karma|wdio|mocha)[\w.-]*\.config\.\w+$|(^|\/)\.mocharc[\w.]*$|(^|\/)(pytest|tox)\.ini$/,
   /^\.github\/(workflows|actions)\/|^\.gitlab-ci\.ya?ml$|^\.circleci\//,
-  /(^|\/)package\.json$/,
+  /(^|\/)(package\.json|pyproject\.toml|setup\.cfg)$/,
 ]
 
 interface Rule {
@@ -32,18 +33,30 @@ const ADD_RULES: readonly Rule[] = [
   },
 ]
 
-const TEST_FILE = new RegExp(`${SCOPE[0]!.source}|${SCOPE[1]!.source}`)
+/** Leaves tests out of a run: an exclude setting or flag, or a deselect, in test-runner configuration and scripts. */
+const EXCLUDE: Rule = {
+  rule: 'excludes tests',
+  pattern:
+    /\b(exclude|testIgnore|testPathIgnorePatterns|modulePathIgnorePatterns|collect_ignore(_glob)?|norecursedirs)['"]?\s*[:=]|--(testPathIgnorePatterns|testIgnore|exclude|deselect|grep-invert)\b|--ignore(-glob)?[=\s]|(^|\s)-k\s*=?\s*['"\\]*\s*not\b/,
+}
 
-/** Every added retry, skip, serialisation and changed timeout not proved unraised, in test, CI and package files. */
+const TEST_FILE = new RegExp(`${SCOPE[0]!.source}|${SCOPE[1]!.source}`)
+/** Where an exclude leaves tests out: configuration and scripts, and `conftest.py`, not a test's own source. */
+const EXCLUDABLE = (path: string) => !TEST_FILE.test(path) || /(^|\/)conftest\.py$/.test(path)
+
+/** Every added retry, skip, exclusion, serialisation and changed timeout not proved unraised, in test, CI and package files. */
 export function tradeoffHits(files: readonly DiffFile[]): Hit[] {
   const hits: Hit[] = []
   for (const whole of files) {
-    if (DOC_FILE.test(whole.path) || !SCOPE.some((pattern) => pattern.test(whole.path))) continue
+    if (DOC_FILE.test(whole.path)) continue
+    hits.push(...removalHits(whole, (path) => TEST_FILE.test(path)))
+    if (!SCOPE.some((pattern) => pattern.test(whole.path))) continue
     const long = whole.lines.filter((line) => line.text.length > MAX_LINE)
     hits.push(...long.map((line) => longLineHit('tradeoff', whole, line)))
     const file = { ...whole, lines: whole.lines.filter((line) => line.text.length <= MAX_LINE) }
+    const rules = EXCLUDABLE(file.path) ? [...ADD_RULES, EXCLUDE] : ADD_RULES
     for (const line of file.lines.filter((entry) => entry.kind === 'add')) {
-      for (const { rule, pattern } of ADD_RULES) {
+      for (const { rule, pattern } of rules) {
         if (pattern.test(line.text)) hits.push(hit(rule, file, line))
       }
     }
