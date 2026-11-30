@@ -10,6 +10,7 @@ import { runPolicyCommand } from './policy-cmd.js'
 import { runPreflightCommand } from './preflight-cmd.js'
 import { runPrepushCommand } from './prepush-cmd.js'
 import { runPrCommand } from './pr-cmd.js'
+import { runReposCommand } from './repos-cmd.js'
 import { shepherdStatus } from './shepherd-status.js'
 import { runStateCommand } from './state-cmd.js'
 import type { BundledShepherdVersion, LatestVersion } from './preflight-versions.js'
@@ -82,6 +83,8 @@ Commands:
   resume                               Clear the stop switch
   preflight [--json] [--enforce-scope <owner>...]
                                        Check supervisor, config, gh, pr-shepherd, hook-harness, stop, and labels
+  repos [--owner <owner>] [--json]     List the repositories the config selects (archived ones dropped)
+  repos --check <owner>/<repo>         Check live that a repository is not archived; exit 1 if it is
   git-locks [--remove-safe] [--json]   List .git/*.lock files in configured checkouts; remove stale ones
   pr list <owner>/<repo> [--json]      List open PRs carrying a supervisor provenance comment
   mcp                                  Start the stdio MCP server
@@ -154,6 +157,9 @@ export async function runCli(argv: string[], io: CliIo = defaultCliIo): Promise<
   }
   if (command === 'preflight') {
     return await runPreflightCommand(rest, io)
+  }
+  if (command === 'repos') {
+    return await runReposCommand(rest, io)
   }
   if (command === 'git-locks') {
     return await runGitLocksCommand(rest, io)

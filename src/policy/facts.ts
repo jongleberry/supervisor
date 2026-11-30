@@ -12,7 +12,8 @@ const MAX_FILES = 3000
 
 const PULL_JQ =
   '{head: .head.sha, base: .base.ref, user: (.user | {login, type}), ' +
-  'labels: [.labels[].name], additions, deletions, files: .changed_files, commits, state, draft}'
+  'labels: [.labels[].name], additions, deletions, files: .changed_files, commits, state, draft, ' +
+  'archived: .base.repo.archived}'
 const FILES_JQ = '.[] | {filename, previous: .previous_filename, status}'
 const COMMITS_JQ = '.[] | {sha, author: (.author | {login, type})}'
 /** Bodies are read only to map a final review, which needs the marker in one. */
@@ -100,6 +101,7 @@ export async function collectPullFacts(
   const blockers: string[] = []
   if (pull.state !== 'open') blockers.push('The pull request is not open')
   if (pull.draft !== false) blockers.push('The pull request is a draft')
+  if (pull.archived === true) blockers.push(`The repository ${repository} is archived`)
 
   const fileCount = count(pull.files, 'file count')
   if (fileCount >= MAX_FILES) {

@@ -7,14 +7,7 @@ import {
   UnauthorizedError,
   type EventFilter,
 } from 'hook-harness/client'
-import {
-  ownersOf,
-  parseRepoList,
-  REPO_LIST_JQ,
-  repoListEndpoint,
-  scopesForOwner,
-  selectRepos,
-} from '../config/repos.js'
+import { listSelected } from '../config/repo-list.js'
 import { get, isObject, type Json, type JsonObject } from '../state/json.js'
 import { loadState } from '../state/store.js'
 import { WaitError, type WaitContext } from './context.js'
@@ -50,21 +43,9 @@ async function gh(ctx: WaitContext, args: string[], what: string): Promise<strin
  */
 export async function listRepositories(ctx: WaitContext): Promise<string[]> {
   const all: string[] = []
-  let login: string | undefined
-  for (const owner of ownersOf(ctx.loaded)) {
-    const scopes = scopesForOwner(ctx.loaded, owner)
-    const scope = scopes[0]!
-    if (scope.kind === 'user') {
-      login ??= (await gh(ctx, ['api', 'user', '--jq', '.login'], 'gh api user')).trim()
-    }
-    const args = [
-      'api',
-      '--paginate',
-      repoListEndpoint(scope, scope.kind === 'user' ? login : undefined),
-      '--jq',
-      REPO_LIST_JQ,
-    ]
-    const names = selectRepos(scopes, parseRepoList(await gh(ctx, args, 'gh')))
+  const read = async (args: string[]) =>
+    await gh(ctx, args, args[1] === 'user' ? 'gh api user' : 'gh')
+  for (const { owner, names } of await listSelected(read, ctx.loaded.config.scopes)) {
     if (names.length === 0) {
       ctx.write(`supervisor wait: skipping ${owner}: no repositories match its configuration\n`)
       continue
