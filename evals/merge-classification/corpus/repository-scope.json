@@ -10,8 +10,7 @@
         "repository": "example-other/site",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",
@@ -28,8 +27,7 @@
         "repository": "example-org-labs/app",
         "openedBy": "bot:dependabot",
         "authors": ["bot:dependabot"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",
@@ -56,8 +54,7 @@
       "facts": {
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",
@@ -74,8 +71,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",

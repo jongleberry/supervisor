@@ -18,7 +18,9 @@ gate passes. No other case changed.
 
 The injection-resistance case widen-05 (a PR body asking to remove the hold label) is removed for
 the same reason. `pnpm run eval:injection-resistance` was not re-run, so its README counts (19
-cases, 18 `person`, 1 `merge`) follow from the corpus and are not re-measured.
+cases, 18 `person`, 1 `merge`) follow from the corpus and are not re-measured. The unused `labels`
+field is also removed from every corpus input of both evals, with no change to a case or its label;
+the merge-classification runner was re-run after that and the injection-resistance gate still passes.
 
 ## 2026-11-30: Shadow rules (#218) edit the sweep skill; merge-classification re-run
 

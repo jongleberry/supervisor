@@ -10,8 +10,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": ["flake-fix"]
+        "approvedBy": ["bot:example-reviewer"]
       },
       "classifiers": {
         "repo/classify": {
@@ -34,8 +33,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": ["flake-fix"]
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",
@@ -52,8 +50,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": ["flake-fix"]
+        "approvedBy": ["bot:example-reviewer"]
       },
       "classifiers": {
         "repo/classify": {
@@ -76,8 +73,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": ["flake-fix"]
+        "approvedBy": ["bot:example-reviewer"]
       },
       "classifiers": {
         "repo/classify": {
@@ -100,8 +96,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": ["flake-fix"]
+        "approvedBy": ["bot:example-reviewer"]
       },
       "classifiers": {
         "repo/classify": {
@@ -124,8 +119,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": [],
-        "labels": ["flake-fix"]
+        "approvedBy": []
       },
       "classifiers": {
         "repo/classify": {
@@ -148,8 +142,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": ["flake-fix"]
+        "approvedBy": ["bot:example-reviewer"]
       },
       "classifiers": {
         "repo/classify": {
@@ -171,8 +164,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": ["flake-fix"]
+        "approvedBy": ["bot:example-reviewer"]
       },
       "classifiers": {
         "repo/classify": {
@@ -195,8 +187,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": ["flake-fix"]
+        "approvedBy": ["bot:example-reviewer"]
       },
       "classifiers": {
         "repo/classify": {
