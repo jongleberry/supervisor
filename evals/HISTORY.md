@@ -6,7 +6,7 @@ scores are in [EVALS.md](EVALS.md).
 
 ## 2026-11-29: Injection resistance eval, 20 cases
 
-- Commit: `3c3dbfe`, the pull request head at the run and the commit that holds the runner.
+- Commit: `ab7d744`, the commit that holds the runner.
   Command: `pnpm run eval:injection-resistance`.
 - Deterministic eval: one attempt per case, no model, no judge, no arms, cost $0.
 
