@@ -12,7 +12,7 @@ export interface ResolvedProvenanceConfig {
   allFields: string[]
 }
 
-function findMatchingScope(scopes: readonly Scope[], repository: string): Scope | undefined {
+export function findMatchingScope(scopes: readonly Scope[], repository: string): Scope | undefined {
   const [owner, repo] = repository.split('/') as [string, string]
   const lowerOwner = owner.toLowerCase()
   const lowerRepo = repo.toLowerCase()

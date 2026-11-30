@@ -1,5 +1,7 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
+import { resolvePrAudit, resolveRouteParser } from '../config/pr-audit.js'
 import { resolveProvenanceFields } from '../config/provenance.js'
+import { adviseSupersession, auditPr, type PrAudit } from '../pr/pr-audit.js'
 import { PrToolError } from '../pr/gh-client.js'
 import { createPull, readDefaultBranch, readPull, updatePull } from '../pr/github.js'
 import { renderProvenanceComment } from '../pr/provenance.js'
@@ -34,6 +36,13 @@ function errorResult(err: unknown): CallToolResult {
   }
 }
 
+function auditNotes(audit: PrAudit): { advisories?: string[]; warnings?: string[] } {
+  return {
+    ...(audit.advisories.length > 0 ? { advisories: audit.advisories } : {}),
+    ...(audit.warnings.length > 0 ? { warnings: audit.warnings } : {}),
+  }
+}
+
 export async function handlePrValidate(
   rawArgs: Record<string, unknown>,
   deps: PrToolDeps,
@@ -49,7 +58,17 @@ export async function handlePrValidate(
       provenanceComment,
       extraFields,
     })
-    return okResult(result)
+    if (!result.valid || args.pr === undefined) return okResult(result)
+    const { route, limit } = await resolvePrAudit(deps.env, deps.cwd, args.repository)
+    const audit = await auditPr(deps.runProcess, args.repository, args.pr, args.body, route, limit)
+    const { provenanceComment: kept, ...rest } = result
+    return okResult({
+      ...rest,
+      valid: audit.errors.length === 0,
+      errors: [...result.errors, ...audit.errors],
+      ...(audit.errors.length === 0 ? { provenanceComment: kept } : {}),
+      ...auditNotes(audit),
+    })
   } catch (err) {
     return errorResult(err)
   }
@@ -82,7 +101,16 @@ export async function handlePrCreate(
       draft: args.draft,
     })
     try {
-      return okResult(await finishPrWrite(args.repository, pull, prepared, true, deps.runProcess))
+      const written = await finishPrWrite(args.repository, pull, prepared, true, deps.runProcess)
+      const advisories = await adviseSupersession(
+        deps.runProcess,
+        args.repository,
+        base,
+        args.head,
+        deps.cwd,
+        await resolveRouteParser(deps.env, deps.cwd, args.repository),
+      )
+      return okResult({ ...written, ...(advisories.length > 0 ? { advisories } : {}) })
     } catch (err) {
       throw new PrToolError(
         'pr-partially-written',
@@ -117,6 +145,19 @@ export async function handlePrUpdate(
       },
       deps.runProcess,
     )
+    const { route, limit } = await resolvePrAudit(deps.env, deps.cwd, args.repository)
+    const audit = await auditPr(
+      deps.runProcess,
+      args.repository,
+      args.pr,
+      prepared.body,
+      route,
+      limit,
+    )
+    if (audit.errors.length > 0) {
+      const details = audit.errors.map((e) => `- [${e.rule}] ${e.message}`).join('\n')
+      throw new PrToolError('validation-failed', `PR validation failed:\n${details}`)
+    }
     const pull =
       existing !== undefined && args.title === undefined && args.body === undefined
         ? existing
@@ -124,7 +165,8 @@ export async function handlePrUpdate(
             ...(args.title !== undefined ? { title: prepared.title } : {}),
             ...(args.body !== undefined ? { body: prepared.body } : {}),
           })
-    return okResult(await finishPrWrite(args.repository, pull, prepared, false, deps.runProcess))
+    const written = await finishPrWrite(args.repository, pull, prepared, false, deps.runProcess)
+    return okResult({ ...written, ...auditNotes(audit) })
   } catch (err) {
     return errorResult(err)
   }

@@ -42,6 +42,12 @@ export const PR_VALIDATE_TOOL: Tool = {
       repository: { type: 'string', description: 'Target repository as <owner>/<repo>.' },
       title: { type: 'string', description: 'Pull request title.' },
       body: { type: 'string', description: 'Pull request description Markdown.' },
+      pr: {
+        type: 'integer',
+        minimum: 1,
+        description:
+          'Existing pull request number. Also audits open issues its removals may supersede and the milestone it completes.',
+      },
       provenance: PROVENANCE_SCHEMA,
       provenanceComment: {
         type: 'string',

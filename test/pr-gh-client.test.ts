@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ghJson, ghJsonLines, PrToolError } from '../src/pr/gh-client.js'
+import { ghJson, ghJsonLines, PrToolError, runGh } from '../src/pr/gh-client.js'
 
 const run = (stdout: string) => async () => ({ code: 0, stdout, stderr: '' })
 
@@ -22,6 +22,16 @@ describe('gh client errors', () => {
     const lines = await caught(ghJsonLines(run('{bad\n'), [], 'x'))
     expect(lines.code).toBe('gh-invalid-response')
     expect(lines.cause).toBeInstanceOf(SyntaxError)
+  })
+
+  it.each([
+    ['gh: Not Found (HTTP 404)', 'not-found'],
+    ['your token has not been granted the required scopes: read:project', 'insufficient-scope'],
+    ['insufficient_scopes', 'insufficient-scope'],
+    ['HTTP 502: bad gateway', 'gh-failed'],
+  ])('classifies the failure %j as %s where it is built', async (stderr, code) => {
+    const failing = async () => ({ code: 1, stdout: '', stderr })
+    expect((await caught(runGh(failing, [], 'x'))).code).toBe(code)
   })
 
   it('defaults details to an empty object and has no cause', () => {

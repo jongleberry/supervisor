@@ -3,7 +3,14 @@ import { PrToolError } from '../pr/gh-client.js'
 import type { ProvenanceInput } from '../pr/provenance.js'
 import { isObject } from '../state/json.js'
 
-const VALIDATE_ARGS = new Set(['repository', 'title', 'body', 'provenance', 'provenanceComment'])
+const VALIDATE_ARGS = new Set([
+  'repository',
+  'title',
+  'body',
+  'provenance',
+  'provenanceComment',
+  'pr',
+])
 const CREATE_ARGS = new Set([
   'repository',
   'head',
@@ -89,11 +96,13 @@ export interface PrValidateArgs {
   body: string
   provenance?: ProvenanceInput
   provenanceComment?: string
+  pr?: number
 }
 
 export function parsePrValidateArgs(raw: Record<string, unknown>): PrValidateArgs {
   checkAllowedKeys(raw, VALIDATE_ARGS)
   const repository = requireRepository(raw.repository)
+  const pr = raw.pr !== undefined ? requirePositiveInt(raw.pr, 'pr') : undefined
   if (typeof raw.title !== 'string') throw invalid('title must be a string.')
   if (typeof raw.body !== 'string') throw invalid('body must be a string.')
   const hasStructured = raw.provenance !== undefined
@@ -110,6 +119,7 @@ export function parsePrValidateArgs(raw: Record<string, unknown>): PrValidateArg
       title: raw.title,
       body: raw.body,
       provenanceComment: raw.provenanceComment,
+      ...(pr !== undefined ? { pr } : {}),
     }
   }
   return {
@@ -117,6 +127,7 @@ export function parsePrValidateArgs(raw: Record<string, unknown>): PrValidateArg
     title: raw.title,
     body: raw.body,
     provenance: parseProvenanceArg(raw.provenance),
+    ...(pr !== undefined ? { pr } : {}),
   }
 }
 

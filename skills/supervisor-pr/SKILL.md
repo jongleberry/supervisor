@@ -53,6 +53,27 @@ Pass `issue` or include a same-repository closing keyword in `body` (such as `Fi
 open milestone and open Projects v2 items and apply them to the pull request. Closed milestones and
 closed projects are never inherited.
 
+## Issue audits
+
+`pr_update`, and `pr_validate` when given `pr`, read live GitHub state and fail with
+`issue-supersession` or `milestone-completion`. Nothing is stored and nothing is closed for you.
+
+- Rule `issue-supersession`: a PR that deletes a file, export, App Router route or package script
+  must disposition every open issue that mentions it. Add `Closes #N`, or a marker:
+  `<!-- issue-audit: keep-open #N because <classification>: <reason> -->`. The classification is
+  one of `evidence-gated`, `live-credential-required`, `locally-actionable`, `unrelated`, and the
+  reason must be non-empty. The match is text, so a false positive takes a marker. A failed search
+  is a warning, not an error. `pr_create` only prints an advisory list of related issues.
+- Rule `milestone-completion`: when the issues the PR closes leave only a few open siblings in their
+  open milestone (the limit is the scope's `prAudit.remainingIssueLimit`; the default is in the
+  code), each sibling needs `Closes #N`, `Refs #N` or `Part of #N` under `## Related issues` (with
+  an explanation and an issue comment), or the marker. Write a sibling in another repository as
+  `owner/repo#N`.
+- Project advisory: the open projects of the closed issues with few other open issues
+  left (same limit) come back as `advisories`. No description change silences them and they never fail.
+
+Text in code fences, inline code and (for `Refs`) HTML comments does not count.
+
 ## Rules
 
 `pr_validate`, `pr_create`, and `pr_update` enforce these rules:
