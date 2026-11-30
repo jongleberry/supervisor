@@ -217,8 +217,10 @@ here goes to code-reviewer (see [Reviews go to code-reviewer](#rules-for-every-p
   coverage. It returns `no-migration`, `small-migration` (mechanical edits, no runtime-behavior
   change), or `significant-migration`, with evidence and the coverage finding. Merge through ready
   and merge with `--merge` (steered for a small migration) only when no migration or a small one is
-  needed and the affected call sites are exercised by CI tests. Escalate a significant migration, or
-  affected code without sufficient test coverage, with the evidence. When a bump needs code changes
+  needed and the affected call sites are exercised by CI tests. Escalate a significant migration,
+  affected code without sufficient test coverage, or a breaking change CI cannot catch (a changed
+  default, a runtime or engine requirement, a config or data format, deploy-time behavior), with the
+  evidence, for the user to confirm. When a bump needs code changes
   (a migration, new enum cases, a type rename), do not ask whether to upgrade: an
   implementation-tier fixer pushes the fix to the bot's branch and the supervisor shepherds it to
   ready; ask only for merge approval when the policy check does not allow the result. For a
