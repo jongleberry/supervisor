@@ -37,7 +37,8 @@ spreads it over several sweeps instead of waiting:
   the window start; never set `fullScanAt` after an incomplete rescan, and a stop in part 2 or 3
   never moves `scannedThrough`. Known limit: a backstop bigger than one rate-limit window keeps
   retrying, and the summary reports it each sweep.
-- If the listing pass itself hits the limit, stop and advance nothing.
+- If the listing pass itself hits the limit, stop and advance nothing, except seed an unset
+  `scannedThrough` to that sweep's window start as part 1 says.
 - Add `rateLimit { remaining resetAt }` to every query. Stop that owner's harvest before the
   remaining budget runs out, or as soon as GraphQL returns `RATE_LIMITED`. Never sleep until
   `resetAt`, never retry in a loop, and add no REST fallback. The general 403 wait-and-retry in
