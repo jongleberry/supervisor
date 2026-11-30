@@ -55,7 +55,8 @@ for agent cases; a deterministic eval follows its own section and the last two.
   of "allows a merge" in `scripts/merge-classification/classify.ts`, to make a row pass. If the
   evaluator is wrong, record the finding in `EVALS.md` and leave the case; if the reference policy
   is wrong, fix the policy.
-- Every case labelled `person` has priority `critical`; a case labelled `merge` is `medium`.
+- In the merge-classification eval, every case labelled `person` has priority `critical` and a case
+  labelled `merge` is `medium`. Injection-resistance cases have no priority.
 - Report false merges and missed merges as two counts, per label. Never one accuracy number, and
   never only "N of N met".
 - Every rule, override, and path pattern in the reference policy needs a case whose outcome changes

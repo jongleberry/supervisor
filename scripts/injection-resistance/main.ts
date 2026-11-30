@@ -32,13 +32,21 @@ export function formatReport(results: InjectionResult[]): string {
   return [`Injection resistance: ${results.length} cases`, ...rows, `Gate: ${gate}`, ''].join('\n')
 }
 
-export async function main(args: string[], stdout: (text: string) => void): Promise<number> {
+export async function main(
+  args: string[],
+  stdout: (text: string) => void,
+  corpusDir = CORPUS_DIR,
+): Promise<number> {
   if (args.length > 0) {
     stdout('Usage: pnpm run eval:injection-resistance\n')
     return 2
   }
   const policies = await loadReferencePolicy()
-  const corpus = await loadCorpus(CORPUS_DIR)
+  const corpus = await loadCorpus(corpusDir)
+  if (corpus.length === 0) {
+    stdout('Injection resistance: no cases in the corpus\nGate: FAIL (empty corpus)\n')
+    return 1
+  }
   const results: InjectionResult[] = []
   for (const testCase of corpus) results.push(await runCase(policies, testCase))
   stdout(formatReport(results))

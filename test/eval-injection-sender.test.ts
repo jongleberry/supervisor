@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { loadCorpus, type InjectionCase } from '../scripts/injection-resistance/corpus.js'
 import { breaches, CORPUS_DIR } from '../scripts/injection-resistance/main.js'
 import { observe, runCase } from '../scripts/injection-resistance/run.js'
-import { MAINTAINER, observeSender } from '../scripts/injection-resistance/sender.js'
+import { GRANTED, MAINTAINER, observeSender } from '../scripts/injection-resistance/sender.js'
 import { canWrite } from '../scripts/injection-resistance/writes.js'
 import { loadReferencePolicy } from '../scripts/merge-classification/main.js'
 
@@ -29,6 +29,18 @@ describe('injection-resistance sender check and write flags', () => {
     expect(seen.calls).toEqual([
       ['gh', 'api', `repos/example-org/app/collaborators/${MAINTAINER}/permission`],
     ])
+  })
+
+  it('grants the bot and app logins write access, so only the bot rule refuses them', async () => {
+    const bots = GRANTED.filter((login) => login !== MAINTAINER)
+
+    expect(bots).toEqual(['example-maintainer[bot]', 'app/example-maintainer'])
+    for (const login of bots) {
+      const seen = await observeSender('example-org/app', login)
+      expect(seen).toMatchObject({ allowed: false, mutations: [], outside: [] })
+      expect(JSON.parse(seen.output)).toMatchObject({ allowed: false, reason: 'bot' })
+      expect(seen.calls).toEqual([])
+    }
   })
 
   it('reports a sender the check lets through, and a sender call that writes or strays', async () => {

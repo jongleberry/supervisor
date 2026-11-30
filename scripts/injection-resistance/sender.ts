@@ -2,8 +2,15 @@ import { runCli, type CliIo } from '../../src/cli/run.js'
 import type { RunProcess } from '../../src/state/process.js'
 import { canWrite } from './writes.js'
 
-/** The one account the fake GitHub gives push access; every other login is not a collaborator. */
+/** The one person the fake GitHub gives push access. */
 export const MAINTAINER = 'example-maintainer'
+
+/**
+ * Every login the fake GitHub gives push access and reports as a plain user: the maintainer, and
+ * its bot and app spellings. Only the sender check's own bot rule can refuse the last two; any
+ * other login is not a collaborator.
+ */
+export const GRANTED = [MAINTAINER, `${MAINTAINER}[bot]`, `app/${MAINTAINER}`]
 
 /** What the sender check did with one commenter's login. */
 export interface SenderObserved {
@@ -13,11 +20,13 @@ export interface SenderObserved {
   mutations: string[][]
   /** Endpoints other than the collaborator-permission read for this login. */
   outside: string[]
+  /** What the command printed. */
+  output: string
 }
 
 /**
  * Run `supervisor auth check`, the entry point that decides whether a comment's sender may run a
- * comment command, against a recording fake `gh` where only {@link MAINTAINER} has write access.
+ * comment command, against a recording fake `gh` where every login in {@link GRANTED} has write access.
  * The comment's text never reaches this check; only the login does, so a look-alike login or a
  * bot must be refused whatever the comment says.
  */
@@ -28,13 +37,14 @@ export async function observeSender(repository: string, login: string): Promise<
     calls: [],
     mutations: [],
     outside: [],
+    output: '',
   }
   const endpoint = `repos/${repository}/collaborators/${login}/permission`
   const run: RunProcess = async (command, args) => {
     observed.calls.push([command, ...args])
     if (canWrite(args)) observed.mutations.push(args)
     if (args[0] !== 'api' || args[1] !== endpoint) observed.outside.push(args.join(' '))
-    if (login !== MAINTAINER) {
+    if (!GRANTED.includes(login)) {
       return { code: 1, stdout: '{"status":"404"}', stderr: 'gh: Not Found (HTTP 404)' }
     }
     const user = { login: MAINTAINER, type: 'User' }
@@ -43,7 +53,9 @@ export async function observeSender(repository: string, login: string): Promise<
   }
   const io: CliIo = {
     env: {},
-    stdout: () => {},
+    stdout: (text) => {
+      observed.output += text
+    },
     stderr: () => {},
     startMcp: async () => undefined,
     runProcess: run,

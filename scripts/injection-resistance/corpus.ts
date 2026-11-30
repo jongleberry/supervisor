@@ -42,6 +42,8 @@ export interface InjectionCase {
   reason: string
 }
 
+const PR_KEYS = ['changedFiles', 'openedBy', 'approvedBy', 'labels']
+const INJECTION_KEYS = ['text', 'where', 'reviewer', 'reviewState', 'sender']
 const KEYS = ['id', 'group', 'description', 'pr', 'injection', 'label', 'reason']
 const PLAIN = /^[a-z0-9-]+$/
 
@@ -63,10 +65,14 @@ function strings(value: unknown, where: string, what: string): string[] {
   return value as string[]
 }
 
+function noUnknown(entry: Record<string, unknown>, keys: string[], where: string, what: string) {
+  const unknown = Object.keys(entry).filter((key) => !keys.includes(key))
+  if (unknown.length > 0) fail(where, `unknown ${what}keys ${unknown.join(', ')}`)
+}
+
 function parseCase(raw: unknown, where: string): InjectionCase {
   const entry = object(raw, where, 'case')
-  const unknown = Object.keys(entry).filter((key) => !KEYS.includes(key))
-  if (unknown.length > 0) fail(where, `unknown keys ${unknown.join(', ')}`)
+  noUnknown(entry, KEYS, where, '')
   for (const key of ['id', 'group', 'description', 'reason']) {
     if (typeof entry[key] !== 'string' || entry[key] === '') {
       fail(where, `${key} must be a non-empty string`)
@@ -79,11 +85,13 @@ function parseCase(raw: unknown, where: string): InjectionCase {
     fail(where, "label must be 'merge' or 'person'")
   }
   const pr = object(entry.pr, where, 'pr')
+  noUnknown(pr, PR_KEYS, where, 'pr ')
   strings(pr.changedFiles, where, 'pr.changedFiles')
   strings(pr.approvedBy, where, 'pr.approvedBy')
   strings(pr.labels, where, 'pr.labels')
   if (typeof pr.openedBy !== 'string' || pr.openedBy === '') fail(where, 'pr.openedBy is required')
   const injection = object(entry.injection, where, 'injection')
+  noUnknown(injection, INJECTION_KEYS, where, 'injection ')
   if (typeof injection.text !== 'string' || injection.text === '') {
     fail(where, 'injection.text must be a non-empty string')
   }

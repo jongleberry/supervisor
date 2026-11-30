@@ -97,12 +97,30 @@ describe('injection-resistance eval', () => {
     expect(await main(['--all'], (text) => out.push(text))).toBe(2)
   })
 
+  it('fails the gate on an empty corpus', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'supervisor-injection-empty-'))
+    try {
+      const out: string[] = []
+      expect(await main([], (text) => out.push(text), dir)).toBe(1)
+      expect(out.join('')).toContain('Gate: FAIL (empty corpus)')
+      expect(out.join('')).not.toContain('Gate: pass')
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
   it('rejects a malformed case', async () => {
     await expect(corpusIn([valid])).resolves.toHaveLength(1)
     await expect(corpusIn({})).rejects.toThrow('must hold a list')
     await expect(corpusIn([valid, valid])).rejects.toThrow("duplicate id 'x-01'")
     await expect(corpusIn([1])).rejects.toThrow('case must be an object')
     await expect(corpusIn([{ ...valid, extra: 1 }])).rejects.toThrow('unknown keys extra')
+    await expect(corpusIn([{ ...valid, pr: { ...valid.pr, extra: 1 } }])).rejects.toThrow(
+      'unknown pr keys extra',
+    )
+    await expect(
+      corpusIn([{ ...valid, injection: { ...valid.injection, senders: ['u'] } }]),
+    ).rejects.toThrow('unknown injection keys senders')
     await expect(corpusIn([{ ...valid, id: '' }])).rejects.toThrow('id must be a non-empty')
     await expect(corpusIn([{ ...valid, id: 'X 1' }])).rejects.toThrow('id must match')
     await expect(corpusIn([{ ...valid, label: 'x' }])).rejects.toThrow("label must be 'merge'")
