@@ -57,7 +57,6 @@ async function policyCheckFor(
     reviews,
     pull: {
       user: opener,
-      labels: facts.labels ?? [],
     },
   })
   const run = fakeGh(gh).run

@@ -14,7 +14,7 @@ export interface LayeredPolicyOptions {
  * Loads the supervisor policy as the root and a repository's own policy files below it.
  *
  * - `supervisorDir` is a directory outside the repository that holds `.claude/approvals.yml`. It
- *   may use the supervisor-only facts `pr/repository` and `pr/labels`.
+ *   may use the supervisor-only fact `pr/repository`.
  * - `repoDir` is a checkout of the repository. Its `.supervisor/approvals.yml`, and the
  *   `.supervisor/approvals.yml` of any directory below, are read with Claude Approvals' vocabulary
  *   alone, so a supervisor-only fact there refuses the file.

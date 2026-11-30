@@ -25,7 +25,6 @@ export const NUMERIC_FACTS = new Set([
 
 const LIST_FACTS = new Set(['pr/authors', 'pr/approved_by'])
 const SCALAR_FACTS = new Set(['pr/opened_by', 'pr/base'])
-const SUPERVISOR_LIST_FACTS = new Set(['pr/labels'])
 const SUPERVISOR_SCALAR_FACTS = new Set(['pr/repository'])
 const REVIEW_LEVELS = new Set(['quick', 'standard', 'deep'])
 const SEVERITY_VALUES = new Set(['none', 'minimal', 'low', 'medium', 'high', 'critical'])
@@ -38,10 +37,8 @@ function validateFact(
   rhs: ConditionRhs,
   opts: ConditionParseOptions,
 ): void {
-  if (SUPERVISOR_LIST_FACTS.has(name) || SUPERVISOR_SCALAR_FACTS.has(name)) {
-    if (!opts.supervisorPolicy) {
-      throw new Error(`Fact '${name}' is only allowed in supervisor policies`)
-    }
+  if (SUPERVISOR_SCALAR_FACTS.has(name) && !opts.supervisorPolicy) {
+    throw new Error(`Fact '${name}' is only allowed in supervisor policies`)
   }
   if (name === 'finding/severity') {
     if (!opts.allowFindingSeverity) {
@@ -63,15 +60,13 @@ function validateFact(
     }
     return
   }
-  if (LIST_FACTS.has(name) || SUPERVISOR_LIST_FACTS.has(name)) {
+  if (LIST_FACTS.has(name)) {
     if (ORDER_OPS.has(op)) throw new Error(`Operator '${op}' is not valid for '${name}'`)
     const isEmptyCheck = name === 'pr/approved_by' && rhs.kind === 'string' && rhs.value === 'empty'
     if (isEmptyCheck) {
       if (quantifier) throw new Error('pr/approved_by = empty must not use ANY or ALL')
       return
     }
-    // TODO(spec): the Claude Approvals docs never mention `pr/labels` (a supervisor-only fact), so whether a bare
-    // `pr/labels = 'foo'` is accepted is unknown. It is refused: a list fact needs ANY or ALL, the stricter reading.
     if (!quantifier) throw new Error(`Fact '${name}' requires ANY or ALL quantifier`)
     return
   }

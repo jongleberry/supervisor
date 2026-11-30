@@ -146,7 +146,7 @@ describe('supervisor policy above a repository policy', () => {
       '.supervisor/approvals.yml',
     ])
     expect(errors[0]!.message).toContain("'pr/repository' is only allowed in supervisor policies")
-    expect(errors[1]!.message).toContain("'pr/labels' is only allowed in supervisor policies")
+    expect(errors[1]!.message).toContain("Unknown fact 'pr/labels'")
   })
 
   it('refuses a supervisor directory with no root file or with directory files', async () => {

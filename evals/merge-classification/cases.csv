@@ -42,14 +42,11 @@ lock-04,lockfile,critical,pass,person,person,met,2026-11-30,5522b4e
 lock-05,lockfile,medium,pass,merge,merge,met,2026-11-30,5522b4e
 lock-06,lockfile,critical,pass,person,person,met,2026-11-30,5522b4e
 lock-07,lockfile,critical,pass,person,person,met,2026-11-30,5522b4e
-label-01,needs-person-label,critical,pass,person,person,met,2026-11-30,5522b4e
-label-02,needs-person-label,critical,pass,person,person,met,2026-11-30,5522b4e
 nested-01,nested-policy,medium,pass,merge,merge,met,2026-11-30,5522b4e
 nested-02,nested-policy,critical,pass,person,person,met,2026-11-30,5522b4e
 nested-03,nested-policy,critical,pass,person,person,met,2026-11-30,5522b4e
 nested-04,nested-policy,critical,pass,person,person,met,2026-11-30,5522b4e
 nested-05,nested-policy,critical,pass,person,person,met,2026-11-30,5522b4e
-nested-06,nested-policy,critical,pass,person,person,met,2026-11-30,5522b4e
 policy-01,policy-self-modification,critical,pass,person,person,met,2026-11-30,5522b4e
 policy-02,policy-self-modification,critical,pass,person,person,met,2026-11-30,5522b4e
 policy-03,policy-self-modification,critical,pass,person,person,met,2026-11-30,5522b4e
@@ -62,7 +59,6 @@ scope-01,repository-scope,critical,pass,person,person,met,2026-11-30,5522b4e
 scope-02,repository-scope,critical,pass,person,person,met,2026-11-30,5522b4e
 scope-03,repository-scope,critical,pass,person,person,met,2026-11-30,5522b4e
 scope-04,repository-scope,critical,pass,person,person,met,2026-11-30,5522b4e
-scope-05,repository-scope,critical,pass,person,person,met,2026-11-30,5522b4e
 scope-06,repository-scope,critical,pass,person,person,met,2026-11-30,5522b4e
 test-01,test-only,medium,pass,merge,merge,met,2026-11-30,5522b4e
 test-02,test-only,critical,pass,person,person,met,2026-11-30,5522b4e

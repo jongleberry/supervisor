@@ -79,7 +79,6 @@ export function fixture(overrides: Partial<GhFixture> = {}): GhFixture {
       head: HEAD,
       base: 'main',
       user: DEV,
-      labels: ['automation'],
       additions: 7,
       deletions: 5,
       files: files.length,

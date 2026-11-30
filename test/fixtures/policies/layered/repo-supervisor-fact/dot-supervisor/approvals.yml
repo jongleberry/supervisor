@@ -4,7 +4,7 @@ rules:
     paths: ['src/**']
     if: "pr/repository = 'example-org/example-repo'"
     verdict: { claude: approves, seats: 0 }
-  - purpose: A repository policy cannot read labels.
+  - purpose: A policy cannot read labels.
     paths: ['docs/**']
     if: 'ANY pr/labels = docs'
     verdict: { claude: approves, seats: 0 }

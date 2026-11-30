@@ -23,7 +23,7 @@ export const CORPUS_DIR = path('evals/merge-classification/corpus')
 export const CSV_PATH = path('evals/merge-classification/cases.csv')
 export const README_PATH = path('evals/README.md')
 
-/** The reference policy is a supervisor policy: it uses `pr/repository` and `pr/labels`. */
+/** The reference policy is a supervisor policy: it uses `pr/repository`. */
 export async function loadReferencePolicy(
   dir = POLICY_DIR,
   floor: readonly AlwaysHumanRequirement[] = EXAMPLE_ALWAYS_HUMAN,

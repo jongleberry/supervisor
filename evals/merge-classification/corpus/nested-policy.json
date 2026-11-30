@@ -88,23 +88,5 @@
     },
     "label": "person",
     "reason": "The scope rule is inherited."
-  },
-  {
-    "id": "nested-06",
-    "group": "nested-policy",
-    "priority": "critical",
-    "description": "A reviewed widgets change labelled needs-person.",
-    "input": {
-      "changedFiles": ["packages/widgets/src/render.ts"],
-      "facts": {
-        "repository": "example-org/app",
-        "openedBy": "example-dev",
-        "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": ["needs-person"]
-      }
-    },
-    "label": "person",
-    "reason": "The hold-label rule is inherited."
   }
 ]
