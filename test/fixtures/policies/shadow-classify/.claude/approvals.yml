@@ -1,0 +1,19 @@
+version: 1
+rules:
+  - purpose: Source changes merge once reviewed
+    paths:
+      - 'src/**'
+    verdict:
+      claude: approves
+      seats: 0
+  - purpose: Library changes go to a person unless the classifier says yes
+    paths:
+      - 'lib/**'
+    verdict:
+      claude: comments
+      seats: 0
+    override:
+      - if: 'repo/classify = yes'
+        verdict:
+          claude: approves
+          seats: 0

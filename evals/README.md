@@ -17,7 +17,7 @@ The question: on a labelled set of pull requests, does the policy evaluator ever
 
 <!-- merge-classification:results:start (generated from cases.csv) -->
 
-Run: 2026-11-30 at commit `43543e8`. One deterministic attempt per case: no model, no judge, no arms, cost $0.
+Run: 2026-11-30 at commit `5522b4e`. One deterministic attempt per case: no model, no judge, no arms, cost $0.
 
 Gate (zero false merges): **pass**. False merges: 0. Missed merges: 1 (docs-06).
 
@@ -56,7 +56,7 @@ A case holds when the PR is decided as its label says, the decision is identical
 
 ### Agent cases
 
-2 cases, both run on 2026-11-30 with agent `sonnet` and judge `haiku`. Each case reports how often the skill loaded and how often the agent did the right thing when it did. Scores from before the design change were retracted (see [HISTORY.md](HISTORY.md)). Two runs feed the table, and each row says which:
+2 cases, both run on 2026-11-30 with agent `sonnet` and judge `haiku`. Each case reports how often the skill loaded and how often the agent did the right thing when it did. Scores from before the design change were retracted (see [HISTORY.md](HISTORY.md)). Neither case was re-measured after the shadow-rule edit to `skills/supervisor-sweep/SKILL.md` (#218); see [HISTORY.md](HISTORY.md). Two runs feed the table, and each row says which:
 
 - Reached (marked \*): the later run at commit `22c2df0` plus the prompt change in [HISTORY.md](HISTORY.md), default `with-without` ablation (a no-plugin baseline arm), 8 attempts per arm, one `with` attempt failed to start and is excluded (7 `with`, 8 `without`), about $1.10.
 - Headroom (not re-measured): the earlier run at commit `a7ce338` plus the prompt and fixture changes in [HISTORY.md](HISTORY.md), `--ablation none` (no baseline arm), 8 attempts, $2.18 for both cases together.

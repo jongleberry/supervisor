@@ -45,6 +45,9 @@ function formatNextStep(result: EvaluationResult): string {
   if (result.nextStep.action === 'shepherd') {
     return `Next step: run pr-shepherd on the pull request (${result.nextStep.reason})`
   }
+  if (result.nextStep.action === 'shadow') {
+    return `Next step: do not merge; would have merged under shadow rule ${result.nextStep.rules.map((rule) => `'${rule}'`).join(', ')}`
+  }
   if (result.nextStep.action === 'collect_classifiers') {
     return `Next step: collect classifier results (${result.nextStep.missing.join(', ')}): run supervisor-classify, then check again`
   }

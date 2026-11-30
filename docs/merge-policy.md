@@ -95,6 +95,16 @@ A carve-out names the repositories it applies to with `pr/repository`. A scope t
 
 **Trust boundary of `merge-record --classifiers`.** `supervisor state merge-record` accepts the file `classify-collect` wrote, and takes its `repo/<name>` answers on trust: only the classifier skill's narrow subagents produce them. It refuses a file whose `pull.head` is not `--head`. It never takes `claude/code_review` from the file, because that is a fact on GitHub: it drops any entry for it and maps the final review of `--head` itself, as above, with `finalReview.reviewer` from the config.
 
+## Trying a rule in shadow
+
+A new rule can run as a dry run before it enforces. Its `purpose` goes in the config's `mergeAuthority.shadowRules`; the policy file is unchanged and stays valid `approvals.yml`, with no new key on the rule. The match is the rule's `purpose` string, exact, in any loaded policy file.
+
+The check evaluates the head twice. First with the shadow rules' approval ignored, as it enforces today. A head that merges that way merges as before, whether or not a shadow rule would also have approved it. Only when it does not merge, and would merge with the shadow rules in force, is the next step `shadow`: the supervisor does not merge, and `nextStep.rules` names the shadow rules the merge depends on. The exit code is 1, and `merge-record` refuses it like any next step other than `merge`. A head the shadow rule would not merge either (a `comments` verdict, an unmet seat, a blocker), or whose evaluation has `authorOnlyWarnings`, gets the enforcing result unchanged. One exception keeps the dry run reachable: a head that only shadow rules cover would escalate with "No rule applies" while the review or classifier result the shadow rule waits on is still missing. When the full evaluation's next step is `request_review` or `collect_classifiers` instead, and there is no blocker or author-only warning, that step is returned so the review is requested and the dry run can report once it lands. Neither step merges, and `merge-record` checks the head again. A `shepherd` step is never passed through this way, because running pr-shepherd can merge; it keeps the enforcing result (escalate).
+
+Shadowing only takes away approval. A shadow rule's verdict still counts when it holds or blocks, and so do its seats, its overrides that hold or block, and a condition it cannot read; only an approving verdict is ignored, so the rule contributes nothing where it would approve. Another rule that approves the same paths therefore decides as it would if the shadow rule did not exist, and a shadow rule can never make a head easier to merge. Naming a required always-human rule in `shadowRules` changes nothing for it.
+
+A rule leaves shadow when a person removes its `purpose` from the list. The dry run is evaluated on every check and stores nothing. It applies to `supervisor policy check <owner>/<repo> <pr>`, the `policy_check` MCP tool, and `--input` with collected facts, not to the bare evaluator.
+
 ## The author trap
 
 Agents push under a person's login, so that person is the author of the agents' PRs. The author fills a seat without approving. So a bare `seats: 1` is met by the agent's own PR, with nobody looking. A rule that means "reviewed" names the reviewer: `[{ count: 1, from: "bot:<review app>" }]`. The evaluator flags any rule whose seats the author alone can fill.
@@ -145,7 +155,7 @@ The format takes no new keys, so full versus light review is expressed with what
 - which seats are filled on the current head
 - the review depth asked for
 - whether pr-shepherd would merge that head
-- the next step: merge, request a review at a given depth on that head (`request_review`, also when the only unmet seats are a bot's to fill), escalate to a person, collect classifier results (`collect_classifiers`, when a result that is missing is the only thing keeping a rule from a better verdict), or run pr-shepherd when the policy allows the merge but the head is not ready
+- the next step: merge, request a review at a given depth on that head (`request_review`, also when the only unmet seats are a bot's to fill), escalate to a person, collect classifier results (`collect_classifiers`, when a result that is missing is the only thing keeping a rule from a better verdict), or `shadow` when only a rule listed in `mergeAuthority.shadowRules` would let it merge (see [Trying a rule in shadow](#trying-a-rule-in-shadow)), or run pr-shepherd when the policy allows the merge but the head is not ready
 
 It exits 0 only when the next step is merge. `--json` prints the same as one object, with the policy's own answer in `policyNextStep` and the final one in `nextStep`. `--fields <names>` (also on `classify-prepare`) prints only the named fields of that object as JSON, for example `--fields nextStep.action,blockers`; `a.b` reads `b` inside `a`, and an unknown field is an error naming it. An unknown option prints a one-line error, not the usage text.
 

@@ -46,7 +46,9 @@ ready. When the policy allows the merge but pr-shepherd does not, the next step 
 run pr-shepherd on the pull request. A pending check needs no person. When the verdict approves
 and every unmet seat names only bots, the next step is request_review: request a final review of
 the head. An unmet seat a person or team can fill, a verdict that does not approve, and a blocker,
-such as a draft or a closed pull request, escalate.
+such as a draft or a closed pull request, escalate. When only a rule listed in
+mergeAuthority.shadowRules would let the head merge, the next step is shadow: it exits 1 and
+nothing merges.
 
 check also reads the pull request's diff and runs \`supervisor diff-check\`'s always-human and
 flake-fix trade-off checks. Each hit is a blocker (printed with its file and line), so the next step
@@ -58,7 +60,8 @@ resolved against the config file's real path (as the supervisor policy), and—u
 passed—<checkoutRoot>/<repo> from the matching scope when that directory exists. Passing --dir
 explicitly skips resolving the policy directory and checkout from the config (no implicit
 layering); the config's mergeAuthority.requiredAlwaysHuman floor still applies when
---supervisor-policy or --repo-dir is given, and explicit values always win.
+--supervisor-policy or --repo-dir is given, mergeAuthority.shadowRules always applies, and
+explicit values always win.
 
 pr-shepherd reads its .pr-shepherdrc.yml from the target repository's checkout (--repo-dir, else
 the configured checkout when --dir was omitted, else the current directory).

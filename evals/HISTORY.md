@@ -4,6 +4,21 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-11-30: Shadow rules (#218) edit the sweep skill; merge-classification re-run
+
+- Change: `skills/supervisor-sweep/SKILL.md` gains a sweep-summary action, "would have merged", for
+  a PR whose policy check's next step is `shadow` (config `mergeAuthority.shadowRules`). No case,
+  grader or fixture changed.
+- Merge-classification: `pnpm run eval:merge-classification` at commit `5522b4e` (clean tree, the
+  head that carries the code change). 95 cases, 94 correct, 0 false merges, 1 missed merge
+  (docs-06, unchanged since the previous entry). The gate passes. The eval calls `evaluatePolicies`
+  directly and does not read `shadowRules`, so no case moved; the evaluator change is the new
+  `shadow` marker, which only a shadow rule sets.
+- Native-reserve cases (`supervisor-sweep/native-reserve-reached` and `-headroom`): not re-run. They
+  load the sweep skill, but the edit adds a summary action that neither case exercises, and a run
+  costs agent and judge tokens. The scores below stay those of the previous entry and are marked
+  not re-measured in [EVALS.md](EVALS.md) and [README.md](README.md).
+
 ## 2026-11-30: A manifest change by a person goes to a person, whatever the classifier says (#196)
 
 - Commit: `43543e8` (after rebasing onto main at d4c3b71). Command: `pnpm run eval:merge-classification`.

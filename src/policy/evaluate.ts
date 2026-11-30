@@ -85,6 +85,7 @@ export function evaluatePolicies(policies: PolicyFile[], input: EvaluationInput)
     const fileSeats: EvaluatedSeat[] = []
     let unresolvedRuleIf = false
     const ifNotRead: UnreadRule[] = []
+    let enforcingRules = 0
 
     for (const rule of verdictRules) {
       const ruleCount = input.changedFiles.filter((f) => {
@@ -118,9 +119,15 @@ export function evaluatePolicies(policies: PolicyFile[], input: EvaluationInput)
         classifiers,
       )
       if (waitingOnCodeReview) anyWaitingOnCodeReview = true
-      fileVerdict = strictestClaude(fileVerdict, verdict.claude)
+      // A shadow rule's approval is the one thing it does not enforce: its restrictions, seats and
+      // unreadable conditions still count.
+      const approvalOnly = rule.shadow === true && verdict.claude === 'approves'
+      if (!approvalOnly) {
+        enforcingRules += 1
+        fileVerdict = strictestClaude(fileVerdict, verdict.claude)
+      }
       if (stoppedAt) for (const name of stoppedAt.missing) missing.add(name)
-      else settledVerdict = strictestClaude(settledVerdict, verdict.claude)
+      else if (!approvalOnly) settledVerdict = strictestClaude(settledVerdict, verdict.claude)
       const evaluatedSeats = verdict.seats.map((s) => evaluateSeat(s, facts))
       const authorOnlySeats = evaluatedSeats.some((s) => s.authorOnly)
       if (authorOnlySeats) {
@@ -140,7 +147,7 @@ export function evaluatePolicies(policies: PolicyFile[], input: EvaluationInput)
       })
     }
 
-    const noRuleApplies = applied.length === 0 && !unresolvedRuleIf
+    const noRuleApplies = enforcingRules === 0 && !unresolvedRuleIf
     const baseline = noRuleApplies ? protectedBaseline(file) : null
     if (baseline) {
       fileVerdict = PROTECTED_BASELINE.claude
