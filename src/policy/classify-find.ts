@@ -12,6 +12,17 @@ export interface FoundClassifier {
   error?: string
 }
 
+/**
+ * The directory that holds the `.claude/classifiers` of each policy file: the supervisor policy's
+ * own `dir`, and a repository's files below `repoDir` when there is one.
+ */
+export function classifierRoot(source: {
+  dir: string
+  repoDir?: string | undefined
+}): (policy: PolicyFile) => string {
+  return (policy) => (policy.supervisorRoot || !source.repoDir ? source.dir : source.repoDir)
+}
+
 function ruleClassifierCalls(rule: PolicyRule): ClassifierCall[] {
   return [
     ...extractClassifierCalls(rule.if),

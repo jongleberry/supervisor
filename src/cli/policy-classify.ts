@@ -2,7 +2,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { loadClassifierDef, type ClassifierOutput } from '../policy/classifier-def.js'
 import { buildClassifierInput } from '../policy/classifier-input.js'
-import { findClassifiers, usesCodeReview } from '../policy/classify-find.js'
+import { classifierRoot, findClassifiers, usesCodeReview } from '../policy/classify-find.js'
 import { readDiff, readHead } from '../policy/classify-gh.js'
 import { loadPolicySet } from '../policy/run-check.js'
 import { FactsError, PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
@@ -103,9 +103,8 @@ async function prepare(args: ClassifyArgs, io: CliIo): Promise<number | string> 
     repoDir: args.values.get('--repo-dir'),
     supervisorPolicy: args.supervisorPolicy,
   })
-  const { dir, repoDir } = source
   const policies = await loadPolicySet(source, io.env, process.cwd())
-  const found = findClassifiers(policies, (p) => (p.supervisorRoot || !repoDir ? dir : repoDir))
+  const found = findClassifiers(policies, classifierRoot(source))
   const codeReview = usesCodeReview(policies)
 
   const pr = Number(number)

@@ -2,6 +2,7 @@ import { requiredAlwaysHumanFromConfig, resolvePolicyFromConfig } from '../confi
 import { isObject } from '../state/json.js'
 import type { RunProcess } from '../state/process.js'
 import type { AlwaysHumanRequirement } from './always-human.js'
+import { classifierRoot } from './classify-find.js'
 import { validateClassifiers } from './classifier-validate.js'
 import { discoverPolicies } from './discover.js'
 import { FactsError, PULL_NUMBER, REPOSITORY } from './facts-gh.js'
@@ -87,9 +88,7 @@ export async function loadPolicySet(
   cwd: string,
 ): Promise<PolicyFile[]> {
   const policies = await loadPolicyFiles(source, env, cwd)
-  await validateClassifiers(policies, (p) =>
-    p.supervisorRoot || !source.repoDir ? source.dir : source.repoDir,
-  )
+  await validateClassifiers(policies, classifierRoot(source))
   return policies
 }
 
