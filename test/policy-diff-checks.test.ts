@@ -48,6 +48,16 @@ describe('supervisor policy check runs the diff checks', () => {
     expect(result.blockers[0]).toContain("no 'diff --git' header")
   })
 
+  it('escalates when the diff has a truncated hunk', async () => {
+    const diff = 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1,3 +1,3 @@\n ctx\n'
+    const { code, stdout } = await check(fixture({ diff }), POLICY)
+    const result = JSON.parse(stdout)
+    expect(code).toBe(1)
+    expect(result.nextStep.action).toBe('escalate')
+    expect(result.blockers[0]).toContain('The diff checks could not run')
+    expect(result.blockers[0]).toContain('truncated')
+  })
+
   it('escalates when the diff cannot be read whole', async () => {
     const { code, stdout } = await check(fixture({ diffCode: 1 }), POLICY)
     const result = JSON.parse(stdout)

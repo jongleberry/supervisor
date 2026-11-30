@@ -1,6 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { parseDiff } from '../diffcheck/parse.js'
-import { CHECKS, formatHit, scanDiff, type CheckName } from '../diffcheck/index.js'
+import { CHECKS, formatHit, scanDiff, type CheckName, type Hit } from '../diffcheck/index.js'
 import { PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
 import { readDiff } from '../policy/classify-gh.js'
 import type { CliIo } from './run.js'
@@ -82,11 +81,17 @@ export async function runDiffCheck(argv: string[], io: CliIo): Promise<number> {
     io.stderr(`${(err as Error).message}\n`)
     return 2
   }
-  if ('file' in args.target && parseDiff(diff).length === 0) {
-    io.stderr(`${args.target.file} is empty or not a git unified diff (no 'diff --git' header).\n`)
+  if ('file' in args.target && diff.trim() === '') {
+    io.stderr(`${args.target.file} is empty, so no diff was checked.\n`)
     return 2
   }
-  const hits = scanDiff(diff, args.checks)
+  let hits: Hit[]
+  try {
+    hits = scanDiff(diff, args.checks)
+  } catch (err) {
+    io.stderr(`${(err as Error).message}\n`)
+    return 2
+  }
   if (args.json) io.stdout(`${JSON.stringify({ hits }, null, 2)}\n`)
   else io.stdout(hits.length === 0 ? 'No hits.\n' : `${hits.map(formatHit).join('\n')}\n`)
   return hits.length === 0 ? 0 : 1

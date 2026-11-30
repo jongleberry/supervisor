@@ -55,7 +55,7 @@ export const review = (reviewer: unknown, state: string, commitId = HEAD) => ({
 export const BENIGN_DIFF = `diff --git a/src/index.ts b/src/index.ts
 --- a/src/index.ts
 +++ b/src/index.ts
-@@ -1,2 +1,2 @@
+@@ -1 +1 @@
 -export const a = 1
 +export const a = 2
 `

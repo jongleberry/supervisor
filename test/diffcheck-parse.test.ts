@@ -43,6 +43,39 @@ describe('parseDiff', () => {
   })
 })
 
+describe('parseDiff on a diff it cannot read whole', () => {
+  const FILE = 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n'
+
+  it.each([
+    ['a truncated hunk', `${FILE}@@ -1,3 +1,3 @@\n ctx\n-old\n`, 'truncated'],
+    ['a hunk cut before the next file', `${FILE}@@ -1,2 +1,2 @@\n-a\n` + FILE, 'truncated'],
+    ['a hunk with extra added lines', `${FILE}@@ -1,1 +1,1 @@\n-a\n+b\n+c\n`, 'more lines'],
+    ['a hunk with extra removed lines', `${FILE}@@ -1 +1 @@\n-a\n-b\n+c\n`, 'more lines'],
+    ['text with no file header', '{"message":"oops"}\n', "no 'diff --git' header"],
+  ])('throws for %s', (_name, diff, message) => {
+    expect(() => parseDiff(diff)).toThrow(message)
+  })
+
+  it('reads an omitted count as 1', () => {
+    const files = parseDiff(`${FILE}@@ -4 +4 @@\n-a\n+b\n`)
+    expect(files[0]!.lines.map((line) => line.text)).toEqual(['a', 'b'])
+  })
+
+  it('does not count a no-newline marker as a line', () => {
+    const diff = `${FILE}@@ -1 +1 @@\n-a\n\\ No newline at end of file\n+b\n\\ No newline at end of file\n`
+    expect(parseDiff(diff)[0]!.lines).toHaveLength(2)
+  })
+
+  it('reads a well-formed diff with several hunks and a zero-count side', () => {
+    const diff = `${FILE}@@ -0,0 +1,2 @@\n+a\n+b\n@@ -9,2 +10,0 @@\n-c\n-d\n`
+    expect(parseDiff(diff)[0]!.lines.map((line) => line.text)).toEqual(['a', 'b', 'c', 'd'])
+  })
+
+  it('reads blank input as no files', () => {
+    expect(parseDiff('\n')).toEqual([])
+  })
+})
+
 describe('formatting', () => {
   it('prints a hit with its place and changed line', () => {
     const [hit] = scanDiff(diffOf({ path: 'a.sh', lines: ['+rm -rf x'] }))

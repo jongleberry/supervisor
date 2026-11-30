@@ -20,9 +20,10 @@ export function diffOf(...files: FileDiff[]): string {
       if (status === 'renamed')
         head.push('similarity index 90%', `rename from ${old}`, `rename to ${path}`)
       if (lines.length === 0) return head.join('\n')
+      const counted = lines.filter((l) => l[0] !== '\\')
       const [a, b] = [
-        lines.filter((l) => l[0] !== '+').length,
-        lines.filter((l) => l[0] !== '-').length,
+        counted.filter((l) => l[0] !== '+').length,
+        counted.filter((l) => l[0] !== '-').length,
       ]
       head.push(
         `--- a/${old}`,

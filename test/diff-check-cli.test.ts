@@ -73,13 +73,31 @@ describe('supervisor diff-check', () => {
   })
 
   it.each([
-    ['empty', ''],
-    ['not a diff', 'hello\nworld\n'],
-  ])('exits 2 for a --diff file that is %s', async (_name, text) => {
+    ['empty', '', 'is empty'],
+    ['blank', '\n  \n', 'is empty'],
+    ['not a diff', 'hello\nworld\n', "no 'diff --git' header"],
+    [
+      'truncated',
+      'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1,3 +1,3 @@\n ctx\n',
+      'truncated',
+    ],
+    [
+      'longer than its hunk header says',
+      'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-a\n+b\n+c\n',
+      'more lines',
+    ],
+  ])('exits 2 for a --diff file that is %s', async (_name, text, message) => {
     const result = await run(['--diff', await diffFile(text)])
     expect(result.code).toBe(2)
-    expect(result.stderr).toContain('empty or not a git unified diff')
+    expect(result.stderr).toContain(message)
     expect(result.stdout).toBe('')
+  })
+
+  it('reads a diff with an omitted count and a no-newline marker', async () => {
+    const diff =
+      'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-a\n\\ No newline at end of file\n+b\n'
+    const result = await run(['--diff', await diffFile(diff)])
+    expect(result).toEqual({ code: 0, stdout: 'No hits.\n', stderr: '' })
   })
 
   it('reads the pull request diff through gh', async () => {
