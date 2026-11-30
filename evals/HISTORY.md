@@ -10,9 +10,11 @@ scores are in [EVALS.md](EVALS.md).
   measurement (entry "Native-reserve prompts stop naming the worker docs"): the skill loaded in 8 of
   8 attempts for each case, and the agent passed when loaded in 7 of 8 (reached) and 8 of 8
   (headroom).
-- **User:** accept the loaded-only measurement. No attempt ran without the rule, so these cases show
-  that the rule is followed when the skill loads, not that the model fails without it, and there is
-  no unloaded comparison. `README.md` says so.
+- **User:** accept the loaded-only measurement. In the #211 run no attempt ran without the rule, so
+  those figures show that the rule is followed when the skill loads, not that the model fails
+  without it. `README.md` says so. The later reached run with a no-plugin baseline arm (entry
+  "Reached case measured with a no-plugin baseline arm") is a separate measurement and still stands
+  in the README table; headroom has no unloaded comparison.
 
 ## 2026-11-30: A label no longer decides anything about a merge, so `pr/labels` is removed
 
