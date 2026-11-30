@@ -11,7 +11,7 @@ import type { CliIo } from './run.js'
 
 const PR_HELP = `Usage: supervisor pr list <owner>/<repo> [--json]
        supervisor pr audit <owner>/<repo> <pr> [--json]
-       supervisor pr ownership <owner>/<repo> --sessions <file> [--apply-taxonomy] [--json]
+       supervisor pr ownership <owner>/<repo> --sessions <file> [--apply-taxonomy --pr <N>...] [--json]
 
 Lists open pull requests in <owner>/<repo> that carry a supervisor provenance comment
 posted by the pull request's author (a comment whose first line is

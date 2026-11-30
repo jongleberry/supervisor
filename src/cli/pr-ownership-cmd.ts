@@ -3,11 +3,11 @@ import { parseArgs } from 'node:util'
 import { REPOSITORY } from '../policy/facts-gh.js'
 import { listOpenPulls } from '../pr/ownership.js'
 import { pullDrift, type Drift } from '../pr/taxonomy-drift.js'
-import { FLAG, TEXT, UsageError } from '../state/context.js'
+import { FLAG, TEXT, TEXTS, UsageError } from '../state/context.js'
 import { isObject } from '../state/json.js'
 import type { CliIo } from './run.js'
 
-export const OWNERSHIP_HELP = `Usage: supervisor pr ownership <owner>/<repo> --sessions <file> [--apply-taxonomy] [--json]
+export const OWNERSHIP_HELP = `Usage: supervisor pr ownership <owner>/<repo> --sessions <file> [--apply-taxonomy --pr <N>...] [--json]
 
 Reads every open pull request in <owner>/<repo> live and reports, without storing anything:
   stale     its provenance comment names a session that is not in the live session list
@@ -22,12 +22,14 @@ findings and 1 only when GitHub or the session file cannot be read.
   a JSON array of session ids, or of objects with an "id", or {"sessions": [...]}.
 An empty list is refused: it would report every claim stale.
 
---apply-taxonomy writes to GitHub: it adds the missing milestone (only when the pull request has
-none) and the missing open projects of its closing issues. Without it nothing is written.
+--apply-taxonomy --pr <N> writes to GitHub, only to the named pull requests: it adds the missing
+milestone (only when the pull request has none) and the missing open projects of its closing
+issues. The two flags go together. Without them nothing is written.
 
 Options:
   --sessions <file>   Live session ids (required)
-  --apply-taxonomy    Add the missing milestone and projects to drifting pull requests
+  --apply-taxonomy    Add the missing milestone and projects to the --pr pull requests
+  --pr <N>            A pull request --apply-taxonomy may write to (repeatable)
   --json              Print one {pulls, warnings} object
   -h, --help          Show help
 `
@@ -99,11 +101,11 @@ export async function runOwnership(args: string[], io: CliIo): Promise<number> {
   let repository: string
   let live: Set<string>
   let json: boolean
-  let apply: boolean
+  let applyTo: Set<number>
   try {
     const { values, positionals } = parseArgs({
       args,
-      options: { json: FLAG, sessions: TEXT, 'apply-taxonomy': FLAG },
+      options: { json: FLAG, sessions: TEXT, 'apply-taxonomy': FLAG, pr: TEXTS },
       allowPositionals: true,
     })
     if (positionals.length !== 1 || !REPOSITORY.test(positionals[0]!)) {
@@ -112,7 +114,14 @@ export async function runOwnership(args: string[], io: CliIo): Promise<number> {
     repository = positionals[0]!
     if (values.sessions === undefined) throw new UsageError('--sessions <file> is required')
     json = values.json === true
-    apply = values['apply-taxonomy'] === true
+    const numbers = (values.pr ?? []).map((text) => {
+      if (!/^[1-9]\d{0,9}$/.test(text)) throw new UsageError(`--pr '${text}' must be a PR number`)
+      return Number(text)
+    })
+    if ((values['apply-taxonomy'] === true) !== numbers.length > 0) {
+      throw new UsageError('--apply-taxonomy and --pr <N> go together: it writes only to those PRs')
+    }
+    applyTo = new Set(numbers)
     live = parseSessions(await readFile(values.sessions, 'utf8'))
   } catch (error) {
     const missing = (error as NodeJS.ErrnoException).code === 'ENOENT'
@@ -125,7 +134,7 @@ export async function runOwnership(args: string[], io: CliIo): Promise<number> {
     const findings: OwnershipFinding[] = []
     const warnings: string[] = []
     for (const pull of await listOpenPulls(io.runProcess, repository)) {
-      const report = await pullDrift(io.runProcess, pull, apply)
+      const report = await pullDrift(io.runProcess, pull, applyTo.has(pull.number))
       const ownership =
         pull.owner === null ? 'unowned' : live.has(pull.owner.session) ? 'live' : 'stale'
       warnings.push(...report.warnings)

@@ -426,9 +426,10 @@ pass it in:
 - `unowned`: no provenance comment from the PR's author, so no owner is known. Report it and never
   guess one; pick it up only under the loop's rules for unowned work.
 - `drift`: the PR's milestone or open projects differ from those of the issues it closes. Add
-  `--apply-taxonomy` to write the missing milestone (only when the PR has none) and missing open
-  projects; it is a GitHub write, so run it only for PRs this sweep may act on. A PR with a
-  different milestone is reported and left for its owner.
+  `--apply-taxonomy --pr <N>` (repeat `--pr`) to write the missing milestone (only when the PR
+  has none) and missing open projects. It is a GitHub write and touches only the PRs named, so
+  name only those this sweep may act on. A PR with a different milestone is reported and left
+  for its owner.
 
 ## Stale git locks
 

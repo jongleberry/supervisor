@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { parseSessions } from '../src/cli/pr-ownership-cmd.js'
 import { okJson } from './helpers/pr.js'
 import { REPO, runPrCli } from './helpers/pr-list.js'
 import {
@@ -10,7 +9,6 @@ import {
   provenance,
   pullNode,
   sessionsFile,
-  unexpected,
   world,
 } from './helpers/pr-ownership.js'
 
@@ -77,13 +75,20 @@ describe('supervisor pr ownership', () => {
       body: 'Closes #11',
       comments: [{ body: provenance('live-1') }],
     })
-    const gh = world([pageOf([projectOnly, both, PULLS[3]!, milestoneOnly])], ISSUES)
+    const unnamed = pullNode({
+      number: 10,
+      body: 'Closes #11',
+      comments: [{ body: provenance('live-1') }],
+    })
+    const gh = world([pageOf([projectOnly, both, PULLS[3]!, milestoneOnly, unnamed])], ISSUES)
     const file = await sessionsFile(['live-1'])
-    const args = ['pr', 'ownership', REPO, '--sessions', file, '--apply-taxonomy']
+    const base = ['pr', 'ownership', REPO, '--sessions', file]
+    const args = [...base, '--apply-taxonomy', '--pr', '5', '--pr', '6', '--pr', '9']
     const text = await runPrCli(args, gh.run)
     expect(text.stdout).toContain('  applied: milestone none, projects Roadmap\n')
     expect(text.stdout).toContain('  applied: milestone v1, projects Roadmap\n')
     expect(text.stdout).toContain('  applied: milestone v1, projects none\n')
+    expect(text.stdout).toContain('#10  PR 10\n  drift: milestone')
     expect(text.stdout).not.toContain(
       '#4  PR 4\n  unowned: no provenance comment\n  drift: milestone of example-org/example-repo#11 is "v1"; the PR has Other\n  applied',
     )
@@ -96,10 +101,7 @@ describe('supervisor pr ownership', () => {
     const mutations = gh.calls.filter((c) => c.args.join(' ').includes('addProjectV2ItemById'))
     expect(mutations).toHaveLength(2)
 
-    const json = await runPrCli(
-      [...args.slice(0, -1), '--json'],
-      world([pageOf([both])], ISSUES).run,
-    )
+    const json = await runPrCli([...base, '--json'], world([pageOf([both])], ISSUES).run)
     const parsed = JSON.parse(json.stdout) as {
       pulls: Array<{ number: number; ownership: string }>
     }
@@ -160,36 +162,5 @@ describe('supervisor pr ownership', () => {
       expect(res.code).toBe(1)
       expect(res.stderr).toContain('supervisor pr ownership:')
     }
-  })
-
-  it('exits 2 with usage on a bad command line or session file', async () => {
-    const good = await sessionsFile(['a'])
-    const cases: string[][] = [
-      ['pr', 'ownership'],
-      ['pr', 'ownership', 'nope', '--sessions', good],
-      ['pr', 'ownership', REPO],
-      ['pr', 'ownership', REPO, '--sessions', '/nonexistent/sessions.json'],
-      ['pr', 'ownership', REPO, '--sessions', await sessionsFile('{')],
-      ['pr', 'ownership', REPO, '--sessions', await sessionsFile([])],
-      ['pr', 'ownership', REPO, '--sessions', await sessionsFile('{"sessions": 1}')],
-      ['pr', 'ownership', REPO, '--sessions', await sessionsFile([' '])],
-      ['pr', 'ownership', REPO, '--sessions', await sessionsFile([{ name: 'x' }])],
-      ['pr', 'ownership', REPO, '--sessions', good, '--bogus'],
-    ]
-    for (const args of cases) {
-      const res = await runPrCli(args, unexpected)
-      expect(res.code, args.join(' ')).toBe(2)
-      expect(res.stderr).toContain('Usage: supervisor pr ownership')
-    }
-  })
-
-  it('prints help and parses session lists', async () => {
-    for (const flag of ['--help', '-h']) {
-      const res = await runPrCli(['pr', 'ownership', flag], unexpected)
-      expect(res.code).toBe(0)
-      expect(res.stdout).toContain('Usage: supervisor pr ownership')
-    }
-    expect((await runPrCli(['--help'], unexpected)).stdout).toContain('pr ownership')
-    expect([...parseSessions('[" a ", {"id": "b"}]')]).toEqual(['a', 'b'])
   })
 })

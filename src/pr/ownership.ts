@@ -12,8 +12,18 @@ const OPEN_PULLS_QUERY = [
   '        id number title url isDraft body author { login }',
   '        milestone { number title }',
   '        projectItems(first: 20) { nodes { project { id title } } }',
-  '        comments(last: 100) { nodes { body author { login } } }',
+  '        comments(last: 100) { pageInfo { hasPreviousPage startCursor } nodes { body author { login } } }',
   '      }',
+  '    }',
+  '  }',
+  '}',
+].join('\n')
+
+const OLDER_COMMENTS_QUERY = [
+  'query($owner: String!, $repo: String!, $number: Int!, $before: String!) {',
+  '  repository(owner: $owner, name: $repo) {',
+  '    pullRequest(number: $number) {',
+  '      comments(last: 100, before: $before) { pageInfo { hasPreviousPage startCursor } nodes { body author { login } } }',
   '    }',
   '  }',
   '}',
@@ -64,7 +74,15 @@ function ownerOf(comments: unknown[], prAuthor: string): PullOwner | null {
   return null
 }
 
-function parsePull(repository: string, node: unknown): OpenPull {
+interface ParsedPull {
+  pull: OpenPull
+  /** The lowercase author login; undefined for a deleted account. */
+  author: string | undefined
+  /** Where older comments start when the newest 100 did not hold them all. */
+  before: string | undefined
+}
+
+function parsePull(repository: string, node: unknown): ParsedPull {
   if (
     !isObject(node) ||
     typeof node.id !== 'string' ||
@@ -89,7 +107,11 @@ function parsePull(repository: string, node: unknown): OpenPull {
       ? [{ id: item.project.id as string, title: item.project.title as string }]
       : [],
   )
-  return {
+  const info = node.comments.pageInfo
+  const before = isObject(info) && info.hasPreviousPage === true ? info.startCursor : undefined
+  const login = typeof author === 'string' ? author.toLowerCase() : undefined
+  const owner = login === undefined ? null : ownerOf(node.comments.nodes, login)
+  const pull = {
     repository,
     number: node.number,
     nodeId: node.id,
@@ -99,8 +121,40 @@ function parsePull(repository: string, node: unknown): OpenPull {
     body: node.body,
     milestone,
     projects,
-    owner: typeof author === 'string' ? ownerOf(node.comments.nodes, author.toLowerCase()) : null,
+    owner,
   }
+  return { pull, author: login, before: before as string | undefined }
+}
+
+/** Pages back through older comments of one pull request until an owner turns up. */
+async function olderOwner(
+  run: RunProcess,
+  repository: string,
+  number: number,
+  author: string,
+  start: string,
+): Promise<PullOwner | null> {
+  const [owner, repo] = repository.split('/') as [string, string]
+  let before: string | undefined = start
+  while (before !== undefined) {
+    const args = ['api', 'graphql', '-f', `query=${OLDER_COMMENTS_QUERY}`, '-f', `owner=${owner}`]
+    args.push('-f', `repo=${repo}`, '-F', `number=${number}`, '-f', `before=${before}`)
+    const raw = await ghJson(run, args, 'api graphql')
+    const data = isObject(raw) && isObject(raw.data) ? raw.data : undefined
+    const repoObj = data && isObject(data.repository) ? data.repository : undefined
+    const pr = repoObj && isObject(repoObj.pullRequest) ? repoObj.pullRequest : undefined
+    const comments = pr && isObject(pr.comments) ? pr.comments : undefined
+    if (!comments || !Array.isArray(comments.nodes)) bad('an unexpected comments payload')
+    const found = ownerOf(comments.nodes, author)
+    if (found !== null) return found
+    const info = comments.pageInfo
+    const next = isObject(info) && info.hasPreviousPage === true ? info.startCursor : undefined
+    if (next !== undefined && (typeof next !== 'string' || next === before)) {
+      bad('an invalid startCursor')
+    }
+    before = next as string | undefined
+  }
+  return null
 }
 
 /** Every open pull request of `repository` with its owner, milestone and projects, paginated. */
@@ -118,7 +172,13 @@ export async function listOpenPulls(run: RunProcess, repository: string): Promis
     if (!conn || !Array.isArray(conn.nodes) || !isObject(conn.pageInfo)) {
       bad('an unexpected pullRequests payload')
     }
-    for (const node of conn.nodes) pulls.push(parsePull(repository, node))
+    for (const node of conn.nodes) {
+      const { pull, author, before } = parsePull(repository, node)
+      if (pull.owner === null && author !== undefined && before !== undefined) {
+        pull.owner = await olderOwner(run, repository, pull.number, author, before)
+      }
+      pulls.push(pull)
+    }
     const next = conn.pageInfo.hasNextPage === true ? conn.pageInfo.endCursor : undefined
     if (next !== undefined && (typeof next !== 'string' || next === cursor)) {
       bad('an invalid endCursor')
