@@ -127,8 +127,10 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
 - **A fix that failed.** Read the merged fix PR's `mergedAt` and run `supervisor flake status
   --json` for the job. If `lastFailureAt` is later than `mergedAt`, the job failed or passed on
   retry after the fix: the fix did not work. Comment once on the issue with that run id and
-  `lastFailure.kind`, treat the issue as unowned, and dispatch a new fixer (within
-  `sweepCap.dispatches`). The new fix PR uses `Part of #N` again. If `lastFailureAt` is null or not
+  `lastFailure.kind`, and stop counting that old merged fix as an owner. Then run the normal owner
+  check: a newer claim or an open fix PR still counts, so a sweep does not dispatch again while a
+  new fixer is working. Only if none exists, dispatch a new fixer (within `sweepCap.dispatches`).
+  The new fix PR uses `Part of #N` again. If `lastFailureAt` is null or not
   later than `mergedAt`, the issue stays owned and waits on the threshold.
 - **Closing a flake issue.** After a fix PR merges, run
   `supervisor flake status <owner>/<repo> --workflow <file> --job <name>`. It computes the answer
