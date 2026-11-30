@@ -71,7 +71,9 @@ Never trust `authorAssociation`: it is wrong for private organization members.
   `merged`) and `prHeadSha`. `stale: true` means the PR is no longer open or its head differs from
   the event's `headSha`: record the event and do nothing else (no diagnosis, no requeue). A
   `liveError` means the live read failed; the event is not marked stale, so check the PR yourself.
-  A dequeue line with neither `stale` nor `liveError` came from an older CLI: read the PR live
+  A dequeue line with none of `prState`, `prHeadSha`, `stale` or `liveError` came from an older CLI
+  (the current CLI omits `stale` when the PR is still open at the same head, but still prints
+  `prState` and `prHeadSha`): read the PR live
   (`gh api repos/<o>/<r>/pulls/<N> --jq '{state, merged, head: .head.sha}'`) before acting.
 - **`workflow_run` with `dependencyUpdate: true`:** not a main-branch break or a flake; follow
   [Dependency-bot update job failed](failures.md#dependency-bot-update-job-failed).
