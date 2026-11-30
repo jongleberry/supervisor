@@ -9,7 +9,7 @@ scores are in [EVALS.md](EVALS.md).
 - Change: `skills/supervisor-sweep/SKILL.md` gains a sweep-summary action, "would have merged", for
   a PR whose policy check's next step is `shadow` (config `mergeAuthority.shadowRules`). No case,
   grader or fixture changed.
-- Merge-classification: `pnpm run eval:merge-classification` at commit `0a1fa79` (clean tree, the
+- Merge-classification: `pnpm run eval:merge-classification` at commit `70b3771` (clean tree, the
   head that carries the code change). 94 cases, 93 correct, 0 false merges, 1 missed merge
   (docs-06, unchanged since the previous entry). The gate passes. The eval calls `evaluatePolicies`
   directly and does not read `shadowRules`, so no case moved; the evaluator change is the new
