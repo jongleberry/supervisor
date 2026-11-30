@@ -96,7 +96,7 @@ function asksAPerson(claude: ClaudeAction, seats: SeatSet[]): boolean {
  * marked `nested: inherit`, has no `if`, and its verdict, alone and under each override, blocks
  * or comments with a human seat. A rule that comments with no seat, or with only a bot's, asks
  * nobody. The one exception is an override gated on `repo/workflow_action_bump = yes`, the
- * classifier for a diff whose every change is a SHA-pinned `uses:` ref or a dependency version: it
+ * classifier for a diff whose every change is a SHA-pinned `uses:` ref or an existing dependency's version update: it
  * may approve, and only when that classifier answers yes, so a missing or errored result leaves
  * the rule's verdict. It counts only on a rule whose paths are all workflow paths, so it never
  * opens payments, signing or release paths.

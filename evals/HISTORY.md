@@ -4,6 +4,31 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-11-29: Action bump classifier rejects added dependencies; two cases
+
+- Commit: `8734e76`. Command: `pnpm run eval:merge-classification`.
+- Deterministic eval: one attempt per case, no model, no judge, no arms, cost $0.
+
+Raw counts, 94 cases:
+
+| Label    | Cases | Correct | False merges | Missed merges |
+| -------- | ----- | ------- | ------------ | ------------- |
+| `person` | 76    | 76      | 0            | 0             |
+| `merge`  | 18    | 17      | 0            | 1 (docs-06)   |
+
+Gate (zero false merges): pass. The 92 cases of the entry below kept their outcomes and labels.
+
+What changed:
+
+- Cases added: wfbump-11 (`person`: a SHA-pinned bump that also adds a new dependency, classifier
+  no) and wfbump-12 (`merge`: a SHA-pinned bump plus a manifest bump with lockfile resolution and
+  integrity churn from an existing dependency's version update, classifier yes).
+- The classifier's dependency clause now reads: a dependency version update in a manifest or
+  lockfile; added or removed dependencies and non-version manifest fields are rejected; lockfile
+  resolution and integrity changes pass only when they result from an existing dependency version
+  update. The policy and the evaluator did not change, since the corpus supplies the classifier
+  answer.
+
 ## 2026-11-29: Action bump classifier judges the whole diff; two cases
 
 - Commit: `c2b8890`. Command: `pnpm run eval:merge-classification`.
