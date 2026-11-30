@@ -6,7 +6,7 @@ scores are in [EVALS.md](EVALS.md).
 
 ## 2026-11-30: A manifest change by a person goes to a person, whatever the classifier says (#196)
 
-- Commit: `eb327c4`. Command: `pnpm run eval:merge-classification`.
+- Commit: `43543e8` (after rebasing onto main at d4c3b71). Command: `pnpm run eval:merge-classification`.
 - Deterministic eval: one attempt per case, no model, no judge, no arms, cost $0.
 
 Raw counts, 95 cases: `person` 77 of 77, `merge` 17 of 18 (missed merge docs-06), false merges 0.
@@ -21,7 +21,7 @@ reviewer approved. Without the rule it is a false merge. No other case changed.
 
 ## 2026-11-30: One classifier per PR, `repo/classify`, replaces the narrow classifiers (#196)
 
-- Commit: `22c2df0` plus this change. Command: `pnpm run eval:merge-classification`.
+- Commit: `d195dd9`. Command: `pnpm run eval:merge-classification`.
 - Deterministic eval: one attempt per case, no model, no judge, no arms, cost $0.
 
 Raw counts, 94 cases:
