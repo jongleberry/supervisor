@@ -46,6 +46,17 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   conclusion is `failure`, `timed_out`, or `startup_failure`, including `workflow_dispatch` and
   `repository_dispatch` runs. Runs of the dependency bot's own update job are not ordinary
   failures: route them to [Dependency-bot update job failed](#dependency-bot-update-job-failed).
+- **Finding retry-only flakes:** a flake that passes on retry never ejects a PR or fails a
+  default-branch run, so nothing above finds it. Once per sweep, per repository, run
+  `supervisor flake status <owner>/<repo> --workflow <file> --json` without `--job`. It reads the
+  same capped window of runs and lists each job with a pass-on-retry and its run ids; it says
+  nothing about closing. Read the workflow file name live, never from config: the workflow whose
+  file has a `merge_group` trigger, else the workflow behind the default branch's required status
+  check (from its rules or branch protection, matched to the workflow that defines that job). A
+  repository with neither has no CI workflow to read: skip it. For each job listed, handle it as a
+  flake under [Flake](#handling-a-failure): search open issues for the job and test first and
+  comment on a match, otherwise file an issue through the `github-issue` skill, counting toward
+  `sweepCap.issues`. Pass runs that fell inside a provider outage with `--exclude-run`.
 - **Group before diagnosing:** by repository, workflow, failing job or step, and the same first
   error (the failing test or error line). Diagnose only the newest run of each group, and record in
   `handledFailures` only the members whose failure was checked to match that signature; a member
@@ -97,7 +108,10 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
 - **Flakes are worked on immediately (bounded per sweep by `sweepCap`).** Every open flaky-test
   issue, and every flake the supervisor sees (CI failures, merge-queue ejections, intake reports),
   is fixed right away. In the tick it is seen, each one either gets that fixer dispatched or is
-  confirmed to have an owner: an open fix PR, or an agent that has claimed it. During a sweep,
+  confirmed to have an owner: an open fix PR, an agent that has claimed it, or a merged fix PR
+  (linked by `Part of #N`, or a merged PR that names the issue) with the issue now waiting on the
+  close threshold, and only while no failure of the job has occurred since that PR's `mergedAt`
+  (see "Closing a flake issue"). During a sweep,
   filing new flake issues counts toward `sweepCap.issues` and dispatching fixers (for flakes, real
   default-branch breakage, or failed dependency-bot update jobs) counts toward `sweepCap.dispatches`
   (see [Per-sweep cap](../../supervisor-sweep/SKILL.md#rules-for-every-phase)). Work over either
@@ -105,13 +119,36 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   dispatch was held back are not recorded in `handledFailures`. The supervisor does not ask a human
   for a milestone or dispatch decision first, and does not comment and wait. Every tick and every
   sweep lists open flake issues in every repository (`flake` or `flaky` in the title or body) and
-  re-checks that each still has an owner (an open fix PR, or an agent that claimed it by issue
-  comment, pane title, or the harness's list of live agents), dispatching a fixer (up to
+  re-checks that each still has an owner (an open fix PR, an agent that claimed it by issue
+  comment, pane title, or the harness's list of live agents, or a merged fix PR as above, which
+  gets `supervisor flake status` instead of a fixer, unless the fix failed), dispatching a fixer (up to
   `sweepCap.dispatches`) for any that lost it. Delegation rules still route an area to its named
-  session. After a fix PR merges, verify there are no recurrences before treating the issue as
-  resolved.
+  session.
+- **A fix that failed.** Read the merged fix PR's `mergedAt` and run `supervisor flake status
+  --json` for the job. If `lastFailureAt` is later than `mergedAt`, the job failed or passed on
+  retry after the fix: the fix did not work. Comment once on the issue with that run id and
+  `lastFailure.kind`, and stop counting that old merged fix as an owner. Then run the normal owner
+  check: a newer claim or an open fix PR still counts, so a sweep does not dispatch again while a
+  new fixer is working. Only if none exists, dispatch a new fixer (within `sweepCap.dispatches`).
+  The new fix PR uses `Part of #N` again. If `lastFailureAt` is null or not
+  later than `mergedAt`, the issue stays owned and waits on the threshold.
+- **Closing a flake issue.** After a fix PR merges, run
+  `supervisor flake status <owner>/<repo> --workflow <file> --job <name>`. It computes the answer
+  live from the default branch's and merge queue's run history and stores nothing. Close the issue
+  when it reports `closable`: the green runs since the job's last occurrence reached
+  `flake.closeAfterGreenRuns` (default `20`, see [config](config.md#other-keys)). Before then, the
+  issue stays open and nothing else is recorded. A pass-on-retry (a run whose latest attempt passed
+  after an earlier attempt of the same commit failed) is an occurrence: it resets the count, and it
+  finds flakes that never ejected a PR. Run it with `--json` to read the occurrences. An outage is
+  not an occurrence, and the command has no outage feed: when a failure's time may coincide with
+  a provider outage, check the provider's status page with the `service-status` skill, and pass
+  each run that fell inside the outage as `--exclude-run <id>` so it is left out of the counts. An
+  outage-caused failure gets no fixer and no flake issue.
 - **Real default-branch breakage:** the same kind of worker makes a fix PR.
-- **Merging a fix PR:** file the issue first, and let the fix PR close it. State whether the fix is
+- **Merging a fix PR:** file the issue first. A flake fix PR
+  references it with `Part of #N`, never a closing keyword (`Fixes`, `Closes`, `Resolves`): the issue
+  closes only when `supervisor flake status` reports `closable`, not when the fix merges. A fix for
+  real default-branch breakage may still use a closing keyword. State whether the fix is
   test-only; merge a flake fix only when it is. The supervisor merges only when the
   [merge authority](merge-authority.md) allows it for the current head. A fix that adds a retry,
   widens a timeout, skips a test, or serialises a suite is a trade-off and is escalated. A flake

@@ -393,6 +393,19 @@
         }
       }
     },
+    "flake": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "closeAfterGreenRuns": {
+          "description": "Green runs of a flaky job since its last failure or pass-on-retry, on the default branch and merge queue, at which its flake issue may close.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        }
+      }
+    },
     "distill": {
       "type": "object",
       "additionalProperties": false,

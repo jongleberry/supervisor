@@ -1,0 +1,159 @@
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { runCli } from '../src/cli/run.js'
+import { flakeIo, runs, type FakeHistory } from './helpers/flake.js'
+
+const examplePath = fileURLToPath(new URL('../examples/config.example.json', import.meta.url))
+const BASE = ['flake', 'status', 'o/r', '--workflow', 'ci.yml', '--job', 'test']
+
+function history(greens: number): FakeHistory {
+  const main = runs(greens + 2, 100)
+  main[greens]!.job = 'failure'
+  return { main }
+}
+
+describe('supervisor flake status', () => {
+  it('prints help, in the usage line of the root help and for each way to ask', async () => {
+    for (const argv of [
+      ['flake', '--help'],
+      ['flake', '-h'],
+      [...BASE, '--help'],
+    ]) {
+      const t = flakeIo({ main: [] })
+      expect(await runCli(argv, t.io)).toBe(0)
+      expect(t.stdout()).toContain('Usage: supervisor flake status <owner>/<repo>')
+      expect(t.stdout()).toContain('--exclude-run <id>')
+    }
+    const root = flakeIo({ main: [] })
+    await runCli(['--help'], root.io)
+    expect(root.stdout()).toContain('flake status <owner>/<repo>')
+  })
+
+  it('reports not closable at N-1 green runs with the default threshold of 20', async () => {
+    const t = flakeIo(history(19))
+    expect(await runCli(BASE, t.io)).toBe(0)
+    expect(t.stdout()).toContain(
+      'not closable (19 green runs since the last occurrence, threshold 20)',
+    )
+    expect(t.stdout()).toContain('last failure: 2026-')
+    expect(t.stdout()).toContain('(failure)')
+    expect(t.stdout()).toContain('pass-on-retry: 0')
+    expect(t.stdout()).toContain('excluded runs: none')
+  })
+
+  it('reports closable at N green runs', async () => {
+    const t = flakeIo(history(20))
+    expect(await runCli(BASE, t.io)).toBe(0)
+    expect(t.stdout()).toContain('job "test": closable (20 green runs')
+  })
+
+  it('prints JSON with pass-on-retry, an excluded run and no last failure', async () => {
+    const main = runs(3, 10)
+    main[1] = { ...main[1]!, attempt: 2, earlier: [{ job: 'failure' }] }
+    const t = flakeIo({ main })
+    expect(
+      await runCli([...BASE, '--exclude-run', '8', '--exclude-run', '9', '--json'], t.io),
+    ).toBe(0)
+    const status = JSON.parse(t.stdout())
+    expect(status).toMatchObject({
+      repository: 'o/r',
+      greenRunsSince: 1,
+      closable: false,
+      excluded: [9, 8],
+      runsRead: 1,
+      lastFailure: null,
+    })
+    const plain = flakeIo({ main })
+    await runCli([...BASE, '--close-after', '1', '--exclude-run', '10'], plain.io)
+    expect(plain.stdout()).toContain('pass-on-retry: 1\n  2026-')
+    expect(plain.stdout()).toContain('(pass-on-retry)')
+    expect(plain.stdout()).toContain('excluded runs: 10')
+  })
+
+  it('notes a read that hit the run cap', async () => {
+    const t = flakeIo({ main: runs(200, 1000) })
+    expect(await runCli([...BASE, '--close-after', '100'], t.io)).toBe(0)
+    expect(t.stdout()).toContain('runs read: 150 (older runs exist beyond the cap)')
+  })
+
+  it('takes the threshold from flake.closeAfterGreenRuns in the config', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'flake-'))
+    try {
+      const config = JSON.parse(await readFile(examplePath, 'utf8'))
+      const path = join(dir, 'supervisor.json')
+      await writeFile(path, JSON.stringify({ ...config, flake: { closeAfterGreenRuns: 2 } }))
+      const t = flakeIo(history(2), { SUPERVISOR_CONFIG: path })
+      expect(await runCli(BASE, t.io)).toBe(0)
+      expect(t.stdout()).toContain('closable (2 green runs since the last occurrence, threshold 2)')
+      await writeFile(path, JSON.stringify(config))
+      const unset = flakeIo(history(19), { SUPERVISOR_CONFIG: path })
+      await runCli(BASE, unset.io)
+      expect(unset.stdout()).toContain('threshold 20')
+      await writeFile(path, '{}')
+      const invalid = flakeIo(history(2), { SUPERVISOR_CONFIG: path })
+      expect(await runCli(BASE, invalid.io)).toBe(1)
+      expect(invalid.stderr()).toContain('supervisor flake status: supervisor config')
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('fails with a clear error and exit 1 when gh fails', async () => {
+    for (const failOn of ['repos/o/r', '/runs?', '/jobs?']) {
+      const t = flakeIo({ ...history(3), failOn })
+      expect(await runCli(BASE, t.io)).toBe(1)
+      expect(t.stderr()).toMatch(
+        /^supervisor flake status: gh api repos\/o\/r\S* exited 1: HTTP 502/,
+      )
+      expect(t.stdout()).toBe('')
+    }
+  })
+
+  it('only reads: every gh call is a GET to an api endpoint', async () => {
+    const t = flakeIo(history(3))
+    await runCli(BASE, t.io)
+    expect(t.gh.calls.length).toBeGreaterThan(3)
+    for (const args of t.gh.calls) {
+      expect(args[0]).toBe('api')
+      expect(args).not.toContain('-X')
+      expect(args).not.toContain('--method')
+      expect(args).not.toContain('-f')
+      expect(args).not.toContain('-F')
+    }
+  })
+
+  it('rejects bad usage with exit 2', async () => {
+    const cases: string[][] = [
+      ['flake'],
+      ['flake', 'bogus'],
+      ['flake', 'status'],
+      ['flake', 'status', 'o/r', 'extra', '--workflow', 'ci.yml', '--job', 'test'],
+      ['flake', 'status', '../r', '--workflow', 'ci.yml', '--job', 'test'],
+      ['flake', 'status', 'o/r', '--job', 'test'],
+      ['flake', 'status', 'o/r', '--workflow', '../ci.yml', '--job', 'test'],
+      ['flake', 'status', 'o/r', '--workflow', 'ci.yml', '--close-after', '5'],
+      [...BASE.slice(0, -1), ''],
+      [...BASE, '--exclude-run', 'abc'],
+      [...BASE, '--close-after', '0'],
+      [...BASE, '--close-after', '1000'],
+      [...BASE, '--nope'],
+    ]
+    for (const argv of cases) {
+      const t = flakeIo({ main: [] })
+      expect(await runCli(argv, t.io), argv.join(' ')).toBe(2)
+      expect(t.stderr()).toContain('Usage: supervisor flake status')
+      expect(t.gh.run).not.toHaveBeenCalled()
+    }
+  })
+
+  it('rethrows an error that is not a read or config failure', async () => {
+    const t = flakeIo({ main: [] })
+    t.io.runProcess = async () => {
+      throw new Error('spawn gh ENOENT')
+    }
+    await expect(runCli(BASE, t.io)).rejects.toThrow('spawn gh ENOENT')
+  })
+})

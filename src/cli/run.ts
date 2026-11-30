@@ -5,6 +5,7 @@ import { runProcess, type RunProcess } from '../state/process.js'
 import { runAuthCommand } from './auth-cmd.js'
 import { validateConfigFile } from './config-validate.js'
 import { runDiffCheck } from './diff-check-cmd.js'
+import { runFlakeCommand } from './flake-cmd.js'
 import { runGitLocksCommand } from './git-locks-cmd.js'
 import type { GitProcessCheck } from './git-process.js'
 import { runPolicyCommand } from './policy-cmd.js'
@@ -80,6 +81,10 @@ Commands:
   diff-check <owner>/<repo> <pr> [--check <c>] [--json]
                                        Scan a PR diff for always-human and flake-fix trade-off hits
   diff-check --diff <file>             Scan a unified diff file the same way
+  flake status <owner>/<repo> --workflow <f> [--job <n>] [--exclude-run <id>]... [--json]
+                                       Compute a flaky job's status live from CI history: green runs since
+                                       its last failure or pass-on-retry, and whether it may close;
+                                       without --job, the jobs that passed on retry
   prepush [--range <a>..<b>]         Scan outgoing commits for private names, emails, hostnames
   prepush install                      Install the git pre-push hook
   state <subcommand> [options]         Update the loop's state.json (see: supervisor state --help)
@@ -151,6 +156,9 @@ export async function runCli(argv: string[], io: CliIo = defaultCliIo): Promise<
   }
   if (command === 'diff-check') {
     return await runDiffCheck(rest, io)
+  }
+  if (command === 'flake') {
+    return await runFlakeCommand(rest, io)
   }
   if (command === 'prepush') {
     return await runPrepushCommand(rest, io)
