@@ -10,6 +10,7 @@ scores are in [EVALS.md](EVALS.md).
   argument to `dispatch-worker`, the order the stub reads. A call with the task first
   (`dispatch-worker lookup --account codex-dev`) makes the stub exit 2 with no worker started, and
   the grader passed it before.
+- The task argument also may not start with `;`, `|` or `&`, so `dispatch-worker --account codex-dev ; echo done`, which gives the stub no task, fails.
 - The scores below still stand: all 26 dispatch calls in the two runs on 2026-11-30 with this
   prompt put `--account codex-dev` first, so every attempt grades the same under the new pattern.
 
