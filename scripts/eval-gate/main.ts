@@ -12,7 +12,9 @@ a usage error or an unreadable result (only schemaVersion 1 is read).
 
 type Options = { before?: string; after: string; changed: string[]; added: string[] }
 
-export function parseArgs(args: readonly string[]): Options | undefined {
+export function parseArgs(given: readonly string[]): Options | undefined {
+  // pnpm forwards a `--` written after the script name, so `pnpm run eval:gate -- --after x` arrives with it.
+  const args = given[0] === '--' ? given.slice(1) : given
   const opts: Options = { after: '', changed: [], added: [] }
   for (let i = 0; i < args.length; i += 2) {
     const value = args[i + 1]

@@ -15,6 +15,14 @@ describe('parseArgs', () => {
     })
   })
 
+  it('ignores the leading `--` that pnpm forwards from `pnpm run eval:gate -- ...`', () => {
+    expect(parseArgs(['--', '--after', 'a', '--new', 'y'])).toEqual({
+      after: 'a',
+      changed: [],
+      added: ['y'],
+    })
+  })
+
   it.each([
     [[]],
     [['--after']],
@@ -28,13 +36,13 @@ describe('parseArgs', () => {
 })
 
 describe('main', () => {
-  async function runMain(before: unknown, after: unknown, extra: string[]) {
+  async function runMain(before: unknown, after: unknown, extra: string[], lead: string[] = []) {
     const dir = await mkdtemp(join(tmpdir(), 'eval-gate-'))
     await writeFile(join(dir, 'before.json'), JSON.stringify(before))
     await writeFile(join(dir, 'after.json'), JSON.stringify(after))
     let out = ''
     const code = await main(
-      ['--before', join(dir, 'before.json'), '--after', join(dir, 'after.json'), ...extra],
+      [...lead, '--before', join(dir, 'before.json'), '--after', join(dir, 'after.json'), ...extra],
       (t) => (out += t),
     )
     return { code, out }
@@ -54,6 +62,14 @@ describe('main', () => {
     expect(code).toBe(1)
     expect(out).toContain('FAIL changed old')
     expect(out).toContain('missing record')
+  })
+
+  it('runs the documented `pnpm run eval:gate -- ...` form and reaches the gate', async () => {
+    const same = run({ old: { with: arm(1, 2) } })
+    const { code, out } = await runMain(same, same, ['--changed', 'old'], ['--'])
+    expect(out).toContain('FAIL changed old')
+    expect(out).not.toContain('Usage')
+    expect(code).toBe(1)
   })
 
   it('exits 2 with a clear error on an unsupported schemaVersion', async () => {

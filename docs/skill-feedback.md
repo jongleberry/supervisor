@@ -73,7 +73,7 @@ A script checks these rules from the recorded `claude plugin eval --json` runs (
 pnpm run eval:gate -- --before base.json --after head.json --changed <case> --new <case>
 ```
 
-It prints pass or fail for each named case and exits 1 if any fails (2 on a usage error). `--before` is needed only with `--changed`. The repository's CI does not run evals, so the worker runs the script on its own recorded runs and the reviewer runs it again on the same files; it is not a CI job.
+It prints pass or fail for each named case and exits 1 if any fails (2 on a usage error). `--before` is needed only with `--changed`. The `--` after the script name is optional: pnpm forwards it and the script ignores a leading one. The repository's CI does not run evals, so the worker runs the script on its own recorded runs and the reviewer runs it again on the same files; it is not a CI job.
 
 ## Recurrence check
 
