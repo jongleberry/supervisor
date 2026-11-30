@@ -14,6 +14,8 @@ export type PromptPlan = {
   /** The lap of `next`. Entries that wrap past the end of the list are on the lap after. */
   lap: number
   window: PlanEntry[]
+  /** The entry after the window and its lap: what `next` and its lap become once the window is done. */
+  after: { prompt: string; lap: number }
   /** The window entries to run now: not skipped, and within `budget` when one is given. */
   select: string[]
 }
@@ -40,7 +42,12 @@ function latestLaps(runs: Json[]): Map<string, number> {
 }
 
 /**
- * Plan one rotation sweep from the sorted prompt list, `next` and `runs` alone.
+ * Plan one rotation sweep from the sorted prompt list, `next`, its stored `lap` and `runs`.
+ *
+ * `lap` is the lap of `next`, stored by `sp-record` and `sp-next`. The run history cannot answer
+ * it: it keeps only the last `history` runs, and it cannot tell an entry that finished early in
+ * this lap from one that finished in the last lap. When `lap` is absent (state from an older CLI)
+ * or `next` is not in the list, the lap is derived once from the history, as follows.
  *
  * The rotation visits the sorted list in order, one lap per pass. With `next` at index `s`, the
  * entries before `s` finished the current lap `L`, and the entries from `s` on finished at most
@@ -52,6 +59,7 @@ function latestLaps(runs: Json[]): Map<string, number> {
 export function planPrompts(input: {
   entries: string[]
   next: string | undefined
+  lap?: number | undefined
   runs: Json[]
   quota: number
   budget?: number
@@ -63,19 +71,28 @@ export function planPrompts(input: {
   const start = Math.max(0, input.next === undefined ? 0 : list.indexOf(input.next))
   const latest = latestLaps(input.runs)
   const lapOf = (prompt: string): number => latest.get(prompt) ?? 0
-  const lap = Math.max(
-    1,
-    lapOf(list[start]!) + 1,
-    ...list.map((prompt, index) => (index === start ? 0 : lapOf(prompt))),
-  )
-  const window = Array.from({ length: Math.min(input.quota, list.length) }, (_, offset) => {
+  const stored = input.next !== undefined && list.includes(input.next) ? input.lap : undefined
+  const lap =
+    stored ??
+    Math.max(
+      1,
+      lapOf(list[start]!) + 1,
+      ...list.map((prompt, index) => (index === start ? 0 : lapOf(prompt))),
+    )
+  const lapAt = (offset: number): number => (start + offset >= list.length ? lap + 1 : lap)
+  // Entries that already ran in their lap do not use up the quota, so the window reaches past them.
+  const window: PlanEntry[] = []
+  let offset = 0
+  for (let active = 0; offset < list.length && active < input.quota; offset++) {
     const prompt = list[(start + offset) % list.length]!
-    const target = start + offset >= list.length ? lap + 1 : lap
-    return { prompt, lap: target, skip: lapOf(prompt) >= target }
-  })
+    const skip = lapOf(prompt) >= lapAt(offset)
+    window.push({ prompt, lap: lapAt(offset), skip })
+    active += skip ? 0 : 1
+  }
   const select = window
     .filter((entry) => !entry.skip)
     .map((entry) => entry.prompt)
     .slice(0, input.budget ?? Infinity)
-  return { next: list[start]!, lap, window, select }
+  const after = { prompt: list[(start + offset) % list.length]!, lap: lapAt(offset) }
+  return { next: list[start]!, lap, window, after, select }
 }

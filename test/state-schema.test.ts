@@ -161,6 +161,13 @@ describe('state.json schema', () => {
     expect((await setPrompts({ runs: [{ ...run, extra: true }] })).stderr).toBe(
       refused(loop, 'scheduledPrompts.runs.0 must NOT have additional properties ("extra")'),
     )
+    expect((await setPrompts({ next: run.prompt, lap: 2 })).code).toBe(0)
+    expect((await setPrompts({ lap: 0 })).stderr).toBe(
+      refused(loop, 'scheduledPrompts.lap must be >= 1'),
+    )
+    expect((await setPrompts({ lap: 1.5 })).stderr).toBe(
+      refused(loop, 'scheduledPrompts.lap must be integer'),
+    )
     expect((await setPrompts({ extra: true })).stderr).toBe(
       refused(loop, 'scheduledPrompts must NOT have additional properties ("extra")'),
     )

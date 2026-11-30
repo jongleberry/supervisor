@@ -31,7 +31,7 @@ describe('supervisor state scheduled-prompt subcommands', () => {
         'b',
       ])
     expect((await record('a', '1')).stdout).toBe(
-      `{"recorded": {"prompt": "a", "runId": "run-a", "at": "${NOW}", "outcome": "draft PR", "lap": 1}, "next": "b"}\n`,
+      `{"recorded": {"prompt": "a", "runId": "run-a", "at": "${NOW}", "outcome": "draft PR", "lap": 1}, "next": "b", "lap": null}\n`,
     )
     await record('b', '2', ['--pr', 'example-org/example-repo#9'])
     await record('c', '2')
@@ -43,8 +43,21 @@ describe('supervisor state scheduled-prompt subcommands', () => {
       ['c', 2],
     ])
     expect(scheduledPrompts.runs[0].pr).toBe('example-org/example-repo#9')
-    expect((await loop.cli(['state', 'sp-next', '--next', 'z'])).stdout).toBe('{"next": "z"}\n')
+    expect((await loop.cli(['state', 'sp-next', '--next', 'z'])).stdout).toBe(
+      '{"next": "z", "lap": null}\n',
+    )
     expect((await loop.state()).scheduledPrompts.next).toBe('z')
+    expect((await loop.cli(['state', 'sp-next', '--next', 'y', '--lap', '3'])).stdout).toBe(
+      '{"next": "y", "lap": 3}\n',
+    )
+    expect((await loop.state()).scheduledPrompts).toMatchObject({ next: 'y', lap: 3 })
+    await record('d', '3', ['--next-lap', '4'])
+    expect((await loop.state()).scheduledPrompts).toMatchObject({ next: 'b', lap: 4 })
+    await record('e', '4')
+    expect((await loop.state()).scheduledPrompts.lap).toBeUndefined()
+    const bad = await loop.cli(['state', 'sp-next', '--next', 'y', '--lap', '0'])
+    expect(bad.code).toBe(2)
+    expect(bad.stderr).toContain("--lap must be a positive integer, got '0'")
   })
 
   it('keeps twenty scheduled-prompt runs when the config sets no history', async () => {

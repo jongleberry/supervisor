@@ -33,6 +33,7 @@ describe('supervisor state sp-plan', () => {
         { prompt: A, lap: 1, skip: false },
         { prompt: B, lap: 1, skip: false },
       ],
+      after: { prompt: C, lap: 1 },
       select: [A, B],
     })
   })
@@ -46,7 +47,13 @@ describe('supervisor state sp-plan', () => {
       'o/r:z:2.md',
       'o/r-x:a.md',
     ])
-    expect((await plan(loop, [])).json).toEqual({ next: null, lap: null, window: [], select: [] })
+    expect((await plan(loop, [])).json).toEqual({
+      next: null,
+      lap: null,
+      window: [],
+      after: null,
+      select: [],
+    })
   })
 
   it('moves to the next lap after a full pass and wraps the window onto the lap after', async () => {
@@ -85,6 +92,7 @@ describe('supervisor state sp-plan', () => {
     const { json } = await plan(loop, [A, B, C])
     expect(json.window.map((e: { skip: boolean }) => e.skip)).toEqual([false, true, false])
     expect(json.select).toEqual([A, C])
+    expect(json.after).toEqual({ prompt: A, lap: 2 })
   })
 
   it('handles a list no longer than quota, and a next that left the list', async () => {

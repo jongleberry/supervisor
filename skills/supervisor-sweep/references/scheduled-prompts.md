@@ -14,8 +14,12 @@ summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Reposit
 
    `supervisor state sp-plan --entry <owner>/<repo>:<path> [--entry ...] [--budget <remaining sweepCap.dispatches>]`
 
-   It reads `quota`, `scheduledPrompts.next` and `scheduledPrompts.runs`, writes nothing, and
-   prints `next`, `lap`, `window` (each entry's `prompt`, target `lap` and `skip`) and `select`.
+   It reads `quota`, `scheduledPrompts.next`, `scheduledPrompts.lap` (the lap `next` is on) and
+   `scheduledPrompts.runs`, writes nothing, and prints `next`, `lap`, `window` (each entry's
+   `prompt`, target `lap` and `skip`), `after` (the entry after the window and its lap) and
+   `select`. A prompt skipped because it already ran in its lap does not use up the quota. If
+   `supervisor state sp-plan` is an unknown command (a CLI older than 0.5.9), walk the rotation as
+   the prose describes: sorted by repository, then path, from `next`, the first entry if unset.
    Dispatch exactly the prompts in `select`: none is selected twice in one sweep (Dispatch opens at
    most one draft PR per prompt), a prompt that already ran in its lap is skipped, and `select` is
    already capped to the budget (when the remaining budget is `0`, pass `--budget 0`, hold back
@@ -50,8 +54,13 @@ summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Reposit
    `incomplete`) and prompts skipped in Rotate because they already completed their target `lap`.
    Append each finished run to `scheduledPrompts.runs` (prompt, run id, time, outcome, lap, PR),
    bounded to `history` (default 20), with
-   `supervisor state sp-record --prompt <owner>/<repo>:<path> --run-id <id> --outcome <outcome> --lap <lap> --next <owner>/<repo>:<path> [--pr <owner>/<repo>#<N>]`,
+   `supervisor state sp-record --prompt <owner>/<repo>:<path> --run-id <id> --outcome <outcome> --lap <lap> --next <owner>/<repo>:<path> --next-lap <lap> [--pr <owner>/<repo>#<N>]`,
    passing the prompt's target `lap` from Rotate and setting `--next` to the entry immediately after
    that leading completed run (so a later prompt that finished early never moves `next` past an
    unfinished earlier one, and once every entry in the rotation window has completed `next` points
-   after the last entry in the window). List every run in the summary as `scheduled run`.
+   after the last entry in the window). Pass `--next-lap` as the lap of that `--next` entry: its
+   `lap` in `window`, or `after.lap` when it is the entry after the window. The command stores
+   `next` and its lap in one write, and `sp-plan` reads them back, so the lap survives the bounded
+   `history`; without `--next-lap` it drops the stored lap and `sp-plan` derives it from the runs.
+   When a sweep records no run but skips ahead, set `next` and its lap with
+   `supervisor state sp-next --next <entry> --lap <lap>`. List every run in the summary as `scheduled run`.

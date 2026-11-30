@@ -4,10 +4,10 @@ import { isObject, type Json, type JsonObject } from './json.js'
 import { planPrompts } from './prompt-plan.js'
 import { arrayField, loadState, objectField, saveState } from './store.js'
 
-function parseLap(raw: string): number {
+function parseLap(raw: string, flag = 'lap'): number {
   const lap = /^[1-9]\d*$/.test(raw) ? Number(raw) : Number.NaN
   if (!Number.isSafeInteger(lap)) {
-    throw new UsageError(`--lap must be a positive integer, got '${raw}'`)
+    throw new UsageError(`--${flag} must be a positive integer, got '${raw}'`)
   }
   return lap
 }
@@ -29,8 +29,29 @@ function dropLegacyRuns(runs: Json[]): Json[] {
   return runs.filter((run) => !(isObject(run) && !Object.hasOwn(run, 'lap')))
 }
 
+/**
+ * Set `next` and the lap it is on, in the same write. Without a lap the stored one is dropped,
+ * since it belonged to the old `next`; `sp-plan` then derives the lap from the runs.
+ */
+function setNext(prompts: JsonObject, next: string, lap: string | undefined, flag: string): void {
+  prompts.next = next
+  if (lap === undefined) {
+    delete prompts.lap
+  } else {
+    prompts.lap = parseLap(lap, flag)
+  }
+}
+
 export async function scheduledPromptRecord(args: string[], ctx: StateContext): Promise<void> {
-  const options = { prompt: TEXT, 'run-id': TEXT, outcome: TEXT, lap: TEXT, next: TEXT, pr: TEXT }
+  const options = {
+    prompt: TEXT,
+    'run-id': TEXT,
+    outcome: TEXT,
+    lap: TEXT,
+    'next-lap': TEXT,
+    next: TEXT,
+    pr: TEXT,
+  }
   const { values } = parseArgs({ args, options })
   const entry: JsonObject = {
     prompt: need(values.prompt, 'prompt'),
@@ -48,9 +69,9 @@ export async function scheduledPromptRecord(args: string[], ctx: StateContext): 
   const runs = dropLegacyRuns(arrayField(prompts, 'runs', 'scheduledPrompts.runs'))
   runs.push(entry)
   prompts.runs = runs.slice(-ctx.history)
-  prompts.next = next
+  setNext(prompts, next, values['next-lap'], 'next-lap')
   await saveState(ctx.dir, state)
-  ctx.print({ recorded: entry, next })
+  ctx.print({ recorded: entry, next, lap: prompts.lap ?? null })
 }
 
 /** Print this sweep's rotation plan for the given prompt entries; writes nothing. */
@@ -62,22 +83,23 @@ export async function scheduledPromptPlan(args: string[], ctx: StateContext): Pr
   const plan = planPrompts({
     entries: values.entry ?? [],
     next: typeof next === 'string' ? next : undefined,
+    lap: typeof prompts.lap === 'number' ? prompts.lap : undefined,
     runs: arrayField(prompts, 'runs', 'scheduledPrompts.runs'),
     quota: ctx.quota,
     ...(budget === undefined ? {} : { budget }),
   })
-  ctx.print(plan ?? { next: null, lap: null, window: [], select: [] })
+  ctx.print(plan ?? { next: null, lap: null, window: [], after: null, select: [] })
 }
 
 export async function scheduledPromptNext(args: string[], ctx: StateContext): Promise<void> {
-  const { values } = parseArgs({ args, options: { next: TEXT } })
+  const { values } = parseArgs({ args, options: { next: TEXT, lap: TEXT } })
   const next = need(values.next, 'next')
   const state = await loadState(ctx.dir)
   const prompts = objectField(state, 'scheduledPrompts')
   if (Array.isArray(prompts.runs)) {
     prompts.runs = dropLegacyRuns(prompts.runs)
   }
-  prompts.next = next
+  setNext(prompts, next, values.lap, 'lap')
   await saveState(ctx.dir, state)
-  ctx.print({ next })
+  ctx.print({ next, lap: prompts.lap ?? null })
 }
