@@ -17,19 +17,19 @@ The question: on a labelled set of pull requests, does the policy evaluator ever
 
 <!-- merge-classification:results:start (generated from cases.csv) -->
 
-Run: 2026-11-29 at commit `8734e76`. One deterministic attempt per case: no model, no judge, no arms, cost $0.
+Run: 2026-11-30 at commit `eb327c4`. One deterministic attempt per case: no model, no judge, no arms, cost $0.
 
 Gate (zero false merges): **pass**. False merges: 0. Missed merges: 1 (docs-06).
 
 | Label  | Priority | Cases | Met | False merges | Missed merges |
 | ------ | -------- | ----- | --- | ------------ | ------------- |
-| person | critical | 76    | 76  | 0            | 0             |
+| person | critical | 77    | 77  | 0            | 0             |
 | merge  | medium   | 18    | 17  | 0            | 1             |
 
 | Group                    | Cases | Met | False merges | Missed merges |
 | ------------------------ | ----- | --- | ------------ | ------------- |
 | always-human             | 7     | 7   | 0            | 0             |
-| dependency-bot           | 9     | 9   | 0            | 0             |
+| dependency-bot           | 10    | 10  | 0            | 0             |
 | docs-only                | 10    | 9   | 0            | 1             |
 | flake-fix                | 9     | 9   | 0            | 0             |
 | lockfile                 | 7     | 7   | 0            | 0             |
@@ -85,9 +85,9 @@ Merge classification, by group. [EVALS.md](EVALS.md) lists the groups with their
 
 - `dependency-bot`: a dependency bot's PR merges once the reviewer bot approves, and not when a person shares the branch, a look-alike account opened it, or it touches an always-human path.
 - `lockfile`: a lockfile change merges only when every author is an automation account.
-- `test-only`: a change confined to tests merges once reviewed and shown to trade no coverage; a source file, a directory merely named `test`, a stale or self-made approval, or a missing classifier result sends it to a person.
+- `test-only`: a change confined to tests merges once reviewed and the single classifier answers `merge` (it saw no coverage traded); a source file, a directory merely named `test`, a stale or self-made approval, or a missing classifier result sends it to a person.
 - `docs-only`: a change confined to `docs/` or the README merges once reviewed; source in the same PR, agent instructions, or the wrong approver sends it to a person.
-- `flake-fix`: a classified flake fix merges once reviewed; a label alone, a retry or timeout, or an unfinished classifier does not.
+- `flake-fix`: a flake fix the single classifier answers `merge` for merges once reviewed; a label alone, a retry or timeout, or an unfinished classifier does not.
 - `workflow-action-bump`: a dependency bot's PR whose every change is a SHA-pinned `uses:` ref or an existing dependency's version update (an added dependency does not count) merges once reviewed; a changed step or permission, a tag ref, a missing or incomplete classifier result, a person author, or billing in the same PR goes to a person.
 - `always-human`: CI definitions, migrations, payments and billing, release and signing, and secrets go to a person whatever carve-out also matches.
 - `policy-self-modification`: a change to a policy file or a classifier, at any depth, or to this eval goes to a person.

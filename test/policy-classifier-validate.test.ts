@@ -41,14 +41,17 @@ describe('a policy that names a repo/<name> classifier', () => {
   })
 
   it('loads when the folder holds a valid definition and the read fits it', async () => {
-    const outputs = { c: def(KIND), n: def('{ n: { type: numeric, min: 1, max: 3 } }') }
-    await expect(load('repo/c.kind = docs', outputs)).resolves.toHaveLength(1)
-    await expect(load('repo/c.kind != docs', outputs)).resolves.toHaveLength(1)
-    await expect(load('repo/c.risk >= high', outputs)).resolves.toHaveLength(1)
-    await expect(load('repo/c.kind = error', outputs)).resolves.toHaveLength(1)
-    await expect(load('repo/c.severity >= high', outputs)).resolves.toHaveLength(1)
-    await expect(load('repo/n >= 2 AND repo/n < 3', outputs)).resolves.toHaveLength(1)
-    await expect(load('repo/n = 1 AND repo/c.kind = [docs, code]', outputs)).resolves.toBeTruthy()
+    const outputs = { classify: def(KIND) }
+    const numeric = { classify: def('{ n: { type: numeric, min: 1, max: 3 } }') }
+    await expect(load('repo/classify.kind = docs', outputs)).resolves.toHaveLength(1)
+    await expect(load('repo/classify.kind != docs', outputs)).resolves.toHaveLength(1)
+    await expect(load('repo/classify.risk >= high', outputs)).resolves.toHaveLength(1)
+    await expect(load('repo/classify.kind = error', outputs)).resolves.toHaveLength(1)
+    await expect(load('repo/classify.severity >= high', outputs)).resolves.toHaveLength(1)
+    await expect(load('repo/classify >= 2 AND repo/classify < 3', numeric)).resolves.toHaveLength(1)
+    await expect(
+      load('repo/classify.kind = [docs, code] AND repo/classify.risk = high', outputs),
+    ).resolves.toBeTruthy()
     await expect(load('claude/code_review = pass AND pr/files_changed > 1')).resolves.toBeTruthy()
   })
 
@@ -60,34 +63,44 @@ describe('a policy that names a repo/<name> classifier', () => {
   })
 
   it('is refused when an ordering operator reads a criteria output', async () => {
-    const message = await refusal('repo/c.kind > docs', { c: def(KIND) })
-    expect(message).toContain("repo/c.kind >: Operator '>' is not valid for a criteria output")
+    const message = await refusal('repo/classify.kind > docs', { classify: def(KIND) })
+    expect(message).toContain(
+      "repo/classify.kind >: Operator '>' is not valid for a criteria output",
+    )
   })
 
   it('is refused when the name alone is read and the definition has several outputs', async () => {
-    expect(await refusal('repo/c = docs', { c: def(KIND) })).toContain('name one, as in .kind')
+    expect(await refusal('repo/classify = docs', { classify: def(KIND) })).toContain(
+      'name one, as in .kind',
+    )
   })
 
   it('is refused when it reads an output the definition lacks', async () => {
-    expect(await refusal('repo/c.other = docs', { c: def(KIND) })).toContain("no output 'other'")
+    expect(await refusal('repo/classify.other = docs', { classify: def(KIND) })).toContain(
+      "no output 'other'",
+    )
   })
 
   it('is refused when the value is not one of the output values', async () => {
-    const one = { c: def(KIND) }
-    expect(await refusal('repo/c.kind = tests', one)).toContain("'tests' is not one of its values")
-    expect(await refusal('repo/c.kind = [docs, tests]', one)).toContain("'tests'")
+    const one = { classify: def(KIND) }
+    expect(await refusal('repo/classify.kind = tests', one)).toContain(
+      "'tests' is not one of its values",
+    )
+    expect(await refusal('repo/classify.kind = [docs, tests]', one)).toContain("'tests'")
   })
 
   it('is refused when a numeric output is read with a value it can never meet', async () => {
-    const n = { n: def('{ n: { type: numeric, min: 1, max: 3 } }') }
+    const n = { classify: def('{ n: { type: numeric, min: 1, max: 3 } }') }
     for (const cond of ['= 4', '= 0', '< 1', '<= 0', '> 3', '>= 4', '= docs']) {
-      expect(await refusal(`repo/n ${cond}`, n), cond).toContain('repo/n')
+      expect(await refusal(`repo/classify ${cond}`, n), cond).toContain('repo/classify')
     }
   })
 
   it('is refused when an output is compared to a fact', async () => {
-    const n = { n: def('{ n: { type: numeric, min: 1, max: 3 } }') }
-    expect(await refusal('repo/n = pr/files_changed', n)).toContain('cannot be compared to a fact')
+    const n = { classify: def('{ n: { type: numeric, min: 1, max: 3 } }') }
+    expect(await refusal('repo/classify = pr/files_changed', n)).toContain(
+      'cannot be compared to a fact',
+    )
   })
 
   it('lists each problem, and an output read in a rule condition counts too', async () => {
@@ -97,12 +110,12 @@ describe('a policy that names a repo/<name> classifier', () => {
 rules:
   - purpose: gated
     paths: ['**']
-    if: 'repo/c.kind > docs'
+    if: 'repo/classify.kind > docs'
     verdict: { claude: comments, seats: 1 }
     override:
       - { if: 'repo/gone = yes', verdict: { claude: approves, seats: 0 } }
 `,
-      '.claude/classifiers/c/def.yml': def(KIND),
+      '.claude/classifiers/classify/def.yml': def(KIND),
     })
     const error = await loadPolicySet({ dir }, {}, dir).catch((err: PolicyLoadError) => err)
     expect((error as PolicyLoadError).errors).toHaveLength(2)
@@ -111,7 +124,7 @@ rules:
   it('reports a classifier folder that cannot be read', async () => {
     const dir = await tempDir()
     await writeTree(dir, {
-      '.claude/approvals.yml': policy('repo/c = x'),
+      '.claude/approvals.yml': policy('repo/classify = x'),
       '.claude/classifiers': 'a file, not a folder',
     })
     await expect(loadPolicySet({ dir }, {}, dir)).rejects.toThrow('ENOTDIR')

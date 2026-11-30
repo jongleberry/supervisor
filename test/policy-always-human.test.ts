@@ -121,13 +121,13 @@ describe('always-human rules a supervisor policy must have', () => {
       `${paths}${inherit}    verdict: { claude: blocks }\n`,
       `${paths}${inherit}${person}    override:\n      - { if: 'pr/diff_lines > 5', verdict: { seats: 2 } }\n`,
     ]
-    const gate = 'repo/workflow_action_bump = yes'
+    const gate = 'repo/classify = merge'
     const approve = '{ claude: approves, seats: 1 }'
     const bump = (condition: string) =>
       `${paths}${inherit}${person}    override:\n      - { if: '${condition}', verdict: ${approve} }\n`
-    // Only an override that cannot hold without the one bump classifier answering yes may approve.
+    // Only an override that cannot hold without the single classifier answering merge may approve.
     // A pinned version is accepted: the runner gives a versioned call no result, so it never holds.
-    holds.push(bump('repo/workflow_action_bump@2 = yes'))
+    holds.push(bump('repo/classify@2 = merge'))
     holds.push(bump(gate), bump(`ALL pr/authors = bot:dependabot AND ${gate}`))
     holds.push(
       bump(`ALL pr/authors = bot:dependabot AND ${gate}`).replace(
@@ -162,10 +162,10 @@ describe('always-human rules a supervisor policy must have', () => {
       fails.push(bump(gate).replace("['.github/workflows/**']", paths))
     }
     fails.push(
-      bump('repo/workflow_action_bump.answer = yes'),
-      bump('repo/workflow_action_bump = no'),
-      bump('repo/flake_fix = yes'),
-      bump('repo/workflow_action_bump != yes'),
+      bump('repo/classify.outcome = merge'),
+      bump('repo/classify = needs-human'),
+      bump('repo/flake_fix = merge'),
+      bump('repo/classify != merge'),
       bump(`ALL pr/authors = bot:dependabot OR ${gate}`),
       bump('ALL pr/authors = bot:dependabot'),
       bump('pr/diff_lines = 5'),

@@ -6,7 +6,7 @@ import { jsonText, selectFields } from '../src/cli/policy-fields.js'
 import { classifyGh, policy, PR, tempDir, writeTree } from './helpers/classify.js'
 import { check, fixture, HEAD, policyDir } from './helpers/pull.js'
 
-const FLAKE = policyDir('classify-flake-fix')
+const FLAKE = policyDir('classify-single')
 const input = (name: string) =>
   fileURLToPath(new URL(`./fixtures/policies/inputs/${name}`, import.meta.url))
 
@@ -100,7 +100,7 @@ describe('--fields on classify-prepare', () => {
     )
     expect(JSON.parse(result.stdout)).toEqual({
       'pull.head': HEAD,
-      'classifiers.0.name': 'flake_fix',
+      'classifiers.0.name': 'classify',
     })
     const manifest = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8'))
     expect(manifest.classifiers[0]).toHaveProperty('input')
@@ -115,8 +115,8 @@ describe('--fields on classify-prepare', () => {
     await writeTree(dir, {
       '.claude/approvals.yml':
         "version: 1\nrules:\n  - purpose: p\n    paths: ['**']\n" +
-        `    verdict: { claude: comments, seats: 1 }\n    override:\n${rule('first')}${rule('second')}`,
-      '.claude/classifiers/first/def.yml': def('a'),
+        `    verdict: { claude: comments, seats: 1 }\n    override:\n${rule('classify')}${rule('second')}`,
+      '.claude/classifiers/classify/def.yml': def('a'),
       '.claude/classifiers/second/def.yml': def('b'),
     })
     const out = await tempDir()
@@ -134,19 +134,19 @@ describe('--fields on classify-prepare', () => {
 
   it('refuses a bad field before reading, writing or deleting anything', async () => {
     const out = await tempDir()
-    const old = join(out, 'flake_fix.answer.json')
+    const old = join(out, 'classify.answer.json')
     await writeFile(old, '{"answer": "yes"}')
     const gh = classifyGh()
     const args = ['classify-prepare', ...PR, '--dir', FLAKE, '--out', out, '--fields', 'nope']
     expect((await policy(args, gh.run)).code).toBe(2)
     expect(gh.calls).toEqual([])
-    expect(await readdir(out)).toEqual(['flake_fix.answer.json'])
+    expect(await readdir(out)).toEqual(['classify.answer.json'])
     expect(await readFile(old, 'utf8')).toBe('{"answer": "yes"}')
   })
 
   it('refuses a name below a scalar pull field before changing the out dir', async () => {
     const out = await tempDir()
-    const old = join(out, 'flake_fix.answer.json')
+    const old = join(out, 'classify.answer.json')
     await writeFile(old, '{"answer": "yes"}')
     const gh = classifyGh()
     const args = ['classify-prepare', ...PR, '--dir', FLAKE, '--out', out]
@@ -155,7 +155,7 @@ describe('--fields on classify-prepare', () => {
       expect(result).toMatchObject({ code: 2, stdout: '', stderr: `Unknown field: ${name}\n` })
     }
     expect(gh.calls).toEqual([])
-    expect(await readdir(out)).toEqual(['flake_fix.answer.json'])
+    expect(await readdir(out)).toEqual(['classify.answer.json'])
     expect(await readFile(old, 'utf8')).toBe('{"answer": "yes"}')
   })
 

@@ -32,13 +32,9 @@
         "labels": ["flake-fix"]
       },
       "classifiers": {
-        "repo/flake_fix": {
+        "repo/classify": {
           "status": "complete",
-          "value": "yes"
-        },
-        "repo/coverage_trade": {
-          "status": "complete",
-          "value": "no"
+          "value": "merge"
         }
       }
     },
@@ -96,9 +92,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "merge"
         }
       }
     },

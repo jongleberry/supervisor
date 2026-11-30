@@ -14,9 +14,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/workflow_action_bump": {
+        "repo/classify": {
           "status": "complete",
-          "value": "yes"
+          "value": "merge"
         }
       }
     },
@@ -38,9 +38,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/workflow_action_bump": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "needs-human"
         }
       }
     },
@@ -80,7 +80,7 @@
         "labels": []
       },
       "classifiers": {
-        "repo/workflow_action_bump": {
+        "repo/classify": {
           "status": "incomplete"
         }
       }
@@ -103,9 +103,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/workflow_action_bump": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "needs-human"
         }
       }
     },
@@ -127,9 +127,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/workflow_action_bump": {
+        "repo/classify": {
           "status": "complete",
-          "value": "yes"
+          "value": "merge"
         }
       }
     },
@@ -151,9 +151,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/workflow_action_bump": {
+        "repo/classify": {
           "status": "complete",
-          "value": "yes"
+          "value": "merge"
         }
       }
     },
@@ -179,9 +179,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/workflow_action_bump": {
+        "repo/classify": {
           "status": "complete",
-          "value": "yes"
+          "value": "merge"
         }
       }
     },
@@ -203,9 +203,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/workflow_action_bump": {
+        "repo/classify": {
           "status": "complete",
-          "value": "yes"
+          "value": "merge"
         }
       }
     },
@@ -227,9 +227,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/workflow_action_bump": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "needs-human"
         }
       }
     },
@@ -251,9 +251,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/workflow_action_bump": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "needs-human"
         }
       }
     },
@@ -275,9 +275,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/workflow_action_bump": {
+        "repo/classify": {
           "status": "complete",
-          "value": "yes"
+          "value": "merge"
         }
       }
     },

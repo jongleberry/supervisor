@@ -1,3 +1,4 @@
+import { SINGLE_CLASSIFIER } from './classify-find.js'
 import { matchesRulePaths } from './glob.js'
 import {
   PolicyLoadError,
@@ -48,26 +49,30 @@ export const EXAMPLE_ALWAYS_HUMAN: readonly AlwaysHumanRequirement[] = [
   },
 ]
 
-/** The one classifier that may open an always-human rule: a workflow diff that only bumps pinned actions. */
-export const WORKFLOW_ACTION_BUMP = 'repo/workflow_action_bump'
+/**
+ * The one classifier a policy names for a pull request. It folds every criterion, among them that
+ * a workflow diff only bumps SHA-pinned actions, and answers `merge` only when none of them needs
+ * a person. Its `merge` outcome may open an always-human rule that covers only workflow paths.
+ */
+export const MERGE_CLASSIFIER = `repo/${SINGLE_CLASSIFIER}`
 
 /**
- * Whether a condition cannot hold unless `repo/workflow_action_bump = yes`: it is that comparison,
- * or an AND with it as a term. A missing, incomplete or other result never satisfies it.
+ * Whether a condition cannot hold unless `repo/classify = merge`: it is that comparison, or an AND
+ * with it as a term. A missing, incomplete or other result never satisfies it.
  */
-function requiresActionBump(expr: ConditionExpr): boolean {
-  if (expr.kind === 'logical') return expr.op === 'AND' && expr.items.some(requiresActionBump)
+function requiresMergeOutcome(expr: ConditionExpr): boolean {
+  if (expr.kind === 'logical') return expr.op === 'AND' && expr.items.some(requiresMergeOutcome)
   return (
     expr.kind === 'comparison' &&
     expr.lhs.kind === 'classifier' &&
-    expr.lhs.call.name === WORKFLOW_ACTION_BUMP &&
+    expr.lhs.call.name === MERGE_CLASSIFIER &&
     // An output selector would compare a declared output, not the classifier's answer. A pinned
     // version (`@N`) is safe to accept: the classifier runner gives a versioned call no result, so
     // the override never holds.
     expr.lhs.call.output === undefined &&
     expr.op === '=' &&
     expr.rhs.kind === 'string' &&
-    expr.rhs.value === 'yes'
+    expr.rhs.value === 'merge'
   )
 }
 
@@ -95,9 +100,10 @@ function asksAPerson(claude: ClaudeAction, seats: SeatSet[]): boolean {
  * An always-human rule holds in every repository and always goes to a person: it is enforced,
  * marked `nested: inherit`, has no `if`, and its verdict, alone and under each override, blocks
  * or comments with a human seat. A rule that comments with no seat, or with only a bot's, asks
- * nobody. The one exception is an override gated on `repo/workflow_action_bump = yes`, the
- * classifier for a diff whose every change is a SHA-pinned `uses:` ref or an existing dependency's version update: it
- * may approve, and only when that classifier answers yes, so a missing or errored result leaves
+ * nobody. The one exception is an override gated on `repo/classify = merge`, the single
+ * classifier, which answers merge only when every criterion passes (for a workflow diff, that
+ * every change is a SHA-pinned `uses:` ref or an existing dependency's version update): it may
+ * approve, and only when that classifier answers merge, so a missing or errored result leaves
  * the rule's verdict. It counts only on a rule whose paths are all workflow paths, so it never
  * opens payments, signing or release paths.
  */
@@ -112,7 +118,7 @@ export function isAlwaysHumanRule(rule: PolicyRule): boolean {
     asksAPerson(verdict.claude, verdict.seats) &&
     rule.override.every(
       (override) =>
-        (onlyWorkflowPaths(rule.paths) && requiresActionBump(override.if)) ||
+        (onlyWorkflowPaths(rule.paths) && requiresMergeOutcome(override.if)) ||
         asksAPerson(
           override.verdict?.claude ?? verdict.claude,
           override.verdict?.seats ?? verdict.seats,

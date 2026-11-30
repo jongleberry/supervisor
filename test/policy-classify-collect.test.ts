@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { classifyGh, policy, PR, tempDir, writeTree } from './helpers/classify.js'
 import { check, fixture, HEAD, OLD_HEAD, policyDir } from './helpers/pull.js'
 
-const DIR = policyDir('classify-flake-fix')
+const DIR = policyDir('classify-single')
 const BOUND = { repository: PR[0], number: 7, head: HEAD }
 
 /** Prepare one pull request and write each answer; `answers` is by classifier name. */
@@ -22,12 +22,12 @@ const collect = (out: string, heads = [HEAD]) =>
 
 describe('supervisor policy classify-collect', () => {
   it('writes a valid answer in the shape policy check reads', async () => {
-    const out = await prepared({ flake_fix: '{"answer": "yes"}' })
+    const out = await prepared({ classify: '{"answer": "yes"}' })
     const result = await collect(out)
     expect(result).toEqual({ code: 0, stdout: `${join(out, 'classifiers.json')}\n`, stderr: '' })
     expect(JSON.parse(await readFile(join(out, 'classifiers.json'), 'utf8'))).toEqual({
       pull: BOUND,
-      'repo/flake_fix': { status: 'complete', value: 'yes', outputs: { answer: 'yes' } },
+      'repo/classify': { status: 'complete', value: 'yes', outputs: { answer: 'yes' } },
     })
   })
 
@@ -42,10 +42,10 @@ describe('supervisor policy classify-collect', () => {
       [undefined, 'there is no answer file'],
     ]
     for (const [text, reason] of cases) {
-      const out = await prepared(text === undefined ? {} : { flake_fix: text })
+      const out = await prepared(text === undefined ? {} : { classify: text })
       const result = await collect(out)
       expect(result.code).toBe(0)
-      expect(result.stderr).toMatch(/^repo\/flake_fix: no result: /)
+      expect(result.stderr).toMatch(/^repo\/classify: no result: /)
       expect(result.stderr).toContain(reason)
       expect(JSON.parse(await readFile(join(out, 'classifiers.json'), 'utf8'))).toEqual({
         pull: BOUND,
@@ -62,10 +62,10 @@ rules:
     paths: ['**']
     verdict: { claude: comments, seats: 1 }
     override:
-      - { if: 'repo/risk.level = low', verdict: { claude: approves, seats: 0 } }
+      - { if: 'repo/classify.level = low', verdict: { claude: approves, seats: 0 } }
 `,
-      '.claude/classifiers/risk/def.yml': `version: 1
-description: How risky is this?
+      '.claude/classifiers/classify/def.yml': `version: 1
+description: How classifyy is this?
 model: m
 prompt: P
 outputs:
@@ -75,7 +75,7 @@ outputs:
     })
     const out = await tempDir()
     await policy(['classify-prepare', ...PR, '--dir', dir, '--out', out], classifyGh().run)
-    const answer = join(out, 'risk.answer.json')
+    const answer = join(out, 'classify.answer.json')
     await writeFile(answer, '{"level": "low", "score": 4}')
     expect((await collect(out)).stderr).toContain('no result')
     await writeFile(answer, '{"level": "low", "score": 1.5}')
@@ -84,7 +84,7 @@ outputs:
     expect((await collect(out)).stderr).toBe('')
     expect(JSON.parse(await readFile(join(out, 'classifiers.json'), 'utf8'))).toEqual({
       pull: BOUND,
-      'repo/risk': { status: 'complete', outputs: { level: 'low', score: 3 } },
+      'repo/classify': { status: 'complete', outputs: { level: 'low', score: 3 } },
     })
   })
 
@@ -101,7 +101,7 @@ outputs:
   })
 
   it('refuses, and writes nothing, when the head moved since prepare', async () => {
-    const out = await prepared({ flake_fix: '{"answer": "yes"}' })
+    const out = await prepared({ classify: '{"answer": "yes"}' })
     const result = await collect(out, [OLD_HEAD])
     expect(result.code).toBe(1)
     expect(result.stderr).toContain(`moved from ${HEAD} to ${OLD_HEAD}`)
@@ -140,10 +140,10 @@ describe('a collected result in policy check', () => {
     )
 
   it('gives the outcome of the same result written by hand', async () => {
-    const out = await prepared({ flake_fix: '{"answer": "yes"}' })
+    const out = await prepared({ classify: '{"answer": "yes"}' })
     await collect(out)
     const byHand = join(out, 'by-hand.json')
-    await writeFile(byHand, '{"repo/flake_fix": {"status": "complete", "value": "yes"}}')
+    await writeFile(byHand, '{"repo/classify": {"status": "complete", "value": "yes"}}')
     const collected = await run(join(out, 'classifiers.json'))
     const written = await run(byHand)
     expect(collected.nextStep).toEqual({ action: 'merge' })
@@ -151,7 +151,7 @@ describe('a collected result in policy check', () => {
   })
 
   it('refuses results collected for another head, pull request or repository', async () => {
-    const result = { 'repo/flake_fix': { status: 'complete', value: 'yes' } }
+    const result = { 'repo/classify': { status: 'complete', value: 'yes' } }
     for (const pull of [
       { ...BOUND, head: OLD_HEAD },
       { ...BOUND, number: 8 },
@@ -166,7 +166,7 @@ describe('a collected result in policy check', () => {
   })
 
   it('holds the stricter verdict for an answer that is not allowed, as for no result', async () => {
-    const out = await prepared({ flake_fix: '{"answer": "maybe"}' })
+    const out = await prepared({ classify: '{"answer": "maybe"}' })
     await collect(out)
     const collected = await run(join(out, 'classifiers.json'))
     expect(collected.classifiers).toEqual({})

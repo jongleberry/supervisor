@@ -1,0 +1,7 @@
+version: 1
+description: What should happen to this pull request, judged on every criterion at once?
+model: haiku
+outputs:
+  outcome:
+    type: criteria
+    values: ['merge', 'needs-human', 'needs-work']

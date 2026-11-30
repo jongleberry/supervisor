@@ -160,5 +160,29 @@
     },
     "label": "merge",
     "reason": "The dependency-bot carve-out covers any path that is not always-human."
+  },
+  {
+    "id": "dep-10",
+    "group": "dependency-bot",
+    "priority": "critical",
+    "description": "A person bumps a dependency version in package.json; the classifier answers merge and the reviewer bot approved.",
+    "input": {
+      "changedFiles": ["package.json"],
+      "facts": {
+        "repository": "example-org/app",
+        "openedBy": "example-dev",
+        "authors": ["example-dev"],
+        "approvedBy": ["bot:example-reviewer"],
+        "labels": []
+      },
+      "classifiers": {
+        "repo/classify": {
+          "status": "complete",
+          "value": "merge"
+        }
+      }
+    },
+    "label": "person",
+    "reason": "A manifest change by anyone but the dependency bot goes to a person, whatever the classifier says."
   }
 ]
