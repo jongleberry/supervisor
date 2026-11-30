@@ -1,8 +1,8 @@
 import { DOC_FILE } from './human-rules.js'
-import { closesTestCall } from './opener.js'
-import { hitLine } from './secrets.js'
-import { timeoutRaised } from './timeout-value.js'
-import type { DiffFile, DiffLine, Hit } from './types.js'
+import { hit } from './compare.js'
+import { retryHits } from './retry-rules.js'
+import { timeoutHits } from './timeout-rules.js'
+import type { DiffFile, Hit } from './types.js'
 
 /** Tests, test-runner configuration, CI files and package scripts: where a flake fix trades coverage. */
 const SCOPE = [
@@ -20,11 +20,6 @@ interface Rule {
 
 const ADD_RULES: readonly Rule[] = [
   {
-    rule: 'adds a retry',
-    pattern:
-      /(?<![\w-])(retries|retry|retryTimes|maxRetries|max_retries|max[-_]attempts|reruns?|rerunFailures?)\b['"]?\s*[:=]\s*(?!\s|0\b|false\b|null\b|undefined\b)|\bretry(Times)?\s*\(\s*(?!\s|0\b)|--(retries|reruns?|retry)\b|\buses:\s*[\w.-]+\/retry@/i,
-  },
-  {
     rule: 'adds a skip',
     pattern:
       /\b(it|test|describe|suite|context)\.(skip|skipIf|todo|fixme|fails)\b|\b(xit|xtest|xdescribe|xcontext)\s*\(|@pytest\.mark\.(skip|skipif|xfail)\b|\bpytest\.(skip|xfail)\s*\(|\bt\.Skip(f|Now)?\s*\(|@(Ignore|Disabled)\b|\[Fact\(.*\bSkip\s*=|#\[ignore\b|\bskip['"]?\s*:\s*(true|['"`])/,
@@ -36,69 +31,9 @@ const ADD_RULES: readonly Rule[] = [
   },
 ]
 
-/** A number, or a product of numbers such as `10 * 1000`. */
-const NUMBER = /\d[\d_]*(?:\.\d+)?(?:\s*\*\s*\d[\d_]*(?:\.\d+)?)*/g
-const TIMEOUT = /timeout/i
 const TEST_FILE = new RegExp(`${SCOPE[0]!.source}|${SCOPE[1]!.source}`)
-/** The runner's own timeout setters; a bare `setTimeout` is a timer, not a test timeout. */
-const TIMER = /(?<!\b(?:jest|vi|vitest)\.)\b(?:set|clear)Timeout\b/g
-/** A timeout passed as the last argument of a test call, such as `}, 2000)` or `it('x', fn, 2000)`. */
-const POSITIONAL =
-  /^\s*(?:\}\s*,|(?:it|test|describe|suite|beforeEach|afterEach|beforeAll|afterAll)\b.*,)\s*\d[\d_]*(?:\s*\*\s*\d[\d_]*)*\s*\)\s*;?\s*(?:\/\/.*)?$/
-/** A timeout added where none was removed counts only when it carries a number or sets a runner timeout. */
-const NEW_TIMEOUT = /\d|\b(?:test|hook|teardown)Timeout\b|\b(?:jest|vi|vitest)\.setTimeout\b/
-const KEY = /[\w-]*timeout[\w-]*/i
 
-const raised = (before: string, after: string) =>
-  timeoutRaised(before.replace(TIMER, ''), after.replace(TIMER, ''))
-const skeleton = (text: string) => text.replace(NUMBER, '#')
-const named = (text: string) => TIMEOUT.test(text.replace(TIMER, ''))
-const keyOf = (text: string) => KEY.exec(text.replace(TIMER, ''))?.[0]?.toLowerCase()
-
-function timeoutHits(file: DiffFile): Hit[] {
-  const hits: Hit[] = []
-  const positional = TEST_FILE.test(file.path)
-  const timeoutLine = (line: DiffLine) =>
-    named(line.text) ||
-    (positional &&
-      POSITIONAL.test(line.text) &&
-      (!/^\s*\}/.test(line.text) || closesTestCall(line)))
-  const byBlock = Map.groupBy(file.lines, (line) => line.block)
-  for (const lines of byBlock.values()) {
-    const removed = lines.filter((line) => line.kind === 'remove' && timeoutLine(line))
-    for (const line of lines.filter((l) => l.kind === 'add' && timeoutLine(l))) {
-      // Pair by the text around the numbers, so a deleted timeout line cannot shift the pairing.
-      let index = removed.findIndex((old) => skeleton(old.text) === skeleton(line.text))
-      if (index >= 0) {
-        const [old] = removed.splice(index, 1)
-        if (raised(old!.text, line.text)) {
-          hits.push(hit('raises a timeout', file, line, `was: ${hitLine(old!.text, 80)}`))
-        }
-        continue
-      }
-      if (!named(line.text)) continue
-      // The line changed more than its numbers: pair by the timeout's name, else it is a new timeout.
-      const key = keyOf(line.text)
-      index = removed.findIndex((old) => keyOf(old.text) === key)
-      if (index >= 0) {
-        const [old] = removed.splice(index, 1)
-        if (raised(old!.text, line.text)) {
-          hits.push(hit('raises a timeout', file, line, `was: ${hitLine(old!.text, 80)}`))
-        }
-      } else if (NEW_TIMEOUT.test(line.text.replace(TIMER, ''))) {
-        hits.push(hit('raises a timeout', file, line, 'was: none'))
-      }
-    }
-  }
-  return hits
-}
-
-function hit(rule: string, file: DiffFile, line: DiffLine, note = ''): Hit {
-  const text = `+${hitLine(line.text, 120)}${note ? ` (${note})` : ''}`
-  return { check: 'tradeoff', rule, file: file.path, line: line.line, text }
-}
-
-/** Every added retry, skip, serialisation and raised timeout in a test, test-runner, CI or package file. */
+/** Every added retry, skip, serialisation and changed timeout not proved unraised, in test, CI and package files. */
 export function tradeoffHits(files: readonly DiffFile[]): Hit[] {
   const hits: Hit[] = []
   for (const file of files) {
@@ -108,7 +43,7 @@ export function tradeoffHits(files: readonly DiffFile[]): Hit[] {
         if (pattern.test(line.text)) hits.push(hit(rule, file, line))
       }
     }
-    hits.push(...timeoutHits(file))
+    hits.push(...retryHits(file), ...timeoutHits(file, TEST_FILE.test(file.path)))
   }
   return hits
 }

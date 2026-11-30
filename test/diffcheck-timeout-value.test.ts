@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { timeoutRaised, timeoutValue } from '../src/diffcheck/timeout-value.js'
+import { namedTimeouts, numberOf, positional } from '../src/diffcheck/timeout-value.js'
 import { hitsFor } from './helpers/diff.js'
 
 const change = (before: string, after: string, path = 'test/a.test.ts') =>
@@ -54,21 +54,45 @@ describe('a paired timeout compares the timeout itself', () => {
   })
 })
 
-describe('timeoutValue', () => {
+describe('timeout readers', () => {
   it.each([
-    ['timeout: 1000', 1000],
-    ['timeout: 0', Infinity],
-    ['  }, 2_000)', 2000],
-    ["it('timeout 5', fn, 2000)", 2000],
-    ['jest.setTimeout(3000)', 3000],
-    ['timeout: foo,', null],
-    ['no setting here', undefined],
-  ])('%s', (text, expected) => {
-    expect(timeoutValue(text)).toBe(expected)
+    ['10 * 1_000', 10000],
+    ['0', 0],
+    ["'9000'", 9000],
+    ['cfg.ms', null],
+    ['', null],
+  ])('numberOf %s', (expr, expected) => {
+    expect(numberOf(expr)).toBe(expected)
   })
 
-  it('treats a missing or unreadable old value as raised, and no new value as not', () => {
-    expect(timeoutRaised('x', 'timeout: 5')).toBe(true)
-    expect(timeoutRaised('timeout: 5', 'x')).toBe(false)
+  it.each([
+    ['  }, 2_000)', { value: 2000, closing: true }],
+    ['  }, 0)', { value: Infinity, closing: true }],
+    ['  }, LONG_TIMEOUT)', { value: null, closing: true }],
+    ["it('x', fn, 2000)", { value: 2000, closing: false }],
+    ["it('x', async () => { run() }, LIMIT)", { value: null, closing: false }],
+    ["it('x', { timeout: 5 }, fn)", undefined],
+    ["it('x', () => run(1, 2))", undefined],
+    ['add(1, 20)', undefined],
+  ])('positional %s', (text, expected) => {
+    expect(positional(text)).toEqual(expected)
+  })
+
+  it.each([
+    ['timeout: 1000', [{ key: 'timeout', value: 1000 }]],
+    [
+      '{ testTimeout: 5, hookTimeout }',
+      [
+        { key: 'testtimeout', value: 5 },
+        { key: 'hooktimeout', value: null },
+      ],
+    ],
+    ['jest.setTimeout(3000)', [{ key: 'settimeout', value: 3000 }]],
+    ['vitest --timeout 5000 --coverage', [{ key: '--timeout', value: 5000 }]],
+    ['run --timeout $LIMIT', [{ key: '--timeout', value: null }]],
+    ['new TimeoutError(x), { TimeoutError }', []],
+    ['no setting here', []],
+  ])('namedTimeouts %s', (text, expected) => {
+    expect(namedTimeouts(text)).toEqual(expected)
   })
 })

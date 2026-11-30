@@ -1,39 +1,62 @@
 const NUM = String.raw`\d[\d_]*(?:\.\d+)?`
-/** A number or a product of numbers, such as `5000` or `10 * 1_000`. */
-const LITERAL = new RegExp(String.raw`^${NUM}(?:\s*\*\s*${NUM})*$`)
-/** A timeout key or setter, then what follows it: `timeout: x`, `testTimeout = x`, `setTimeout(x)`, `--timeout 5`. */
-const KEYED = /timeout[\w-]*['"]?(?:\s*[:=(]|\s+(?=\d))\s*([^,;})\]]*)/gi
-/** The last argument of a test call: `}, 2000)` or `it('x', fn, 10 * 1000)`. */
-const POSITIONAL = new RegExp(String.raw`,\s*(${NUM}(?:\s*\*\s*${NUM})*)\s*\)\s*;?\s*(?:\/\/.*)?$`)
+const PRODUCT = String.raw`${NUM}(?:\s*\*\s*${NUM})*`
+/** Any simple expression: `2000`, `10 * 1000`, `LONG_TIMEOUT`, `cfg.ms * 2`. */
+const EXPR = String.raw`[\w$.]+(?:\s*[-+*/]\s*[\w$.]+)*`
+const TAIL = String.raw`\s*\)\s*;?\s*$`
+const CALL = String.raw`(?:it|test|describe|suite|beforeEach|afterEach|beforeAll|afterAll)\b`
+const LITERAL = new RegExp(`^${PRODUCT}$`)
 
-/** The number, `null` when the timeout is set to something unreadable, `undefined` when none is set. */
-export type TimeoutValue = number | null | undefined
+/** A closing `}, 2000)` line, a one-line `it('x', fn, 2000)`, and `it('x', () => {}, LIMIT)`. */
+const CLOSING = new RegExp(String.raw`^\s*\}\s*,\s*(${EXPR})${TAIL}`)
+const CALL_NUMBER = new RegExp(String.raw`^\s*${CALL}.*,\s*(${PRODUCT})${TAIL}`)
+const CALL_NAME = new RegExp(
+  String.raw`^\s*${CALL}.*(?:=>|\bfunction\b).*\}\s*,\s*(${EXPR})${TAIL}`,
+)
+/**
+ * A timeout key, setter or flag and what follows it: `timeout: x`, `testTimeout = x`, `setTimeout(x)`,
+ * `--timeout 5`. A `...Error` or `...Exception` name is a class, not a setting.
+ */
+const KEYED =
+  /([\w-]*timeout(?!\w*(?:error|exception))[\w-]*)['"]?(?:\s*[:=(]|(?<=--\S*)\s+(?=\S)|\s+(?=\d))\s*([^,;})\]]*)/gi
+/** A timeout name with no value: `{ timeout }` or a bare `testTimeout,`. */
+const SHORTHAND = /(?:^|[{,])\s*([\w-]*timeout(?!\w*(?:error|exception))[\w-]*)\s*(?:[,}]|$)/gi
 
-function evaluate(expr: string): number | null {
+/** The number in `expr`, or `null` when it is not a plain number or product of numbers. */
+export function numberOf(expr: string): number | null {
   const text = expr
     .replace(/\s(?:#|\/\/).*$/, '')
     .trim()
     .replace(/^(['"`])(.*)\1$/, '$2')
     .replace(/^(\d.*?)['"`]+$/, '$1')
   if (!LITERAL.test(text)) return null
-  const value = text
-    .split('*')
-    .reduce((product, part) => product * Number(part.replaceAll('_', '')), 1)
-  // A timeout of 0 disables the timeout: it is the largest one.
+  return text.split('*').reduce((product, part) => product * Number(part.replaceAll('_', '')), 1)
+}
+
+/** A timeout of 0 disables the timeout: it is the largest one. */
+function timeoutOf(expr: string): number | null {
+  const value = numberOf(expr)
   return value === 0 ? Infinity : value
 }
 
-/** The timeout a line sets: its `timeout` property or setter value, else its positional argument. */
-export function timeoutValue(text: string): TimeoutValue {
-  const positional = POSITIONAL.exec(text)?.[1]
-  if (positional !== undefined) return evaluate(positional)
-  for (const [, expr] of text.matchAll(KEYED)) return evaluate(expr!)
+/** The timeout passed as the last argument of a test call, and whether it sits on a closing `}` line. */
+export function positional(text: string): { value: number | null; closing: boolean } | undefined {
+  for (const pattern of [CLOSING, CALL_NUMBER, CALL_NAME]) {
+    const expr = pattern.exec(text)?.[1]
+    if (expr !== undefined) return { value: timeoutOf(expr), closing: pattern === CLOSING }
+  }
   return undefined
 }
 
-/** Whether a timeout line changed from `before` to `after` to a longer or unreadable timeout. */
-export function timeoutRaised(before: string, after: string): boolean {
-  const [was, now] = [timeoutValue(before), timeoutValue(after)]
-  if (now === undefined) return false
-  return now === null || was === undefined || was === null || now > was
+/** Every timeout setting on a line, by name, with its number or `null` when it is not a plain number. */
+export function namedTimeouts(text: string): { key: string; value: number | null }[] {
+  const keyed = [...text.matchAll(KEYED)].map(([, name, expr]) => ({
+    key: name!.toLowerCase(),
+    // A flag takes the next word only: `--timeout 5000 --coverage`.
+    value: timeoutOf(name!.startsWith('--') ? expr!.split(/\s/)[0]! : expr!),
+  }))
+  const bare = [...text.matchAll(SHORTHAND)].map(([, name]) => ({
+    key: name!.toLowerCase(),
+    value: null,
+  }))
+  return [...keyed, ...bare]
 }
