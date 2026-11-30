@@ -27,9 +27,10 @@ A first scan or a backstop rescan can be bigger than one GraphQL rate-limit wind
 spreads it over several sweeps instead of waiting:
 
 - Run the fetch pass oldest `mergedAt` first, and run scan part 1 (new merges) before parts 2 and 3
-  so new merges get the budget first. Part 1 resumes from the cursor only (a first scan included,
-  where `scannedThrough` is unset): PRs at or after the last fully harvested `mergedAt` are fetched
-  again, and `reviewedComments` dedupes their candidates. Do not skip a PR as already harvested: the
+  so new merges get the budget first. Part 1 resumes with the PRs merged after `scannedThrough`
+  (all of them on a first scan, where it is unset). A PR tied with the first unharvested one stays
+  selectable because the cursor stops strictly before it, and `reviewedComments` dedupes any
+  candidates seen again. Do not skip a PR as already harvested: the
   listing pass cannot see new review activity, and a PR with no candidates leaves no record.
 - Parts 2 and 3 always start at the window start, never at `scannedThrough`. If either stops at the
   rate limit, leave `activityThrough` and `fullScanAt` unadvanced so the next sweep retries it from
