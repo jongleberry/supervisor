@@ -31,6 +31,12 @@ jobs:
       sha: ${{ steps.push.outputs.sha }}
       version: ${{ steps.push.outputs.version }}
     steps:
+      - name: Require a run started on main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Run this workflow from main; it was started on $GITHUB_REF."
+            exit 1
+          fi
       - name: Create release app token
         id: release-app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -38,10 +44,11 @@ jobs:
           app-id: ${{ secrets.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           permission-contents: write
-      # workflow_dispatch can start on any branch; the release always comes from main.
+      # The dispatch commit is the base, so the provenance commit differs from the bump commit
+      # only in the version.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 0
           token: ${{ steps.release-app-token.outputs.token }}
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -68,7 +75,11 @@ jobs:
           git commit --all --message "Release v$version"
           git tag --annotate "v$version" --message "v$version"
           # One atomic push: the commit and the tag both land, or neither does. Never forced.
-          git push --atomic --follow-tags origin HEAD:main
+          # If main moved after the dispatch, this is a non-fast-forward and fails.
+          if ! git push --atomic --follow-tags origin HEAD:main; then
+            echo "::error::main moved since the run started; start a new run"
+            exit 1
+          fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
