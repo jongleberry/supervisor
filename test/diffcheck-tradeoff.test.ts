@@ -49,6 +49,14 @@ describe('flake-fix trade-off detector', () => {
     ["it('case', fn, 2000)", "it('case', fn, 20000)"],
     ["test.each(rows)('case', fn, 2_000);", "test.each(rows)('case', fn, 20_000);"],
     ['beforeAll(async () => {}, 1000)', 'beforeAll(async () => {}, 9000)'],
+    ["it('loads', runTest, 2000)", "it('loads', runTest, 20000)"],
+    ["it('loads', runTest, LONG_TIMEOUT)", "it('loads', runTest, LONGER_TIMEOUT)"],
+    ["it('loads', runTest, LONG_TIMEOUT)", "it('loads', runTest, LONG_TIMEOUT)"],
+    ["it('loads', runTest, 2000)", "it('loads', runTest, LONG_TIMEOUT)"],
+    ["it('loads', runTest)", "it('loads', runTest, LONG_TIMEOUT)"],
+    ["it.only('loads', runTest, ms)", "it.only('loads', runTest, ms * 2)"],
+    ["describe('s', () => run(1), 10)", "describe('s', () => run(1), 100)"],
+    ['beforeEach(setup, 1000)', 'beforeEach(setup, limit)'],
   ])('flags a raised positional timeout %s', (before, after) => {
     const lines = [`-  ${before}`, `+  ${after}`]
     expect(hits('test/a.test.ts', lines)).toEqual(['raises a timeout test/a.test.ts:3'])
@@ -103,6 +111,21 @@ describe('flake-fix trade-off detector', () => {
       ['-  timeout: 10 // a', '+  timeout: 5 // b'],
     ],
     ['a lowered positional timeout', 'test/a.test.ts', ['-  }, 20000)', '+  }, 2000)']],
+    [
+      'a lowered named-callback timeout',
+      'test/a.test.ts',
+      ["-  it('x', runTest, 20000)", "+  it('x', runTest, 2000)"],
+    ],
+    [
+      'a callback whose own arguments end the call',
+      'test/a.test.ts',
+      ["-  it('x', () => run(1, 2))", "+  it('x', () => run(1, 20))"],
+    ],
+    [
+      'a title that holds a comma and a number',
+      'test/a.test.ts',
+      ["-  it('a, 5', runTest)", "+  it('a, 50', runTest)"],
+    ],
     ['a trailing number outside a test file', 'src/a.ts', ['-  }, 2000)', '+  }, 20000)']],
     ['a trailing number outside a test call', 'test/a.test.ts', ['-  add(1, 2)', '+  add(1, 20)']],
     ['a raised timer delay', 'test/a.test.ts', ['-  setTimeout(r, 100)', '+  setTimeout(r, 500)']],

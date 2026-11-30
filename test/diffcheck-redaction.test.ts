@@ -56,6 +56,40 @@ describe('a secret never appears in any hit', () => {
     expect(everything(hits)).not.toMatch(/abcdefghijklmnop|hunter2/)
   })
 
+  it.each([
+    ['GITHUB_TOKEN = "abcdefghijklmnop"'],
+    ['DB_PASSWORD: "abcdefghijklmnop"'],
+    ['client_secret="abcdefghijklmnop"'],
+    ['MY_API_KEY = "abcdefghijklmnop"'],
+    ['AWS_SECRET_ACCESS_KEY="abcdefghijklmnop"'],
+    ["const apiToken = 'abcdefghijklmnop'"],
+    ["const clientSecret = 'abcdefghijklmnop'"],
+    ['"GITHUB_TOKEN": "abcdefghijklmnop"'],
+  ])('flags and masks a prefixed or camelCase key: %s', (line) => {
+    const hits = scanDiff(diffOf({ path: 'src/c.ts', lines: [`+${line}`] }), ['always-human'])
+    expect(hits.map((hit) => hit.rule)).toEqual(['secret literal'])
+    expect(hits[0]!.text).toContain('[redacted]')
+    expect(everything(hits)).not.toContain('abcdefghijklmnop')
+  })
+
+  it.each([
+    ['a short value', 'MY_TOKEN = "abc"'],
+    ['an unquoted value', 'GITHUB_TOKEN = process.env.GITHUB_TOKEN'],
+    ['a value with a space', 'DB_PASSWORD: "not a real secret value"'],
+    ['no keyword', 'MY_NAME = "abcdefghijklmnop"'],
+  ])('does not flag %s', (_name, line) => {
+    expect(scanDiff(diffOf({ path: 'src/c.ts', lines: [`+${line}`] }), ['always-human'])).toEqual(
+      [],
+    )
+  })
+
+  it('scans a line of repeated keywords in linear time', () => {
+    const line = `+${'token'.repeat(1990)} = x`
+    const start = performance.now()
+    scanDiff(diffOf({ path: 'src/c.ts', lines: [line] }), ['always-human'])
+    expect(performance.now() - start).toBeLessThan(500)
+  })
+
   it('masks a quoted-key value on a line another rule trips on', () => {
     const line = '+  "apiKey": "abcdefghijklmnop", "cmd": "DROP TABLE users"'
     const hits = scanDiff(diffOf({ path: 'src/c.json', lines: [line] }), ['always-human'])

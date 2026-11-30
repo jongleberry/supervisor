@@ -4,8 +4,9 @@ import type { CheckName, DiffFile, DiffLine, Hit } from './types.js'
 export const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY-----/
 export const SECRET_TOKEN =
   /\b(gh[pousr]_[A-Za-z0-9]{36,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|sk_live_\w{16,})/
+/** No leading boundary, so `GITHUB_TOKEN` and `apiToken` match; the bounded suffix keeps the scan linear. */
 export const SECRET_LITERAL =
-  /\b(secret|password|passwd|api[_-]?key|token)\w*['"]?\s*[:=]\s*['"][^'"\s]{12,}['"]/i
+  /(secret|password|passwd|api[_-]?key|token)\w{0,64}['"]?\s*[:=]\s*['"][^'"\s]{12,}['"]/i
 
 const MASKED = [PRIVATE_KEY, SECRET_TOKEN, SECRET_LITERAL].map(
   (pattern) => new RegExp(pattern.source, `g${pattern.flags}`),

@@ -3,16 +3,21 @@ const PRODUCT = String.raw`${NUM}(?:\s*\*\s*${NUM})*`
 /** Any simple expression: `2000`, `10 * 1000`, `LONG_TIMEOUT`, `cfg.ms * 2`. */
 const EXPR = String.raw`[\w$.]+(?:\s*[-+*/]\s*[\w$.]+)*`
 const TAIL = String.raw`\s*\)\s*;?\s*$`
-const CALL = String.raw`(?:it|test|describe|suite|beforeEach|afterEach|beforeAll|afterAll)\b`
+const LAST = String.raw`[^,(){}]+?`
+const TITLED = String.raw`(?:it|test|describe|suite)\b(?:\.\w+)*(?:\([^()]*\))?\(.*,.*,\s*(${LAST})`
+const HOOK = String.raw`(?:beforeEach|afterEach|beforeAll|afterAll)\b(?:\.\w+)*\(.*,\s*(${LAST})`
 const LITERAL = new RegExp(`^${PRODUCT}$`)
 
-/** A closing `}, 2000)` line, a one-line `it('x', fn, 2000)`, and `it('x', () => {}, LIMIT)`. */
+/** A closing `}, 2000)` line. */
 const CLOSING = new RegExp(String.raw`^\s*\}\s*,\s*(${EXPR})${TAIL}`, 'd')
-const CALL_NUMBER = new RegExp(String.raw`^\s*${CALL}.*,\s*(${PRODUCT})${TAIL}`, 'd')
-const CALL_NAME = new RegExp(
-  String.raw`^\s*${CALL}.*(?:=>|\bfunction\b).*\}\s*,\s*(${EXPR})${TAIL}`,
-  'd',
-)
+/**
+ * A one-line test call with an argument after the callback: `it('x', fn, 2000)`, `it('x', run, LIMIT)`,
+ * `beforeAll(fn, ms * 2)`. Whatever it is, it is read as the timeout: an unreadable one is a hit.
+ */
+const CALL_TRAILING = new RegExp(String.raw`^\s*(?:${TITLED}|${HOOK})\s*${TAIL}`, 'd')
+/** An options object that is not the last argument: `it('x', { timeout: 5 }, fn)`. */
+const OPTIONS_BEFORE = /\}\s*,[^,]*$/
+const INLINE_CALLBACK = /=>|\bfunction\b/
 /**
  * A timeout key, setter or flag and what follows it: `timeout: x`, `testTimeout = x`, `setTimeout(x)`,
  * `--timeout 5`. A `...Error` or `...Exception` name is a class, not a setting.
@@ -43,13 +48,15 @@ function timeoutOf(expr: string): number | null {
 export function positional(
   text: string,
 ): { key: string; value: number | null; closing: boolean } | undefined {
-  for (const pattern of [CLOSING, CALL_NUMBER, CALL_NAME]) {
+  for (const pattern of [CLOSING, CALL_TRAILING]) {
     const found = pattern.exec(text)
-    const expr = found?.[1]
-    if (expr !== undefined) {
-      const key = blank(text, found!.indices![1]![1], expr)
-      return { key, value: timeoutOf(expr), closing: pattern === CLOSING }
-    }
+    const group = [1, 2].find((at) => found?.[at] !== undefined)
+    if (found === null || group === undefined) continue
+    const expr = found[group]!
+    if (pattern === CALL_TRAILING && OPTIONS_BEFORE.test(text) && !INLINE_CALLBACK.test(text))
+      continue
+    const key = blank(text, found.indices![group]![1], expr)
+    return { key, value: timeoutOf(expr), closing: pattern === CLOSING }
   }
   return undefined
 }
