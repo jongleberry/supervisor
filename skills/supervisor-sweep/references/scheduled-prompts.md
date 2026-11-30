@@ -21,8 +21,7 @@ summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Reposit
    exactly the prompts in `select`: it is already capped to the budget (when the remaining budget is
    `0`, pass `--budget 0`, hold back without calling `sp-record` or advancing `next`). If
    `supervisor state sp-plan` is an unknown command (a CLI older than 0.5.9), follow these rules as
-   0.5.8 did. That path keeps the old behavior, including the #112 issue, until the CLI is upgraded
-   to 0.5.9.
+   0.5.8 did. That path keeps the old behavior until the CLI is upgraded to 0.5.9.
 
    Rebuild the list each sweep from every selected repository's default branch: the configured
    `glob`, sorted by repository (`<owner>/<repo>`), then path. Skip an empty list. Start
@@ -53,13 +52,6 @@ summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Reposit
    the remaining budget is `0`, select none and hold back without calling `sp-record` or advancing
    `next`).
 
-   Record: the rotation advances only past the leading contiguous run of completed prompts from
-   `next` in the rotation window — counting both prompts that finished in this sweep (even on
-   `incomplete`) and prompts skipped in Rotate because they already completed their target `lap`.
-   Set `--next` to the entry immediately after that leading completed run (so a later prompt that
-   finished early never moves `next` past an unfinished earlier one, and once every entry in the
-   rotation window has completed `next` points after the last entry in the window).
-
 2. **Render:** fill that repository's wrapper template with the prompt path, body, name, title
    prefix (derived from the name, the dedupe key), and a run id. Use `issueWrapper` when the prompt carries the `issueMarker` line
    (default `scheduled-completion: issue`), otherwise `prWrapper`. When a wrapper is unset, use the
@@ -88,7 +80,7 @@ summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Reposit
    `next` in the rotation window — counting both prompts that finished in this sweep (even on
    `incomplete`) and prompts skipped in Rotate because they already completed their target `lap`.
    Append each finished run to `scheduledPrompts.runs` (prompt, run id, time, outcome, lap, PR),
-   bounded to `history` (default 20), with
+   bounded to `history` (default 20) plus the newest run of each other prompt (CLI 0.5.9 or newer; older CLIs keep only the last `history`), with
    `supervisor state sp-record --prompt <owner>/<repo>:<path> --run-id <id> --outcome <outcome> --lap <lap> --next <owner>/<repo>:<path> [--next-lap <lap>] [--pr <owner>/<repo>#<N>]`,
    passing the prompt's target `lap` from Rotate and setting `--next` to the entry immediately after
    that leading completed run (so a later prompt that finished early never moves `next` past an
@@ -96,7 +88,7 @@ summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Reposit
    after the last entry in the window). When `sp-plan` ran (CLI 0.5.9 or newer), pass `--next-lap` as the lap of that `--next` entry: its
    `lap` in `window`, or `after.lap` when it is the entry after the window. The command stores
    `next` and its lap in one write, and `sp-plan` reads them back, so the lap survives the bounded
-   `history`; without `--next-lap` it drops the stored lap and `sp-plan` derives it from the runs.
+   `history`, and the newest run of every prompt survives pruning, so an early finisher is not rerun in its lap; without `--next-lap` it drops the stored lap and `sp-plan` derives it from the runs.
    On an older CLI `sp-record` rejects `--next-lap`: omit it. When a sweep records no run but skips
    ahead, set `next` and its lap with `supervisor state sp-next --next <entry> --lap <lap>` (0.5.9
    or newer; older: `--next <entry>` only). **Rollback:** a CLI older than 0.5.9 cannot write

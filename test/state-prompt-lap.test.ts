@@ -48,8 +48,36 @@ describe('scheduled-prompt rotation lap stored in state', () => {
     }
     expect(ran).toEqual([...entries, entries[0], entries[1]])
     const { scheduledPrompts } = await loop.state()
-    expect(scheduledPrompts.runs).toHaveLength(2)
+    expect(scheduledPrompts.runs).toHaveLength(5)
     expect(scheduledPrompts).toMatchObject({ next: entries[2], lap: 2 })
+  })
+
+  it('does not rerun an early finisher whose record fell out of the history', async () => {
+    const loop = await makeLoop({ scheduledPrompts: { quota: 2, history: 2 } })
+    const D = 'o/r:d.md'
+    const entries = [A, B, C, D]
+    const record = (prompt: string) =>
+      loop.cli(
+        [
+          'state',
+          'sp-record',
+          '--prompt',
+          prompt,
+          '--run-id',
+          `run-${prompt}`,
+          '--lap',
+          '1',
+        ].concat(['--outcome', 'incomplete', '--next', A, '--next-lap', '1']),
+      )
+    await loop.seed({ scheduledPrompts: { next: A, lap: 1 } })
+    // A stays unfinished while B, C and D finish in later sweeps, so `next` never leaves A.
+    for (const prompt of [B, C, D]) {
+      await record(prompt)
+    }
+    const { runs } = (await loop.state()).scheduledPrompts
+    expect(runs.map((run: { prompt: string }) => run.prompt)).toEqual([B, C, D])
+    const { select } = await plan(loop, entries)
+    expect(select).toEqual([A])
   })
 
   it('uses the stored lap, and derives it only when absent or when next left the list', async () => {

@@ -35,12 +35,14 @@ describe('supervisor state scheduled-prompt subcommands', () => {
     )
     await record('b', '2', ['--pr', 'example-org/example-repo#9'])
     await record('c', '2')
+    await record('a', '2')
     const { scheduledPrompts } = await loop.state()
     expect(
       scheduledPrompts.runs.map((run: { prompt: string; lap: number }) => [run.prompt, run.lap]),
     ).toEqual([
       ['b', 2],
       ['c', 2],
+      ['a', 2],
     ])
     expect(scheduledPrompts.runs[0].pr).toBe('example-org/example-repo#9')
     expect((await loop.cli(['state', 'sp-next', '--next', 'z'])).stdout).toBe(
@@ -63,7 +65,7 @@ describe('supervisor state scheduled-prompt subcommands', () => {
   it('keeps twenty scheduled-prompt runs when the config sets no history', async () => {
     const loop = await makeLoop({ scheduledPrompts: undefined })
     await loop.seed({
-      scheduledPrompts: { runs: Array.from({ length: 25 }, (_, i) => sampleRun(i)) },
+      scheduledPrompts: { runs: Array.from({ length: 25 }, (_, i) => sampleRun(i % 3)) },
     })
     const args = [
       '--prompt',
@@ -79,6 +81,7 @@ describe('supervisor state scheduled-prompt subcommands', () => {
     ]
     expect((await loop.cli(['state', 'sp-record', ...args])).code).toBe(0)
     const { runs } = (await loop.state()).scheduledPrompts
+    // 25 seeded runs of 3 prompts plus the new one: 20 kept, and no prompt loses its newest run.
     expect(runs).toHaveLength(20)
     expect(runs.at(-1)).toMatchObject({ prompt: 'a', lap: 2 })
   })

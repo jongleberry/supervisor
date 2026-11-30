@@ -42,6 +42,25 @@ function setNext(prompts: JsonObject, next: string, lap: string | undefined, fla
   }
 }
 
+/**
+ * Keep the last `history` runs, plus the newest run of every other prompt. The plan reads each
+ * prompt's latest lap, so an early finisher's lap must outlive the cap while `next` is stuck behind
+ * an unfinished entry; the extra records are bounded by the number of rotation entries.
+ */
+function pruneRuns(runs: Json[], history: number): Json[] {
+  const seen = new Set<unknown>()
+  const kept: Json[] = []
+  for (let index = runs.length - 1; index >= 0; index--) {
+    const run = runs[index]!
+    const prompt = Object(run).prompt
+    if (index >= runs.length - history || !seen.has(prompt)) {
+      kept.unshift(run)
+    }
+    seen.add(prompt)
+  }
+  return kept
+}
+
 export async function scheduledPromptRecord(args: string[], ctx: StateContext): Promise<void> {
   const options = {
     prompt: TEXT,
@@ -68,7 +87,7 @@ export async function scheduledPromptRecord(args: string[], ctx: StateContext): 
   const prompts = objectField(state, 'scheduledPrompts')
   const runs = dropLegacyRuns(arrayField(prompts, 'runs', 'scheduledPrompts.runs'))
   runs.push(entry)
-  prompts.runs = runs.slice(-ctx.history)
+  prompts.runs = pruneRuns(runs, ctx.history)
   setNext(prompts, next, values['next-lap'], 'next-lap')
   await saveState(ctx.dir, state)
   ctx.print({ recorded: entry, next, lap: prompts.lap ?? null })
