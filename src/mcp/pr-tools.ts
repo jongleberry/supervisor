@@ -1,5 +1,5 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
-import { resolveRouteParser } from '../config/pr-audit.js'
+import { resolvePrAudit, resolveRouteParser } from '../config/pr-audit.js'
 import { resolveProvenanceFields } from '../config/provenance.js'
 import { adviseSupersession, auditPr, type PrAudit } from '../pr/pr-audit.js'
 import { PrToolError } from '../pr/gh-client.js'
@@ -59,8 +59,8 @@ export async function handlePrValidate(
       extraFields,
     })
     if (!result.valid || args.pr === undefined) return okResult(result)
-    const route = await resolveRouteParser(deps.env, deps.cwd, args.repository)
-    const audit = await auditPr(deps.runProcess, args.repository, args.pr, args.body, route)
+    const { route, limit } = await resolvePrAudit(deps.env, deps.cwd, args.repository)
+    const audit = await auditPr(deps.runProcess, args.repository, args.pr, args.body, route, limit)
     const { provenanceComment: kept, ...rest } = result
     return okResult({
       ...rest,
@@ -145,8 +145,15 @@ export async function handlePrUpdate(
       },
       deps.runProcess,
     )
-    const route = await resolveRouteParser(deps.env, deps.cwd, args.repository)
-    const audit = await auditPr(deps.runProcess, args.repository, args.pr, prepared.body, route)
+    const { route, limit } = await resolvePrAudit(deps.env, deps.cwd, args.repository)
+    const audit = await auditPr(
+      deps.runProcess,
+      args.repository,
+      args.pr,
+      prepared.body,
+      route,
+      limit,
+    )
     if (audit.errors.length > 0) {
       const details = audit.errors.map((e) => `- [${e.rule}] ${e.message}`).join('\n')
       throw new PrToolError('validation-failed', `PR validation failed:\n${details}`)

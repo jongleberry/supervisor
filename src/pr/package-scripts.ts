@@ -24,7 +24,8 @@ async function readFileAt(run: RunProcess, repo: string, path: string, ref: stri
 /**
  * Adds scripts removed from changed package.json files, read at the merge base (so scripts the
  * base branch gained after the PR branched do not count) and the head. A manifest that cannot be
- * read or parsed is skipped with a warning, never reported as all scripts removed.
+ * read or parsed, or refs that cannot be looked up, are skipped with a warning, never reported as
+ * all scripts removed.
  */
 export async function withRemovedScripts(
   run: RunProcess,
@@ -33,19 +34,35 @@ export async function withRemovedScripts(
   surfaces: Surfaces,
 ): Promise<{ surfaces: Surfaces; warnings: string[] }> {
   if (surfaces.packageJsons.length === 0) return { surfaces, warnings: [] }
-  const raw = await ghJson(
-    run,
-    ['api', `repos/${repository}/pulls/${pr}`, '--jq', '{base: .base.sha, head: .head.sha}'],
-    'api pull refs',
-  )
-  const { base, head } = raw as { base: string; head: string }
-  const mergeBase = (
-    await runGh(
+  let head: string
+  let mergeBase: string
+  try {
+    const raw = await ghJson(
       run,
-      ['api', `repos/${repository}/compare/${base}...${head}`, '--jq', '.merge_base_commit.sha'],
-      'api compare',
+      ['api', `repos/${repository}/pulls/${pr}`, '--jq', '{base: .base.sha, head: .head.sha}'],
+      'api pull refs',
     )
-  ).trim()
+    const refs = raw as { base: string; head: string }
+    head = refs.head
+    mergeBase = (
+      await runGh(
+        run,
+        [
+          'api',
+          `repos/${repository}/compare/${refs.base}...${head}`,
+          '--jq',
+          '.merge_base_commit.sha',
+        ],
+        'api compare',
+      )
+    ).trim()
+  } catch (error) {
+    // Only the removed-script surfaces need the refs; the other surfaces are still searched.
+    return {
+      surfaces,
+      warnings: [`Removed scripts were not checked: ${(error as Error).message}`],
+    }
+  }
   const scripts: string[] = []
   const warnings: string[] = []
   for (const { before: from, after: to } of surfaces.packageJsons) {

@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { auditPr } from '../src/pr/pr-audit.js'
 import { readIssueTaxonomy } from '../src/pr/taxonomy.js'
 import { okJson } from './helpers/pr.js'
-import { fail, M, milestoneIssue, ok, REPO, siblings, world } from './helpers/pr-audit.js'
+import {
+  DELETE_DIFF,
+  fail,
+  M,
+  milestoneIssue,
+  ok,
+  REPO,
+  siblings,
+  world,
+} from './helpers/pr-audit.js'
 
 const base = { diff: ok('') }
 const PACKAGE_DIFF = 'diff --git a/package.json b/package.json\n@@ -1 +1 @@\n'
@@ -117,6 +126,20 @@ describe('package manifest reads', () => {
       'Removed scripts of package.json were not checked: gh api contents exited 1: HTTP 502: bad gateway',
     ])
     expect(gh.calls.some((c) => c.args[0] === 'issue')).toBe(false)
+  })
+
+  it('keeps the other surfaces searched when the PR refs cannot be read', async () => {
+    const gh = world({
+      diff: ok(DELETE_DIFF + PACKAGE_DIFF),
+      search,
+      refs: fail('HTTP 502: bad gateway'),
+    })
+    const audit = await auditPr(gh.run, REPO, 7, '')
+    expect(audit.warnings).toEqual([
+      'Removed scripts were not checked: gh api pull refs exited 1: HTTP 502: bad gateway',
+    ])
+    expect(audit.errors.map((e) => e.rule)).toEqual(['issue-supersession'])
+    expect(gh.calls.some((c) => c.args[0] === 'issue')).toBe(true)
   })
 
   it('reads the base side at the merge base, not the base branch tip', async () => {

@@ -20,6 +20,8 @@ export interface World {
   milestone?: ProcessResult
   project?: ProcessResult
   files?: ProcessResult
+  /** The PR base and head lookup. */
+  refs?: ProcessResult
   /** The project items query of an issue, when it should not come from `issues`. */
   projectItems?: ProcessResult
   /** A package.json read, by ref (`m1` merge base, `h1` head, `b1` base branch tip). */
@@ -45,7 +47,7 @@ export function world(w: World) {
     if (args.includes('--paginate')) return w.files ?? okJson([])
     if (args.includes('Accept: application/vnd.github.diff')) return w.diff ?? fail()
     if (args.some((a) => a.includes('/compare/'))) return ok('m1\n')
-    if (args.includes('--jq')) return okJson({ base: 'b1', head: 'h1' })
+    if (args.includes('--jq')) return w.refs ?? okJson({ base: 'b1', head: 'h1' })
     if (args.some((a) => a.includes('/contents/'))) {
       const ref = args.find((a) => a.includes('ref='))!.split('ref=')[1]!
       const atBase = ref !== 'h1'

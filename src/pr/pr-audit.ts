@@ -20,7 +20,8 @@ export interface PrAudit {
  * Audits an existing PR's description against live GitHub state: open issues its removals may
  * supersede and milestones it completes (errors), and projects it nearly completes (advisories).
  * A failed supersession search degrades to a warning; nothing is stored or closed. `route` reads
- * route paths from removed files; it defaults to the App Router layout.
+ * route paths from removed files (default: the App Router layout); `limit` is the most open
+ * siblings that count as completing a milestone or project (default: `DEFAULT_REMAINING_LIMIT`).
  */
 export async function auditPr(
   run: RunProcess,
@@ -28,6 +29,7 @@ export async function auditPr(
   pr: number,
   body: string,
   route?: RouteParser,
+  limit?: number,
 ): Promise<PrAudit> {
   const dispositions = parseDispositions(body, repository)
   const result: PrAudit = { errors: [], advisories: [], warnings: [] }
@@ -44,7 +46,7 @@ export async function auditPr(
   } catch (error) {
     result.warnings.push(`Supersession search failed: ${(error as Error).message}`)
   }
-  const completion = await auditCompletion(run, repository, dispositions)
+  const completion = await auditCompletion(run, repository, dispositions, limit)
   for (const message of completion.errors) {
     result.errors.push({ rule: 'milestone-completion', message })
   }

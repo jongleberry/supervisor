@@ -28,6 +28,18 @@ describe('milestone completion audit', () => {
     expect((await auditPr(gh.run, REPO, 7, dispositioned)).errors).toEqual([])
   })
 
+  it('applies a configured limit to the milestone and the project advisory', async () => {
+    const gh = world({
+      ...base,
+      issues: { '10': milestoneIssue('OPEN', M) },
+      milestone: siblings(5),
+    })
+    expect((await auditPr(gh.run, REPO, 7, body)).errors).toEqual([])
+    const audit = await auditPr(gh.run, REPO, 7, body, undefined, 4)
+    expect(audit.errors).toHaveLength(4)
+    expect(audit.errors[0]!.message).toContain('(≤ 4 issues remain)')
+  })
+
   it('requires an explanation after Refs and Part of', async () => {
     const gh = world({
       ...base,

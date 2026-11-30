@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util'
-import { resolveRouteParser } from '../config/pr-audit.js'
+import { resolvePrAudit } from '../config/pr-audit.js'
 import { REPOSITORY } from '../policy/facts-gh.js'
 import { readPull } from '../pr/github.js'
 import { auditPr, formatAudit } from '../pr/pr-audit.js'
@@ -104,8 +104,8 @@ async function runAudit(args: string[], io: CliIo): Promise<number> {
   }
   try {
     const pull = await readPull(io.runProcess, repository, pr)
-    const route = await resolveRouteParser(io.env, process.cwd(), repository)
-    const audit = await auditPr(io.runProcess, repository, pr, pull.body, route)
+    const { route, limit } = await resolvePrAudit(io.env, process.cwd(), repository)
+    const audit = await auditPr(io.runProcess, repository, pr, pull.body, route, limit)
     if (json) {
       io.stdout(`${dumps({ ...audit })}\n`)
     } else {

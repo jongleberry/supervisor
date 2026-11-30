@@ -64,12 +64,13 @@ closed projects are never inherited.
   one of `evidence-gated`, `live-credential-required`, `locally-actionable`, `unrelated`, and the
   reason must be non-empty. The match is text, so a false positive takes a marker. A failed search
   is a warning, not an error. `pr_create` only prints an advisory list of related issues.
-- Rule `milestone-completion`: when the issues the PR closes leave at most 3 open siblings in their
-  open milestone, each sibling needs `Closes #N`, `Refs #N` or `Part of #N` under
-  `## Related issues` (with an explanation and an issue comment), or the marker. Write a sibling in
-  another repository as `owner/repo#N`.
-- Project advisory: the open projects of the closed issues with at most 3 other open issues
-  left come back as `advisories`. No description change silences them and they never fail.
+- Rule `milestone-completion`: when the issues the PR closes leave only a few open siblings in their
+  open milestone (the limit is the scope's `prAudit.remainingIssueLimit`; the default is in the
+  code), each sibling needs `Closes #N`, `Refs #N` or `Part of #N` under `## Related issues` (with
+  an explanation and an issue comment), or the marker. Write a sibling in another repository as
+  `owner/repo#N`.
+- Project advisory: the open projects of the closed issues with few other open issues
+  left (same limit) come back as `advisories`. No description change silences them and they never fail.
 
 Text in code fences, inline code and (for `Refs`) HTML comments does not count.
 

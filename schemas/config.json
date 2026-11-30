@@ -67,6 +67,11 @@
                   "type": "string",
                   "pattern": "\\{route\\}"
                 }
+              },
+              "remainingIssueLimit": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "A milestone or project with at most this many other open issues counts as being completed by a PR, for the milestone-completion audit and the project advisory. The default is in the code."
               }
             }
           },

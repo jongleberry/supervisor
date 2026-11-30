@@ -6,7 +6,7 @@ export interface Scope {
   excludedRepos?: string[]
   mode?: 'enforce' | 'report'
   provenance?: { fields: string[] }
-  prAudit?: { routePatterns?: string[] }
+  prAudit?: { routePatterns?: string[]; remainingIssueLimit?: number }
   taxonomy?: { projectByRepo?: Record<string, string>; sensitiveIssueRepo?: string }
   checkoutRoot?: string
 }

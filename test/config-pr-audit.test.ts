@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ConfigError } from '../src/config/load.js'
-import { resolveRouteParser } from '../src/config/pr-audit.js'
+import { resolvePrAudit, resolveRouteParser } from '../src/config/pr-audit.js'
 import { writePrConfig } from './helpers/pr.js'
 
 let temp: string
@@ -14,7 +14,7 @@ const scopes = [
     owner: 'example-org',
     kind: 'org',
     repos: ['web'],
-    prAudit: { routePatterns: ['src/routes/{route}/+page.svelte'] },
+    prAudit: { routePatterns: ['src/routes/{route}/+page.svelte'], remainingIssueLimit: 5 },
   },
   { owner: 'example-org', kind: 'org', repos: '*' },
 ]
@@ -38,6 +38,21 @@ describe('resolveRouteParser', () => {
     expect(other('app/billing/page.tsx')).toBe('/billing')
     const unscoped = await resolveRouteParser(env, temp, 'stranger/api')
     expect(unscoped('app/billing/page.tsx')).toBe('/billing')
+  })
+
+  it('reads the remaining issue limit, leaving it undefined when unset', async () => {
+    const env = { SUPERVISOR_CONFIG: path }
+    expect((await resolvePrAudit(env, temp, 'example-org/web')).limit).toBe(5)
+    expect((await resolvePrAudit(env, temp, 'example-org/api')).limit).toBeUndefined()
+    expect((await resolvePrAudit({}, temp, 'example-org/web')).limit).toBeUndefined()
+    const bad = await writePrConfig(temp, 'bad-limit.json', {
+      scopes: [
+        { owner: 'example-org', kind: 'org', repos: '*', prAudit: { remainingIssueLimit: 0 } },
+      ],
+    })
+    await expect(
+      resolvePrAudit({ SUPERVISOR_CONFIG: bad }, temp, 'example-org/web'),
+    ).rejects.toThrow(/remainingIssueLimit|minimum/)
   })
 
   it('falls back to App Router without a configuration file, and rejects a broken one', async () => {
