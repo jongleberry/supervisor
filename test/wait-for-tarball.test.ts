@@ -32,7 +32,7 @@ function run(
     log: (line) => lines.push(line),
     intervalMs: 10,
     timeoutMs,
-    attemptTimeoutMs,
+    ...(attemptTimeoutMs === undefined ? {} : { attemptTimeoutMs }),
   })
   return { promise, urls, lines, sleeps }
 }
@@ -54,6 +54,8 @@ describe('waitForTarball', () => {
       json({ dist: { tarball: TARBALL } }),
       new Response(null, { status: 404 }),
       json({ dist: { tarball: TARBALL } }),
+      new Response(null, { status: 204 }),
+      json({ dist: { tarball: TARBALL } }),
       new Response(),
     ])
     await promise
@@ -63,6 +65,7 @@ describe('waitForTarball', () => {
       'waiting: request failed: boom',
       'waiting: request failed: not an error',
       `waiting: tarball ${TARBALL} is not serving yet (HTTP 404)`,
+      `waiting: tarball ${TARBALL} is not serving yet (HTTP 204)`,
       'tarball check passed: @o/p@1.0.0 is listed and its tarball serves',
     ])
   })

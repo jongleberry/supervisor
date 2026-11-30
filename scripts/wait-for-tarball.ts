@@ -29,7 +29,9 @@ async function pending(
   const tarball = ((await res.json()) as { dist?: { tarball?: string } }).dist?.tarball
   if (!tarball) return `registry lists ${name}@${version} without a tarball URL`
   const head = await fetchFn(tarball, { method: 'HEAD', signal })
-  return head.ok ? undefined : `tarball ${tarball} is not serving yet (HTTP ${head.status})`
+  return head.status === 200
+    ? undefined
+    : `tarball ${tarball} is not serving yet (HTTP ${head.status})`
 }
 
 /** Polls until the registry lists the version and its tarball URL serves; throws after `timeoutMs`. */
