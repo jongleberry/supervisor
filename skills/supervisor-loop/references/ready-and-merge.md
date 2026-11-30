@@ -56,11 +56,17 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    branch protection that dismisses stale approvals, which the consuming repository owns.
 
 6. **Merge through `pr-shepherd` (only with `--merge`, and only when step 5 said the supervisor may
-   merge this head).** Write the [merge record](merge-authority.md#merge-record) with
-   `supervisor state merge-record`, which runs the policy check again itself, and go on only when it
-   exits 0, then run
-   `pr-shepherd` as the `pr-shepherd` skill directs (a stack only through `supervisor state
-   merge-stack`, per [Stacks](#stacks)). The supervisor
+   merge this head).** Get the merge command from `pr-shepherd` as the `pr-shepherd` skill directs,
+   then run the record, the stop check and that command as one `&&` chain, outside the harness
+   sandbox (see [one merge chain](merge-authority.md#one-merge-chain)):
+
+   ```bash
+   supervisor state merge-record --pr <owner>/<repo>#<N> --head <sha> ... \
+     && supervisor stop --status && <the merge command pr-shepherd printed>
+   ```
+
+   `--pr` and `--head` must match the merge command's `--match-head-commit`. A stack merges only
+   through `supervisor state merge-stack`, per [Stacks](#stacks). The supervisor
    session runs each PR's shepherd poll itself. A subagent never runs a `pr-shepherd` poll
    (`pr-shepherd [PR]` or `pr-shepherd stack`); the fixer runs the printed post-push
    `pr-shepherd apply` commands from its own worktree, so `--require-sha HEAD` resolves to the
@@ -70,6 +76,7 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    runs again before anything merges. A steered PR is not merged in this pass: leave it ready,
    report `steered-hold`, and let a later sweep merge it. Still shepherd it without `--merge`, so
    its steering and any required fix are carried out.
+
 7. **Verify and report.** For a PR with no shepherd running,
    `gh pr view <N> --repo <owner>/<repo> --json isDraft,state`. Report per PR: ready, steered, merge
    (merged, pending, steered-hold, awaiting-final-review, no), `pr-shepherd` (running or no), and
@@ -95,7 +102,11 @@ supervisor's own:
   no `--review`. It then runs the `merge-record` check on every open
   layer at its live head, writes one record per layer only when all pass, and prints one
   `pr-shepherd apply merge ... --expected-stack <json>` command that pins exactly those heads.
-  The attended session runs that printed command itself; a subagent never does. A push to any
+  The attended session runs that printed command itself, never a subagent, as one chain with the
+  stop check, outside the harness sandbox (see
+  [one merge chain](merge-authority.md#one-merge-chain)):
+  `supervisor stop --status && <the apply merge command merge-stack printed>`. `merge-stack`
+  records the layers itself, so there is no `merge-record` in this chain. A push to any
   layer after the record makes pr-shepherd refuse it: run `merge-stack` again. Exit 1 records
   nothing; exit 3 means the stop switch is set. It lands the whole stack at once, so a stack with a
   layer that is not ready waits, and the report says why; there is no prefix drain.
