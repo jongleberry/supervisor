@@ -98,6 +98,19 @@ describe('supervisor wait: stale dequeue events', () => {
     expect(saved.events[1].stale).toBeUndefined()
   })
 
+  it('reports liveError, without failing the wait, when the live read rejects', async () => {
+    const loop = await makeLoop(ORG_ONLY)
+    const world = makeWorld({ replies: [{ events: [dequeue('a', 1)] }], live: {} })
+    const run: typeof world.run = async (command, args, options) => {
+      if (args[1]?.startsWith('repos/')) throw new Error('spawn gh ENOENT')
+      return world.run(command, args, options)
+    }
+    const result = await loop.cli(WAIT, run, undefined, world.io)
+    const out = lines(result.stdout).slice(1)
+    expect(out[0]!.liveError).toBe(`could not read ${REPO}#1`)
+    expect(out[0]!.stale).toBeUndefined()
+  })
+
   it('reports liveError without a read for a repository name that is not a reference', async () => {
     const { out, reads } = await run([{ ...dequeue('a', 11), repo: 'bad repo' }], {})
     expect(out[0]!.liveError).toBe('could not read example-org/bad repo#11')

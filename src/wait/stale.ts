@@ -16,8 +16,8 @@ async function readLive(ctx: WaitContext, ref: string): Promise<JsonObject | und
     return undefined
   }
   const path = `repos/${match[1]}/${match[2]}/pulls/${match[3]}`
-  const result = await ctx.run('gh', ['api', path, '--jq', LIVE_JQ])
   try {
+    const result = await ctx.run('gh', ['api', path, '--jq', LIVE_JQ])
     const live: unknown = result.code === 0 ? JSON.parse(result.stdout) : undefined
     const usable =
       isObject(live) &&
