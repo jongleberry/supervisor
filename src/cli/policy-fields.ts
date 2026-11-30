@@ -17,14 +17,20 @@ function pick(value: unknown, path: string): unknown {
   return current
 }
 
+/** The names of a `--fields` list, trimmed; an empty name is a usage error. */
+export function fieldNames(spec: string): string[] {
+  const names = spec.split(',').map((name) => name.trim())
+  if (names.some((name) => name === '')) throw new OptionError('--fields needs a name list: a,b.c')
+  return names
+}
+
 /**
  * The JSON text of only the fields `spec` names: a comma-separated list of names, where `a.b`
  * reads `b` inside `a`. Each field is printed under the name it was given. A field the value does
  * not have is an error naming it, so a typo is not mistaken for an empty answer.
  */
 export function selectFields(value: unknown, spec: string): string {
-  const names = spec.split(',').map((name) => name.trim())
-  if (names.some((name) => name === '')) throw new OptionError('--fields needs a name list: a,b.c')
+  const names = fieldNames(spec)
   const selected: Record<string, unknown> = {}
   for (const name of names) {
     const found = pick(value, name)

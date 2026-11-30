@@ -3,7 +3,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { jsonText, selectFields } from '../src/cli/policy-fields.js'
-import { classifyGh, policy, PR, tempDir } from './helpers/classify.js'
+import { classifyGh, policy, PR, tempDir, writeTree } from './helpers/classify.js'
 import { check, fixture, HEAD, policyDir } from './helpers/pull.js'
 
 const FLAKE = policyDir('classify-flake-fix')
@@ -97,6 +97,32 @@ describe('--fields on classify-prepare', () => {
     })
     const manifest = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8'))
     expect(manifest.classifiers[0]).toHaveProperty('input')
+  })
+
+  it('selects a field of a later classifier and an output a classifier declares', async () => {
+    const dir = await tempDir()
+    const rule = (name: string) =>
+      `      - { if: 'repo/${name} = yes', verdict: { claude: approves, seats: 0 } }\n`
+    const def = (output: string) =>
+      `version: 1\ndescription: Q\nmodel: m\nprompt: P\noutputs: { ${output}: { type: criteria, values: [yes, no] } }\n`
+    await writeTree(dir, {
+      '.claude/approvals.yml':
+        "version: 1\nrules:\n  - purpose: p\n    paths: ['**']\n" +
+        `    verdict: { claude: comments, seats: 1 }\n    override:\n${rule('first')}${rule('second')}`,
+      '.claude/classifiers/first/def.yml': def('a'),
+      '.claude/classifiers/second/def.yml': def('b'),
+    })
+    const out = await tempDir()
+    const args = ['classify-prepare', ...PR, '--dir', dir, '--out', out]
+    const second = await policy([...args, '--fields', 'classifiers.1.name'], classifyGh().run)
+    expect(second.stderr).toBe('')
+    expect(JSON.parse(second.stdout)).toEqual({ 'classifiers.1.name': 'second' })
+    const output = await policy([...args, '--fields', 'classifiers.0.outputs.a'], classifyGh().run)
+    expect(JSON.parse(output.stdout)).toEqual({
+      'classifiers.0.outputs.a': { type: 'criteria', values: ['yes', 'no'] },
+    })
+    const missing = await policy([...args, '--fields', 'classifiers.5.name'], classifyGh().run)
+    expect(missing).toMatchObject({ code: 2, stderr: 'Unknown field: classifiers.5.name\n' })
   })
 
   it('refuses a bad field before reading, writing or deleting anything', async () => {

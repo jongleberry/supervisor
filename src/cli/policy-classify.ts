@@ -8,7 +8,7 @@ import { loadPolicySet } from '../policy/run-check.js'
 import { FactsError, PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
 import { answerClassifier } from './policy-classify-answer.js'
 import { collectClassifiers } from './policy-classify-collect.js'
-import { jsonText, OptionError, selectFields, unknownOption } from './policy-fields.js'
+import { fieldNames, jsonText, OptionError, unknownOption } from './policy-fields.js'
 import { resolveCliPolicy } from './policy-resolve.js'
 import type { CliIo } from './run.js'
 
@@ -37,11 +37,22 @@ export interface ClassifyArgs {
   values: Map<string, string>
 }
 
-/** The manifest's keys, to check --fields names before prepare writes anything. */
-const MANIFEST_SHAPE = {
-  pull: { repository: '', number: 0, head: '' },
-  classifiers: [{ name: '', input: '', answer: '', model: '', outputs: {}, error: '' }],
-  codeReview: true,
+/** The manifest keys known before anything is read, and the keys of `pull`. */
+const MANIFEST_KEYS = new Set(['pull', 'classifiers', 'codeReview'])
+const PULL_KEYS = new Set(['repository', 'number', 'head'])
+
+/**
+ * Checks only what a `--fields` list can be checked against before prepare writes anything: the
+ * top-level key and, under `pull`, its subkey. Deeper names under `classifiers` depend on the
+ * manifest that is built, so the printing step checks them.
+ */
+function checkEarlyFields(spec: string): void {
+  for (const name of fieldNames(spec)) {
+    const [top, sub] = name.split('.')
+    if (!MANIFEST_KEYS.has(top!) || (top === 'pull' && sub !== undefined && !PULL_KEYS.has(sub))) {
+      throw new OptionError(`Unknown field: ${name}`)
+    }
+  }
 }
 
 const VALUE_OPTIONS = new Set([
@@ -78,7 +89,7 @@ async function prepare(args: ClassifyArgs, io: CliIo): Promise<number | string> 
   }
   // A bad field list is refused before anything is read or written.
   const fields = args.values.get('--fields')
-  if (fields !== undefined) selectFields(MANIFEST_SHAPE, fields)
+  if (fields !== undefined) checkEarlyFields(fields)
   const [repository, number, ...extra] = args.positionals
   if (repository === undefined || number === undefined || extra.length > 0) {
     return 'Expected <owner>/<repo> <pr>.'
