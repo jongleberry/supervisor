@@ -11,8 +11,8 @@ Phase F is incremental. The state file keeps, per repository, `lateReview.<owner
 
 The harvest is GraphQL-first. A mechanical-tier subagent per owner loops over that owner's
 repositories in two passes. The listing pass runs first and is cheap: one query per page of 50
-merged PRs, ordered by update time (GraphQL cannot order by `mergedAt`), fetching only `number` and
-`mergedAt`, and it stops when a PR's update time is older than the window. Then sort the listed PRs
+merged PRs, ordered by update time (GraphQL cannot order by `mergedAt`), fetching only `number`,
+`mergedAt`, and `updatedAt`, and it stops when a PR's `updatedAt` is older than the window. Then sort the listed PRs
 by `mergedAt`, oldest first. The fetch pass reads each PR in that order: `reviewThreads`
 (`isResolved`, `comments` with `createdAt` and author) and `reviews`. Do not use REST per-PR calls
 for the scan. The page sizes are starting values. When a PR's `reviewThreads` or `reviews`, or a
