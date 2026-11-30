@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url'
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { jsonText, selectFields } from '../src/cli/policy-fields.js'
@@ -99,6 +99,18 @@ describe('--fields on classify-prepare', () => {
     expect(manifest.classifiers[0]).toHaveProperty('input')
   })
 
+  it('refuses a bad field before reading, writing or deleting anything', async () => {
+    const out = await tempDir()
+    const old = join(out, 'flake_fix.answer.json')
+    await writeFile(old, '{"answer": "yes"}')
+    const gh = classifyGh()
+    const args = ['classify-prepare', ...PR, '--dir', FLAKE, '--out', out, '--fields', 'nope']
+    expect((await policy(args, gh.run)).code).toBe(2)
+    expect(gh.calls).toEqual([])
+    expect(await readdir(out)).toEqual(['flake_fix.answer.json'])
+    expect(await readFile(old, 'utf8')).toBe('{"answer": "yes"}')
+  })
+
   it('answers an unknown option or field with one line, and rejects the answer options', async () => {
     const out = await tempDir()
     const args = ['classify-prepare', ...PR, '--dir', FLAKE, '--out', out]
@@ -110,6 +122,8 @@ describe('--fields on classify-prepare', () => {
     })
     const field = await policy([...args, '--fields', 'nope'], classifyGh().run)
     expect(field).toMatchObject({ code: 2, stderr: 'Unknown field: nope\n' })
+    expect((await policy([...args, '--fields', 'pull.hed'], classifyGh().run)).code).toBe(2)
+    expect((await policy([...args, '--fields', 'pull,'], classifyGh().run)).code).toBe(2)
     const answer = await policy([...args, '--name', 'x'], classifyGh().run)
     expect(answer.code).toBe(2)
     expect(answer.stderr).toContain('only valid with classify-answer')

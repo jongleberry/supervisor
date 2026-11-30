@@ -1,5 +1,5 @@
 import { readFile, realpath, writeFile } from 'node:fs/promises'
-import { isAbsolute, relative, resolve } from 'node:path'
+import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { checkAnswer } from '../policy/classifier-answer.js'
 import { readManifest } from './policy-classify-collect.js'
 import type { ClassifyArgs } from './policy-classify.js'
@@ -12,7 +12,7 @@ async function readReply(out: string, file: string): Promise<{ text: string } | 
   try {
     const [root, path] = await Promise.all([realpath(out), realpath(resolve(file))])
     const inside = relative(root, path)
-    if (inside === '' || inside.startsWith('..') || isAbsolute(inside)) {
+    if (inside === '' || inside === '..' || inside.startsWith(`..${sep}`) || isAbsolute(inside)) {
       return { error: 'the reply file is not inside --out' }
     }
     return { text: await readFile(path, 'utf8') }

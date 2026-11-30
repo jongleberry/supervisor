@@ -94,6 +94,18 @@ describe('supervisor policy classify-answer', () => {
     }
   })
 
+  it('accepts a reply file whose name starts with two dots inside --out', async () => {
+    const out = await prepared()
+    const file = join(out, '..reply')
+    await writeFile(file, '{"answer": "yes"}')
+    const result = await policy(
+      ['classify-answer', '--out', out, '--name', 'flake_fix', '--reply-file', file],
+      classifyGh().run,
+    )
+    expect(result.code).toBe(0)
+    expect(await exists(join(out, 'flake_fix.answer.json'))).toBe(true)
+  })
+
   it('refuses an unknown classifier name and one the manifest lists with an error', async () => {
     const out = await prepared()
     const unknown = await answer(out, '{"answer": "yes"}', 'other')

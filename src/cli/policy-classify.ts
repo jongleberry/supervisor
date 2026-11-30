@@ -8,7 +8,7 @@ import { loadPolicySet } from '../policy/run-check.js'
 import { FactsError, PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
 import { answerClassifier } from './policy-classify-answer.js'
 import { collectClassifiers } from './policy-classify-collect.js'
-import { jsonText, OptionError, unknownOption } from './policy-fields.js'
+import { jsonText, OptionError, selectFields, unknownOption } from './policy-fields.js'
 import { resolveCliPolicy } from './policy-resolve.js'
 import type { CliIo } from './run.js'
 
@@ -35,6 +35,13 @@ export interface ClassifyArgs {
   supervisorPolicy: boolean
   out: string
   values: Map<string, string>
+}
+
+/** The manifest's keys, to check --fields names before prepare writes anything. */
+const MANIFEST_SHAPE = {
+  pull: { repository: '', number: 0, head: '' },
+  classifiers: [{ name: '', input: '', answer: '', model: '', outputs: {}, error: '' }],
+  codeReview: true,
 }
 
 const VALUE_OPTIONS = new Set([
@@ -69,6 +76,9 @@ async function prepare(args: ClassifyArgs, io: CliIo): Promise<number | string> 
   if (args.values.has('--name') || args.values.has('--reply-file')) {
     return '--name and --reply-file are only valid with classify-answer.'
   }
+  // A bad field list is refused before anything is read or written.
+  const fields = args.values.get('--fields')
+  if (fields !== undefined) selectFields(MANIFEST_SHAPE, fields)
   const [repository, number, ...extra] = args.positionals
   if (repository === undefined || number === undefined || extra.length > 0) {
     return 'Expected <owner>/<repo> <pr>.'
