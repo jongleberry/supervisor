@@ -95,8 +95,8 @@ Requires `@jongleberry/supervisor` 0.5.7 or newer (`pnpm add -g @jongleberry/sup
   report its reason. If the CLI rejects `repos` as an unknown command (a CLI older than 0.5.9), read
   `archived` and `disabled` with `gh api repos/<owner>/<repo> --jq '{archived, disabled}'` instead.
   `supervisor state merge-record` and `merge-stack` refuse an archived
-  repository too. Workers list repositories with `supervisor repos --json`, never with their own
-  `gh api` call.
+  repository too. Workers do not enumerate repositories: the loop's Step 1 list goes into each worker
+  brief.
 - **Worker account:** choose the account for each worker with the `ratchet-workflows:usage-aware-dispatch` skill. Workers spend the
   other accounts first and stop at a reserve on the merging account, so the supervisor and its
   merges always have quota.
