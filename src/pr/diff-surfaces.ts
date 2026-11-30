@@ -1,6 +1,6 @@
 import { markerPath, parseDiffHeader, unquotePath } from './diff-paths.js'
-import { freshScan, readDeclarators, type DeclScan } from './declarators.js'
-import { appRouterRoute, type RouteParser } from './routes.js'
+import { exportNames, NO_SIDE } from './export-names.js'
+import { appRouterRoute, sameRoute, type RouteParser } from './routes.js'
 
 /** Surfaces a diff removes: they become issue search terms. */
 export interface Surfaces {
@@ -14,72 +14,19 @@ export interface Surfaces {
   warnings: string[]
 }
 
-const DECL_RE =
-  /^export\s+(?:default\s+)?(?:declare\s+)?(?:async\s+)?(?:abstract\s+)?(?:function\*?|class|const|let|var|type|interface|enum)\s+([\w$]+)/
-const BRACE_RE = /^export\s*(?:type\s*)?\{([^}]*)(\})?/
-const STAR_RE = /^export\s*\*\s*(?:as\s+([\w$]+)\s+)?from\s*['"]([^'"]+)['"]/
-
-function braceNames(text: string): string[] {
-  return text
-    .split(',')
-    .map((part) => part.trim().replace(/^type\s+/, ''))
-    .filter((part) => part !== '')
-    .map((part) => part.split(/\s+as\s+/).pop()!)
-}
-
-/** Where one side of the diff stands: inside an `export {` block, or a `const` declarator list. */
-interface Side {
-  block: boolean
-  decl: DeclScan | null
-}
-
-function exportNames(content: string, side: Side): { names: string[]; side: Side } {
-  // A new `export` ends a list that stopped on a stray trailing comma.
-  if (side.decl && !/^export\b/.test(content)) {
-    const read = readDeclarators(content, side.decl)
-    return { names: read.names, side: { block: false, decl: read.scan } }
-  }
-  if (side.block) {
-    return {
-      names: braceNames(content.replace(/\}.*$/, '')),
-      side: { block: !content.includes('}'), decl: null },
-    }
-  }
-  const brace = BRACE_RE.exec(content)
-  if (brace) {
-    return { names: braceNames(brace[1]!), side: { block: brace[2] === undefined, decl: null } }
-  }
-  const decl = DECL_RE.exec(content)
-  if (decl) {
-    const isList = /^export\s+(?:declare\s+)?(?:const|let|var)\s/.test(content)
-    const read = isList
-      ? readDeclarators(content.slice(decl[0].length), freshScan())
-      : { names: [], scan: null }
-    return { names: [decl[1]!, ...read.names], side: { block: false, decl: read.scan } }
-  }
-  const none = { block: false, decl: null }
-  const star = STAR_RE.exec(content)
-  if (star?.[1] !== undefined) return { names: [star[1]], side: none }
-  const base = star?.[2]!
-    .split('/')
-    .pop()!
-    .replace(/\.[jt]sx?$/, '')
-  return { names: base ? [base] : [], side: none }
-}
-
-function removedExports(lines: string[]): string[] {
+function removedExports(lines: string[], path: string, warnings: string[]): string[] {
   const removed = new Set<string>()
   const added = new Set<string>()
   // Each side of the diff has its own view of whether it is inside a multi-line `export {` block
   // or `const` declarator list.
-  let oldSide: Side = { block: false, decl: null }
-  let newSide: Side = oldSide
+  let oldSide = NO_SIDE
+  let newSide = NO_SIDE
+  let warned = false
   for (const line of lines) {
     if (line.startsWith('@@')) {
-      // Git names the last unindented line above a hunk in its header, so an `export {` opener
-      // further up than the context lines is still visible there.
-      const opener = BRACE_RE.exec(line.replace(/^@@[^@]*@@ ?/, ''))
-      oldSide = newSide = { block: opener !== null && opener[2] === undefined, decl: null }
+      // Git names the last unindented line above a hunk in its header, so an `export {` or
+      // `export const a = 1,` opener further up than the context lines is still visible there.
+      oldSide = newSide = exportNames(line.replace(/^@@[^@]*@@ ?/, ''), NO_SIDE).side
       continue
     }
     const kind = line[0]
@@ -89,6 +36,12 @@ function removedExports(lines: string[]): string[] {
       const read = exportNames(content, oldSide)
       oldSide = read.side
       if (kind === '-') for (const name of read.names) removed.add(name)
+      if (kind === '-' && read.unread && !warned) {
+        warned = true
+        warnings.push(
+          `A destructured export in ${path} could not be read, so its removal was not checked.`,
+        )
+      }
     }
     if (kind !== '-') {
       const read = exportNames(content, newSide)
@@ -147,7 +100,7 @@ export function parseDiffSurfaces(diff: string, route: RouteParser = appRouterRo
         !(
           renamedFrom !== undefined &&
           newPath !== undefined &&
-          route(newPath, true) === route(oldPath, true)
+          sameRoute(route(newPath, true), route(oldPath, true))
         )
       ) {
         surfaces.routes.push(found)
@@ -161,7 +114,7 @@ export function parseDiffSurfaces(diff: string, route: RouteParser = appRouterRo
       surfaces.packageJsons.push({ before: oldPath ?? manifest, after: manifest })
     }
     if (hunk !== -1 && /\.[cm]?[jt]sx?$/.test(oldPath ?? '')) {
-      surfaces.exports.push(...removedExports(lines.slice(hunk)))
+      surfaces.exports.push(...removedExports(lines.slice(hunk), oldPath!, surfaces.warnings))
     }
   }
   return surfaces

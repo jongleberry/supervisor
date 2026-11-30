@@ -17,6 +17,18 @@ export const appRouterRoute: RouteParser = (path, keepDynamic) => {
   return m ? routeOf(m[1], keepDynamic) : undefined
 }
 
+/**
+ * True when two routes from `keepDynamic` parsing match once each dynamic segment is reduced to
+ * a placeholder: `[id]` and `[slug]` are one route, `[...x]` and `[[...x]]` are other routes.
+ */
+export function sameRoute(a: string | undefined, b: string | undefined): boolean {
+  const shape = (route: string | undefined) =>
+    route?.replace(/\[\[\.\.\.[^\]]*\]\]|\[\.\.\.[^\]]*\]|\[[^\]]*\]/g, (m) =>
+      m.startsWith('[[') ? '[[...*]]' : m.startsWith('[...') ? '[...*]' : '[*]',
+    )
+  return shape(a) === shape(b)
+}
+
 function compile(pattern: string): RegExp {
   const source = pattern
     .split(/(\{route\}\/?|\*)/)
