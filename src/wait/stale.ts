@@ -19,10 +19,23 @@ async function readLive(ctx: WaitContext, ref: string): Promise<JsonObject | und
   const result = await ctx.run('gh', ['api', path, '--jq', LIVE_JQ])
   try {
     const live: unknown = result.code === 0 ? JSON.parse(result.stdout) : undefined
-    return isObject(live) && typeof live.headSha === 'string' ? live : undefined
+    const usable =
+      isObject(live) &&
+      typeof live.headSha === 'string' &&
+      (live.state === 'open' || live.state === 'closed')
+    return usable ? live : undefined
   } catch {
     return undefined
   }
+}
+
+const ENRICHED = ['stale', 'prState', 'prHeadSha', 'liveError']
+
+/** The fields `markStale` added to a line, so the saved event can carry them for crash recovery. */
+export function enrichment(line: JsonObject): JsonObject {
+  return Object.fromEntries(
+    ENRICHED.filter((key) => line[key] !== undefined).map((key) => [key, line[key]!]),
+  )
 }
 
 /**

@@ -5,7 +5,7 @@ import { checkLateReview } from '../state/late-review.js'
 import { arrayField, loadState, saveState, timestamp, withStateLock } from '../state/store.js'
 import type { WaitContext } from './context.js'
 import { compact, isDependencyBot, isMerge, refOf } from './events.js'
-import { markStale } from './stale.js'
+import { enrichment, markStale } from './stale.js'
 import { updateWatches } from './watches.js'
 
 /** How many clean merges state keeps until a wait reports them. */
@@ -16,7 +16,7 @@ const DEFAULT_BOT = 'dependabot'
 export interface Sweep {
   /** One compact line per event that needs action. */
   lines: JsonObject[]
-  /** The same events as received. */
+  /** The same events as received, plus the live-state fields of a dequeue, for crash recovery. */
   raw: JsonObject[]
   triggers: JsonObject[]
 }
@@ -93,8 +93,9 @@ export async function sweep(events: Json[], ctx: WaitContext): Promise<Sweep> {
       continue
     }
     if (!isMerge(event)) {
-      lines.push(await markStale(ctx, event, compact(event)))
-      raw.push(event)
+      const marked = await markStale(ctx, event, compact(event))
+      lines.push(marked)
+      raw.push({ ...event, ...enrichment(marked) })
       continue
     }
     const ref = refOf(event)

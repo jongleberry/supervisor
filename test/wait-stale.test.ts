@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanupLoops, makeLoop } from './helpers/loop.js'
 import { envelope, lines, makeWorld, ORG_ONLY, type WorldOptions } from './helpers/wait.js'
@@ -68,20 +70,37 @@ describe('supervisor wait: stale dequeue events', () => {
   })
 
   it('reports liveError, without marking stale, when the live read is unusable', async () => {
-    const events = [5, 6, 7, 8].map((number) => dequeue(`e${number}`, number))
+    const events = [5, 6, 7, 8, 9, 10].map((number) => dequeue(`e${number}`, number))
     const { out } = await run(events, {
       [`${REPO}#6`]: 'not json',
       [`${REPO}#7`]: '{"state":"open"}',
       [`${REPO}#8`]: '"text"',
+      [`${REPO}#9`]: { headSha: 'old' },
+      [`${REPO}#10`]: { state: 'weird', headSha: 'old' },
     })
     expect(out.map((line) => [line.liveError, line.stale])).toEqual(
-      [5, 6, 7, 8].map((number) => [`could not read ${REPO}#${number}`, undefined]),
+      [5, 6, 7, 8, 9, 10].map((number) => [`could not read ${REPO}#${number}`, undefined]),
     )
   })
 
+  it('keeps the live-state fields on the event saved to hh-last for crash recovery', async () => {
+    const loop = await makeLoop(ORG_ONLY)
+    const world = makeWorld({
+      replies: [{ events: [dequeue('a', 1), dequeue('b', 2)] }],
+      live: { [`${REPO}#1`]: { state: 'closed', merged: true, headSha: 'old' } },
+    })
+    await loop.cli(WAIT, world.run, undefined, world.io)
+    const saved = JSON.parse(await readFile(join(loop.stateDir, 'hh-last.json'), 'utf8'))
+    expect(saved.events.map((event: Record<string, unknown>) => event.id)).toEqual(['a', 'b'])
+    expect(saved.events[0]).toMatchObject({ stale: true, prState: 'merged', prHeadSha: 'old' })
+    expect(saved.events[0].reason).toBe('CI_FAILURE')
+    expect(saved.events[1].liveError).toBe(`could not read ${REPO}#2`)
+    expect(saved.events[1].stale).toBeUndefined()
+  })
+
   it('reports liveError without a read for a repository name that is not a reference', async () => {
-    const { out, reads } = await run([{ ...dequeue('a', 9), repo: 'bad repo' }], {})
-    expect(out[0]!.liveError).toBe('could not read example-org/bad repo#9')
+    const { out, reads } = await run([{ ...dequeue('a', 11), repo: 'bad repo' }], {})
+    expect(out[0]!.liveError).toBe('could not read example-org/bad repo#11')
     expect(reads()).toEqual([])
   })
 
