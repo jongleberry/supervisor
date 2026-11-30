@@ -95,7 +95,7 @@ budget: 1
     expect(await refusal(outputs('  bad name: { type: numeric, min: 0, max: 1 }\n'))).toContain(
       'plain word',
     )
-    for (const name of ['__proto__', '_a', 'severity']) {
+    for (const name of ['__proto__', '_a', 'severity', 'reason']) {
       const body = `  ${name}: { type: numeric, min: 0, max: 1 }\n`
       expect(await refusal(outputs(body))).toContain('plain word')
     }

@@ -23,6 +23,8 @@ export interface ClassifierResult {
   level?: ReviewDepth
   severity?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'critical'
   outputs?: Record<string, string | number>
+  /** Why the classifier answered as it did; for a person, never read by a condition. */
+  reason?: string
 }
 
 export interface EvaluationInput {

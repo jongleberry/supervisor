@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { classifyGh, policy, PR, tempDir } from './helpers/classify.js'
 import { HEAD, OLD_HEAD, policyDir } from './helpers/pull.js'
 
-const DIR = policyDir('classify-flake-fix')
+const DIR = policyDir('classify-single')
 const PREPARE = (out: string) => ['classify-prepare', ...PR, '--dir', DIR, '--out', out]
 
 describe('supervisor policy classify-prepare, when it cannot go on', () => {

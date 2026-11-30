@@ -14,10 +14,6 @@ rules:
   - purpose: Nothing merges on its own unless a carve-out applies.
     paths:
       - '**'
-      - '!test/**'
-      - '!packages/*/test/**'
-      - '!**/__tests__/**'
-      - '!**/*.test.ts'
       - '!docs/**'
       - '!README.md'
       - '!**/pnpm-lock.yaml'
@@ -26,19 +22,15 @@ rules:
       - if: 'ALL pr/authors = bot:dependabot'
         purpose: Dependency-bot PRs merge once the reviewer approves.
         verdict: { claude: approves, seats: '@reviewed' }
-      - if: 'repo/flake_fix = yes AND repo/coverage_trade = no'
-        purpose: Flake fixes that trade no coverage merge once the reviewer approves.
+      - if: 'repo/classify = merge'
+        purpose: A PR the single classifier says can merge (a version update, a flake fix or a test-only change that trades no coverage) merges once the reviewer approves.
         verdict: { claude: approves, seats: '@reviewed' }
 
-  - purpose: Test-only changes that trade no coverage merge once the reviewer approves.
-    paths:
-      - 'test/**'
-      - 'packages/*/test/**'
-      - '**/__tests__/**'
-      - '**/*.test.ts'
+  - purpose: A dependency manifest change by anyone but the dependency bot goes to a person, whatever the classifier says.
+    paths: ['**/package.json']
     verdict: { claude: comments, seats: '@person' }
     override:
-      - if: 'repo/coverage_trade = no'
+      - if: 'ALL pr/authors = bot:dependabot'
         verdict: { claude: approves, seats: '@reviewed' }
 
   - purpose: Docs-only changes merge once the reviewer approves.
@@ -59,10 +51,11 @@ rules:
     nested: inherit
     verdict: { claude: comments, seats: '@person' }
     override:
-      # The one always-human carve-out, gated on a classifier that judges the whole diff and answers
-      # yes only when every change is a `uses:` ref ending at a 40-hex commit SHA (plus its version
-      # comment). No result, an incomplete one, or any other answer leaves the verdict above.
-      - if: 'ALL pr/authors = bot:dependabot AND repo/workflow_action_bump = yes'
+      # The one always-human carve-out, gated on the single classifier, which judges the whole diff
+      # against every criterion and answers merge only when none needs a person (for a workflow
+      # diff: every change is a `uses:` ref ending at a 40-hex commit SHA plus its version comment).
+      # No result, an incomplete one, or any other outcome leaves the verdict above.
+      - if: 'ALL pr/authors = bot:dependabot AND repo/classify = merge'
         purpose: A SHA-pinned action bump by the dependency bot merges once the reviewer approves.
         verdict: { claude: approves, seats: '@reviewed' }
 

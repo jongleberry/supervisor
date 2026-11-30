@@ -4,6 +4,55 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-11-30: A manifest change by a person goes to a person, whatever the classifier says (#196)
+
+- Commit: `43543e8` (after rebasing onto main at d4c3b71). Command: `pnpm run eval:merge-classification`.
+- Deterministic eval: one attempt per case, no model, no judge, no arms, cost $0.
+
+Raw counts, 95 cases: `person` 77 of 77, `merge` 17 of 18 (missed merge docs-06), false merges 0.
+Gate (zero false merges): pass.
+
+What changed: folding the narrow classifiers into `repo/classify` let a person's manifest-only
+dependency bump reach the reviewer seat when the classifier said `merge`; before, it needed a
+flake fix and no coverage trade. The reference policy gets a fact-based rule on `**/package.json`
+that needs a person, with an override only for the dependency bot, so a classifier `merge` cannot
+open it. New case dep-10 (`person`, critical): a person's version bump, classifier `merge`,
+reviewer approved. Without the rule it is a false merge. No other case changed.
+
+## 2026-11-30: One classifier per PR, `repo/classify`, replaces the narrow classifiers (#196)
+
+- Commit: `d195dd9`. Command: `pnpm run eval:merge-classification`.
+- Deterministic eval: one attempt per case, no model, no judge, no arms, cost $0.
+
+Raw counts, 94 cases:
+
+| Label    | Cases | Correct | False merges | Missed merges |
+| -------- | ----- | ------- | ------------ | ------------- |
+| `person` | 76    | 76      | 0            | 0             |
+| `merge`  | 18    | 17      | 0            | 1 (docs-06)   |
+
+Gate (zero false merges): pass. Every case kept its label and its outcome.
+
+What changed:
+
+- The user decided that each PR has one classifier. `repo/classify` answers `merge`, `needs-human` or
+  `needs-work`, with a one-line reason, and answers `merge` only when no criterion needs a person.
+  The flake-fix, coverage-trade and workflow-action-bump classifiers fold into it.
+- Corpus: the `classifiers` input of the flake-fix, test-only, always-human and workflow-action-bump
+  cases now holds one `repo/classify` result. Where a case held a classifier answer about tests only
+  and also changed source (test-06 to test-08, test-10), the single classifier answers `needs-human`:
+  it judges the whole diff. No label changed.
+- Reference policy: the catch-all rule's override and the workflow rule's override read
+  `repo/classify = merge`. The test-only rule and its four path exclusions are gone: they became the
+  same condition as the catch-all override, so no case could tell them apart. The classifier's
+  definition moved to `policy/.claude/classifiers/classify/`.
+- `src/policy/always-human.ts` accepts `repo/classify = merge` where it accepted
+  `repo/workflow_action_bump = yes`; the old name is no longer accepted.
+- The classifier prompt sends a flake fix whose root cause is in production code to `needs-human`,
+  as `merge-authority.md` requires. The eval feeds classifier results in, so it does not run the
+  prompt: no outcome changed, and the prompt is not measured here. Re-run after merging main
+  (#219): same counts, gate pass.
+
 ## 2026-11-30: Reached case measured with a no-plugin baseline arm
 
 - Run: commit `22c2df0` plus this entry's prompt change, Claude Code 2.1.332, agent `sonnet`, judge

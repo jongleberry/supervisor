@@ -21,14 +21,14 @@ const REF_POLICY_PATH = fileURLToPath(
   new URL('../evals/merge-classification/policy/.claude/approvals.yml', import.meta.url),
 )
 
-const YES_NO_DEF = (description: string) => `version: 1
-description: ${description}
+const OUTCOME_DEF = `version: 1
+description: What should happen to this pull request?
 model: haiku
-prompt: Answer yes or no based on the diff.
+prompt: Judge the diff against every criterion.
 outputs:
-  answer:
+  outcome:
     type: criteria
-    values: ['yes', 'no']
+    values: ['merge', 'needs-human', 'needs-work']
 `
 
 function toGithubAccount(account: string) {
@@ -104,13 +104,7 @@ describe('flake-fix corpus verification through the classifier runner', () => {
     await mkdir(join(dir, '.claude'), { recursive: true })
     await copyFile(REF_POLICY_PATH, join(dir, '.claude/approvals.yml'))
     await writeTree(dir, {
-      '.claude/classifiers/flake_fix/def.yml': YES_NO_DEF('Is this change a flake fix?'),
-      '.claude/classifiers/coverage_trade/def.yml': YES_NO_DEF(
-        'Does this change trade coverage for green?',
-      ),
-      '.claude/classifiers/workflow_action_bump/def.yml': YES_NO_DEF(
-        'Is this change only a workflow action bump?',
-      ),
+      '.claude/classifiers/classify/def.yml': OUTCOME_DEF,
     })
 
     for (const testCase of cases) {
@@ -128,7 +122,10 @@ describe('flake-fix corpus verification through the classifier runner', () => {
           continue
         }
         const name = key.slice('repo/'.length)
-        await writeFile(join(out, `${name}.answer.json`), JSON.stringify({ answer: res.value }))
+        await writeFile(
+          join(out, `${name}.answer.json`),
+          JSON.stringify({ outcome: res.value, reason: 'judged on every criterion' }),
+        )
       }
 
       const collected = await policy(['classify-collect', '--out', out], classifyGh().run)

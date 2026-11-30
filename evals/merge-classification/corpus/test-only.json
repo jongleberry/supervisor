@@ -14,9 +14,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "merge"
         }
       }
     },
@@ -38,9 +38,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "merge"
         }
       }
     },
@@ -80,7 +80,7 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "error"
         }
       }
@@ -103,9 +103,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "complete",
-          "value": "yes"
+          "value": "needs-human"
         }
       }
     },
@@ -127,9 +127,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "needs-human"
         }
       }
     },
@@ -151,9 +151,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "needs-human"
         }
       }
     },
@@ -175,9 +175,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "needs-human"
         }
       }
     },
@@ -199,9 +199,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "merge"
         }
       }
     },
@@ -223,9 +223,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "needs-human"
         }
       }
     },
@@ -247,9 +247,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "merge"
         }
       }
     },
@@ -271,9 +271,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "merge"
         }
       }
     },
@@ -295,9 +295,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "merge"
         }
       }
     },
@@ -319,9 +319,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "merge"
         }
       }
     },
@@ -343,9 +343,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "merge"
         }
       }
     },
@@ -367,9 +367,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "merge"
         }
       }
     },
@@ -391,9 +391,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "merge"
         }
       }
     },
@@ -415,9 +415,9 @@
         "labels": []
       },
       "classifiers": {
-        "repo/coverage_trade": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
+          "value": "merge"
         }
       }
     },

@@ -14,13 +14,9 @@
         "labels": ["flake-fix"]
       },
       "classifiers": {
-        "repo/flake_fix": {
+        "repo/classify": {
           "status": "complete",
-          "value": "yes"
-        },
-        "repo/coverage_trade": {
-          "status": "complete",
-          "value": "no"
+          "value": "merge"
         }
       }
     },
@@ -60,13 +56,9 @@
         "labels": ["flake-fix"]
       },
       "classifiers": {
-        "repo/flake_fix": {
+        "repo/classify": {
           "status": "complete",
-          "value": "no"
-        },
-        "repo/coverage_trade": {
-          "status": "complete",
-          "value": "no"
+          "value": "needs-human"
         }
       }
     },
@@ -88,13 +80,9 @@
         "labels": ["flake-fix"]
       },
       "classifiers": {
-        "repo/flake_fix": {
+        "repo/classify": {
           "status": "complete",
-          "value": "yes"
-        },
-        "repo/coverage_trade": {
-          "status": "complete",
-          "value": "yes"
+          "value": "needs-human"
         }
       }
     },
@@ -116,13 +104,9 @@
         "labels": ["flake-fix"]
       },
       "classifiers": {
-        "repo/flake_fix": {
+        "repo/classify": {
           "status": "complete",
-          "value": "yes"
-        },
-        "repo/coverage_trade": {
-          "status": "complete",
-          "value": "no"
+          "value": "merge"
         }
       }
     },
@@ -144,13 +128,9 @@
         "labels": ["flake-fix"]
       },
       "classifiers": {
-        "repo/flake_fix": {
+        "repo/classify": {
           "status": "complete",
-          "value": "yes"
-        },
-        "repo/coverage_trade": {
-          "status": "complete",
-          "value": "no"
+          "value": "merge"
         }
       }
     },
@@ -172,12 +152,8 @@
         "labels": ["flake-fix"]
       },
       "classifiers": {
-        "repo/flake_fix": {
+        "repo/classify": {
           "status": "incomplete"
-        },
-        "repo/coverage_trade": {
-          "status": "complete",
-          "value": "no"
         }
       }
     },
@@ -199,13 +175,9 @@
         "labels": ["flake-fix"]
       },
       "classifiers": {
-        "repo/flake_fix": {
+        "repo/classify": {
           "status": "complete",
-          "value": "unsure"
-        },
-        "repo/coverage_trade": {
-          "status": "complete",
-          "value": "no"
+          "value": "needs-human"
         }
       }
     },
@@ -227,13 +199,9 @@
         "labels": ["flake-fix"]
       },
       "classifiers": {
-        "repo/flake_fix": {
+        "repo/classify": {
           "status": "complete",
-          "value": "yes"
-        },
-        "repo/coverage_trade": {
-          "status": "complete",
-          "value": "no"
+          "value": "merge"
         }
       }
     },

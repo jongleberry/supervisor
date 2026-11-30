@@ -7,7 +7,7 @@ rules:
       claude: comments
       seats: 1
     override:
-      - if: 'repo/flake_fix = yes'
+      - if: 'repo/classify = yes'
         verdict:
           claude: approves
           seats:

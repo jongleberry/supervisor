@@ -7,7 +7,7 @@ import { policyDir } from './helpers/pull.js'
 describe('supervisor policy classify-prepare, with no --dir', () => {
   it('reads the policy directory from the supervisor config, as policy check does', async () => {
     const config = await writePolicyConfig(await tempDir(), 'config.json', {
-      policy: policyDir('classify-flake-fix'),
+      policy: policyDir('classify-single'),
       requiredAlwaysHuman: [],
     })
     const result = await policy(
@@ -17,7 +17,7 @@ describe('supervisor policy classify-prepare, with no --dir', () => {
     )
     expect(result.code).toBe(0)
     expect(JSON.parse(result.stdout).classifiers.map((c: { name: string }) => c.name)).toEqual([
-      'flake_fix',
+      'classify',
     ])
   })
 
@@ -26,14 +26,7 @@ describe('supervisor policy classify-prepare, with no --dir', () => {
       policy: join(await tempDir(), 'none'),
     })
     const result = await policy(
-      [
-        'classify-prepare',
-        ...PR,
-        '--dir',
-        policyDir('classify-flake-fix'),
-        '--out',
-        await tempDir(),
-      ],
+      ['classify-prepare', ...PR, '--dir', policyDir('classify-single'), '--out', await tempDir()],
       classifyGh().run,
       { SUPERVISOR_CONFIG: config },
     )

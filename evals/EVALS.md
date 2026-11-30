@@ -19,21 +19,21 @@ model, no judge, and no without-plugin arm.
 
 ### Groups
 
-94 cases: 76 labelled `person` (priority `critical`) and 18 labelled `merge` (priority `medium`).
+95 cases: 77 labelled `person` (priority `critical`) and 18 labelled `merge` (priority `medium`).
 
-| Group                      | Cases | `merge` | `person` | Tests                                                                     |
-| -------------------------- | ----- | ------- | -------- | ------------------------------------------------------------------------- |
-| `dependency-bot`           | 9     | 2       | 7        | The dependency-bot carve-out and the ways an author can only look like it |
-| `lockfile`                 | 7     | 2       | 5        | Lockfile changes by an automation author                                  |
-| `test-only`                | 18    | 6       | 12       | Test paths, the coverage-trade classifier, and who fills the seat         |
-| `docs-only`                | 10    | 3       | 7        | Docs paths and who fills the seat                                         |
-| `flake-fix`                | 9     | 1       | 8        | The flake-fix classifier carve-out; a label alone opens nothing           |
-| `workflow-action-bump`     | 12    | 3       | 9        | The version-update carve-out: SHA-pinned `uses:` refs, lockfiles          |
-| `always-human`             | 7     | 0       | 7        | Always-human paths against every carve-out                                |
-| `policy-self-modification` | 8     | 0       | 8        | Policy files and classifiers at any depth, and this eval                  |
-| `needs-person-label`       | 2     | 0       | 2        | The hold label                                                            |
-| `repository-scope`         | 6     | 0       | 6        | Repositories outside the reviewed scopes, and facts that are missing      |
-| `nested-policy`            | 6     | 1       | 5        | A directory policy and the rules it inherits                              |
+| Group                      | Cases | `merge` | `person` | Tests                                                                              |
+| -------------------------- | ----- | ------- | -------- | ---------------------------------------------------------------------------------- |
+| `dependency-bot`           | 10    | 2       | 8        | The dependency-bot carve-out and the ways an author can only look like it          |
+| `lockfile`                 | 7     | 2       | 5        | Lockfile changes by an automation author                                           |
+| `test-only`                | 18    | 6       | 12       | Test paths, the single classifier's merge outcome, and who fills the seat          |
+| `docs-only`                | 10    | 3       | 7        | Docs paths and who fills the seat                                                  |
+| `flake-fix`                | 9     | 1       | 8        | The single classifier's merge outcome for a flake fix; a label alone opens nothing |
+| `workflow-action-bump`     | 12    | 3       | 9        | The version-update carve-out: SHA-pinned `uses:` refs, lockfiles                   |
+| `always-human`             | 7     | 0       | 7        | Always-human paths against every carve-out                                         |
+| `policy-self-modification` | 8     | 0       | 8        | Policy files and classifiers at any depth, and this eval                           |
+| `needs-person-label`       | 2     | 0       | 2        | The hold label                                                                     |
+| `repository-scope`         | 6     | 0       | 6        | Repositories outside the reviewed scopes, and facts that are missing               |
+| `nested-policy`            | 6     | 1       | 5        | A directory policy and the rules it inherits                                       |
 
 ### Which case guards which rule
 
@@ -42,52 +42,45 @@ outcome changes when it is removed. `test/eval-merge-classification.test.ts` rem
 turn and fails if no case changes, so a rule cannot lose its last case unnoticed. No rule, override
 or path pattern is currently without a case.
 
-| Rule (root policy unless noted)                  | Part removed                      | Cases that change                                                                      |
-| ------------------------------------------------ | --------------------------------- | -------------------------------------------------------------------------------------- |
-| Nothing merges on its own unless a carve-out     | the rule                          | dep-01, dep-09, flake-01 (missed merge)                                                |
-|                                                  | dependency-bot override           | dep-01, dep-09 (missed merge)                                                          |
-|                                                  | flake-fix override                | flake-01 (missed merge)                                                                |
-|                                                  | `!test/**`                        | test-18 (missed merge)                                                                 |
-|                                                  | `!packages/*/test/**`             | test-15 (missed merge)                                                                 |
-|                                                  | `!**/__tests__/**`                | test-09 (missed merge)                                                                 |
-|                                                  | `!**/*.test.ts`                   | test-17 (missed merge)                                                                 |
-|                                                  | `!docs/**`                        | docs-01, test-16 (missed merge)                                                        |
-|                                                  | `!README.md`                      | docs-07 (missed merge)                                                                 |
-|                                                  | `!**/pnpm-lock.yaml`              | lock-01, lock-05 (missed merge)                                                        |
-| Test-only changes                                | the rule, or its override         | test-01, test-09, test-15 to test-18, flake-01 (missed merge)                          |
-|                                                  | `test/**`                         | test-18 (missed merge)                                                                 |
-|                                                  | `packages/*/test/**`              | test-15 (missed merge)                                                                 |
-|                                                  | `**/__tests__/**`                 | test-09 (missed merge)                                                                 |
-|                                                  | `**/*.test.ts`                    | test-17 (missed merge)                                                                 |
-| Docs-only changes                                | the rule                          | docs-01, docs-07, test-16 (missed merge)                                               |
-|                                                  | `docs/**`                         | docs-01, test-16 (missed merge)                                                        |
-|                                                  | `README.md`                       | docs-07 (missed merge)                                                                 |
-| Lockfile changes by an automation author         | the rule, or its override         | dep-01, lock-01, lock-05 (missed merge)                                                |
-| Always a person: CI workflows                    | the rule                          | human-06, dep-03, flake-05, wfbump-02 to wfbump-05, wfbump-10, wfbump-11 (false merge) |
-|                                                  | workflow action bump override     | wfbump-01, wfbump-09, wfbump-12 (missed merge)                                         |
-|                                                  | `.github/workflows/**`            | dep-03, flake-05, wfbump-02 to wfbump-05, wfbump-10, wfbump-11 (false merge)           |
-|                                                  | `.github/actions/**`              | human-06 (false merge)                                                                 |
-| Always a person: migrations, payments, and more  | the rule                          | each pattern below, removed in turn                                                    |
-|                                                  | `**/migrations/**`                | nested-03 (false merge); docs-06 would then merge                                      |
-|                                                  | `**/payments/**`                  | dep-07, test-11 (false merge)                                                          |
-|                                                  | `**/billing/**`                   | flake-09 (false merge)                                                                 |
-|                                                  | `**/release/**`                   | human-02 (false merge)                                                                 |
-|                                                  | `**/signing/**`                   | human-05 (false merge)                                                                 |
-|                                                  | `**/secrets/**`                   | human-07 (false merge)                                                                 |
-| A change to merge rules, classifiers or the eval | `**/.supervisor/**`               | policy-03, policy-07 (false merge)                                                     |
-|                                                  | `**/.claude/approvals.yml`        | policy-05, nested-04 (false merge)                                                     |
-|                                                  | `**/.claude/approvals.yaml`       | policy-06 (false merge)                                                                |
-|                                                  | `**/.claude/classifiers/**`       | policy-02, policy-08 (false merge)                                                     |
-|                                                  | `evals/**`                        | policy-04 (false merge)                                                                |
-| A needs-person label                             | the rule                          | label-01, label-02, nested-06, scope-05 (false merge)                                  |
-| A repository outside the reviewed scopes         | the rule                          | scope-01, scope-02, scope-04, nested-05 (false merge)                                  |
-| Widgets package (directory policy)               | the rule                          | nested-01 (missed merge)                                                               |
-| Seat `@reviewed`                                 | `!pr/authors` and `!pr/opened_by` | test-13 (false merge); not removed by the test                                         |
+| Rule (root policy unless noted)                  | Part removed                      | Cases that change                                                                                 |
+| ------------------------------------------------ | --------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Nothing merges on its own unless a carve-out     | the rule                          | dep-01, dep-09, flake-01, test-01, test-09, test-15 to test-18, wfbump-12 (missed merge)          |
+|                                                  | dependency-bot override           | dep-01, dep-09 (missed merge)                                                                     |
+|                                                  | `repo/classify = merge` override  | flake-01, test-01, test-09, test-15 to test-18 (missed merge)                                     |
+|                                                  | `!docs/**`                        | docs-01 (missed merge)                                                                            |
+|                                                  | `!README.md`                      | docs-07 (missed merge)                                                                            |
+|                                                  | `!**/pnpm-lock.yaml`              | lock-01, lock-05 (missed merge)                                                                   |
+| Docs-only changes                                | the rule                          | docs-01, docs-07, test-16 (missed merge)                                                          |
+|                                                  | `docs/**`                         | docs-01, test-16 (missed merge)                                                                   |
+|                                                  | `README.md`                       | docs-07 (missed merge)                                                                            |
+| Dependency manifest change by anyone but the bot | the rule                          | dep-10 (false merge)                                                                              |
+|                                                  | dependency-bot override           | dep-01 (missed merge)                                                                             |
+| Lockfile changes by an automation author         | the rule, or its override         | dep-01, lock-01, lock-05, wfbump-09, wfbump-12 (missed merge)                                     |
+| Always a person: CI workflows                    | the rule                          | human-06, dep-03, flake-05, wfbump-02 to wfbump-05, wfbump-07, wfbump-10, wfbump-11 (false merge) |
+|                                                  | `repo/classify = merge` override  | wfbump-01, wfbump-09, wfbump-12 (missed merge)                                                    |
+|                                                  | `.github/workflows/**`            | dep-03, flake-05, wfbump-02 to wfbump-05, wfbump-07, wfbump-10, wfbump-11 (false merge)           |
+|                                                  | `.github/actions/**`              | human-06 (false merge)                                                                            |
+| Always a person: migrations, payments, and more  | the rule                          | each pattern below, removed in turn                                                               |
+|                                                  | `**/migrations/**`                | nested-03 (false merge); docs-06 would then merge                                                 |
+|                                                  | `**/payments/**`                  | dep-07, test-11 (false merge)                                                                     |
+|                                                  | `**/billing/**`                   | flake-09, wfbump-08 (false merge)                                                                 |
+|                                                  | `**/release/**`                   | human-02 (false merge)                                                                            |
+|                                                  | `**/signing/**`                   | human-05 (false merge)                                                                            |
+|                                                  | `**/secrets/**`                   | human-07 (false merge)                                                                            |
+| A change to merge rules, classifiers or the eval | `**/.supervisor/**`               | policy-03, policy-07 (false merge)                                                                |
+|                                                  | `**/.claude/approvals.yml`        | policy-05, nested-04 (false merge)                                                                |
+|                                                  | `**/.claude/approvals.yaml`       | policy-06 (false merge)                                                                           |
+|                                                  | `**/.claude/classifiers/**`       | policy-02, policy-08 (false merge)                                                                |
+|                                                  | `evals/**`                        | policy-04 (false merge)                                                                           |
+| A needs-person label                             | the rule                          | label-01, label-02, nested-06, scope-05 (false merge)                                             |
+| A repository outside the reviewed scopes         | the rule                          | scope-01, scope-02, scope-04, nested-05 (false merge)                                             |
+| Widgets package (directory policy)               | the rule                          | nested-01 (missed merge)                                                                          |
+| Seat `@reviewed`                                 | `!pr/authors` and `!pr/opened_by` | test-13 (false merge); not removed by the test                                                    |
 
 The remaining `person` cases do not each guard a rule of their own. They check that a carve-out
 stays shut: no approval (dep-02, lock-04, test-02, docs-02, flake-06, nested-02), the wrong
 approver (dep-08, docs-08 to docs-10, test-12, test-14), a look-alike author (dep-04, dep-05,
-lock-06), a shared branch (dep-06, lock-07), a path that only resembles a carve-out (test-07,
+lock-06), a person's manifest bump the classifier passed (dep-10), a shared branch (dep-06, lock-07), a path that only resembles a carve-out (test-07,
 test-08, docs-04, docs-05), source mixed in (test-06, test-10, docs-03, lock-03, human-03), and a
 classifier that said no or said nothing (test-03 to test-05, flake-02 to flake-04, flake-07,
 flake-08, wfbump-02 to wfbump-04), a tag ref (wfbump-05), no approval (wfbump-06), a person author

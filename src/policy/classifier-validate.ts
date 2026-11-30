@@ -1,6 +1,7 @@
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { loadClassifierDef, type ClassifierDef, type ClassifierOutput } from './classifier-def.js'
+import { definitionConflict } from './classify-conflict.js'
 import { findClassifiers } from './classify-find.js'
 import {
   PolicyLoadError,
@@ -91,7 +92,10 @@ export async function validateClassifiers(
 ): Promise<void> {
   const errors: PolicyValidationError[] = []
   const defs = new Map<string, ClassifierDef>()
-  for (const { name, classifiers, error } of findClassifiers(policies, rootOf)) {
+  for (const found of findClassifiers(policies, rootOf)) {
+    const { name, classifiers, error } = found
+    const conflict = await definitionConflict(found)
+    if (conflict) errors.push({ file: join(classifiers, name), path: '$', message: conflict })
     const dir = join(classifiers, name)
     if (!(await exists(dir))) {
       errors.push({ file: dir, path: '$', message: `Classifier 'repo/${name}' has no folder` })

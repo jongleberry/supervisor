@@ -150,7 +150,7 @@ Requires `@jongleberry/supervisor` 0.5.9 or newer (`pnpm add -g @jongleberry/sup
   version updates of existing dependencies in manifests or lockfiles, never an added or removed
   dependency), is a dependency bump that merges once the
   trusted reviewer approves; a tag or branch ref, a new or removed `uses:` step, or any other
-  change there still waits, and with no `repo/workflow_action_bump` result it is not a bump):
+  change there still waits, and with no `repo/classify` result, or any outcome but `merge`, it is not a bump):
   `code-reviewer run --repo <repo> --pr <n>`, or a message to the code-reviewer session. A
   review-tier subagent is only a second opinion, used when code-reviewer's result looks doubtful (a
   finding that contradicts the diff, or an approval of something plainly wrong). When the second
