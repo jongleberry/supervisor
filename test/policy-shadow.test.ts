@@ -131,7 +131,7 @@ describe('shadowRules', () => {
     const files = [file('src/index.ts'), file('lib/util.ts')]
     const { json } = await run(dir, ['Source changes merge once reviewed'], 'classify', files)
     expect(json.nextStep.action).toBe('collect_classifiers')
-    expect(json.nextStep.missing).toEqual(['repo/flake_fix'])
+    expect(json.nextStep.missing).toEqual(['repo/classify'])
   })
 
   it('is validated as unique one-line purposes', () => {
