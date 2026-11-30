@@ -21,11 +21,35 @@ describe('milestone completion audit', () => {
     const dispositioned = [
       body,
       'Closes #11',
-      '## Related issues\n\nRefs #11\nPart of example-org/example-repo#12',
+      '## Related issues\n\nRefs #11: shares the schema\nPart of example-org/example-repo#12\n  continues in the follow-up',
       '<!-- issue-audit: keep-open #11 because evidence-gated: waiting -->',
       '<!-- issue-audit: keep-open #12 because locally-actionable: later -->\nCloses #13',
     ].join('\n')
     expect((await auditPr(gh.run, REPO, 7, dispositioned)).errors).toEqual([])
+  })
+
+  it('requires an explanation after Refs and Part of', async () => {
+    const gh = world({
+      ...base,
+      issues: { '10': milestoneIssue('OPEN', M) },
+      milestone: siblings(4),
+    })
+    const bare = [
+      '## Related issues',
+      'Refs #11',
+      'Part of #12 -',
+      '- Refs #13',
+      '- Refs #13 (  ).',
+      '  - nested bullet',
+      '',
+      'Refs #11',
+      '- other bullet',
+      'Refs #12',
+    ].join('\n')
+    expect((await auditPr(gh.run, REPO, 7, `${body}\n${bare}`)).errors).toHaveLength(3)
+    const explained =
+      '## Related issues\nRefs #11 shares code\n- Refs #12\n  because of #12\nPart of #13\n  ...\n  see notes'
+    expect((await auditPr(gh.run, REPO, 7, `${body}\n${explained}`)).errors).toEqual([])
   })
 
   it('ignores refs outside the related issues section, comments and code', async () => {
@@ -91,7 +115,7 @@ describe('milestone completion audit', () => {
       gh.run,
       REPO,
       7,
-      `Closes ${REPO.toUpperCase()}#10\n## Related issues\nRefs ${REPO}#11`,
+      `Closes ${REPO.toUpperCase()}#10\n## Related issues\nRefs ${REPO}#11 - same area`,
     )
     expect(audit.errors).toHaveLength(0)
   })

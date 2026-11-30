@@ -4,7 +4,7 @@ export interface Surfaces {
   exports: string[]
   routes: string[]
   scripts: string[]
-  /** Changed, non-deleted `package.json` paths, to read removed scripts from. */
+  /** Changed or deleted `package.json` paths, to read removed scripts from. */
   packageJsons: string[]
 }
 
@@ -53,22 +53,29 @@ function exportNames(content: string, inBlock: boolean): { names: string[]; inBl
 function removedExports(lines: string[]): string[] {
   const removed = new Set<string>()
   const added = new Set<string>()
-  let inBlock = false
+  // Each side of the diff has its own view of whether it is inside a multi-line `export {` block.
+  let oldIn = false
+  let newIn = false
   for (const line of lines) {
     if (line.startsWith('@@')) {
       // Git names the last unindented line above a hunk in its header, so an `export {` opener
       // further up than the context lines is still visible there.
       const opener = BRACE_RE.exec(line.replace(/^@@[^@]*@@ ?/, ''))
-      inBlock = opener !== null && opener[2] === undefined
+      oldIn = newIn = opener !== null && opener[2] === undefined
       continue
     }
     const kind = line[0]
     if (kind !== '-' && kind !== '+' && kind !== ' ') continue
-    const read = exportNames(line.slice(1), inBlock)
-    inBlock = read.inBlock
-    for (const name of read.names) {
-      if (kind === '-') removed.add(name)
-      if (kind === '+') added.add(name)
+    const content = line.slice(1)
+    if (kind !== '+') {
+      const read = exportNames(content, oldIn)
+      oldIn = read.inBlock
+      if (kind === '-') for (const name of read.names) removed.add(name)
+    }
+    if (kind !== '-') {
+      const read = exportNames(content, newIn)
+      newIn = read.inBlock
+      if (kind === '+') for (const name of read.names) added.add(name)
     }
   }
   return [...removed].filter((name) => !added.has(name))
@@ -94,9 +101,8 @@ export function parseDiffSurfaces(diff: string, route: RouteParser = appRouterRo
       const found = route(oldPath)
       if (found) surfaces.routes.push(found)
     }
-    if (!deleted && newPath && /(?:^|\/)package\.json$/.test(newPath)) {
-      surfaces.packageJsons.push(newPath)
-    }
+    const manifest = deleted ? oldPath : newPath
+    if (manifest && /(?:^|\/)package\.json$/.test(manifest)) surfaces.packageJsons.push(manifest)
     if (hunk !== -1 && /\.[cm]?[jt]sx?$/.test(oldPath ?? '')) {
       surfaces.exports.push(...removedExports(lines.slice(hunk)))
     }
@@ -104,15 +110,15 @@ export function parseDiffSurfaces(diff: string, route: RouteParser = appRouterRo
   return surfaces
 }
 
-/** Script names in `base` but not in `head`; unparseable or missing JSON counts as no scripts. */
+/**
+ * Script names in `base` but not in `head`. Empty text counts as no scripts, so a manifest added
+ * or deleted by the PR is fine; text that is not valid JSON throws, so the caller can skip it.
+ */
 export function removedScripts(base: string, head: string): string[] {
   const read = (text: string): string[] => {
-    try {
-      const scripts = (JSON.parse(text) as { scripts?: Record<string, unknown> }).scripts
-      return scripts !== null && typeof scripts === 'object' ? Object.keys(scripts) : []
-    } catch {
-      return []
-    }
+    if (text.trim() === '') return []
+    const scripts = (JSON.parse(text) as { scripts?: Record<string, unknown> } | null)?.scripts
+    return scripts !== null && typeof scripts === 'object' ? Object.keys(scripts) : []
   }
   const after = new Set(read(head))
   return read(base).filter((name) => !after.has(name))

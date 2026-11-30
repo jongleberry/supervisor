@@ -22,8 +22,9 @@ async function readFileAt(run: RunProcess, repo: string, path: string, ref: stri
 }
 
 /**
- * Adds scripts removed from changed package.json files, read at the PR base and head. A
- * manifest that cannot be read is skipped with a warning, never reported as all scripts removed.
+ * Adds scripts removed from changed package.json files, read at the merge base (so scripts the
+ * base branch gained after the PR branched do not count) and the head. A manifest that cannot be
+ * read or parsed is skipped with a warning, never reported as all scripts removed.
  */
 export async function withRemovedScripts(
   run: RunProcess,
@@ -38,11 +39,18 @@ export async function withRemovedScripts(
     'api pull refs',
   )
   const { base, head } = raw as { base: string; head: string }
+  const mergeBase = (
+    await runGh(
+      run,
+      ['api', `repos/${repository}/compare/${base}...${head}`, '--jq', '.merge_base_commit.sha'],
+      'api compare',
+    )
+  ).trim()
   const scripts: string[] = []
   const warnings: string[] = []
   for (const path of surfaces.packageJsons) {
     try {
-      const before = await readFileAt(run, repository, path, base)
+      const before = await readFileAt(run, repository, path, mergeBase)
       scripts.push(...removedScripts(before, await readFileAt(run, repository, path, head)))
     } catch (error) {
       warnings.push(`Removed scripts of ${path} were not checked: ${(error as Error).message}`)
@@ -70,9 +78,15 @@ export async function withLocalRemovedScripts(
   const from = mergeBase.stdout.trim()
   const scripts: string[] = []
   for (const path of surfaces.packageJsons) {
-    const before = await gitShow(run, cwd, `${from}:${path}`)
-    const after = await gitShow(run, cwd, `${head}:${path}`)
-    if (before !== undefined && after !== undefined) scripts.push(...removedScripts(before, after))
+    // Advisory path: a failed `git show` or an unparseable manifest silently contributes no
+    // scripts. A path missing on a side (added or deleted manifest) reads as empty.
+    const before = (await gitShow(run, cwd, `${from}:${path}`)) ?? ''
+    const after = (await gitShow(run, cwd, `${head}:${path}`)) ?? ''
+    try {
+      scripts.push(...removedScripts(before, after))
+    } catch {
+      continue
+    }
   }
   return { ...surfaces, scripts }
 }

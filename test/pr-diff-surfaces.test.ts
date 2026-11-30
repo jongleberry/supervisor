@@ -83,6 +83,21 @@ describe('parseDiffSurfaces', () => {
     expect(parseDiffSurfaces(hunk('function other() {')).exports).toEqual(['epsilon'])
   })
 
+  it('tracks export blocks separately on the old and new side', () => {
+    const diff = edit(
+      'src/a.ts',
+      ' export {',
+      '-  alpha }',
+      '+  alpha,',
+      '+  beta,',
+      '+}',
+      ' const next = 1',
+    )
+    expect(parseDiffSurfaces(diff).exports).toEqual([])
+    const dropped = edit('src/a.ts', ' export {', '-  alpha,', '-  beta }', '+  alpha,', '+}')
+    expect(parseDiffSurfaces(dropped).exports).toEqual(['beta'])
+  })
+
   it('reads deleted files, routes, renames and package.json paths', () => {
     const diff = [
       'diff --git a/src/app/(group)/billing/[id]/page.tsx b/src/app/(group)/billing/[id]/page.tsx',
@@ -116,7 +131,7 @@ describe('parseDiffSurfaces', () => {
       '"gone/package.json"',
     ])
     expect(surfaces.routes).toEqual(['/billing', '/old'])
-    expect(surfaces.packageJsons).toEqual(['pkg/package.json'])
+    expect(surfaces.packageJsons).toEqual(['pkg/package.json', 'gone/package.json'])
     expect(surfaces.exports).toEqual(['libThing'])
   })
 
@@ -139,6 +154,10 @@ describe('removedScripts', () => {
     expect(removedScripts(base, JSON.stringify({}))).toEqual(['build', 'old'])
     expect(removedScripts('', base)).toEqual([])
     expect(removedScripts('{"scripts": null}', base)).toEqual([])
+    expect(removedScripts('null', base)).toEqual([])
+    expect(removedScripts(base, '  \n')).toEqual(['build', 'old'])
+    expect(() => removedScripts(base, '{ nope')).toThrow(SyntaxError)
+    expect(() => removedScripts('{ nope', base)).toThrow(SyntaxError)
   })
 })
 

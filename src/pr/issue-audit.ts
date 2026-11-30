@@ -44,9 +44,21 @@ function relatedIssuesSection(text: string): string {
   return lines.join('\n')
 }
 
+/** True when text follows a `Refs` on its line or on its indented continuation lines. */
+function explained(rest: string, following: string[]): boolean {
+  const words = (text: string) => /[\p{L}\p{N}]/u.test(text)
+  if (words(rest)) return true
+  for (const line of following) {
+    if (!/^[ \t]+\S/.test(line) || /^\s*[-*+]\s/.test(line)) return false
+    if (words(line)) return true
+  }
+  return false
+}
+
 /**
  * Reads how a description dispositions issues. Text in a code fence or inline code never counts,
- * and `Refs` and `Part of` count only in the related-issues section outside HTML comments.
+ * and `Refs` and `Part of` count only in the related-issues section outside HTML comments, and
+ * only with an explanation on the same line or an indented continuation line.
  */
 export function parseDispositions(body: string, repository: string): Dispositions {
   const clean = stripInlineCode(stripCodeFences(body))
@@ -54,9 +66,14 @@ export function parseDispositions(body: string, repository: string): Disposition
   const closes = new Set<string>()
   for (const m of visible.matchAll(CLOSING_RE)) closes.add(issueKey(repository, m[2]!, m[1]))
   const refs = new Set<string>()
-  for (const m of relatedIssuesSection(visible).matchAll(REFS_RE)) {
-    refs.add(issueKey(repository, m[2]!, m[1]))
-  }
+  const related = relatedIssuesSection(visible).split('\n')
+  related.forEach((line, index) => {
+    for (const m of line.matchAll(REFS_RE)) {
+      if (explained(line.slice(m.index + m[0].length), related.slice(index + 1))) {
+        refs.add(issueKey(repository, m[2]!, m[1]))
+      }
+    }
+  })
   const keepOpen = new Set<string>()
   for (const m of clean.matchAll(MARKER_RE)) {
     const valid =

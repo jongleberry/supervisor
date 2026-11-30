@@ -96,7 +96,7 @@ describe('package manifest reads', () => {
     const gh = world({
       diff: ok(PACKAGE_DIFF),
       search,
-      contents: (ref) => (ref === 'b1' ? notFound : undefined),
+      contents: (ref) => (ref === 'm1' ? notFound : undefined),
     })
     expect(await auditPr(gh.run, REPO, 7, '')).toEqual({ errors: [], advisories: [], warnings: [] })
     expect(gh.calls.some((c) => c.args[0] === 'issue')).toBe(false)
@@ -104,7 +104,7 @@ describe('package manifest reads', () => {
 
   it.each([
     ['head', 'h1'],
-    ['base', 'b1'],
+    ['merge base', 'm1'],
   ])('skips the scripts and warns on a transient failure at the %s', async (_label, ref) => {
     const gh = world({
       diff: ok(PACKAGE_DIFF),
@@ -117,5 +117,51 @@ describe('package manifest reads', () => {
       'Removed scripts of package.json were not checked: gh api contents exited 1: HTTP 502: bad gateway',
     ])
     expect(gh.calls.some((c) => c.args[0] === 'issue')).toBe(false)
+  })
+
+  it('reads the base side at the merge base, not the base branch tip', async () => {
+    const gh = world({
+      diff: ok(PACKAGE_DIFF),
+      search,
+      contents: (ref) =>
+        ref === 'b1' ? ok('{"scripts":{"keep":"1","legacy-task":"2","gained":"3"}}') : undefined,
+    })
+    const audit = await auditPr(gh.run, REPO, 7, '')
+    expect(audit.warnings).toEqual([])
+    const search_ = gh.calls.find((c) => c.args[0] === 'issue')!.args.join(' ')
+    expect(search_).toContain('legacy-task')
+    expect(search_).not.toContain('gained')
+    expect(gh.calls.some((c) => c.args.some((a) => a.endsWith('ref=b1')))).toBe(false)
+  })
+
+  it.each([
+    ['head', 'h1'],
+    ['merge base', 'm1'],
+  ])('skips the scripts and warns when the manifest at the %s is not JSON', async (_l, ref) => {
+    const gh = world({
+      diff: ok(PACKAGE_DIFF),
+      search,
+      contents: (at) => (at === ref ? ok('{ not json') : undefined),
+    })
+    const audit = await auditPr(gh.run, REPO, 7, '')
+    expect(audit.errors).toEqual([])
+    expect(audit.warnings).toHaveLength(1)
+    expect(audit.warnings[0]).toContain('Removed scripts of package.json were not checked')
+    expect(gh.calls.some((c) => c.args[0] === 'issue')).toBe(false)
+  })
+
+  it('treats a manifest deleted at the head as removing every script', async () => {
+    const gh = world({
+      diff: ok(PACKAGE_DIFF),
+      search,
+      contents: (ref) => (ref === 'h1' ? notFound : undefined),
+    })
+    await auditPr(gh.run, REPO, 7, '')
+    const terms = gh.calls
+      .filter((c) => c.args[0] === 'issue')
+      .map((c) => c.args.join(' '))
+      .join('\n')
+    expect(terms).toContain('keep')
+    expect(terms).toContain('legacy-task')
   })
 })

@@ -22,7 +22,7 @@ export interface World {
   files?: ProcessResult
   /** The project items query of an issue, when it should not come from `issues`. */
   projectItems?: ProcessResult
-  /** A package.json read, by ref (`b1` base, `h1` head). */
+  /** A package.json read, by ref (`m1` merge base, `h1` head, `b1` base branch tip). */
   contents?: (ref: string) => ProcessResult | undefined
 }
 
@@ -44,11 +44,13 @@ export function world(w: World) {
     if (query?.includes('ProjectV2')) return w.project ?? okJson({ data: { node: { items: {} } } })
     if (args.includes('--paginate')) return w.files ?? okJson([])
     if (args.includes('Accept: application/vnd.github.diff')) return w.diff ?? fail()
+    if (args.some((a) => a.includes('/compare/'))) return ok('m1\n')
     if (args.includes('--jq')) return okJson({ base: 'b1', head: 'h1' })
     if (args.some((a) => a.includes('/contents/'))) {
-      const atBase = args.some((a) => a.endsWith('ref=b1'))
+      const ref = args.find((a) => a.includes('ref='))!.split('ref=')[1]!
+      const atBase = ref !== 'h1'
       return (
-        w.contents?.(atBase ? 'b1' : 'h1') ??
+        w.contents?.(ref) ??
         ok(atBase ? '{"scripts":{"keep":"1","legacy-task":"2"}}' : '{"scripts":{"keep":"1"}}')
       )
     }
