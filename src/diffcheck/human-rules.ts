@@ -1,5 +1,12 @@
 import { isProtectedPath } from '../policy/protected.js'
-import { PRIVATE_KEY, SECRET_LITERAL, SECRET_TOKEN, hitLine } from './secrets.js'
+import {
+  MAX_LINE,
+  PRIVATE_KEY,
+  SECRET_LITERAL,
+  SECRET_TOKEN,
+  hitLine,
+  longLineHit,
+} from './secrets.js'
 import type { DiffFile, Hit } from './types.js'
 
 export const DOC_FILE = /\.(md|mdx|txt|rst|adoc)$/i
@@ -25,6 +32,8 @@ interface ContentRule {
   /** `ci` limits the rule to CI files; `code` skips docs. */
   scope: 'ci' | 'code'
   pattern: RegExp
+  /** A second pattern the same line must also match, so no pattern needs an unbounded run between two words. */
+  also?: RegExp
   /** Whether a removed line counts too: dropping a lock or a permission changes what is held. */
   removed?: boolean
 }
@@ -57,7 +66,13 @@ const CONTENT_RULES: readonly ContentRule[] = [
     rule: 'irreversible delete',
     scope: 'code',
     pattern:
-      /\bDROP\s+(TABLE|COLUMN|DATABASE|SCHEMA|INDEX|VIEW)\b|\bTRUNCATE\s+TABLE\b|\bTRUNCATE\s+(?:ONLY\s+)?(?:"[^"]+"|\w+)(?:\.(?:"[^"]+"|\w+))*\s*(?:[;,'"`)*]|\b(?:CASCADE|RESTART|CONTINUE)\b|$)|\bDELETE\s+FROM\b|\brm\s+-\w*[rf]\w*\s|\bgit\s+push\b.*(--force\b|\s-f\b)|\bgit\s+reset\s+--hard\b|\bgit\s+clean\s+-\w*f|\b(aws\s+s3\s+(rm|rb)|terraform\s+destroy|tofu\s+destroy|kubectl\s+delete|gh\s+(repo|release)\s+delete)\b/i,
+      /\bDROP\s+(TABLE|COLUMN|DATABASE|SCHEMA|INDEX|VIEW)\b|\bTRUNCATE\s+TABLE\b|\bTRUNCATE\s+(?:ONLY\s+)?(?:"[^"]+"|\w+)(?:\.(?:"[^"]+"|\w+))*\s*(?:[;,'"`)*]|\b(?:CASCADE|RESTART|CONTINUE)\b|$)|\bDELETE\s+FROM\b|\brm\s+-[A-Za-z]*[rf]|\bgit\s+reset\s+--hard\b|\bgit\s+clean\s+-\w*f|\b(aws\s+s3\s+(rm|rb)|terraform\s+destroy|tofu\s+destroy|kubectl\s+delete|gh\s+(repo|release)\s+delete)\b/i,
+  },
+  {
+    rule: 'irreversible delete',
+    scope: 'code',
+    pattern: /\bgit\s+push\b/,
+    also: /--force\b|\s-f\b/,
   },
 ]
 
@@ -109,11 +124,15 @@ function contentHits(file: DiffFile): Hit[] {
   const doc = DOC_FILE.test(file.path)
   const hits: Hit[] = []
   for (const entry of file.lines) {
-    for (const { rule, scope, pattern, removed } of CONTENT_RULES) {
+    const sign = entry.kind === 'add' ? '+' : '-'
+    if (entry.text.length > MAX_LINE) {
+      if (!doc) hits.push(longLineHit('always-human', file, entry))
+      continue
+    }
+    for (const { rule, scope, pattern, also, removed } of CONTENT_RULES) {
       if (scope === 'ci' ? !ci : doc) continue
       if (entry.kind === 'remove' && !removed) continue
-      if (!pattern.test(entry.text)) continue
-      const sign = entry.kind === 'add' ? '+' : '-'
+      if (!pattern.test(entry.text) || (also && !also.test(entry.text))) continue
       hits.push({
         check: 'always-human',
         rule,

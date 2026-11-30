@@ -25,7 +25,7 @@ function entriesOf(line: DiffLine, testFile: boolean): Entry[] {
   const text = code(line.text)
   const last = testFile ? positional(text) : undefined
   if (last && (!last.closing || closesTestCall(line))) {
-    return [{ key: '#positional', value: last.value, line }]
+    return [{ key: last.key, value: last.value, line }]
   }
   return namedTimeouts(text).map(({ key, value }) => ({ key, value, line }))
 }

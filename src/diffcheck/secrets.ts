@@ -1,3 +1,5 @@
+import type { CheckName, DiffFile, DiffLine, Hit } from './types.js'
+
 /** Every pattern that marks a secret on a line; the rules and the masking share them. */
 export const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY-----/
 export const SECRET_TOKEN =
@@ -17,4 +19,13 @@ export function maskSecrets(text: string): string {
 /** A changed line as hit text: masked before it is cut, so a cut cannot leave half a secret. */
 export function hitLine(text: string, limit: number): string {
   return maskSecrets(text).trim().slice(0, limit)
+}
+
+/** A line longer than this is not scanned, since a pattern could stall on it; it is flagged instead. */
+export const MAX_LINE = 10_000
+
+/** The hit for a line too long to scan. Its text is never copied, as a cut could leave half a secret. */
+export function longLineHit(check: CheckName, file: DiffFile, line: DiffLine): Hit {
+  const text = `${line.kind === 'add' ? '+' : '-'}[line of ${line.text.length} characters]`
+  return { check, rule: 'unreadable line', file: file.path, line: line.line, text }
 }

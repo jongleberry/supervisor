@@ -4,10 +4,26 @@ import type { DiffLine } from './types.js'
 const TEST_CALL =
   /(?<![\w$.])(?:it|test|describe|suite|beforeEach|afterEach|beforeAll|afterAll)\b(?:\.\w+)*(?:\(.*\)|\[.*\])?\s*$/
 
+/** What can come before a `/` that starts a regex literal instead of dividing. */
+const OPERATOR = /[(,=:[!&|?{};+\-*%<>~^]/
+const KEYWORD = /\b(?:return|typeof|case|void|in|of|delete|throw|else|do|await|yield)$/
+
+/** Whether the `/` at `col` could start a regex literal: nothing, an operator or a keyword before it. */
+function startsRegex(text: string, col: number): boolean {
+  let end = col
+  while (end > 0 && /\s/.test(text[end - 1]!)) end -= 1
+  return (
+    end === 0 ||
+    OPERATOR.test(text[end - 1]!) ||
+    KEYWORD.test(text.slice(Math.max(0, end - 10), end))
+  )
+}
+
 /**
  * The text before the `(` that a closing `}, 2000)` line pairs with, found by scanning the hunk's lines
  * before it. Parentheses in strings and comments do not count. `undefined` when no opener is in the
- * hunk, or the hunk ends inside a block comment or template literal, so it cannot be read reliably.
+ * hunk, or the hunk ends inside a block comment or template literal, or a `/` could start a regex literal (whose
+ * quotes and brackets this scan does not read), so it cannot be read reliably.
  */
 function openerHead(line: DiffLine): string | undefined {
   const heads: string[] = []
@@ -29,7 +45,8 @@ function openerHead(line: DiffLine): string | undefined {
       else if (char === '/' && text[col + 1] === '*') {
         comment = true
         col += 1
-      } else if (char === "'" || char === '"' || char === '`') quote = char
+      } else if (char === '/' && startsRegex(text, col)) return undefined
+      else if (char === "'" || char === '"' || char === '`') quote = char
       else if (char === '(') heads.push(text.slice(0, col))
       else if (char === ')') heads.pop()
     }

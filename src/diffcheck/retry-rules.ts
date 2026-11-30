@@ -1,5 +1,5 @@
 import { changeHits, type Entry } from './compare.js'
-import { numberOf } from './timeout-value.js'
+import { blank, numberOf } from './timeout-value.js'
 import { code, isComment } from './timeout-rules.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
 
@@ -19,10 +19,13 @@ function entriesOf(line: DiffLine): Entry[] {
   if (isComment(line.text)) return []
   const text = code(line.text)
   const found = [KEY, CALL, FLAG].flatMap((pattern) =>
-    [...text.matchAll(pattern)].map(([, expr]) => count(expr)),
+    [...text.matchAll(pattern)].map((match) => ({
+      key: blank(text, match.index + match[0].length, match[1] ?? ''),
+      value: count(match[1]),
+    })),
   )
-  if (ACTION.test(text)) found.push(null)
-  return found.map((value) => ({ key: 'retry', value, line }))
+  if (ACTION.test(text)) found.push({ key: blank(text, text.length, ''), value: null })
+  return found.map(({ key, value }) => ({ key, value, line }))
 }
 
 /** Every added retry or raised retry count; a count of zero or a lower one is not a hit. */

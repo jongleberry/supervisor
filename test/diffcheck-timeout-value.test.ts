@@ -75,21 +75,22 @@ describe('timeout readers', () => {
     ["it('x', () => run(1, 2))", undefined],
     ['add(1, 20)', undefined],
   ])('positional %s', (text, expected) => {
-    expect(positional(text)).toEqual(expected)
+    expect(positional(text)).toMatchObject(expected ?? {})
+    expect(positional(text) === undefined).toBe(expected === undefined)
   })
 
   it.each([
-    ['timeout: 1000', [{ key: 'timeout', value: 1000 }]],
+    ['timeout: 1000', [{ key: 'timeout: #', value: 1000 }]],
     [
       '{ testTimeout: 5, hookTimeout }',
       [
-        { key: 'testtimeout', value: 5 },
-        { key: 'hooktimeout', value: null },
+        { key: '{ testTimeout: #, hookTimeout }', value: 5 },
+        { key: 'hooktimeout#shorthand', value: null },
       ],
     ],
-    ['jest.setTimeout(3000)', [{ key: 'settimeout', value: 3000 }]],
-    ['vitest --timeout 5000 --coverage', [{ key: '--timeout', value: 5000 }]],
-    ['run --timeout $LIMIT', [{ key: '--timeout', value: null }]],
+    ['jest.setTimeout(3000)', [{ key: 'jest.setTimeout(#)', value: 3000 }]],
+    ['vitest --timeout 5000 --coverage', [{ key: 'vitest --timeout #', value: 5000 }]],
+    ['run --timeout $LIMIT', [{ key: 'run --timeout #', value: null }]],
     ['new TimeoutError(x), { TimeoutError }', []],
     ['no setting here', []],
   ])('namedTimeouts %s', (text, expected) => {

@@ -7,10 +7,11 @@ const CALL = String.raw`(?:it|test|describe|suite|beforeEach|afterEach|beforeAll
 const LITERAL = new RegExp(`^${PRODUCT}$`)
 
 /** A closing `}, 2000)` line, a one-line `it('x', fn, 2000)`, and `it('x', () => {}, LIMIT)`. */
-const CLOSING = new RegExp(String.raw`^\s*\}\s*,\s*(${EXPR})${TAIL}`)
-const CALL_NUMBER = new RegExp(String.raw`^\s*${CALL}.*,\s*(${PRODUCT})${TAIL}`)
+const CLOSING = new RegExp(String.raw`^\s*\}\s*,\s*(${EXPR})${TAIL}`, 'd')
+const CALL_NUMBER = new RegExp(String.raw`^\s*${CALL}.*,\s*(${PRODUCT})${TAIL}`, 'd')
 const CALL_NAME = new RegExp(
   String.raw`^\s*${CALL}.*(?:=>|\bfunction\b).*\}\s*,\s*(${EXPR})${TAIL}`,
+  'd',
 )
 /**
  * A timeout key, setter or flag and what follows it: `timeout: x`, `testTimeout = x`, `setTimeout(x)`,
@@ -39,23 +40,43 @@ function timeoutOf(expr: string): number | null {
 }
 
 /** The timeout passed as the last argument of a test call, and whether it sits on a closing `}` line. */
-export function positional(text: string): { value: number | null; closing: boolean } | undefined {
+export function positional(
+  text: string,
+): { key: string; value: number | null; closing: boolean } | undefined {
   for (const pattern of [CLOSING, CALL_NUMBER, CALL_NAME]) {
-    const expr = pattern.exec(text)?.[1]
-    if (expr !== undefined) return { value: timeoutOf(expr), closing: pattern === CLOSING }
+    const found = pattern.exec(text)
+    const expr = found?.[1]
+    if (expr !== undefined) {
+      const key = blank(text, found!.indices![1]![1], expr)
+      return { key, value: timeoutOf(expr), closing: pattern === CLOSING }
+    }
   }
   return undefined
 }
 
+/**
+ * What a setting belongs to: its line with the value blanked, so a lowered timeout in one script or
+ * block never proves a raised one in another. `end` is where the value ends; the value runs to it.
+ */
+export function blank(text: string, end: number, value: string): string {
+  return `${text.slice(0, end - value.length)}#${text.slice(end)}`
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[,;]$/, '')
+}
+
 /** Every timeout setting on a line, by name, with its number or `null` when it is not a plain number. */
 export function namedTimeouts(text: string): { key: string; value: number | null }[] {
-  const keyed = [...text.matchAll(KEYED)].map(([, name, expr]) => ({
-    key: name!.toLowerCase(),
-    // A flag takes the next word only: `--timeout 5000 --coverage`.
-    value: timeoutOf(name!.startsWith('--') ? expr!.split(/\s/)[0]! : expr!),
-  }))
+  const keyed = [...text.matchAll(KEYED)].map((match) => {
+    const [whole, name, expr] = match
+    return {
+      key: blank(text, match.index + whole.length, expr!),
+      // A flag takes the next word only: `--timeout 5000 --coverage`.
+      value: timeoutOf(name!.startsWith('--') ? expr!.split(/\s/)[0]! : expr!),
+    }
+  })
   const bare = [...text.matchAll(SHORTHAND)].map(([, name]) => ({
-    key: name!.toLowerCase(),
+    key: `${name!.toLowerCase()}#shorthand`,
     value: null,
   }))
   return [...keyed, ...bare]
