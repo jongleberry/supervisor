@@ -1,5 +1,5 @@
 import type { ProcessOptions, RunProcess } from '../../src/state/process.js'
-import { graphqlReply, type PullFixture } from './gh.js'
+import { graphqlReply, liveReply, type PullFixture } from './gh.js'
 import { done, NOW, type LoopCliExtra } from './loop.js'
 
 export interface Call {
@@ -37,6 +37,8 @@ export interface WorldOptions {
   login?: string | number
   replies?: RelayReply[] | ((req: RelayRequest) => RelayReply)
   pulls?: Record<string, PullFixture>
+  /** Live REST pull request reads by `owner/repo#N`, as JSON; a missing key exits 1. */
+  live?: Record<string, unknown>
   onPoll?: (req: RelayRequest) => void | Promise<void>
 }
 
@@ -73,6 +75,7 @@ export function makeWorld(options: WorldOptions = {}): World {
     if (args[1] === '--paginate') {
       return done(options.listing ?? 'example-repo\tfalse\nother-repo\tfalse\n')
     }
+    if (args[1]?.startsWith('repos/')) return liveReply(args[1], options.live)
     const value = (name: string) => args.find((arg) => arg.startsWith(`${name}=`))!.slice(2)
     return graphqlReply(args, options.pulls?.[`${value('o')}/${value('n')}#${value('p')}`] ?? {})
   }

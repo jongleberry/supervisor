@@ -10,6 +10,14 @@ export interface PullFixture {
   reviews?: Array<Array<{ body: string | null; submittedAt: string | null }>>
 }
 
+/** Answer one `gh api repos/<owner>/<repo>/pulls/<N>` read; a string is raw stdout. */
+export function liveReply(path: string, live: Record<string, unknown> = {}): ProcessResult {
+  const [, owner, name, , number] = path.split('/')
+  const body = live[`${owner}/${name}#${number}`]
+  if (body === undefined) return done('', 1, 'Not Found')
+  return done(typeof body === 'string' ? body : JSON.stringify(body))
+}
+
 export const MERGED_AT = '2026-01-01T00:00:00Z'
 
 /** Answer one `gh api graphql` late-review call from a fixture, following its page cursor. */

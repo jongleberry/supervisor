@@ -5,6 +5,7 @@ import { checkLateReview } from '../state/late-review.js'
 import { arrayField, loadState, saveState, timestamp, withStateLock } from '../state/store.js'
 import type { WaitContext } from './context.js'
 import { compact, isDependencyBot, isMerge, refOf } from './events.js'
+import { markStale } from './stale.js'
 import { updateWatches } from './watches.js'
 
 /** How many clean merges state keeps until a wait reports them. */
@@ -92,7 +93,7 @@ export async function sweep(events: Json[], ctx: WaitContext): Promise<Sweep> {
       continue
     }
     if (!isMerge(event)) {
-      lines.push(compact(event))
+      lines.push(await markStale(ctx, event, compact(event)))
       raw.push(event)
       continue
     }

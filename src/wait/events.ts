@@ -64,7 +64,7 @@ export function isMerge(event: JsonObject): boolean {
 }
 
 /** The event's repository as `owner/repo`; the event's own owner fills in a bare name. */
-function fullRepo(event: JsonObject): string {
+export function fullRepo(event: JsonObject): string {
   const repo = typeof event.repo === 'string' ? event.repo : ''
   const owner = typeof event.owner === 'string' ? event.owner : ''
   return repo.includes('/') || owner === '' ? repo : `${owner}/${repo}`
