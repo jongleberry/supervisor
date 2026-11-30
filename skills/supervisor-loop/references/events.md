@@ -40,7 +40,7 @@ relaunched waits in `hh-last.json`), and `advanced?`. Each
 following line is one event with only its non-empty fields, in the order `id`, `repo` (as
 `<owner>/<repo>`), `event`,
 `action`, `prs`, `issue`, `reason`, `conclusion`, `workflow`, `runId`, `command`, `commentId`,
-`headSha`, `context`, `environment`, `sender`, `dependencyUpdate` (a `workflow_run` of the dependency bot's own update
+`headSha`, `context`, `environment`, `statusId`, `deploymentId`, `deploymentStatusId`, `sender`, `dependencyUpdate` (a `workflow_run` of the dependency bot's own update
 job), `merged`, and for a merge `unresolved`, `late`, `truncated`, or
 `lateReviewError`. A watch trigger is `{event: "watch", id, notify, note, prs}`.
 

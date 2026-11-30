@@ -58,6 +58,39 @@ describe('waitFilters', () => {
   })
 })
 
+describe('occurrence ids on status and deployment lines', () => {
+  it('prints the status id and the deployment and deployment-status ids from the payload', () => {
+    expect(compact({ id: 'a', event: 'status', payload: { id: 11, state: 'failure' } })).toEqual({
+      id: 'a',
+      event: 'status',
+      statusId: 11,
+    })
+    expect(
+      compact({
+        id: 'b',
+        event: 'deployment_status',
+        payload: { deployment: { id: 21 }, deployment_status: { id: 31 } },
+      }),
+    ).toEqual({ id: 'b', event: 'deployment_status', deploymentId: 21, deploymentStatusId: 31 })
+  })
+
+  it('omits an id the payload does not carry as a number', () => {
+    expect(compact({ id: 'a', event: 'status' })).toEqual({ id: 'a', event: 'status' })
+    expect(compact({ id: 'a', event: 'status', payload: { id: 'x' } })).toEqual({
+      id: 'a',
+      event: 'status',
+    })
+    expect(compact({ id: 'b', event: 'deployment_status', payload: { deployment: {} } })).toEqual({
+      id: 'b',
+      event: 'deployment_status',
+    })
+    expect(compact({ id: 'c', event: 'push', payload: { id: 5 } })).toEqual({
+      id: 'c',
+      event: 'push',
+    })
+  })
+})
+
 describe('eventWait.statusContexts and eventWait.deploymentEnvironments', () => {
   const example = () => JSON.parse(readFileSync(examplePath, 'utf8')) as Record<string, unknown>
 
