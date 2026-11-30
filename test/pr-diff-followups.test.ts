@@ -47,6 +47,18 @@ describe('exports', () => {
     expect(exports).toEqual(['a', 'bb', 'cc', 'dd', 'ee', 'ff', 'hh', 'ii', 'kk', 'll', 'pp'])
   })
 
+  it('ignores trailing comments and reads declarators that have no initializer', () => {
+    const { exports } = parseDiffSurfaces(
+      edit([
+        '-export const MAX_RETRIES = 5 // per minute, globally',
+        "-export const q = 1, /* skip, me */ r = '// not, a comment'",
+        '-export let first = 1, legacy, last = 2;',
+        '-export let a = 1, b;',
+      ]),
+    )
+    expect(exports).toEqual(['MAX_RETRIES', 'q', 'r', 'first', 'legacy', 'last', 'a', 'b'])
+  })
+
   it('names `export * as alias` by its alias', () => {
     expect(
       parseDiffSurfaces(

@@ -61,6 +61,30 @@ describe('Refs on a milestone sibling', () => {
     expect((await auditPr(named.run, REPO, 7, body)).errors).toEqual([])
   })
 
+  it('counts only references to this repository', async () => {
+    const run = (text: string) =>
+      auditPr(world({ ...base, comments: () => okJson([{ body: text }]) }).run, REPO, 7, body)
+    for (const other of [
+      'see other-org/example-repo#7',
+      'https://github.com/other-org/example-repo/pull/7',
+      'xexample-org/example-repo#7',
+    ]) {
+      expect((await run(other)).errors, other).toHaveLength(1)
+    }
+    expect((await run('Refs #7 here')).errors).toEqual([])
+    expect((await run(`/${REPO}/pull/7`)).errors).toEqual([])
+    expect((await run(`${REPO.toUpperCase()}#7`)).errors).toEqual([])
+  })
+
+  it('does not count a bare number on a sibling in another repository', async () => {
+    const other = 'other-org/other'
+    const text = `Closes ${other}#10\n## Related issues\nRefs ${other}#11: shares the schema`
+    const run = (comment: string) =>
+      auditPr(world({ ...base, comments: () => okJson([{ body: comment }]) }).run, REPO, 7, text)
+    expect((await run('Refs #7')).errors).toHaveLength(1)
+    expect((await run(`Refs ${REPO}#7`)).errors).toEqual([])
+  })
+
   it('warns and keeps the error when the comments cannot be read', async () => {
     const gh = world({ ...base, comments: () => fail('boom') })
     const audit = await auditPr(gh.run, REPO, 7, body)

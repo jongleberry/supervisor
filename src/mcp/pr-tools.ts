@@ -167,9 +167,16 @@ export async function handlePrUpdate(
     )
     if (audit.errors.length > 0) {
       const details = audit.errors.map((e) => `- [${e.rule}] ${e.message}`).join('\n')
-      throw new PrToolError('validation-failed', `PR validation failed:\n${details}`, {
-        details: auditNotes(audit),
-      })
+      // A client that reads only the text still sees the advisories and warnings.
+      const notes = [
+        ...audit.advisories.map((a) => `- advisory: ${a}`),
+        ...audit.warnings.map((w) => `- warning: ${w}`),
+      ]
+      throw new PrToolError(
+        'validation-failed',
+        `PR validation failed:\n${[details, ...notes].join('\n')}`,
+        { details: auditNotes(audit) },
+      )
     }
     const pull =
       existing !== undefined && args.title === undefined && args.body === undefined

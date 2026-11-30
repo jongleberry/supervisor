@@ -3,16 +3,16 @@ import type { RunProcess } from '../state/process.js'
 import { ghJson } from './gh-client.js'
 import { issueKey, type Dispositions } from './issue-audit.js'
 import { isScopeError, readClosingIssues, type ClosingIssue } from './closing-issues.js'
+import { prMention } from './pr-mention.js'
 import type { IssueContext } from './taxonomy.js'
 
 /** A milestone or project with at most this many open siblings counts as being completed. */
 export const DEFAULT_REMAINING_LIMIT = 3
 
-// A milestone lists at most 100 open issues (a full list is treated as unknown), and a project reads its first 100 items, which
-// include closed issues, pull requests and drafts. Neither is paged, so a larger group can miss
-// siblings. The milestone audit only fires when few remain, so a group that large is not near
-// completion. A project page that is full (`hasNextPage`) may hold open issues past it, so the
-// project advisory says nothing for it.
+// A milestone lists at most 100 open issues (a full list is treated as unknown), and a project
+// reads its first 100 items, which include closed issues, pull requests and drafts. Neither is
+// paged, so a larger group can miss siblings; the milestone audit only fires when few remain, and
+// a full project page (`hasNextPage`) may hold open issues past it, so that advisory stays silent.
 const LIST_LIMIT = 100
 
 const PROJECT_ITEMS_QUERY = `
@@ -45,6 +45,7 @@ async function commentsPr(
   repo: string,
   issue: number,
   pr: number,
+  repository: string,
   warnings: string[],
 ): Promise<boolean> {
   try {
@@ -53,8 +54,8 @@ async function commentsPr(
       ['api', `repos/${repo}/issues/${issue}/comments?per_page=${LIST_LIMIT}`],
       `api repos/${repo}/issues/${issue}/comments`,
     )
-    const mention = new RegExp(`(?:#|/pull/)${pr}\\b`)
-    return Array.isArray(raw) && raw.some((c) => isObject(c) && mention.test(String(c.body ?? '')))
+    const named = prMention(repository, repo, pr)
+    return Array.isArray(raw) && raw.some((c) => isObject(c) && named.test(String(c.body ?? '')))
   } catch (error) {
     warnings.push(
       `Comments of ${repo}#${issue} could not be read, so its "Refs" was not counted: ${(error as Error).message}`,
@@ -110,7 +111,8 @@ async function milestoneErrors(
         if (dispositions.keepOpen.has(key)) continue
         // `Refs` needs the issue comment too, so the issue records why it stays open.
         const refd = dispositions.refs.has(key)
-        if (refd && (await commentsPr(run, repo, sibling.number, pr, warnings))) continue
+        if (refd && (await commentsPr(run, repo, sibling.number, pr, repository, warnings)))
+          continue
         const ref = repo.toLowerCase() === repository.toLowerCase() ? '' : repo
         errors.push(
           `#${sibling.number} ("${sibling.title}") is an open sibling in milestone "${title}", which this PR is completing (≤ ${limit} issues remain). Add "Closes ${ref}#${sibling.number}", "Refs ${ref}#${sibling.number}" with an explanation and issue comment, or <!-- issue-audit: keep-open ${ref}#${sibling.number} because <classification>: <reason> --> if it should stay open.`,

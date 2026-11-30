@@ -26,13 +26,21 @@ function braceNames(text: string): string[] {
     .map((part) => part.split(/\s+as\s+/).pop()!)
 }
 
+const STRING_OR_COMMENT_RE =
+  /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\/.*|\/\*[\s\S]*?\*\//g
+
+/** The text without `//` and `/* *\/` comments; comment markers inside strings stay. */
+function stripComments(text: string): string {
+  return text.replace(STRING_OR_COMMENT_RE, (_all, quoted: string | undefined) => quoted ?? ' ')
+}
+
 /** The names after the first in `export const a = 1, b = 2`: those after a top-level comma. */
 function otherDeclarators(content: string, decl: RegExpExecArray): string[] {
   if (!/^export\s+(?:declare\s+)?(?:const|let|var)\s/.test(content)) return []
   const names: string[] = []
   let depth = 0
   let quote = ''
-  const rest = content.slice(decl[0].length)
+  const rest = stripComments(content.slice(decl[0].length))
   for (let i = 0; i < rest.length; i++) {
     const ch = rest[i]!
     if (quote !== '') {
@@ -42,7 +50,8 @@ function otherDeclarators(content: string, decl: RegExpExecArray): string[] {
     else if ('([{'.includes(ch)) depth++
     else if (')]}'.includes(ch)) depth--
     else if (ch === ',' && depth === 0) {
-      const next = /^\s*([\w$]+)\s*(?:[=:]|$)/.exec(rest.slice(i + 1))
+      // A declarator may carry a type or initializer, or stand bare before the next `,` or `;`.
+      const next = /^\s*([\w$]+)\s*(?:[=:,;]|$)/.exec(rest.slice(i + 1))
       if (next) names.push(next[1]!)
     }
   }

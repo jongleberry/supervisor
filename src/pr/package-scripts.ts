@@ -76,13 +76,23 @@ export async function withRemovedScripts(
   return { surfaces: { ...surfaces, scripts }, warnings }
 }
 
-const MISSING_PATH_RE = /does not exist|exists on disk, but not in/
-
-/** The file at a ref: empty when the ref has no such path, undefined when `git show` failed. */
-async function gitShow(run: RunProcess, cwd: string, spec: string): Promise<string | undefined> {
-  const done = await run('git', ['show', spec], { cwd })
-  if (done.code === 0) return done.stdout
-  return MISSING_PATH_RE.test(done.stderr) ? '' : undefined
+/**
+ * The file at a ref: empty when the ref has no such path, undefined when git failed. `ls-tree`
+ * succeeds with no output for a missing path, so no locale-dependent message is matched.
+ */
+async function gitShow(
+  run: RunProcess,
+  cwd: string,
+  ref: string,
+  path: string,
+): Promise<string | undefined> {
+  const listed = await run('git', ['ls-tree', '--full-tree', '--name-only', ref, '--', path], {
+    cwd,
+  })
+  if (listed.code !== 0) return undefined
+  if (listed.stdout.trim() === '') return ''
+  const done = await run('git', ['show', `${ref}:${path}`], { cwd })
+  return done.code === 0 ? done.stdout : undefined
 }
 
 /**
@@ -105,8 +115,8 @@ export async function withLocalRemovedScripts(
   for (const { before: oldPath, after: newPath } of surfaces.packageJsons) {
     // A path missing on a side (added or deleted manifest) reads as empty; an unparseable
     // manifest contributes no scripts.
-    const before = await gitShow(run, cwd, `${from}:${oldPath}`)
-    const after = await gitShow(run, cwd, `${head}:${newPath}`)
+    const before = await gitShow(run, cwd, from, oldPath)
+    const after = await gitShow(run, cwd, head, newPath)
     if (before === undefined || after === undefined) {
       warnings.push(`Removed scripts of ${newPath} were not checked: git show failed.`)
       continue
