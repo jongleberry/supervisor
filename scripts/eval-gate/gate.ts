@@ -11,13 +11,18 @@ type Json = Record<string, unknown>
 const isObject = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-/** The loading indicator is not part of the outcome (see evals/AGENTS.md). */
-const LOADING_GRADER = 'skill-loaded'
+/** The `schemaVersion` of `claude plugin eval --json` this reads (checked against 2.1.332). */
+export const SCHEMA_VERSION = 1
 
-/** An attempt passes when it has a graded outcome and every outcome grader passed. */
+/**
+ * An attempt passes when it has a graded outcome and every scored grader passed. An attempt with a
+ * non-null `error` is not counted, nor is a grader with `scored: false` (the skill-loaded indicator
+ * is `withOnly: true, scored: false`).
+ */
 function attemptPassed(attempt: unknown): boolean | undefined {
-  if (!isObject(attempt) || !Array.isArray(attempt.graders)) return undefined
-  const graders = attempt.graders.filter(isObject).filter((g) => g.name !== LOADING_GRADER)
+  if (!isObject(attempt) || (attempt.error ?? null) !== null) return undefined
+  if (!Array.isArray(attempt.graders)) return undefined
+  const graders = attempt.graders.filter(isObject).filter((g) => g.scored !== false)
   if (graders.length === 0) return undefined
   return graders.every((g) => g.passed === true)
 }
@@ -30,22 +35,24 @@ function scoreArm(attempts: unknown): Score | undefined {
 }
 
 /**
- * Reads a `claude plugin eval --json` run: `cases[].name` and `cases[].arms`, an object of arm name
- * to attempts. An arm named `without...` is the baseline; an arm named `with...` is the change.
+ * Reads a `claude plugin eval --json` run (`schemaVersion` 1): `cases[].name` and `cases[].arms`,
+ * an object keyed exactly `with` and `without` (the latter only when ablation is on). Unknown
+ * fields are ignored; any other schema version throws.
  */
 export function parseRun(run: unknown): Map<string, CaseRecord> {
+  if (!isObject(run) || run.schemaVersion !== SCHEMA_VERSION) {
+    const found = isObject(run) ? JSON.stringify(run.schemaVersion) : typeof run
+    throw new Error(
+      `Unsupported eval result: schemaVersion must be ${SCHEMA_VERSION}, found ${found}`,
+    )
+  }
   const records = new Map<string, CaseRecord>()
-  const cases = isObject(run) && Array.isArray(run.cases) ? run.cases : []
+  const cases = Array.isArray(run.cases) ? run.cases : []
   for (const entry of cases) {
     if (!isObject(entry) || typeof entry.name !== 'string' || !isObject(entry.arms)) continue
-    const record: CaseRecord = {}
-    for (const [arm, attempts] of Object.entries(entry.arms)) {
-      const score = scoreArm(attempts)
-      if (!score) continue
-      if (arm.startsWith('without')) record.baseline = score
-      else if (arm.startsWith('with')) record.change = score
-    }
-    records.set(entry.name, record)
+    const change = scoreArm(entry.arms.with)
+    const baseline = scoreArm(entry.arms.without)
+    records.set(entry.name, { ...(change && { change }), ...(baseline && { baseline }) })
   }
   return records
 }

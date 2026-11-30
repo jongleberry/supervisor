@@ -7,7 +7,7 @@ export const USAGE = `Usage: pnpm run eval:gate -- --after <run.json> [--before 
 Checks recorded \`claude plugin eval --json\` runs. A --changed case must score better with the
 change in --after than in --before. A --new case must score equal or better with the change than
 without it in --after. --before is required with --changed. Exits 1 when any case fails, 2 on
-a usage error.
+a usage error or an unreadable result (only schemaVersion 1 is read).
 `
 
 type Options = { before?: string; after: string; changed: string[]; added: string[] }
@@ -38,8 +38,14 @@ export async function main(args: string[], stdout: (text: string) => void): Prom
     stdout(USAGE)
     return 2
   }
-  const after = await load(opts.after)
-  const before = opts.before ? await load(opts.before) : new Map()
+  let after, before
+  try {
+    after = await load(opts.after)
+    before = opts.before ? await load(opts.before) : new Map()
+  } catch (err) {
+    stdout(`${(err as Error).message}\n`)
+    return 2
+  }
   const verdicts = [
     ...opts.changed.map((name) => checkChanged(name, before.get(name), after.get(name))),
     ...opts.added.map((name) => checkNew(name, after.get(name))),

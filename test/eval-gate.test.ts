@@ -1,6 +1,3 @@
-import { mkdtemp, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   checkChanged,
@@ -9,33 +6,24 @@ import {
   parseRun,
   type CaseRecord,
 } from '../scripts/eval-gate/gate.js'
-import { main, parseArgs } from '../scripts/eval-gate/main.js'
+import { arm, attempt, grader, loadedGrader, run } from './helpers/eval-gate.js'
 
-const attempt = (...passes: boolean[]) => ({
-  graders: passes.map((passed, i) => ({ name: `g${i}`, passed })),
-})
-const arm = (passed: number, total: number) =>
-  Array.from({ length: total }, (_, i) => attempt(i < passed))
-const run = (cases: Record<string, Record<string, unknown>>) => ({
-  cases: Object.entries(cases).map(([name, arms]) => ({ name, arms })),
-})
 const rec = (change?: [number, number], baseline?: [number, number]): CaseRecord => ({
   ...(change && { change: { passed: change[0], attempts: change[1] } }),
   ...(baseline && { baseline: { passed: baseline[0], attempts: baseline[1] } }),
 })
 
 describe('parseRun', () => {
-  it('scores arms and ignores the skill-loaded grader', () => {
-    const loaded = {
-      graders: [
-        { name: 'skill-loaded', passed: false },
-        { name: 'a', passed: true },
-      ],
-    }
-    const onlyLoading = { graders: [{ name: 'skill-loaded', passed: true }] }
+  it('scores arms, skipping unscored graders and attempts with an error', () => {
+    const loaded = { ...attempt(true), graders: [loadedGrader(false), grader(true)] }
+    const onlyLoading = { ...attempt(true), graders: [loadedGrader(true)] }
+    const errored = { ...attempt(true), error: 'failed to start' }
     const records = parseRun(
       run({
-        c: { with: [loaded, attempt(true, false), onlyLoading, {}, 'x'], without: arm(1, 2) },
+        c: {
+          with: [loaded, attempt(true, false), onlyLoading, errored, {}, 'x'],
+          without: arm(1, 2),
+        },
       }),
     )
     expect(records.get('c')).toEqual({
@@ -44,18 +32,26 @@ describe('parseRun', () => {
     })
   })
 
-  it('skips malformed input, unscored arms, and unknown arm names', () => {
+  it('skips malformed cases and arms, and matches arm names exactly', () => {
     const records = parseRun({
+      schemaVersion: 1,
       cases: [
         null,
         { name: 1, arms: {} },
         { name: 'a' },
-        { name: 'b', arms: { with: 'x', other: arm(1, 1), empty: [] } },
+        { name: 'b', arms: { with: 'x', 'with-plugin': arm(1, 1), without2: arm(1, 1) } },
+        { name: 'c', arms: { with: [], without: [] } },
       ],
     })
-    expect([...records]).toEqual([['b', {}]])
-    expect(parseRun([]).size).toBe(0)
-    expect(parseRun({ cases: 'x' }).size).toBe(0)
+    expect([...records]).toEqual([
+      ['b', {}],
+      ['c', {}],
+    ])
+    expect(parseRun({ schemaVersion: 1 }).size).toBe(0)
+  })
+
+  it.each([[{ schemaVersion: 2 }], [{}], [[]], [null]])('refuses %j', (value) => {
+    expect(() => parseRun(value)).toThrow(/schemaVersion must be 1/)
   })
 })
 
@@ -108,69 +104,5 @@ describe('formatVerdicts', () => {
     expect(text).toContain('pass new a')
     expect(text).toContain('FAIL new b')
     expect(text).toContain('Gate failed: 1 case(s)')
-  })
-})
-
-describe('parseArgs', () => {
-  it('accepts the documented flags', () => {
-    expect(parseArgs(['--after', 'a', '--before', 'b', '--changed', 'x', '--new', 'y'])).toEqual({
-      after: 'a',
-      before: 'b',
-      changed: ['x'],
-      added: ['y'],
-    })
-  })
-
-  it.each([
-    [[]],
-    [['--after']],
-    [['--bogus', 'x']],
-    [['--after', 'a']],
-    [['--changed', 'x']],
-    [['--after', 'a', '--changed', 'x']],
-  ])('rejects %j', (args) => {
-    expect(parseArgs(args)).toBeUndefined()
-  })
-})
-
-describe('main', () => {
-  async function runMain(before: unknown, after: unknown, extra: string[]) {
-    const dir = await mkdtemp(join(tmpdir(), 'eval-gate-'))
-    await writeFile(join(dir, 'before.json'), JSON.stringify(before))
-    await writeFile(join(dir, 'after.json'), JSON.stringify(after))
-    let out = ''
-    const code = await main(
-      ['--before', join(dir, 'before.json'), '--after', join(dir, 'after.json'), ...extra],
-      (t) => (out += t),
-    )
-    return { code, out }
-  }
-
-  it('exits 0 when every case passes', async () => {
-    const before = run({ old: { with: arm(1, 2) } })
-    const after = run({ old: { with: arm(2, 2) }, fresh: { with: arm(2, 2), without: arm(2, 2) } })
-    const { code, out } = await runMain(before, after, ['--changed', 'old', '--new', 'fresh'])
-    expect(code).toBe(0)
-    expect(out).toContain('Gate passed')
-  })
-
-  it('exits 1 on a failing or missing case', async () => {
-    const same = run({ old: { with: arm(1, 2) } })
-    const { code, out } = await runMain(same, same, ['--changed', 'old', '--new', 'absent'])
-    expect(code).toBe(1)
-    expect(out).toContain('FAIL changed old')
-    expect(out).toContain('missing record')
-  })
-
-  it('prints usage and exits 2 without cases, and runs --new without --before', async () => {
-    let out = ''
-    expect(await main([], (t) => (out += t))).toBe(2)
-    expect(out).toContain('Usage')
-    const dir = await mkdtemp(join(tmpdir(), 'eval-gate-'))
-    await writeFile(
-      join(dir, 'a.json'),
-      JSON.stringify(run({ n: { with: arm(1, 1), without: arm(0, 1) } })),
-    )
-    expect(await main(['--after', join(dir, 'a.json'), '--new', 'n'], () => {})).toBe(0)
   })
 })

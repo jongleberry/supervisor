@@ -61,13 +61,13 @@ Shared skills reach every session as soon as they merge, so the eval delta and f
 
 ### The eval-delta rules
 
-**User:** decided on 2026-11-29. There is no fixed minimum number of attempts and no fixed margin. A repository may set its own attempt count; some use 2 runs, where 2 of 2 is a pass. Scores compare as fractions of graded attempts (the `skill-loaded` indicator is not scored), so runs with different attempt counts compare fairly.
+**User:** decided on 2026-11-29. There is no fixed minimum number of attempts and no fixed margin. A repository may set its own attempt count; some use 2 runs, where 2 of 2 is a pass. Scores compare as fractions of graded attempts, so runs with different attempt counts compare fairly. An attempt with a non-null `error` is not counted, and a grader with `scored: false` (the `skill-loaded` indicator) is not scored.
 
 - A change to an existing eval passes when its score with the change is better than its score before the change.
 - A new eval passes when the arm with the change scores equal to or better than the arm without it.
 - A changed or new case with no scored record in the recorded run fails.
 
-A script checks these rules from the recorded `claude plugin eval --json` runs, not from the PR body. Give it the run from before the change, the run after it, and the cases:
+A script checks these rules from the recorded `claude plugin eval --json` runs (`aggregate-result.json`, `schemaVersion` 1; any other version is refused), not from the PR body. Give it the run from before the change, the run after it, and the cases:
 
 ```sh
 pnpm run eval:gate -- --before base.json --after head.json --changed <case> --new <case>
