@@ -4,6 +4,7 @@ import { mapFinalReview } from './code-review.js'
 import { accountName, commitSha, count, FactsError, ghObjects, text } from './facts-gh.js'
 import { collectReadiness, type Readiness, type ShepherdStatus } from './facts-readiness.js'
 import { collectTeams } from './facts-teams.js'
+import { collectWriters } from './facts-writers.js'
 import type { ClassifierResult, EvaluationFacts, EvaluationInput } from './types.js'
 
 /** The files endpoint lists at most this many files, and says nothing when it stops. */
@@ -34,6 +35,8 @@ export interface PullFacts extends EvaluationInput {
 export interface CollectOptions {
   /** Each `<org>/<team>` the policy names. */
   teams: string[]
+  /** Whether the policy names `writers`: then each comparable account's permission is read. */
+  writers?: boolean
   classifiers?: Record<string, ClassifierResult>
   /**
    * Maps `claude/code_review` from the final review of the head by this account, from the same
@@ -144,6 +147,10 @@ export async function collectPullFacts(
     labels: labels as string[],
   }
   if (options.teams.length > 0) facts.teams = await collectTeams(run, options.teams)
+  if (options.writers) {
+    const accounts = [openedBy, ...authors, ...approvers(reviews, head)]
+    facts.writers = await collectWriters(run, repository, accounts)
+  }
   const classifiers = withCodeReview(options, reviews, head)
   const readiness = await collectReadiness(options.status, repository, number, head, options.cwd)
 

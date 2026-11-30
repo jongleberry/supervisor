@@ -5,7 +5,7 @@ import type { AlwaysHumanRequirement } from './always-human.js'
 import { discoverPolicies } from './discover.js'
 import { FactsError, PULL_NUMBER, REPOSITORY } from './facts-gh.js'
 import type { ShepherdStatus } from './facts-readiness.js'
-import { teamsNamed } from './facts-teams.js'
+import { teamsNamed, writersNamed } from './facts-teams.js'
 import { collectPullFacts, type PullFacts } from './facts.js'
 import { loadLayeredPolicies } from './layers.js'
 import { checkPull, type PullCheckResult } from './pull-check.js'
@@ -107,6 +107,7 @@ export async function collectPullCheckFacts(
   const policies = await loadPolicySet(request, deps.env, deps.cwd)
   const facts = await collectPullFacts(deps.runProcess, request.repository, request.pr, {
     teams: teamsNamed(policies),
+    writers: writersNamed(policies),
     status: deps.shepherdStatus,
     cwd: request.repoDir ?? deps.cwd,
     ...(request.classifiers ? { classifiers: request.classifiers.results } : {}),

@@ -25,6 +25,8 @@ export interface GhFixture {
   /** What pr-shepherd's status answers, or the error it throws; the head defaults to HEAD. */
   shepherd: ShepherdAnswer | Error
   teams: Record<string, unknown[]>
+  /** Each account's `collaborators/<login>/permission` reply. */
+  permissions: Record<string, unknown>
   /** The head the pull request has when it is read again at the end. */
   headAfter: unknown
   /** Raw replies by a substring of the endpoint: stdout, or an exit code. */
@@ -53,6 +55,7 @@ export function fixture(overrides: Partial<GhFixture> = {}): GhFixture {
     reviews: [review(REVIEWER, 'APPROVED')],
     shepherd: { action: 'merge', headSha: HEAD },
     teams: {},
+    permissions: {},
     headAfter: HEAD,
     raw: {},
     ...overrides,
@@ -78,6 +81,9 @@ function reply(endpoint: string, jq: string, gh: GhFixture): string {
   if (endpoint.startsWith('orgs/')) {
     const [, org, , slug] = endpoint.split('/')
     return lines(gh.teams[`${org}/${slug}`]!)
+  }
+  if (endpoint.includes('/collaborators/')) {
+    return JSON.stringify(gh.permissions[endpoint.split('/')[4]!])
   }
   if (endpoint.includes('/files?')) return lines(gh.files)
   if (endpoint.includes('/commits?')) return lines(gh.commits)

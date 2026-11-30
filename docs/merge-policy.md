@@ -71,6 +71,9 @@ The baseline covers a gap in a policy. It does not replace the inherited rule on
 | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Fact `pr/repository`, matched like `pr/base`: `"pr/repository = ['<owner>/*']"` | The supervisor policy covers many repositories; the format assumes one |
 | Fact `pr/labels`, with `ANY` and `ALL` as for `pr/authors`                      | Flake-fix and review-request labels                                    |
+| People-list item `writers`                                                      | A rule can name accounts with write access without listing logins      |
+
+`writers` works wherever `humans` does: in a seat's `from` list and on the right-hand side of `pr/authors`, `pr/approved_by` and `pr/opened_by`, and `!writers` excludes. It matches a non-bot account whose permission on the PR's repository is `admin`, `maintain` or `write`. A bot (`bot:<app>` or `bots`) never matches, so a rule such as `ALL pr/authors = [writers, bot:dependabot, bot:github-actions]` names its bots itself. Claude Approvals has no `writers` item and would refuse the file.
 
 A carve-out names the repositories it applies to with `pr/repository`. A scope that no override names stays at `claude: comments` everywhere, so the supervisor merges nothing there, which is what a scope in `report` mode needs. A scope may skip the final reviewer by writing `seats: 0` in its overrides; the supervisor loads that as written.
 
@@ -158,11 +161,12 @@ It exits 0 only when the next step is merge. `--json` prints the same as one obj
 | `facts.approvedBy`                                 | Each reviewer whose latest decision is an approval of the current head. A later request for changes or a dismissal cancels an approval; a later comment does not. An approval of an earlier head does not count |
 | `facts.base`, `facts.repository`, `facts.labels`   | The base branch, `<owner>/<repo>`, and the label names                                                                                                                                                          |
 | `facts.teams`                                      | The members of each `<org>/<team>` the policy names                                                                                                                                                             |
+| `facts.writers`                                    | Only when a policy names `writers`: the opener, authors and approvers with admin, maintain or write permission on the repository, read live each check (a 404 means not a writer)                               |
 | `classifiers`                                      | Not collected by `policy check`. `--classifiers <json>` supplies them, as `policy classify-collect` writes them; without it a rule that waits on a classifier stays undecided                                   |
 
 A GitHub App is written `bot:<app slug>`, so `dependabot[bot]` is `bot:dependabot`. A person whose login is `dependabot` stays `dependabot`. No title, body, comment or commit message is read.
 
-**When it refuses.** The command exits 2 and evaluates nothing when it cannot read the PR whole: more files than the API lists (3000), a file or commit list shorter than the PR's own count, a team it cannot read, or a head that moved while it read.
+**When it refuses.** The command exits 2 and evaluates nothing when it cannot read the PR whole: more files than the API lists (3000), a file or commit list shorter than the PR's own count, a team or a permission it cannot read, or a head that moved while it read.
 
 **What holds a merge the policy allows.** `--json` lists these:
 

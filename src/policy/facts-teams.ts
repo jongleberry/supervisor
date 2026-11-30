@@ -6,10 +6,7 @@ const TEAM = /^[\w.-]+\/[\w.-]+$/
 const PEOPLE_FACTS = new Set(['pr/authors', 'pr/approved_by', 'pr/opened_by'])
 
 function addNames(items: string[], teams: Set<string>): void {
-  for (const raw of items) {
-    const item = raw.startsWith('!') ? raw.slice(1) : raw
-    if (TEAM.test(item) && !item.startsWith('pr/')) teams.add(item)
-  }
+  for (const raw of items) teams.add(raw.startsWith('!') ? raw.slice(1) : raw)
 }
 
 function addFromSeats(seats: SeatSet[] | undefined, teams: Set<string>): void {
@@ -27,8 +24,8 @@ function addFromCondition(expr: ConditionExpr, teams: Set<string>): void {
   else if (expr.rhs.kind === 'string') addNames([expr.rhs.value], teams)
 }
 
-/** Every `<org>/<team>` a seat or a people condition of these policies names, sorted. */
-export function teamsNamed(policies: PolicyFile[]): string[] {
+/** Every item, without its `!`, that a seat or a people condition of these policies names. */
+function peopleNamed(policies: PolicyFile[]): Set<string> {
   const teams = new Set<string>()
   for (const rule of policies.flatMap((policy) => policy.rules)) {
     addFromCondition(rule.if, teams)
@@ -38,7 +35,18 @@ export function teamsNamed(policies: PolicyFile[]): string[] {
       addFromSeats(override.verdict?.seats, teams)
     }
   }
-  return [...teams].sort()
+  return teams
+}
+
+/** Every `<org>/<team>` a seat or a people condition of these policies names, sorted. */
+export function teamsNamed(policies: PolicyFile[]): string[] {
+  const isTeam = (item: string) => TEAM.test(item) && !item.startsWith('pr/')
+  return [...peopleNamed(policies)].filter(isTeam).sort()
+}
+
+/** Whether a seat or a people condition of these policies names `writers`. */
+export function writersNamed(policies: PolicyFile[]): boolean {
+  return peopleNamed(policies).has('writers')
 }
 
 /**

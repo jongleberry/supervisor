@@ -32,7 +32,7 @@ escalate it. Never work around a host permission prompt on a merge.
 ## Classifier results
 
 `supervisor policy check` reads the PR from GitHub itself: its current head, changed files, authors,
-labels, approvals of that head, team members. Never assemble those by
+labels, approvals of that head, team members, and (when the policy names the supervisor extension `writers`) repository write access. Never assemble those by
 hand. The one thing it cannot collect is a classifier result. When the policy names a classifier,
 pass the results for the current head as a JSON file with `--classifiers`:
 
