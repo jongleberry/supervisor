@@ -86,16 +86,7 @@ describe('supervisor preflight', () => {
 
   it('fails when the supervisor CLI is older than the minimum and passes at or above it', async () => {
     const loop = await makeLoop()
-    for (const older of [
-      '0.4.0',
-      '0.5.0',
-      '0.5.1',
-      '0.5.2',
-      '0.5.3',
-      '0.5.4',
-      '0.5.5',
-      '0.5.6-rc.1',
-    ]) {
+    for (const older of ['0.4.0', ...[0, 1, 2, 3, 4, 5].map((n) => `0.5.${n}`), '0.5.6-rc.1']) {
       const result = await loop.cli(
         ['preflight', '--json'],
         fake({ ...GOOD, supervisor: done(`${older}\n`) }).run,
