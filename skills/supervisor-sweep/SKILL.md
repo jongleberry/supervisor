@@ -16,7 +16,7 @@ loop, it needs an explicit user request, which covers that one pass and adds not
 merge policy allows. Arguments, all optional: `--dry-run` reports every intended mutation and makes
 none, and `--owner <owner>`, `--repo <owner>/<repo>`, or `--phase <letter>` narrows the pass.
 
-Requires `@jongleberry/supervisor` 0.5.7 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
+Requires `@jongleberry/supervisor` 0.5.9 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
 
 ## Rules for every phase
 
@@ -94,8 +94,7 @@ Requires `@jongleberry/supervisor` 0.5.7 or newer (`pnpm add -g @jongleberry/sup
 - **Archived repositories:** a repository can be archived after the sweep listed it, and a push
   to it then fails with a 403 that loses the worker's work. Right before dispatching any worker or
   merging, run `supervisor repos --check <owner>/<repo>`; when it exits 1, skip the repository and
-  report its reason. If the CLI rejects `repos` as an unknown command (a CLI older than 0.5.9), read
-  `archived` and `disabled` with `gh api repos/<owner>/<repo> --jq '{archived, disabled}'` instead.
+  report its reason.
   `supervisor state merge-record` and `merge-stack` refuse an archived
   repository too. Workers do not enumerate repositories: the loop's Step 1 list goes into each worker
   brief.
@@ -175,8 +174,8 @@ Run `supervisor preflight --json` first. It reports the checks `supervisor`, `su
 `pr-shepherd-version` never fail: a detail starting `warning:` means a newer supervisor is published
 or the `pr-shepherd` on `PATH` is not the bundled version, so tell the user and give them the printed
 upgrade command; it has to run outside the sandbox, as its own command. The `supervisor` check compares the CLI against its own minimum, so an
-older CLI can pass it: also check yourself that `supervisor --version` is 0.5.7 or newer. If the
-check fails or `supervisor --version` is older than 0.5.7, stop and upgrade the CLI with
+older CLI can pass it: also check yourself that `supervisor --version` is 0.5.9 or newer. If the
+check fails or `supervisor --version` is older than 0.5.9, stop and upgrade the CLI with
 `pnpm add -g @jongleberry/supervisor` (outside the sandbox, as its own command) before running any
 phase. It checks `hook-harness` only when `eventWait` is configured, verifying the saved or
 environment hook-harness relay URL (`https:`, or `http:` only for loopback) and token without
@@ -189,7 +188,7 @@ making `supervisor preflight` exit 1): report the affected `<owner>/<repo>` in t
 one deduped notification on first sight), do not skip phases or hold back dispatches, and never
 create labels (creating a label is left to a person). Escalation still happens in that repository
 without `labels.needsHuman`, and the summary notes that the label was missing. Phase F skips the
-repositories reported missing `labels.followUp` (see [late reviews](references/late-reviews.md)). On a CLI older than 0.5.9, preflight does not check the follow-up label (and the config schema rejects `labels.followUp`), so do not set `labels.followUp` there; Phase F falls back to reporting a per-comment blocker when the label is missing.
+repositories reported missing `labels.followUp` (see [late reviews](references/late-reviews.md)).
 
 `supervisor preflight` does not check dispatch targets or the journal server. A failed check there
 covers `supervisor`, `gh`, `pr-shepherd`, and the event-wait tool.
@@ -408,8 +407,7 @@ an owner goes to that owner as one routed message.
 
 Each full sweep, never `--dry-run` (which runs it without `--remove-safe`), runs
 `supervisor git-locks --remove-safe --json` as a standalone command, once per sweep, after
-preflight. If the CLI rejects `git-locks` as an unknown command (a CLI older than 0.5.2), skip this
-check and note in the summary that it was skipped. It reads the config, finds each scope's `<checkoutRoot>/<name>/.git/*.lock` (top level of
+preflight. It reads the config, finds each scope's `<checkoutRoot>/<name>/.git/*.lock` (top level of
 `.git` only), and removes a lock without asking only when no git process has its working
 directory in that repository, none of your own processes holds the lock file open (git does until it commits), AND
 the lock is old enough: a 0-byte lock at least 60 seconds old, or a non-empty lock at least 10
