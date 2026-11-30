@@ -18,7 +18,7 @@ export const SECRET_LITERAL =
  * stays linear.
  */
 export const SECRET_ASSIGN =
-  /\b(?:[A-Z0-9_]{0,64}(?:PASSWORD|SECRET|TOKEN)|(?:[A-Z0-9_]{0,63}_)?KEY)=(?=\S{8}|\S*['"`])[^\s$'"`=].*/
+  /\b(?:[A-Z0-9_]{0,64}(?:PASSWORD|SECRET|TOKEN)|(?:[A-Z0-9_]{0,63}_)?KEY)=(?=\S{8}|\S*['"`])[^\s$'"`=][^\n]*/
 
 const MASKED = [PRIVATE_KEY, SECRET_TOKEN, SECRET_LITERAL, SECRET_ASSIGN].map(
   (pattern) => new RegExp(pattern.source, `g${pattern.flags}`),
