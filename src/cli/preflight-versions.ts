@@ -44,7 +44,9 @@ function note(name: string, detail: string): Check {
 /** Warn, never fail, when the installed supervisor is older than the latest published one. */
 export async function checkRelease(installed: Check, latestVersion: LatestVersion): Promise<Check> {
   const name = 'supervisor-release'
-  const current = installed.ok ? parseVersion(installed.detail) : undefined
+  // The detail starts with the version when one was read, also when it is below the minimum.
+  const installedVersion = installed.detail.split(/\s/)[0]!
+  const current = parseVersion(installedVersion)
   if (current === undefined) {
     return note(name, 'skipped: the installed version is unknown')
   }
@@ -60,11 +62,11 @@ export async function checkRelease(installed: Check, latestVersion: LatestVersio
     return note(name, `skipped: cannot parse the latest release "${latest.slice(0, 50)}"`)
   }
   if (compareVersion(current, published) >= 0) {
-    return note(name, `up to date: ${installed.detail}`)
+    return note(name, `up to date: ${installedVersion}`)
   }
   return note(
     name,
-    `warning: ${installed.detail} is older than the latest release ${latest}; run: ${INSTALL_HINT}`,
+    `warning: ${installedVersion} is older than the latest release ${latest}; run: ${INSTALL_HINT}`,
   )
 }
 

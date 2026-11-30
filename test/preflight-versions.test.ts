@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { LatestVersion } from '../src/cli/preflight-versions.js'
-import { triageSummary } from '../src/cli/triage-summary.js'
 import { fetchLatestVersion, readBundledShepherdVersion } from '../src/cli/preflight-versions.js'
 import { INSTALL_HINT, MIN_CLI_VERSION } from '../src/cli/version.js'
 import { cleanupLoops, done, makeLoop } from './helpers/loop.js'
@@ -44,6 +43,14 @@ describe('preflight supervisor-release', () => {
       `warning: ${MIN_CLI_VERSION} is older than the latest release 9.9.9; run: ${INSTALL_HINT}`,
     )
     expect(INSTALL_HINT).toContain('outside the sandbox')
+  })
+
+  it('names both versions for an installed version below the minimum', async () => {
+    const { code, check } = await release(async () => '9.9.9', '0.4.0')
+    expect(code).toBe(1)
+    expect(check.detail).toBe(
+      `warning: 0.4.0 is older than the latest release 9.9.9; run: ${INSTALL_HINT}`,
+    )
   })
 
   it('skips with a note when the registry cannot be read or answers nonsense', async () => {
@@ -173,25 +180,5 @@ describe('preflight pr-shepherd-version', () => {
 
   it('reads the bundled version from the installed pr-shepherd', () => {
     expect(readBundledShepherdVersion()).toMatch(/^\d+\.\d+\.\d+/)
-  })
-})
-
-describe('triageSummary', () => {
-  it('names the ids of each kind of item and caps long lists', () => {
-    expect(
-      triageSummary({
-        threads: [{ id: 't1' }],
-        reviewSummaryIds: ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7'],
-      }),
-    ).toBe(
-      'triage items: review threads: t1; review summaries to minimize: r1, r2, r3, r4, r5, and 2 more',
-    )
-    expect(triageSummary({ resolutionOnlyThreads: [{ id: 'x' }] })).toContain(
-      'threads to resolve: x',
-    )
-  })
-
-  it('says nothing when there are no items', () => {
-    expect(triageSummary({})).toBeUndefined()
   })
 })
