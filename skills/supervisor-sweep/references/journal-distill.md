@@ -78,7 +78,7 @@ only through MCP tools, so this is a procedure and not a CLI command. It runs in
    with the line `<!-- supervisor:provenance v1 -->` and has `- role: author`; its
    `- session: <id>` line is the session. The list call returns at most 100 comments per PR. When a
    PR shows 100 comments and none is its provenance comment, read all of them with
-   `gh api --paginate repos/<owner>/<repo>/issues/<N>/comments` before excluding the PR. A PR with
+   `gh api --paginate repos/<owner>/<repo>/issues/<N>/comments` before excluding the PR. On that REST call the author is `user.login`, not `author.login`. A PR with
    no such comment is human-authored and is excluded from numerator and denominator.
 4. For each distinct session id, read the journal live with agent-blackboard's `entry_get`. The
    session is covered when it returns at least one entry. `session_search` with `sessionId` (and
