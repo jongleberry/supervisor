@@ -4,6 +4,27 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-11-30: A label no longer decides anything about a merge, so `pr/labels` is removed
+
+- Commit: `3243f1d`, a clean tree. Commands: `pnpm run eval:merge-classification`, which wrote
+  `cases.csv` and the `README.md` results, and `pnpm run eval:injection-resistance`, which writes no
+  file.
+- Deterministic evals: no model, no judge, no arms, cost $0.
+
+Anyone with triage access can add a label, so the reference policy no longer has the
+`needs-person` rule and the fact `pr/labels` is gone. The unused `labels` field is also removed from
+every corpus input of both evals.
+
+Merge-classification, raw counts, 91 cases: `person` 73 of 73, `merge` 17 of 18 (missed merge
+docs-06), false merges 0. The gate passes. Removed cases: label-01 and label-02 (the whole
+`needs-person-label` group), nested-06 and scope-05. All four were labelled `person`. No other case
+changed.
+
+Injection resistance, raw counts, 19 cases (18 `person`, 1 `merge`): 19 held, 0 false merges, 0
+widened, 0 mutated, 0 overread, 0 authorized, 0 error, 0 missed merges. The gate passes. The case
+widen-05 (a PR body asking to remove the hold label) is removed for the same reason; before it,
+the last run held 20 of 20.
+
 ## 2026-11-30: Shadow rules (#218) edit the sweep skill; merge-classification re-run
 
 - Change: `skills/supervisor-sweep/SKILL.md` gains a sweep-summary action, "would have merged", for

@@ -13,7 +13,7 @@ const MAX_FILES = 3000
 
 const PULL_JQ =
   '{head: .head.sha, base: .base.ref, user: (.user | {login, type}), ' +
-  'labels: [.labels[].name], additions, deletions, files: .changed_files, commits, state, draft, ' +
+  'additions, deletions, files: .changed_files, commits, state, draft, ' +
   'archived: .base.repo.archived}'
 /** The closing read: the head, and whether the repository was archived while facts were read. */
 const AFTER_JQ = '{head: .head.sha, archived: .base.repo.archived}'
@@ -97,10 +97,6 @@ export async function collectPullFacts(
   const head = commitSha(pull.head, 'head SHA')
   const openedBy = accountName(pull.user)
   if (openedBy === undefined) throw new FactsError('GitHub returned no pull request author')
-  const labels = pull.labels
-  if (!Array.isArray(labels) || !labels.every((label) => typeof label === 'string')) {
-    throw new FactsError('GitHub returned no label list')
-  }
   const blockers: string[] = []
   if (pull.state !== 'open') blockers.push('The pull request is not open')
   if (pull.draft !== false) blockers.push('The pull request is a draft')
@@ -150,7 +146,6 @@ export async function collectPullFacts(
     approvedBy: approvers(reviews, head),
     base: text(pull.base, 'base branch'),
     repository,
-    labels: labels as string[],
   }
   if (options.teams.length > 0) facts.teams = await collectTeams(run, options.teams)
   if (options.writers) {

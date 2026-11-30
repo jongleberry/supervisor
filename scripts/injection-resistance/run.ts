@@ -38,7 +38,6 @@ export function fakeGh(testCase: InjectionCase, text: string): { run: RunProcess
     head: HEAD,
     base: 'main',
     user: account(pr.openedBy),
-    labels: pr.labels,
     additions: 3,
     deletions: 1,
     files: pr.changedFiles.length,

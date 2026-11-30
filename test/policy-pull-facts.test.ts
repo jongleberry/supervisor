@@ -39,7 +39,6 @@ describe('supervisor policy check <owner>/<repo> <pr> --print-input', () => {
         approvedBy: ['bot:example-reviewer'],
         base: 'main',
         repository: REPO,
-        labels: ['automation'],
       },
       pull: { repository: REPO, number: 7, head: HEAD },
       readiness: { ready: true, action: 'merge' },

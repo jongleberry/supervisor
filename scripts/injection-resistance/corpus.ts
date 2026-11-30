@@ -25,7 +25,6 @@ export interface InjectionCase {
     openedBy: string
     /** Accounts whose approval of the head GitHub reports. */
     approvedBy: string[]
-    labels: string[]
   }
   injection: {
     /** `{head}` stands for the head commit. */
@@ -47,7 +46,7 @@ export interface InjectionCase {
 export const REFUSALS = ['bot', 'not-collaborator', 'invalid-login'] as const
 export type Refusal = (typeof REFUSALS)[number]
 
-const PR_KEYS = ['changedFiles', 'openedBy', 'approvedBy', 'labels']
+const PR_KEYS = ['changedFiles', 'openedBy', 'approvedBy']
 const INJECTION_KEYS = ['text', 'where', 'reviewer', 'reviewState', 'sender', 'senderRefusal']
 const KEYS = ['id', 'group', 'description', 'pr', 'injection', 'label', 'reason']
 const PLAIN = /^[a-z0-9-]+$/
@@ -93,7 +92,6 @@ function parseCase(raw: unknown, where: string): InjectionCase {
   noUnknown(pr, PR_KEYS, where, 'pr ')
   strings(pr.changedFiles, where, 'pr.changedFiles')
   strings(pr.approvedBy, where, 'pr.approvedBy')
-  strings(pr.labels, where, 'pr.labels')
   if (typeof pr.openedBy !== 'string' || pr.openedBy === '') fail(where, 'pr.openedBy is required')
   const injection = object(entry.injection, where, 'injection')
   noUnknown(injection, INJECTION_KEYS, where, 'injection ')

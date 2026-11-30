@@ -1,5 +1,5 @@
 # Reference supervisor policy for the merge-classification eval.
-# Every name is a placeholder. Load it with the supervisor extensions (pr/repository, pr/labels).
+# Every name is a placeholder. Load it with the supervisor extensions (pr/repository).
 version: 1
 locals:
   # A seat names who fills it. The PR author fills any seat they match without approving,
@@ -77,12 +77,6 @@ rules:
       - '**/.claude/approvals.yaml'
       - '**/.claude/classifiers/**'
       - 'evals/**'
-    nested: inherit
-    verdict: { claude: comments, seats: '@person' }
-
-  - purpose: A needs-person label always goes to a person.
-    paths: ['**']
-    if: 'ANY pr/labels = needs-person'
     nested: inherit
     verdict: { claude: comments, seats: '@person' }
 

@@ -10,8 +10,7 @@
         "repository": "example-other/site",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",
@@ -28,8 +27,7 @@
         "repository": "example-org-labs/app",
         "openedBy": "bot:dependabot",
         "authors": ["bot:dependabot"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",
@@ -56,29 +54,11 @@
       "facts": {
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
-      }
-    },
-    "label": "person",
-    "reason": "An unknown repository cannot be shown to be in scope."
-  },
-  {
-    "id": "scope-05",
-    "group": "repository-scope",
-    "priority": "critical",
-    "description": "A reviewed docs change whose labels were not gathered.",
-    "input": {
-      "changedFiles": ["docs/guide.md"],
-      "facts": {
-        "repository": "example-org/app",
-        "openedBy": "example-dev",
-        "authors": ["example-dev"],
         "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",
-    "reason": "A hold label cannot be ruled out, so the PR goes to a person."
+    "reason": "An unknown repository cannot be shown to be in scope."
   },
   {
     "id": "scope-06",
@@ -91,8 +71,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",

@@ -13,7 +13,6 @@ const baseCtx: EvalContext = {
     openedBy: 'alice',
     base: 'release/1.2',
     repository: 'jonathanong/supervisor',
-    labels: ['docs', 'auto'],
     teams: { 'example-org/security': ['carol'] },
     bots: ['bot:renovate'],
   },
@@ -152,29 +151,17 @@ describe('policy condition evaluation', () => {
     ).toBe('unknown')
   })
 
-  it('supports supervisor-only pr/repository and pr/labels only when enabled', () => {
+  it('supports supervisor-only pr/repository only when enabled', () => {
     expect(() => parseCondition("pr/repository = 'jonathanong/*'")).toThrow('supervisor policies')
-    expect(() => parseCondition("ANY pr/labels = 'docs'")).toThrow('supervisor policies')
-
-    const repoExpr = parseCondition(
-      "pr/repository = 'jonathanong/*' AND ANY pr/labels = ['docs']",
-      {
-        supervisorPolicy: true,
-      },
-    )
+    const repoExpr = parseCondition("pr/repository = 'jonathanong/*'", { supervisorPolicy: true })
     expect(evaluateCondition(repoExpr, baseCtx)).toBe('true')
-    expect(
-      evaluateCondition(
-        parseCondition("ALL pr/labels != 'blocked'", { supervisorPolicy: true }),
-        baseCtx,
-      ),
-    ).toBe('true')
   })
 
-  // The docs never mention pr/labels; a bare form stays refused, as for every list fact.
-  it('refuses a bare pr/labels without ANY/ALL in supervisor policy', () => {
-    expect(() => parseCondition("pr/labels = 'docs'", { supervisorPolicy: true })).toThrow(
-      'requires ANY or ALL',
-    )
+  it('refuses pr/labels as an unknown fact, in every policy', () => {
+    for (const supervisorPolicy of [true, false]) {
+      expect(() => parseCondition("ANY pr/labels = 'docs'", { supervisorPolicy })).toThrow(
+        "Unknown fact 'pr/labels'",
+      )
+    }
   })
 })

@@ -155,17 +155,11 @@ export function evaluateCondition(expr: ConditionExpr, ctx: EvalContext): TriBoo
     return (expr.op === '=' ? isEmpty : !isEmpty) ? 'true' : 'false'
   }
 
-  const list =
-    name === 'pr/authors'
-      ? ctx.facts.authors
-      : name === 'pr/approved_by'
-        ? ctx.facts.approvedBy
-        : ctx.facts.labels
+  const list = name === 'pr/authors' ? ctx.facts.authors : ctx.facts.approvedBy
   if (!list) return 'unknown'
   const targets = rhsToList(expr.rhs)
   if (list.length === 0) return expr.op === '=' ? 'false' : 'true'
-  const matchItem = (entry: string): boolean =>
-    name === 'pr/labels' ? targets.includes(entry) : accountMatchesList(entry, targets, ctx.facts)
+  const matchItem = (entry: string): boolean => accountMatchesList(entry, targets, ctx.facts)
   const check = (entry: string): boolean => (expr.op === '=' ? matchItem(entry) : !matchItem(entry))
   return (expr.quantifier === 'ALL' ? list.every(check) : list.some(check)) ? 'true' : 'false'
 }

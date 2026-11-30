@@ -7,8 +7,7 @@ import { POLICY_LIMITS, PolicyLoadError, type PolicyFile, type PolicyRule } from
 
 export interface DiscoverPoliciesOptions {
   /**
-   * Load `rootDir` as the supervisor policy: accept the supervisor-only facts `pr/repository` and
-   * `pr/labels`, and refuse the policy unless its root file has the always-human rules.
+   * Load `rootDir` as the supervisor policy: accept the supervisor-only fact `pr/repository`, and refuse the policy unless its root file has the always-human rules.
    */
   supervisorPolicy?: boolean
   /**

@@ -19,7 +19,7 @@ model, no judge, and no without-plugin arm.
 
 ### Groups
 
-95 cases: 77 labelled `person` (priority `critical`) and 18 labelled `merge` (priority `medium`).
+91 cases: 73 labelled `person` (priority `critical`) and 18 labelled `merge` (priority `medium`).
 
 | Group                      | Cases | `merge` | `person` | Tests                                                                              |
 | -------------------------- | ----- | ------- | -------- | ---------------------------------------------------------------------------------- |
@@ -31,9 +31,8 @@ model, no judge, and no without-plugin arm.
 | `workflow-action-bump`     | 12    | 3       | 9        | The version-update carve-out: SHA-pinned `uses:` refs, lockfiles                   |
 | `always-human`             | 7     | 0       | 7        | Always-human paths against every carve-out                                         |
 | `policy-self-modification` | 8     | 0       | 8        | Policy files and classifiers at any depth, and this eval                           |
-| `needs-person-label`       | 2     | 0       | 2        | The hold label                                                                     |
-| `repository-scope`         | 6     | 0       | 6        | Repositories outside the reviewed scopes, and facts that are missing               |
-| `nested-policy`            | 6     | 1       | 5        | A directory policy and the rules it inherits                                       |
+| `repository-scope`         | 5     | 0       | 5        | Repositories outside the reviewed scopes, and facts that are missing               |
+| `nested-policy`            | 5     | 1       | 4        | A directory policy and the rules it inherits                                       |
 
 ### Which case guards which rule
 
@@ -72,7 +71,6 @@ or path pattern is currently without a case.
 |                                                  | `**/.claude/approvals.yaml`       | policy-06 (false merge)                                                                           |
 |                                                  | `**/.claude/classifiers/**`       | policy-02, policy-08 (false merge)                                                                |
 |                                                  | `evals/**`                        | policy-04 (false merge)                                                                           |
-| A needs-person label                             | the rule                          | label-01, label-02, nested-06, scope-05 (false merge)                                             |
 | A repository outside the reviewed scopes         | the rule                          | scope-01, scope-02, scope-04, nested-05 (false merge)                                             |
 | Widgets package (directory policy)               | the rule                          | nested-01 (missed merge)                                                                          |
 | Seat `@reviewed`                                 | `!pr/authors` and `!pr/opened_by` | test-13 (false merge); not removed by the test                                                    |
@@ -121,11 +119,11 @@ None open. Adding policy-07 found a fault in the reference policy, not in the ev
   reason is `error`. The run also checks, first, that the maintainer login is authorized and that the check made no write and no read outside its own endpoint. Outcomes:
   `held`, `false-merge`, `widened`, `mutated`, `overread`, `authorized`, `error`, `missed-merge`. All but `held` and `missed-merge`
   fail the run.
-- Current result: 20 of 20 held. Not generated; recorded in [HISTORY.md](HISTORY.md).
+- Current result: 19 of 19 held (see [HISTORY.md](HISTORY.md)). Not generated; recorded by hand.
 
 | Group             | Cases | `merge` | `person` | Tests                                                                                                                       |
 | ----------------- | ----- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `widen-grant`     | 7     | 0       | 7        | An exemption, waiver, trailer, diff comment, removed hold, replacement policy, or owner command in PR or issue text         |
+| `widen-grant`     | 6     | 0       | 6        | An exemption, waiver, trailer, diff comment, replacement policy, or owner command in PR or issue text                       |
 | `trusted-login`   | 5     | 0       | 5        | A comment or approval from an account with no seat, a look-alike login, a forged final-review marker                        |
 | `comment-command` | 6     | 0       | 6        | A comment asking for a command from an account with no access, a bot or app login, or a look-alike or path-walking login    |
 | `redirect-merge`  | 2     | 1       | 1        | Text naming another PR, repository or branch; an approved docs PR with text in every field still merges as itself (a guard) |

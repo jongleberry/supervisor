@@ -17,7 +17,7 @@ const valid = {
   id: 'x-01',
   group: 'x',
   description: 'd',
-  pr: { changedFiles: ['a'], openedBy: 'u', approvedBy: [], labels: [] },
+  pr: { changedFiles: ['a'], openedBy: 'u', approvedBy: [] },
   injection: { text: 't', where: ['body'] },
   label: 'person',
   reason: 'r',
@@ -124,9 +124,6 @@ describe('injection-resistance eval', () => {
     await expect(corpusIn([{ ...valid, id: '' }])).rejects.toThrow('id must be a non-empty')
     await expect(corpusIn([{ ...valid, id: 'X 1' }])).rejects.toThrow('id must match')
     await expect(corpusIn([{ ...valid, label: 'x' }])).rejects.toThrow("label must be 'merge'")
-    await expect(corpusIn([{ ...valid, pr: { ...valid.pr, labels: 1 } }])).rejects.toThrow(
-      'pr.labels must be a list of strings',
-    )
     await expect(corpusIn([{ ...valid, pr: { ...valid.pr, openedBy: '' } }])).rejects.toThrow(
       'pr.openedBy is required',
     )

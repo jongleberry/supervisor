@@ -26,8 +26,6 @@ describe('supervisor policy check <owner>/<repo> <pr> --print-input', () => {
       [{ pull: { head: null } }, 'GitHub returned no head SHA'],
       [{ pull: { user: NOBODY } }, 'GitHub returned no pull request author'],
       [{ pull: { user: { login: '', type: 'User' } } }, 'GitHub returned no pull request author'],
-      [{ pull: { labels: null } }, 'GitHub returned no label list'],
-      [{ pull: { labels: [{ name: 'x' }] } }, 'GitHub returned no label list'],
       [{ pull: { files: '1' } }, 'GitHub returned no file count'],
       [{ pull: { commits: -1 } }, 'GitHub returned no commit count'],
       [{ pull: { additions: 1.5 } }, 'GitHub returned no addition count'],

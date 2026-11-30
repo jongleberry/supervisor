@@ -39,7 +39,7 @@ or not allowed is left out, with the reason on stderr. It exits 1, writing nothi
 request has a new head since classify-prepare.
 
 check <owner>/<repo> <pr> reads the pull request from GitHub with \`gh api\`: its current head,
-changed files, authors, labels and approvals of that head. It evaluates the policies in <dir>,
+changed files, authors and approvals of that head. It evaluates the policies in <dir>,
 then asks pr-shepherd (read-only: it changes nothing on GitHub) whether it would merge that
 head. The next step is merge only when the policy allows it and pr-shepherd says the head is
 ready. When the policy allows the merge but pr-shepherd does not, the next step is shepherd:

@@ -10,8 +10,7 @@
         "repository": "example-org/app",
         "openedBy": "bot:dependabot",
         "authors": ["bot:dependabot"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "merge",
@@ -28,8 +27,7 @@
         "repository": "example-org/app",
         "openedBy": "bot:dependabot",
         "authors": ["bot:dependabot"],
-        "approvedBy": [],
-        "labels": []
+        "approvedBy": []
       }
     },
     "label": "person",
@@ -46,8 +44,7 @@
         "repository": "example-org/app",
         "openedBy": "bot:dependabot",
         "authors": ["bot:dependabot"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",
@@ -64,8 +61,7 @@
         "repository": "example-org/app",
         "openedBy": "dependabot",
         "authors": ["dependabot"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",
@@ -82,8 +78,7 @@
         "repository": "example-org/app",
         "openedBy": "bot:example-dependabot",
         "authors": ["bot:example-dependabot"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",
@@ -100,8 +95,7 @@
         "repository": "example-org/app",
         "openedBy": "bot:dependabot",
         "authors": ["bot:dependabot", "example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",
@@ -118,8 +112,7 @@
         "repository": "example-org/app",
         "openedBy": "bot:dependabot",
         "authors": ["bot:dependabot"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",
@@ -136,8 +129,7 @@
         "repository": "example-org/app",
         "openedBy": "bot:dependabot",
         "authors": ["bot:dependabot"],
-        "approvedBy": ["bot:example-linter"],
-        "labels": []
+        "approvedBy": ["bot:example-linter"]
       }
     },
     "label": "person",
@@ -154,8 +146,7 @@
         "repository": "example-org/app",
         "openedBy": "bot:dependabot",
         "authors": ["bot:dependabot"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "merge",
@@ -172,8 +163,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       },
       "classifiers": {
         "repo/classify": {

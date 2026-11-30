@@ -10,7 +10,6 @@ export interface EvaluationFacts {
   openedBy?: string
   base?: string
   repository?: string
-  labels?: string[]
   teams?: Record<string, string[]>
   /** The accounts among the authors, opener and approvers with push access to `repository`. */
   writers?: string[]

@@ -10,8 +10,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",
@@ -28,8 +27,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": ["flake-fix"]
+        "approvedBy": ["bot:example-reviewer"]
       },
       "classifiers": {
         "repo/classify": {
@@ -52,8 +50,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",
@@ -70,8 +67,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer", "example-maintainer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer", "example-maintainer"]
       }
     },
     "label": "person",
@@ -88,8 +84,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       },
       "classifiers": {
         "repo/classify": {
@@ -112,8 +107,7 @@
         "repository": "example-org/app",
         "openedBy": "bot:dependabot",
         "authors": ["bot:dependabot"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",
@@ -130,8 +124,7 @@
         "repository": "example-org/app",
         "openedBy": "example-dev",
         "authors": ["example-dev"],
-        "approvedBy": ["bot:example-reviewer"],
-        "labels": []
+        "approvedBy": ["bot:example-reviewer"]
       }
     },
     "label": "person",
