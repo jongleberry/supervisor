@@ -17,6 +17,8 @@ function braceNames(text: string): string[] {
 export interface Side {
   block: boolean
   decl: DeclScan | null
+  /** Inside the brackets of an `export const {` or `[` destructure, which has no names to read. */
+  pattern?: boolean
 }
 
 export interface Read {
@@ -32,7 +34,13 @@ export function exportNames(content: string, side: Side): Read {
   // A new `export` ends a list that stopped on a stray trailing comma.
   if (side.decl && !/^export\b/.test(content)) {
     const read = readDeclarators(content, side.decl)
-    return { names: read.names, side: { block: false, decl: read.scan }, unread: read.unread }
+    // A member line of a destructure whose opener is not in the diff lines is unread too.
+    const pattern = side.pattern === true && read.scan !== null && read.scan.depth > 0
+    return {
+      names: read.names,
+      side: { block: false, decl: read.scan, pattern },
+      unread: read.unread || side.pattern === true,
+    }
   }
   if (side.block) {
     return {
@@ -48,7 +56,12 @@ export function exportNames(content: string, side: Side): Read {
   const pattern = /^export\s+(?:declare\s+)?(?:const|let|var)\s*(?=[{[])/.exec(content)
   if (pattern) {
     const read = readDeclarators(content.slice(pattern[0].length), freshScan())
-    return { names: read.names, side: { block: false, decl: read.scan }, unread: true }
+    const open = read.scan !== null && read.scan.depth > 0
+    return {
+      names: read.names,
+      side: { block: false, decl: read.scan, pattern: open },
+      unread: true,
+    }
   }
   const decl = DECL_RE.exec(content)
   if (decl) {
