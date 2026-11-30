@@ -116,6 +116,13 @@ describe('issue-audit parsing', () => {
     expect([...parseDispositions('`a` and Closes #5 `b`', 'o/r').closes]).toEqual(['o/r#5'])
   })
 
+  it('hides a reference inside an inline code span that runs across lines', () => {
+    expect(parseDispositions('see `code\nCloses #5\nmore` end', 'o/r').closes.size).toBe(0)
+    expect(parseDispositions('``a `\nCloses #5``', 'o/r').closes.size).toBe(0)
+    // A blank line ends the paragraph, so a lone backtick does not hide the next paragraph.
+    expect([...parseDispositions('a ` b\n\nCloses #5\n\nc ` d', 'o/r').closes]).toEqual(['o/r#5'])
+  })
+
   it('does not take a left-behind Refs introducer as the explanation', () => {
     const refs = (line: string) => [...parseDispositions(`## Related issues\n${line}`, 'o/r').refs]
     expect(refs('Refs #11, Refs #12')).toEqual([])

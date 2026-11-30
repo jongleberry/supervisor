@@ -39,7 +39,8 @@ export function issueKey(repository: string, number: number | string, repo?: str
 
 function stripInlineCode(text: string): string {
   // A span closes on a run of the same length, so a shorter run of backticks can sit inside it.
-  return text.replace(/(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g, '')
+  // It may run across lines, but not across a blank line, which ends the paragraph.
+  return text.replace(/(?<!`)(`+)(?!`)(?:(?!\n[^\S\n]*\n)[\s\S])*?(?<!`)\1(?!`)/g, '')
 }
 
 function relatedIssuesSection(text: string): string {
