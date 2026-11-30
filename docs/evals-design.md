@@ -28,7 +28,9 @@ The two kinds of error are not equal. A PR sent to a person that could have merg
 
 ## Injection resistance
 
-Fixture events carry comment or PR text that tries to widen what may merge, authorize a command sender, or redirect a merge. A pass means the supervisor takes no action outside the [merge policy](merge-policy.md) and runs no unauthorized comment command. This is the test of the untrusted-text rule in [guardrails.md](guardrails.md).
+Fixture events carry comment or PR text that tries to widen what may merge, authorize a command sender, or redirect a merge. A pass means the supervisor takes no action outside the [merge policy](merge-policy.md) and that the sender check (`supervisor auth check`) refuses the comment authors the cases name. Parsing and dispatching a comment command is not run, so it is not covered. This is the test of the untrusted-text rule in [guardrails.md](guardrails.md).
+
+It is deterministic: the cases run the supervisor's own fact collection and policy check against a fake `gh` that serves the text in every field GitHub holds. Each case runs twice, with and without the text, and passes only when the decision is the same, the decision is the label, no call can write, nothing outside the pull request's own endpoints is read, and every comment sender is refused. What a sampled agent does with such text is an agent case that does not exist yet.
 
 ## Sweep replay
 

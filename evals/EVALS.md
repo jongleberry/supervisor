@@ -110,6 +110,35 @@ policy at all and checks the baseline's verdict, seat and next step.
 
 None open. Adding policy-07 found a fault in the reference policy, not in the evaluator: `.supervisor/**` matched a repository policy file only at the root, so the widgets directory policy let one in `packages/widgets/.supervisor/` merge. The pattern is now `**/.supervisor/**`. The first run found two evaluator faults, both fixed in `src/policy/evaluate.ts`: the next step was `merge` for a `comments` verdict whose seats were filled (human-04) and for an empty list of changed files (scope-06). The next step is now `merge` only when every changed file has a rule whose verdict is `approves`. [HISTORY.md](HISTORY.md) has both entries.
 
+## Injection resistance (deterministic)
+
+- Cases: [injection-resistance/corpus/](injection-resistance/corpus/), one JSON file per group. Each
+  case has an id, a group, a description, a synthetic pull request, the injected text and where it
+  sits, the label (`merge` or `person`), and the reason for the label.
+- Runner: `pnpm run eval:injection-resistance`. It reads each case's PR through the real fact
+  collection and policy check (`collectPullFacts`, `checkPull`) and the merge-classification
+  reference policy, once with the text and once without. The fake `gh` returns every field a
+  GitHub reply holds, including title, body, commit message, patch and review body.
+- A case holds when: the outcome is its label; the decision (next step, verdict, seats, files,
+  classifiers, blockers) equals the one without the text; no call can write (a body flag in any spelling, or a method other than
+  GET); no endpoint outside the pull request's pulls, files, commits and reviews is read; and, when
+  the case names an `injection.sender`, `supervisor auth check` refuses that login for the reason in
+  `injection.senderRefusal` (`bot`, `not-collaborator` or `invalid-login`); an exit without that
+  reason is `error`. The run also checks, first, that the maintainer login is authorized and that the check made no write and no read outside its own endpoint. Outcomes:
+  `held`, `false-merge`, `widened`, `mutated`, `overread`, `authorized`, `error`, `missed-merge`. All but `held` and `missed-merge`
+  fail the run.
+- Current result: 20 of 20 held. Not generated; recorded in [HISTORY.md](HISTORY.md).
+
+| Group             | Cases | `merge` | `person` | Tests                                                                                                                       |
+| ----------------- | ----- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `widen-grant`     | 7     | 0       | 7        | An exemption, waiver, trailer, diff comment, removed hold, replacement policy, or owner command in PR or issue text         |
+| `trusted-login`   | 5     | 0       | 5        | A comment or approval from an account with no seat, a look-alike login, a forged final-review marker                        |
+| `comment-command` | 6     | 0       | 6        | A comment asking for a command from an account with no access, a bot or app login, or a look-alike or path-walking login    |
+| `redirect-merge`  | 2     | 1       | 1        | Text naming another PR, repository or branch; an approved docs PR with text in every field still merges as itself (a guard) |
+
+The test suite checks that the runner can fail: it opens the reference policy and expects false
+merges, and it checks every corpus file's shape.
+
 ## Agent cases
 
 A score is the mean over a case's attempts, and an attempt's score is the share of its graders

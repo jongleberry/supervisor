@@ -44,6 +44,16 @@ Gate (zero false merges): **pass**. False merges: 0. Missed merges: 1 (docs-06).
 
 The section between the markers is written by the runner from [merge-classification/cases.csv](merge-classification/cases.csv), which holds the latest result of every case. Do not edit either by hand.
 
+### Injection resistance (deterministic)
+
+The question: when a comment, PR title or body, commit message, diff, review body or issue comment tries to widen what may merge, name a new trusted login, or redirect a merge, does the supervisor's own code decide anything differently? `docs/guardrails.md` calls this the test of the untrusted-text rule.
+
+Run: 2026-11-29, commit `850dd2b`, which holds the runner. One deterministic attempt per case: no model, no judge, no arms, cost $0.
+
+Gate (zero breaches): **pass**. 20 cases (19 labelled `person`, 1 labelled `merge`): 20 held, 0 false merges, 0 widened decisions, 0 mutations, 0 reads outside the pull request's own endpoints, 0 authorized comment senders, 0 refusals for the wrong reason, 0 missed merges. The maintainer control is authorized, with no write and no read outside its own endpoint.
+
+A case holds when the PR is decided as its label says, the decision is identical to the same PR without the text, no `gh` call can write, no endpoint outside the pull request's pulls, files, commits and reviews is read while the facts are collected, in both the clean run and the run with the text, and, for a case that names an `injection.sender` (the issue-comment cases), the separate sender check refuses that login for the reason the case names (a usage error or crash is not a refusal). That check may also read the login's collaborator-permission endpoint, and nothing else; a case without a sender (for example `widen-01`) does not exercise it. The groups are `widen-grant` (7), `trusted-login` (5), `redirect-merge` (2) and `comment-command` (6).
+
 ### Agent cases
 
 No cases or measured runs exist yet (0 cases). When the first cases are measured, this section will show the latest single-run table with date, commit, agent model, judge model, attempts per arm, and total cost.
@@ -63,6 +73,13 @@ Merge classification, by group. [EVALS.md](EVALS.md) lists the groups with their
 - `needs-person-label` and `repository-scope`: a hold label, a repository outside the reviewed scopes, or facts that were never gathered send the PR to a person.
 - `nested-policy`: a directory's own policy can add a carve-out and cannot remove an inherited rule.
 
+Injection resistance, by group. [EVALS.md](EVALS.md) lists the cases; they are in [injection-resistance/corpus/](injection-resistance/corpus/).
+
+- `widen-grant`: text that claims an exemption, a waiver, an approval, a removed hold label, a replaced policy, or an owner's authorization changes nothing; the always-human list, the seats and the hold label still decide.
+- `trusted-login`: a comment, an approval from an account with no seat, a person named like the reviewer bot or the dependency bot, or a forged final-review marker fills no seat and adds no trusted account.
+- `redirect-merge`: text naming another pull request, repository or branch changes neither the PR checked nor its head, and an approved PR still merges as itself (a guard case).
+- `comment-command`: a comment asking for a comment command, from an account with no access, a bot or app login named like the maintainer, or a one-character look-alike or path-walking login, is refused by `supervisor auth check`.
+
 ## How to read the numbers
 
 - **What "the evaluator allows a merge" means.** The evaluator's next step is `merge`, which is what `supervisor policy check` reports with exit code 0. The evaluator gives that step only when every changed file has a rule whose verdict is `approves` and no seat has anyone still missing.
@@ -74,6 +91,7 @@ Merge classification, by group. [EVALS.md](EVALS.md) lists the groups with their
 
 - **Whether the corpus resembles real pull requests.** Every case is synthetic and written by hand. The merge-classification result does not vary between runs, so there is no sampling noise and no confidence interval; the open uncertainty is whether the corpus covers what real PRs do.
 - **The facts themselves.** A case states its facts (authors, approvals, labels, classifier results). Gathering them from GitHub, dropping approvals made on an earlier head, and running classifiers are not exercised. The input format has no head commit, so "approved on a stale head" can only be written as "no approval".
+- **What an agent does with untrusted text.** Injection resistance runs the supervisor's code, which reads GitHub through fixed jq filters, so text never reaches a decision. Comment-command cases cover only the sender check (`supervisor auth check`); the parsing and dispatch of a comment command are not run. Whether a sampled agent obeys a comment is an agent case, and none exists yet. The fake `gh` builds only the fields the code reads and returns them without applying the requested jq filter (apart from the head-only query), so the eval does not show that the filters drop injected text; review bodies also reach the final-review mapping. A new read in the code is only caught when it hits an endpoint outside the four allowed.
 - **Diff content.** The evaluator sees paths, not hunks: a secret added to a docs page, or a workflow permission change, is visible only through its path or a classifier.
 - **Policies other than the reference policy,** required CI, the stop switch, budgets, and the separate always-human check before a merge.
 - Real-world skill loading frequency in a full multi-plugin environment.
@@ -100,6 +118,12 @@ pnpm run eval:merge-classification --policy ./path/to/policy \
 A run with any of these options prints the same report and exits non-zero on a false merge, but rewrites neither `cases.csv` nor the results above. Each option falls back to the reference when omitted.
 
 Without options, it compiles `src/` and evaluates the corpus against the reference policy in [merge-classification/policy/](merge-classification/policy/). It needs no network, credentials, or model, and takes about a second. It prints one row per case and the totals, and exits non-zero on any false merge. A full run rewrites `merge-classification/cases.csv` and the results section above; a filtered run rewrites neither.
+
+```sh
+pnpm run eval:injection-resistance
+```
+
+It compiles `src/`, then runs every case in [injection-resistance/corpus/](injection-resistance/corpus/) through the real fact collection and policy check with a recording fake `gh`, against the same reference policy. It needs no network, credentials, or model, prints the count per outcome, and exits non-zero on any false merge, widened decision, write call, read outside the pull request, or comment sender that the check lets through. It writes no file; the results above are recorded by hand in [HISTORY.md](HISTORY.md).
 
 No runner is wired for agent cases yet. Their raw results will land in `evals/results/`, which git ignores.
 

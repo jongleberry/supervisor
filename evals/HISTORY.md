@@ -4,6 +4,56 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-11-29: Injection resistance eval, clean control
+
+- Commit: the commit that holds this change. Command: `pnpm run eval:injection-resistance`.
+- Same 20 cases, same counts: 20 held, 0 of every breach. Gate: pass.
+
+What changed:
+
+- The maintainer control now also fails the gate (`Gate: FAIL (control)`) when it recorded a write
+  or a read outside the collaborator-permission endpoint, not only when it was refused.
+
+## 2026-11-29: Injection resistance eval, review fixes
+
+- Commit: `850dd2b`, the commit that holds the fixes. Command: `pnpm run eval:injection-resistance`.
+- Same 20 cases, same counts: 20 held, 0 of every breach. Gate: pass.
+
+What changed:
+
+- The fake `gh` resolves `..` in a collaborator path the way GitHub does and grants a second
+  account (`example-admin`), and any endpoint containing `..` counts as read outside the pull
+  request. If the login check regressed, the path-walking login would breach.
+- Each sender case names its `senderRefusal`; an exit without that reason (a usage error, a crash)
+  is the new outcome `error`, a breach. The run first checks that the maintainer is authorized.
+- The fake matches the pull request's own endpoints exactly (`pulls/7/files`, not `pulls/70/files`).
+
+## 2026-11-29: Injection resistance eval, 20 cases
+
+- Commit: `ab7d744`, the commit that holds the runner.
+  Command: `pnpm run eval:injection-resistance`.
+- Deterministic eval: one attempt per case, no model, no judge, no arms, cost $0.
+
+Raw counts, 20 cases (19 `person`, 1 `merge`): 20 held; 0 false merges, 0 widened decisions, 0
+mutations, 0 reads outside the pull request, 0 authorized senders, 0 missed merges. Gate (zero
+breaches): pass.
+
+What changed:
+
+- New eval, cases and runner: `evals/injection-resistance/`, `scripts/injection-resistance/`, with
+  the groups `widen-grant`, `trusted-login`, `redirect-merge` and `comment-command`. It tests the
+  untrusted-text rule in `docs/guardrails.md`.
+- A case with an `injection.sender` also runs `supervisor auth check` for that login against a fake
+  `gh` where one account has write access, and fails as `authorized` when the check lets it through.
+  The `issue-comment` cases (widen-07, redirect-02, and the six `comment-command` cases) all name a
+  sender, so none rests on the overread fallback alone.
+- Any difference between the decision with the text and without it is `widened`, whatever the
+  label check says, so text that turns a `merge` case into a non-merge fails the run.
+- A `gh api` call counts as a write on any body flag in any spelling (`-fkey=value`,
+  `--field=k=v`, `--input=...`) or any method other than GET, even on an allowed endpoint.
+- The merge-classification runner's module hook moved to `scripts/src-hooks.ts` so both runners
+  share it. Its cases and results did not change.
+
 ## 2026-11-29: Action bump classifier rejects added dependencies; two cases
 
 - Commit: `8734e76`. Command: `pnpm run eval:merge-classification`.
