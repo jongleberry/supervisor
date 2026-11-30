@@ -73,6 +73,10 @@ describe('supervisor policy classify-prepare', () => {
   it('lists a classifier it cannot run with its error and writes no input for it', async () => {
     const dir = await tempDir()
     await writeTree(dir, {
+      '.claude/classifiers/missing/.keep': '',
+      '.claude/classifiers/old/.keep': '',
+      '.claude/classifiers/withinput/.keep': '',
+      '.claude/classifiers/mixed/.keep': '',
       '.claude/approvals.yml': `version: 1
 rules:
   - purpose: p
@@ -145,7 +149,7 @@ rules:
     paths: ['**']
     verdict: { claude: comments, seats: 1 }
     override:
-      - { if: 'repo/nested = yes', verdict: { claude: approves, seats: 0 } }
+      - { if: 'repo/nested = 2', verdict: { claude: approves, seats: 0 } }
 `
     await writeTree(dir, {
       '.claude/approvals.yml':

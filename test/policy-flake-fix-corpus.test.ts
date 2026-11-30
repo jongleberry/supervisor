@@ -108,6 +108,9 @@ describe('flake-fix corpus verification through the classifier runner', () => {
       '.claude/classifiers/coverage_trade/def.yml': YES_NO_DEF(
         'Does this change trade coverage for green?',
       ),
+      '.claude/classifiers/workflow_action_bump/def.yml': YES_NO_DEF(
+        'Is this change only a workflow action bump?',
+      ),
     })
 
     for (const testCase of cases) {

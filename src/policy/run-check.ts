@@ -2,6 +2,7 @@ import { requiredAlwaysHumanFromConfig, resolvePolicyFromConfig } from '../confi
 import { isObject } from '../state/json.js'
 import type { RunProcess } from '../state/process.js'
 import type { AlwaysHumanRequirement } from './always-human.js'
+import { validateClassifiers } from './classifier-validate.js'
 import { discoverPolicies } from './discover.js'
 import { FactsError, PULL_NUMBER, REPOSITORY } from './facts-gh.js'
 import type { ShepherdStatus } from './facts-readiness.js'
@@ -76,8 +77,23 @@ export function sameHead(bound: PullFacts['pull'], read: PullFacts['pull']): voi
   )
 }
 
-/** Loads policies for a CLI or MCP check. */
+/**
+ * Loads policies for a CLI or MCP check. A policy that names a `repo/<name>` classifier with no
+ * folder, or reads one beyond what its `def.yml` gives, is refused.
+ */
 export async function loadPolicySet(
+  source: PullPolicySource,
+  env: Record<string, string | undefined>,
+  cwd: string,
+): Promise<PolicyFile[]> {
+  const policies = await loadPolicyFiles(source, env, cwd)
+  await validateClassifiers(policies, (p) =>
+    p.supervisorRoot || !source.repoDir ? source.dir : source.repoDir,
+  )
+  return policies
+}
+
+async function loadPolicyFiles(
   source: PullPolicySource,
   env: Record<string, string | undefined>,
   cwd: string,
