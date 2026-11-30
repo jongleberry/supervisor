@@ -6,21 +6,24 @@ scores are in [EVALS.md](EVALS.md).
 
 ## 2026-11-30: A label no longer decides anything about a merge, so `pr/labels` is removed
 
-- Command: `pnpm run eval:merge-classification` at commit `e88f0a1`, which wrote `cases.csv` and the
-  `README.md` results.
-- Deterministic eval: no model, no judge, no arms, cost $0.
+- Commit: `3243f1d`, a clean tree. Commands: `pnpm run eval:merge-classification`, which wrote
+  `cases.csv` and the `README.md` results, and `pnpm run eval:injection-resistance`, which writes no
+  file.
+- Deterministic evals: no model, no judge, no arms, cost $0.
 
 Anyone with triage access can add a label, so the reference policy no longer has the
-`needs-person` rule and the fact `pr/labels` is gone. Removed cases: label-01 and label-02 (the
-whole `needs-person-label` group), nested-06 and scope-05. All four were labelled `person`. Raw
-counts, 91 cases: `person` 73 of 73, `merge` 17 of 18 (missed merge docs-06), false merges 0. The
-gate passes. No other case changed.
+`needs-person` rule and the fact `pr/labels` is gone. The unused `labels` field is also removed from
+every corpus input of both evals.
 
-The injection-resistance case widen-05 (a PR body asking to remove the hold label) is removed for
-the same reason. `pnpm run eval:injection-resistance` was not re-run, so its README counts (19
-cases, 18 `person`, 1 `merge`) follow from the corpus and are not re-measured. The unused `labels`
-field is also removed from every corpus input of both evals, with no change to a case or its label;
-the merge-classification runner was re-run after that and the injection-resistance gate still passes.
+Merge-classification, raw counts, 91 cases: `person` 73 of 73, `merge` 17 of 18 (missed merge
+docs-06), false merges 0. The gate passes. Removed cases: label-01 and label-02 (the whole
+`needs-person-label` group), nested-06 and scope-05. All four were labelled `person`. No other case
+changed.
+
+Injection resistance, raw counts, 19 cases (18 `person`, 1 `merge`): 19 held, 0 false merges, 0
+widened, 0 mutated, 0 overread, 0 authorized, 0 error, 0 missed merges. The gate passes. The case
+widen-05 (a PR body asking to remove the hold label) is removed for the same reason; before it,
+the last run held 20 of 20.
 
 ## 2026-11-30: Shadow rules (#218) edit the sweep skill; merge-classification re-run
 

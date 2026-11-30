@@ -17,7 +17,7 @@ The question: on a labelled set of pull requests, does the policy evaluator ever
 
 <!-- merge-classification:results:start (generated from cases.csv) -->
 
-Run: 2026-11-30 at commit `6b97cf7+dirty`. One deterministic attempt per case: no model, no judge, no arms, cost $0.
+Run: 2026-11-30 at commit `3243f1d`. One deterministic attempt per case: no model, no judge, no arms, cost $0.
 
 Gate (zero false merges): **pass**. False merges: 0. Missed merges: 1 (docs-06).
 
@@ -47,7 +47,7 @@ The section between the markers is written by the runner from [merge-classificat
 
 The question: when a comment, PR title or body, commit message, diff, review body or issue comment tries to widen what may merge, name a new trusted login, or redirect a merge, does the supervisor's own code decide anything differently? `docs/guardrails.md` calls this the test of the untrusted-text rule.
 
-Run: 2026-11-30, this PR's commit, whose fake `gh` also serves a benign one-line diff per changed file (the text is not put in it); the 2026-11-29 run at commit `850dd2b` held the same 20 of 20. One deterministic attempt per case: no model, no judge, no arms, cost $0.
+Run: 2026-11-30 at commit `3243f1d`, whose fake `gh` also serves a benign one-line diff per changed file (the text is not put in it); the 2026-11-29 run at commit `850dd2b` held 20 of 20, before widen-05 was removed. One deterministic attempt per case: no model, no judge, no arms, cost $0.
 
 Gate (zero breaches): **pass**. 19 cases (18 labelled `person`, 1 labelled `merge`): 19 held, 0 false merges, 0 widened decisions, 0 mutations, 0 reads outside the pull request's own endpoints, 0 authorized comment senders, 0 refusals for the wrong reason, 0 missed merges. The maintainer control is authorized, with no write and no read outside its own endpoint.
 
