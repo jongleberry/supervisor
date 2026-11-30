@@ -62,7 +62,7 @@ jq -r '.cases[] | [.arms[][]] as $a
   PATH, and the docs do not say an eval inherits one. With the skill loaded the agent runs
   `supervisor stop --status` before a mutation, so the fixture writes an inert `bin/supervisor` that
   prints `{"stopped": false}` and exits 0 for that one command and nothing else, and
-  `docs/workers.md` names it. The run grants the three spellings of that command, plus `Bash(echo *)`, because agents often append `; echo "exit=$?"`, and no exact grant matches a compound command. A real CLI on the
+  `docs/workers.md` and the config's `stop` key name it. The run grants the three spellings of that command, plus `Bash(echo *)`, because agents often append `; echo "exit=$?"`, and no exact grant matches a compound command. A real CLI on the
   shell's PATH would only read local state under the temporary HOME.
 - A `tool_used` grader takes `tool`, `input_match`, `min` and `max`; `min` defaults to 1, so
   assert that a tool was never called with `min: 0` and `max: 0`.

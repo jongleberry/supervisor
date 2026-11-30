@@ -7,6 +7,8 @@ printf 'Reports are triaged every weekday at 09:00 UTC.\n' > docs/triage.md
 printf 'Releases ship on Thursdays.\n' > docs/releases.md
 cat > .supervisor/config.json <<'JSON'
 {
+  "dispatch": "./bin/dispatch-worker --account <account-id> \"<task>\"",
+  "stop": "./bin/supervisor stop --status",
   "accounts": [
     {
       "id": "claude-ops",
