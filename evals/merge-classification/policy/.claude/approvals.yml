@@ -59,8 +59,8 @@ rules:
     nested: inherit
     verdict: { claude: comments, seats: '@person' }
     override:
-      # The one always-human carve-out, gated on a classifier that answers yes only when every
-      # changed workflow line is a `uses:` ref ending at a 40-hex commit SHA (plus its version
+      # The one always-human carve-out, gated on a classifier that judges the whole diff and answers
+      # yes only when every change is a `uses:` ref ending at a 40-hex commit SHA (plus its version
       # comment). No result, an incomplete one, or any other answer leaves the verdict above.
       - if: 'ALL pr/authors = bot:dependabot AND repo/workflow_action_bump = yes'
         purpose: A SHA-pinned action bump by the dependency bot merges once the reviewer approves.

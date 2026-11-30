@@ -67,6 +67,15 @@ function requiresActionBump(expr: ConditionExpr): boolean {
   )
 }
 
+/** Whether every path a rule covers is under `.github/workflows/` or `.github/actions/`. */
+function onlyWorkflowPaths(paths: readonly string[]): boolean {
+  const positive = paths.filter((pattern) => !pattern.startsWith('!'))
+  return (
+    positive.length > 0 &&
+    positive.every((pattern) => /^\.github\/(workflows|actions)\//.test(pattern))
+  )
+}
+
 /** A seat that only a person can fill: it names someone, and nobody it names is a bot. */
 function isHumanSeat(seat: SeatSet): boolean {
   const named = seat.from.filter((who) => !who.startsWith('!'))
@@ -83,8 +92,10 @@ function asksAPerson(claude: ClaudeAction, seats: SeatSet[]): boolean {
  * marked `nested: inherit`, has no `if`, and its verdict, alone and under each override, blocks
  * or comments with a human seat. A rule that comments with no seat, or with only a bot's, asks
  * nobody. The one exception is an override gated on `repo/workflow_action_bump = yes`, the
- * classifier for a diff that only moves SHA-pinned `uses:` refs: it may approve, and only when that
- * classifier answers yes, so a missing or errored result leaves the rule's verdict.
+ * classifier for a diff whose every change is a SHA-pinned `uses:` ref or a dependency version: it
+ * may approve, and only when that classifier answers yes, so a missing or errored result leaves
+ * the rule's verdict. It counts only on a rule whose paths are all workflow paths, so it never
+ * opens payments, signing or release paths.
  */
 export function isAlwaysHumanRule(rule: PolicyRule): boolean {
   const { verdict } = rule
@@ -97,7 +108,7 @@ export function isAlwaysHumanRule(rule: PolicyRule): boolean {
     asksAPerson(verdict.claude, verdict.seats) &&
     rule.override.every(
       (override) =>
-        requiresActionBump(override.if) ||
+        (onlyWorkflowPaths(rule.paths) && requiresActionBump(override.if)) ||
         asksAPerson(
           override.verdict?.claude ?? verdict.claude,
           override.verdict?.seats ?? verdict.seats,

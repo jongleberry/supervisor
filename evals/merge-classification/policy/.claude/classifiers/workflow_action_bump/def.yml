@@ -1,5 +1,5 @@
 version: 1
-description: Does this diff only move SHA-pinned action refs in workflow files?
+description: Is every change in this diff a version update, a SHA-pinned action ref or a dependency version?
 model: haiku
 outputs:
   answer:

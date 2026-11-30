@@ -127,6 +127,12 @@ describe('always-human rules a supervisor policy must have', () => {
       `${paths}${inherit}${person}    override:\n      - { if: '${condition}', verdict: ${approve} }\n`
     // Only an override that cannot hold without the one bump classifier answering yes may approve.
     holds.push(bump(gate), bump(`ALL pr/authors = bot:dependabot AND ${gate}`))
+    holds.push(
+      bump(`ALL pr/authors = bot:dependabot AND ${gate}`).replace(
+        "['.github/workflows/**']",
+        "['.github/actions/**', '.github/workflows/ci.yml', '!.github/workflows/x.yml']",
+      ),
+    )
     for (const rule of holds) expect(() => check(rule), rule).not.toThrow()
     expect(() => check(`${paths}${person}`, 'nested: inherit\n')).not.toThrow()
 
@@ -145,6 +151,14 @@ describe('always-human rules a supervisor policy must have', () => {
       `${paths}${inherit}    verdict: { claude: comments, seats: [{ count: 0, from: [humans] }] }\n`,
       `${paths}${inherit}${person}    override:\n      - { if: 'pr/diff_lines < 5', verdict: { seats: [] } }\n`,
     ]
+    // The bump-gated override counts only on a rule whose paths are all workflow paths.
+    for (const paths of [
+      "['.github/workflows/**', '**/payments/**']",
+      "['.github/workflows/**', '**/signing/**', '**/release/**']",
+      "['!.github/workflows/x.yml']",
+    ]) {
+      fails.push(bump(gate).replace("['.github/workflows/**']", paths))
+    }
     fails.push(
       bump('repo/workflow_action_bump = no'),
       bump('repo/flake_fix = yes'),
