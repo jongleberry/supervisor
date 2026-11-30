@@ -18,9 +18,11 @@ session) asks for `supervisor-sweep`, one pass runs, and the run ends. The sweep
 (`supervisor state sweep-start`) keeps passes from overlapping only while it is fresh (two hours by
 default): a pass that runs longer than that can overlap the next one. Without a recurring job or an event
 wait running, nothing re-runs the sweep, so say so in the first report. Merging follows
-[merge authority](merge-authority.md) alone: an attended session may merge when its host and model
-appear in the configured `mergeAuthority.hosts` and `mergeAuthority.models`. This page adds no
-harness-specific merge rule.
+[merge authority](merge-authority.md) alone. `mergeAuthority.hosts` and `mergeAuthority.models`
+restrict merges only when they are non-empty lists, and passing them is not enough: the session must
+also be the attended supervisor session (when `attendedOnly` is set), the stop switch must be clear,
+the scope must be in enforce mode, and the policy check must allow the current head. This page adds
+no harness-specific merge rule.
 
 ## Claude Code
 
