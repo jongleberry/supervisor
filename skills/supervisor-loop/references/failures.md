@@ -108,8 +108,19 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   re-checks that each still has an owner (an open fix PR, or an agent that claimed it by issue
   comment, pane title, or the harness's list of live agents), dispatching a fixer (up to
   `sweepCap.dispatches`) for any that lost it. Delegation rules still route an area to its named
-  session. After a fix PR merges, verify there are no recurrences before treating the issue as
-  resolved.
+  session.
+- **Closing a flake issue.** After a fix PR merges, run
+  `supervisor flake status <owner>/<repo> --workflow <file> --job <name>`. It computes the answer
+  live from the default branch's and merge queue's run history and stores nothing. Close the issue
+  when it reports `closable`: the green runs since the job's last occurrence reached
+  `flake.closeAfterGreenRuns` (default `20`, see [config](config.md#other-keys)). Before then, the
+  issue stays open and nothing else is recorded. A pass-on-retry (a run whose latest attempt passed
+  after an earlier attempt of the same commit failed) is an occurrence: it resets the count, and it
+  finds flakes that never ejected a PR. Run it with `--json` to read the occurrences. An outage is
+  not an occurrence, and the command has no outage feed: when a failure's time may coincide with
+  a provider outage, check the provider's status page with the `service-status` skill, and pass
+  each run that fell inside the outage as `--exclude-run <id>` so it is left out of the counts. An
+  outage-caused failure gets no fixer and no flake issue.
 - **Real default-branch breakage:** the same kind of worker makes a fix PR.
 - **Merging a fix PR:** file the issue first, and let the fix PR close it. State whether the fix is
   test-only; merge a flake fix only when it is. The supervisor merges only when the

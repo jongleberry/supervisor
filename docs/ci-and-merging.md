@@ -8,7 +8,7 @@ When the merge queue ejects a PR, or the default branch goes red, the supervisor
 flowchart LR
   EV[Ejection or failed run] --> DG[Diagnose the first owned error]
   DG -->|the PR's own failure| PRF[Back to the PR's owner]
-  DG -->|flake| FL[Flake ledger]
+  DG -->|flake| FL[Flake issue]
   DG -->|outage| OUT[Record and wait]
   FL --> IS[Issue, or update the existing one]
   IS --> FX[Worker writes the fix]
@@ -25,16 +25,17 @@ Diagnosis follows the [review-ci-logs](https://github.com/jongleberry/ratchet-st
 | Class                    | Action                                                                                             |
 | ------------------------ | -------------------------------------------------------------------------------------------------- |
 | The PR's own failure     | The PR's owner fixes it, then rebases and re-queues                                                |
-| Flake                    | Ledger, issue, fixer in the same tick                                                              |
+| Flake                    | Issue, fixer in the same tick                                                                      |
 | Infrastructure or outage | When a third-party status page reports an outage at the failure time, record it and skip the fixer |
 
-## Flake ledger
+## Flake status
 
-The supervisor keeps a ledger keyed by repository and failure fingerprint: occurrences, the issue, the fix PR and when it merged.
+The supervisor keeps no flake ledger. Flake status is read live from CI history, and a flake issue is the only record.
 
 - Before filing, it checks whether the flake is already tracked.
-- An issue closes only after a set number of green default-branch and merge-queue runs of that test.
-- Reruns that passed count as flake evidence, never as a fix. That way, flakes that never ejected a PR are found too.
+- A flake issue closes at the threshold, `flake.closeAfterGreenRuns` (default 20): that many green default-branch and merge-queue runs of the job since its last occurrence. `supervisor flake status` computes this live from run history, and nothing is stored.
+- A pass-on-retry counts as an occurrence, never as a fix: a run that failed and then passed on re-run of the same commit resets the count. That way, flakes that never ejected a PR are found too.
+- Runs that coincide with a provider outage don't count. The agent checks the provider's status page and passes those runs to the command with `--exclude-run`; there is no outage feed.
 
 ## Trade-offs are not fixes
 

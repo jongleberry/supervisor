@@ -347,7 +347,10 @@ file or delegate flakes. Skip run
 ids already in `handledFailures`, and record every handled run (in a `report` repository, none).
 
 Flakes, flake dedupe, and ejections the merge authority does not cover follow failures; every sweep
-re-checks each open flake issue's owner there.
+re-checks each open flake issue's owner there. For an open flake issue whose fix PR has merged, run
+`supervisor flake status` (see
+[Closing a flake issue](../supervisor-loop/references/failures.md#handling-a-failure)) and close the
+issue only when it reports `closable`; it is read-only and stores nothing.
 
 - **Stale runs (optional, on by default):** unless `staleRuns` is `false` in the configuration, on
   every full sweep (never a `--dry-run` sweep, never a `report` scope), for each repository, run the

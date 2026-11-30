@@ -81,6 +81,7 @@ export interface SupervisorConfig {
   scheduledPrompts?: ScheduledPrompts
   staleRuns?: false | StaleRuns
   eventWait?: EventWait
+  flake?: { closeAfterGreenRuns?: number }
   distill?: { sessionDays?: number; archive?: boolean }
 }
 
@@ -95,4 +96,5 @@ export interface LoopConfig extends Omit<SupervisorConfig, 'trustedLogins'> {
   staleRuns: false | Required<StaleRuns>
   labels?: Omit<Labels, 'automation'>
   eventWait: Required<Omit<EventWait, 'hookHarness'>>
+  flake: Required<NonNullable<SupervisorConfig['flake']>>
 }
