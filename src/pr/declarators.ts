@@ -5,7 +5,7 @@
 // or inside an open bracket or string.
 
 const STRING_OR_COMMENT_RE =
-  /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(?<=[=(,:[!&|?{};]\s*|^\s*)\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\\n[])+\/[a-z]*|\/\/.*|\/\*[\s\S]*?\*\//g
+  /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(?<=[=(,:[!&|?{};]\s*|=>\s*|^\s*)\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\])*\]|[^/\\\n[])+\/[a-z]*|\/\/.*|\/\*[\s\S]*?\*\//g
 
 /**
  * The text without `//` and `/* *\/` comments; comment markers inside strings stay. A regex
@@ -89,6 +89,6 @@ export function readDeclarators(
     else if (ch === ';' && depth === 0 && angle === 0) return { names, scan: null, unread }
     else if (ch === ',' && depth === 0 && angle === 0) expectName = true
   }
-  const carries = quote !== '' || depth > 0 || expectName
+  const carries = quote !== '' || depth > 0 || angle > 0 || expectName
   return { names, scan: carries ? { depth, angle, quote, expectName } : null, unread }
 }

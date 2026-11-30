@@ -44,6 +44,12 @@ export function exportNames(content: string, side: Side): Read {
   if (brace) {
     return { names: braceNames(brace[1]!), side: { block: brace[2] === undefined, decl: null } }
   }
+  // A leading destructure (`export const { a, b } = x`) has no single name to report.
+  const pattern = /^export\s+(?:declare\s+)?(?:const|let|var)\s*(?=[{[])/.exec(content)
+  if (pattern) {
+    const read = readDeclarators(content.slice(pattern[0].length), freshScan())
+    return { names: read.names, side: { block: false, decl: read.scan }, unread: true }
+  }
   const decl = DECL_RE.exec(content)
   if (decl) {
     const isList = /^export\s+(?:declare\s+)?(?:const|let|var)\s/.test(content)

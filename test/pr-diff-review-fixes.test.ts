@@ -10,6 +10,31 @@ const exportsOf = (...lines: string[]) => parseDiffSurfaces(edit(...lines)).expo
 const rename = (from: string, to: string) =>
   parseDiffSurfaces(`diff --git a/${from} b/${to}\nrename from ${from}\nrename to ${to}\n`).routes
 
+describe('declarator approval fixes', () => {
+  it('reads a regex literal after an arrow as an expression start', () => {
+    expect(exportsOf('-export const a = () => /\\//, legacy = 1')).toEqual(['a', 'legacy'])
+    expect(exportsOf('-export const a = (x) =>\t/[,"]/g, b = 2')).toEqual(['a', 'b'])
+  })
+
+  it('carries an open generic onto the next line', () => {
+    expect(exportsOf('-export const a = make<First,', '-  Second>(), legacy = 1')).toEqual([
+      'a',
+      'legacy',
+    ])
+  })
+
+  it('warns about a removed leading destructure', () => {
+    for (const line of ['export const { a, b } = x', 'export let [a] = y, c = 1']) {
+      const { exports, warnings } = parseDiffSurfaces(edit(`-${line}`))
+      expect(exports, line).toEqual(line.endsWith('c = 1') ? ['c'] : [])
+      expect(warnings, line).toEqual([expect.stringContaining('src/a.ts could not be read')])
+    }
+    const open = parseDiffSurfaces(edit('-export const {', '-  a,', '-} = x, b = 1'))
+    expect(open.exports).toEqual(['b'])
+    expect(open.warnings).toHaveLength(1)
+  })
+})
+
 describe('declarator review fixes', () => {
   it('reads a string that continues onto a line holding a URL, not a comment', () => {
     expect(exportsOf('-export const a = `see', '-https://example.com`, legacy = 1')).toEqual([
