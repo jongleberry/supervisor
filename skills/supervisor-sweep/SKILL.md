@@ -205,13 +205,16 @@ decision and the merge authority allows that head (step 5).
 here goes to code-reviewer (see [Reviews go to code-reviewer](#rules-for-every-phase)).
 
 - **Lockfile-dedupe PR:** handle it first in its repository, per the lockfile-dedupe judgment.
+- **Before fixing:** search issues, PRs and docs for an owner or a recorded decision. If one
+  exists, link it and leave the PR unchanged. A rebase alone is not a dependency fix.
 - **Patch or minor, green:** ready and merge with `--merge`.
 - **Patch or minor, failing or conflicting:** ready and merge with `--merge`; a steered PR follows
   step 6's hold. `pr-shepherd`'s `[TRIAGE]` drives the fix. Escalate only on `[ESCALATE]` or when
   the fix takes the PR outside what the merge policy allows.
 - **Major:** an implementation-tier subagent reads the release notes, changelog, and migration
   guide, searches the repository for affected call sites, and checks whether tests that ran in CI
-  exercise them. It returns `no-migration`, `small-migration` (mechanical edits, no runtime-behavior
+  exercise them. It reports the breaking changes, the size of the migration, and any missing test
+  coverage. It returns `no-migration`, `small-migration` (mechanical edits, no runtime-behavior
   change), or `significant-migration`, with evidence and the coverage finding. Merge through ready
   and merge with `--merge` (steered for a small migration) only when no migration or a small one is
   needed and the affected call sites are exercised by CI tests. Escalate a significant migration, or
@@ -225,6 +228,9 @@ here goes to code-reviewer (see [Reviews go to code-reviewer](#rules-for-every-p
   conflict in a lockfile or generated file follows the `git-commit-checklist` skill, section "A
   conflict in a generated file". Here, an implementation-tier fixer pushes and the supervisor
   shepherds the PR.
+- **Blocked status comment:** post one marker-tagged comment, edited in place when it is the
+  automation's own. Fetch the PR again before posting, and skip the comment when the PR has
+  closed, the head has moved, the failure was infrastructure noise, or a fix was pushed.
 - **Dependency-bot PRs merged this sweep, or none open in a repository:** request a fresh update
   check for that repository and ecosystem. Merges free slots, so the bot may open new PRs. GitHub
   exposes no REST endpoint, so batch every target of one owner into one in-page script in the host

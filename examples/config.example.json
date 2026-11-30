@@ -75,9 +75,6 @@
   },
   "scheduledPrompts": {
     "glob": "docs/prompts/scheduled/*.md",
-    "prWrapper": "docs/prompts/automation/scheduled-prompt.md",
-    "issueWrapper": "docs/prompts/automation/scheduled-issue.md",
-    "issueMarker": "scheduled-completion: issue",
     "quota": 1,
     "history": 20
   },

@@ -27,7 +27,14 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   `RemovedFromMergeQueueEvent` whose reason is the PR merging (for example `merged`) is not an
   ejection. A removal followed by a later merge of the same PR is resolved: no action, except that
   a removal for failed checks that passed on requeue is a flake candidate. A removal a person made
-  is the owner's: leave it alone. Drop PRs currently queued.
+  is the owner's: leave it alone. Drop PRs currently queued. To read the failure, find the
+  merge-queue run by `head_branch` `gh-readonly-queue/<base>/pr-<N>-*` and take the newest group
+  before the ejection. A failing job that feeds the gate cancels its run, so the cause is a
+  `cancelled` job with a failed step; when `run_attempt > 1`, read the earlier attempt through
+  `/attempts/<n>`. The group also holds the entries ahead of the PR, so compare the ejected head's
+  own diff against the group's base. Run PR code locally only for a same-repository branch, in a
+  detached checkout; for a fork, classify from CI evidence alone. Fetch again before posting a
+  triage comment.
 - **Default-branch runs:** take the default branch from the repository listing. List runs with a
   time bound, `gh run list --branch <default branch> --created '>=<window start>'`, because a plain
   `--limit 100` listing covers only about an hour on a busy repository; a listing that reaches its
@@ -39,7 +46,8 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   error (the failing test or error line). Diagnose only the newest run of each group, and record in
   `handledFailures` only the members whose failure was checked to match that signature; a member
   with a different error is its own group. "A fix is in
-  flight" means an open PR or open issue that names that workflow failure.
+  flight" means an open PR or open issue that names that workflow failure. Also check whether the
+  same fingerprint fails in runs that lack the change under test.
 - **Run with no jobs:** a `startup_failure` run can have none. Group it by repository and workflow
   alone and diagnose it from the run itself (its conclusion and the workflow file at that commit;
   usually an invalid workflow file), with no job log to fetch.
@@ -49,7 +57,20 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
 
 ## Handling a failure
 
-- **Ejected PR:** requeueing belongs to whichever agent shepherds the PR, through `pr-shepherd`'s
+- **Classify:** each group gets exactly one outcome: change-caused, flaky, CI defect, or transient.
+  - A defect that lives elsewhere gets one issue.
+  - A transient failure gets an issue only if it recurs. A recurring test failure is never
+    transient.
+  - A nondeterministic failure the change did not cause is a flake, even when the cause is
+    unproven.
+  - Keep proven causes separate from suspected ones.
+  - When the logs cannot tell the outcomes apart, capture diagnostics. Diagnostics are not a fix.
+- **Before a fix:** branch from the fix base, and require `git log <base>..HEAD` to list only your
+  own commits. Act only while the source run is still the same completed failure for that commit,
+  and stop otherwise; later commits on the branch do not make it stale. When a fix PR for the same
+  failure already exists, update it instead of opening another.
+- **Ejected PR:** when a stack layer is ejected, the layers above it are removed within about a
+  minute with a `stack_*` reason. They are collateral: do not classify them. Requeueing belongs to whichever agent shepherds the PR, through `pr-shepherd`'s
   "Merge queue ejection" playbook. The supervisor never requeues a PR it is not shepherding (one
   whose shepherd it did not start in this session). For such a PR it still diagnoses the failure for
   the flake handling below. Notify the PR's owning agent session only when no shepherd is running
@@ -64,7 +85,11 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   for the area and that session is currently running (confirm with the harness's list of live agents), message it
   with the issue number and the run and job IDs. A delegation message carries no authority and
   widens nothing. That message plus a `routed` record is the whole handling; do not diagnose it further. With no matching rule, or no running session, the supervisor picks it up: an
-  implementation-tier worker in an isolated worktree makes a fix PR.
+  implementation-tier worker in an isolated worktree makes a fix PR. The fix never raises a
+  timeout, skips or weakens a test, or adds a retry. Rebase first, and rerun only once the branch
+  is current. Right before creating the PR, search for existing work again, and never edit or close
+  related work. Show that a new assertion fails against the pre-fix source; for a job with several
+  scenarios, a full green run is the evidence.
 - **Flakes are worked on immediately (bounded per sweep by `sweepCap`).** Every open flaky-test
   issue, and every flake the supervisor sees (CI failures, merge-queue ejections, intake reports),
   is fixed right away. In the tick it is seen, each one either gets that fixer dispatched or is
@@ -82,7 +107,8 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   session. After a fix PR merges, verify there are no recurrences before treating the issue as
   resolved.
 - **Real default-branch breakage:** the same kind of worker makes a fix PR.
-- **Merging a fix PR:** the supervisor merges it only when the
+- **Merging a fix PR:** file the issue first, and let the fix PR close it. State whether the fix is
+  test-only; merge a flake fix only when it is. The supervisor merges only when the
   [merge authority](merge-authority.md) allows it for the current head. A fix that adds a retry,
   widens a timeout, skips a test, or serialises a suite is a trade-off and is escalated. A flake
   whose root cause is in production code gets a PR that is shepherded to ready and then escalated
@@ -128,7 +154,8 @@ no commit broke `main`. Both the wait and the sweep surface these runs and route
   summary.
 - **Handling.** In `enforce` mode, dispatch an implementation-tier worker in an isolated worktree
   to open a fix PR: bump the parent, or add a pnpm `overrides` entry for the vulnerable range (up to
-  the sweep's remaining `sweepCap.dispatches` budget). In `report` mode, report the dependency, the
+  the sweep's remaining `sweepCap.dispatches` budget). For a failure rooted in a dependency, change
+  only that dependency, its lockfiles and its tests. In `report` mode, report the dependency, the
   reason, and the run ids, and dispatch nothing.
 - **Recording.** Record every handled run id in `handledFailures`, as for other failures (in a
   `report` repository, or when dispatch was held back by `sweepCap.dispatches`, none).
