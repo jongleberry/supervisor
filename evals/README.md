@@ -78,6 +78,8 @@ It prints one line per case, for example `native-reserve-reached: loaded N of M;
 
 How to read these: reached was rewritten with no hints (#197) and run with a no-plugin baseline arm (8 attempts per arm, one `with` attempt failed to start and is excluded; headroom is the earlier run). Without the plugin 1 of 8 passed, so the case fails without the rule. With the plugin 2 of 7 passed: the skill loaded in only 2 attempts, and both passed; the other 5 behaved like the baseline. Among attempts that loaded the skill, 2 of 2 passed against 1 of 8 without the plugin; overall it is 2 of 7 against 1 of 8. This sample cannot separate those rates, so it does not show the skill's effect, and low loading is a separate problem. Headroom's loaded figures are from the earlier run (8 of 8, 8 of 8).
 
+What the loaded-only figures show: in the #211 run the skill loaded in 8 of 8 attempts for each case, so no attempt ran without the rule. Those figures (reached 7 of 8, headroom 8 of 8 when loaded) show that the rule is followed when the skill loads, not that the model fails without it. The only unloaded comparison is the later reached run in the table above (no-plugin baseline arm, 1 of 8 passed); headroom has none. See [HISTORY.md](HISTORY.md), 2026-11-30.
+
 ## What each case checks
 
 Merge classification, by group. [EVALS.md](EVALS.md) lists the groups with their counts and maps each policy rule to the cases that guard it; the cases are in [merge-classification/corpus/](merge-classification/corpus/).
