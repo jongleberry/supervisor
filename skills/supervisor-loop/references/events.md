@@ -75,6 +75,11 @@ Never trust `authorAssociation`: it is wrong for private organization members.
   (the current CLI omits `stale` when the PR is still open at the same head, but still prints
   `prState` and `prHeadSha`): read the PR live
   (`gh api repos/<o>/<r>/pulls/<N> --jq '{state, merged, head: .head.sha}'`) before acting.
+  Also read the PR live this way, even when `prState` and `prHeadSha` are present, before
+  diagnosing or acting on a dequeue line handled again from `hh-last.json` (after a crash): those
+  fields are from when the wait ran, and the PR may since have merged or moved to a new head. Treat
+  it as `stale` when the PR is no longer open or its head differs from the event's `headSha`;
+  otherwise handle it as usual.
 - **`workflow_run` with `dependencyUpdate: true`:** not a main-branch break or a flake; follow
   [Dependency-bot update job failed](failures.md#dependency-bot-update-job-failed).
 - **`dependabot-pr`:** run supervisor-sweep
