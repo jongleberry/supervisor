@@ -1,7 +1,11 @@
+import { unquotePath } from './path.js'
 import type { DiffFile } from './types.js'
 
-const DIFF_HEADER = /^diff --git "?a\/(.+?)"? "?b\/(.+?)"?$/
+const DIFF_HEADER = /^diff --git ("a\/.+"|a\/.+?) ("b\/.+"|b\/.+)$/
 const HUNK_HEADER = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/
+
+/** A header or `---`/`+++` path: unquoted, without the `a/` or `b/` prefix and the tab Git adds after a space. */
+const sidePath = (raw: string) => unquotePath(raw.replace(/\t.*$/, '')).slice(2)
 
 /** Reads a git unified diff, such as GitHub's, into its files and their changed lines. */
 export function parseDiff(diff: string): DiffFile[] {
@@ -16,7 +20,12 @@ export function parseDiff(diff: string): DiffFile[] {
   for (const raw of diff.split('\n')) {
     const header = DIFF_HEADER.exec(raw)
     if (header) {
-      file = { path: header[2]!, oldPath: header[1]!, status: 'modified', lines: [] }
+      file = {
+        path: sidePath(header[2]!),
+        oldPath: sidePath(header[1]!),
+        status: 'modified',
+        lines: [],
+      }
       files.push(file)
       inHunk = false
       block += 1
@@ -36,8 +45,12 @@ export function parseDiff(diff: string): DiffFile[] {
       else if (raw.startsWith('deleted file mode')) file.status = 'deleted'
       else if (raw.startsWith('rename from ')) {
         file.status = 'renamed'
-        file.oldPath = raw.slice('rename from '.length)
-      } else if (raw.startsWith('rename to ')) file.path = raw.slice('rename to '.length)
+        file.oldPath = unquotePath(raw.slice('rename from '.length))
+      } else if (raw.startsWith('rename to '))
+        file.path = unquotePath(raw.slice('rename to '.length))
+      else if (raw.startsWith('--- ') && raw !== '--- /dev/null')
+        file.oldPath = sidePath(raw.slice(4))
+      else if (raw.startsWith('+++ ') && raw !== '+++ /dev/null') file.path = sidePath(raw.slice(4))
     } else if (raw.startsWith('+')) {
       const text = raw.slice(1)
       newSide.push(text)

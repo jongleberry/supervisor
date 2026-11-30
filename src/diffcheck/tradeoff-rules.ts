@@ -1,6 +1,7 @@
 import { DOC_FILE } from './human-rules.js'
 import { closesTestCall } from './opener.js'
 import { hitLine } from './secrets.js'
+import { timeoutRaised } from './timeout-value.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
 
 /** Tests, test-runner configuration, CI files and package scripts: where a flake fix trades coverage. */
@@ -35,28 +36,21 @@ const ADD_RULES: readonly Rule[] = [
   },
 ]
 
-const NUMBER = /\d[\d_]*(\.\d+)?/g
+/** A number, or a product of numbers such as `10 * 1000`. */
+const NUMBER = /\d[\d_]*(?:\.\d+)?(?:\s*\*\s*\d[\d_]*(?:\.\d+)?)*/g
 const TIMEOUT = /timeout/i
 const TEST_FILE = new RegExp(`${SCOPE[0]!.source}|${SCOPE[1]!.source}`)
 /** The runner's own timeout setters; a bare `setTimeout` is a timer, not a test timeout. */
 const TIMER = /(?<!\b(?:jest|vi|vitest)\.)\b(?:set|clear)Timeout\b/g
 /** A timeout passed as the last argument of a test call, such as `}, 2000)` or `it('x', fn, 2000)`. */
 const POSITIONAL =
-  /^\s*(?:\}\s*,|(?:it|test|describe|suite|beforeEach|afterEach|beforeAll|afterAll)\b.*,)\s*\d[\d_]*\s*\)\s*;?\s*(?:\/\/.*)?$/
+  /^\s*(?:\}\s*,|(?:it|test|describe|suite|beforeEach|afterEach|beforeAll|afterAll)\b.*,)\s*\d[\d_]*(?:\s*\*\s*\d[\d_]*)*\s*\)\s*;?\s*(?:\/\/.*)?$/
 /** A timeout added where none was removed counts only when it carries a number or sets a runner timeout. */
 const NEW_TIMEOUT = /\d|\b(?:test|hook|teardown)Timeout\b|\b(?:jest|vi|vitest)\.setTimeout\b/
 const KEY = /[\w-]*timeout[\w-]*/i
 
-function numbers(text: string): number[] {
-  return Array.from(text.matchAll(NUMBER), ([value]) => Number(value.replaceAll('_', '')))
-}
-
-/** Whether `after` (same text around the numbers as `before`) has its numbers raised: none lower, one higher. */
-function raisesTimeout(before: string, after: string): boolean {
-  const [was, now] = [numbers(before), numbers(after)]
-  return now.every((value, i) => value >= was[i]!) && now.some((value, i) => value > was[i]!)
-}
-
+const raised = (before: string, after: string) =>
+  timeoutRaised(before.replace(TIMER, ''), after.replace(TIMER, ''))
 const skeleton = (text: string) => text.replace(NUMBER, '#')
 const named = (text: string) => TIMEOUT.test(text.replace(TIMER, ''))
 const keyOf = (text: string) => KEY.exec(text.replace(TIMER, ''))?.[0]?.toLowerCase()
@@ -77,7 +71,7 @@ function timeoutHits(file: DiffFile): Hit[] {
       let index = removed.findIndex((old) => skeleton(old.text) === skeleton(line.text))
       if (index >= 0) {
         const [old] = removed.splice(index, 1)
-        if (raisesTimeout(old!.text, line.text)) {
+        if (raised(old!.text, line.text)) {
           hits.push(hit('raises a timeout', file, line, `was: ${hitLine(old!.text, 80)}`))
         }
         continue
@@ -88,8 +82,7 @@ function timeoutHits(file: DiffFile): Hit[] {
       index = removed.findIndex((old) => keyOf(old.text) === key)
       if (index >= 0) {
         const [old] = removed.splice(index, 1)
-        const [was, now] = [numbers(old!.text)[0], numbers(line.text)[0]]
-        if (now !== undefined && (was === undefined || now > was)) {
+        if (raised(old!.text, line.text)) {
           hits.push(hit('raises a timeout', file, line, `was: ${hitLine(old!.text, 80)}`))
         }
       } else if (NEW_TIMEOUT.test(line.text.replace(TIMER, ''))) {

@@ -33,4 +33,36 @@ describe('a multiline call that ends in `}, N)`', () => {
   it('flags a closing line whose opener is outside the hunk', () => {
     expect(raise(['    await run()'])).toEqual(['raises a timeout test/a.test.ts:4'])
   })
+
+  it.each([
+    ['a string', ['  setTimeout(() => {', "    const open = '('"]],
+    ['a double-quoted string', ['  setTimeout(() => {', '    const open = "(("']],
+    ['a template literal', ['  setTimeout(() => {', '    const open = `(`']],
+    ['an escaped quote', ['  setTimeout(() => {', "    const open = '\\'('"]],
+    ['a line comment', ['  setTimeout(() => {', '    // (see the docs']],
+    ['a block comment', ['  setTimeout(() => {', '    /* ( */ go()']],
+  ])('ignores a parenthesis in %s of a non-test call', (_name, open) => {
+    expect(raise(open)).toEqual([])
+  })
+
+  it.each([
+    ['a string', ["  it('x', async () => {", "    const open = '('"]],
+    ['a line comment', ["  it('x', async () => {", '    // (see the docs']],
+    ['a closing one in a string', ["  it('x', async () => {", "    const close = ')'"]],
+    ['a block comment', ["  it('x', async () => {", '    /* (', '    ) ( */']],
+    ['a template literal', ["  it('x', async () => {", '    const t = `', '(`']],
+  ])('still flags a test call with a parenthesis in %s', (_name, open) => {
+    expect(raise(open)).toEqual([`raises a timeout test/a.test.ts:${3 + open.length}`])
+  })
+
+  it.each([
+    ['an unterminated block comment', ['  setTimeout(() => {', '    /* (']],
+    ['an unterminated template literal', ['  setTimeout(() => {', '    const t = `']],
+  ])('flags a hunk it cannot read: %s', (_name, open) => {
+    expect(raise(open)).toEqual([`raises a timeout test/a.test.ts:${3 + open.length}`])
+  })
+
+  it('reads an unterminated single quote as ending with its line', () => {
+    expect(raise(['  setTimeout(() => {', "    const s = 'x"])).toEqual([])
+  })
 })

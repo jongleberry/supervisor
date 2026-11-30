@@ -42,4 +42,24 @@ describe('a secret never appears in any hit', () => {
     expect(everything(hits)).not.toMatch(/abcdefghijklmnop|PRIVATE KEY|ghp_/)
     expect(everything(hits)).not.toContain('a'.repeat(10))
   })
+
+  it.each([
+    ['JSON', 'src/c.json', '+  "apiKey": "abcdefghijklmnop",'],
+    ['a JSON password', 'src/c.json', '+  "password": "hunter2hunter2hunter2"'],
+    ['YAML', 'src/c.yml', "+password: 'abcdefghijklmnop'"],
+    ['a quoted YAML key', 'src/c.yml', '+"token": "abcdefghijklmnop"'],
+    ['a quoted TS key', 'src/c.ts', "+  'secret': 'abcdefghijklmnop',"],
+  ])('flags and masks a quoted key in %s', (_name, path, line) => {
+    const hits = scanDiff(diffOf({ path, lines: [line] }), ['always-human'])
+    expect(hits.map((hit) => hit.rule)).toEqual(['secret literal'])
+    expect(hits[0]!.text).toContain('[redacted]')
+    expect(everything(hits)).not.toMatch(/abcdefghijklmnop|hunter2/)
+  })
+
+  it('masks a quoted-key value on a line another rule trips on', () => {
+    const line = '+  "apiKey": "abcdefghijklmnop", "cmd": "DROP TABLE users"'
+    const hits = scanDiff(diffOf({ path: 'src/c.json', lines: [line] }), ['always-human'])
+    expect(hits.map((hit) => hit.rule).sort()).toEqual(['irreversible delete', 'secret literal'])
+    expect(everything(hits)).not.toContain('abcdefghijklmnop')
+  })
 })

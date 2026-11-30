@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { formatHit, hitBlockers, scanDiff } from '../src/diffcheck/index.js'
 import { parseDiff } from '../src/diffcheck/parse.js'
+import { unquotePath } from '../src/diffcheck/path.js'
 import { diffOf } from './helpers/diff.js'
 
 describe('parseDiff', () => {
@@ -70,5 +71,59 @@ describe('formatting', () => {
     expect(scanDiff(diff, ['tradeoff']).map((hit) => hit.check)).toEqual(['tradeoff'])
     expect(scanDiff(diff, ['always-human']).map((hit) => hit.check)).toEqual(['always-human'])
     expect(scanDiff(diff)).toHaveLength(2)
+  })
+})
+
+describe('quoted paths', () => {
+  const rename = (from: string, to: string) =>
+    [`diff --git "a/${from}" "b/${to}"`, `rename from "${from}"`, `rename to "${to}"`].join('\n')
+
+  it('decodes octal escapes as UTF-8 in rename lines and the header', () => {
+    const [file] = parseDiff(rename('migrations/\\303\\251.sql', 'src/\\303\\251.sql') + '\n')
+    expect([file!.oldPath, file!.path, file!.status]).toEqual([
+      'migrations/é.sql',
+      'src/é.sql',
+      'renamed',
+    ])
+  })
+
+  it('flags a move out of migrations whose name is quoted', () => {
+    const diff = rename('migrations/\\303\\251.sql', 'src/a.sql') + '\n'
+    const hits = scanDiff(diff, ['always-human'])
+    expect(hits.map((hit) => [hit.rule, hit.file])).toEqual([['migration', 'src/a.sql']])
+  })
+
+  it('reads quoted --- and +++ paths, and ignores /dev/null', () => {
+    const diff = [
+      'diff --git a/x b/x',
+      '--- "a/dir/\\303\\251 \\"q\\".txt"\t',
+      '+++ "b/dir/\\303\\251 \\"q\\".txt"',
+      '@@ -1 +1 @@',
+      '-a',
+      '+b',
+      'diff --git a/n b/n',
+      'new file mode 100644',
+      '--- /dev/null',
+      '+++ b/n',
+      '@@ -0,0 +1 @@',
+      '+z',
+      'diff --git a/gone b/gone',
+      '--- a/gone',
+      '+++ /dev/null',
+    ].join('\n')
+    expect(parseDiff(diff).map((file) => [file.oldPath, file.path])).toEqual([
+      ['dir/é "q".txt', 'dir/é "q".txt'],
+      ['n', 'n'],
+      ['gone', 'gone'],
+    ])
+  })
+
+  it('unquotes escapes and leaves an unquoted path alone', () => {
+    expect(unquotePath('plain/a b.ts')).toBe('plain/a b.ts')
+    expect(unquotePath('"')).toBe('"')
+    expect(unquotePath('"a\\"')).toBe('a')
+    expect(unquotePath('"a\\tb\\nc\\\\d\\qe"')).toBe('a\tb\nc\\dqe')
+    expect(unquotePath('"\\a\\b\\f\\r\\v"')).toBe('\x07\b\f\r\v')
+    expect(unquotePath('"café\\1"')).toBe('café\x01')
   })
 })

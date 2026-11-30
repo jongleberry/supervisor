@@ -97,7 +97,6 @@ describe('flake-fix trade-off detector', () => {
       'vitest.config.ts',
       ['-  testTimeout: 5000, // a', '+  testTimeout: 5000, // b'],
     ],
-    ['mixed numbers', 'test/a.ts', ['-  timeout: [10, 20]', '+  timeout: [30, 5]']],
     [
       'a lowered timeout with an edited comment',
       'test/a.ts',

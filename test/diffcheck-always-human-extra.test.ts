@@ -24,6 +24,10 @@ describe('always-human TRUNCATE', () => {
     'Truncate Only "Events", logs RESTART IDENTITY',
     'await sql`truncate events`',
     'TRUNCATE a, b;',
+    'TRUNCATE "public"."events";',
+    'TRUNCATE public."events"',
+    'TRUNCATE "public".events',
+    'truncate a.b.c cascade',
   ])('hits on %s', (text) => {
     expect(hits('src/q.ts', [`+  ${text}`])).toEqual(['irreversible delete src/q.ts:10'])
   })
