@@ -61,6 +61,14 @@ describe('Refs on a milestone sibling', () => {
     expect((await auditPr(named.run, REPO, 7, body)).errors).toEqual([])
   })
 
+  it('reads every page of comments, merged from the slurped pages', async () => {
+    const pages = [[{ body: 'Refs #70' }], [{ body: 'later: Refs #7' }]]
+    const gh = world({ ...base, comments: () => okJson(pages) })
+    expect((await auditPr(gh.run, REPO, 7, body)).errors).toEqual([])
+    const read = gh.calls.find((c) => c.args.join(' ').includes('/issues/11/comments'))!
+    expect(read.args).toEqual(expect.arrayContaining(['--paginate', '--slurp']))
+  })
+
   it('counts only references to this repository', async () => {
     const run = (text: string) =>
       auditPr(world({ ...base, comments: () => okJson([{ body: text }]) }).run, REPO, 7, body)
@@ -106,6 +114,13 @@ describe('issue-audit parsing', () => {
       expect(parseDispositions(text, 'o/r').closes.size, text).toBe(0)
     }
     expect([...parseDispositions('`a` and Closes #5 `b`', 'o/r').closes]).toEqual(['o/r#5'])
+  })
+
+  it('hides a reference inside an inline code span that runs across lines', () => {
+    expect(parseDispositions('see `code\nCloses #5\nmore` end', 'o/r').closes.size).toBe(0)
+    expect(parseDispositions('``a `\nCloses #5``', 'o/r').closes.size).toBe(0)
+    // A blank line ends the paragraph, so a lone backtick does not hide the next paragraph.
+    expect([...parseDispositions('a ` b\n\nCloses #5\n\nc ` d', 'o/r').closes]).toEqual(['o/r#5'])
   })
 
   it('does not take a left-behind Refs introducer as the explanation', () => {

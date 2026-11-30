@@ -1,5 +1,6 @@
 import { markerPath, parseDiffHeader, unquotePath } from './diff-paths.js'
-import { appRouterRoute, type RouteParser } from './routes.js'
+import { exportNames, NO_SIDE } from './export-names.js'
+import { appRouterRoute, sameRoute, type RouteParser } from './routes.js'
 
 /** Surfaces a diff removes: they become issue search terms. */
 export interface Surfaces {
@@ -13,93 +14,38 @@ export interface Surfaces {
   warnings: string[]
 }
 
-const DECL_RE =
-  /^export\s+(?:default\s+)?(?:declare\s+)?(?:async\s+)?(?:abstract\s+)?(?:function\*?|class|const|let|var|type|interface|enum)\s+([\w$]+)/
-const BRACE_RE = /^export\s*(?:type\s*)?\{([^}]*)(\})?/
-const STAR_RE = /^export\s*\*\s*(?:as\s+([\w$]+)\s+)?from\s*['"]([^'"]+)['"]/
-
-function braceNames(text: string): string[] {
-  return text
-    .split(',')
-    .map((part) => part.trim().replace(/^type\s+/, ''))
-    .filter((part) => part !== '')
-    .map((part) => part.split(/\s+as\s+/).pop()!)
-}
-
-const STRING_OR_COMMENT_RE =
-  /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\/.*|\/\*[\s\S]*?\*\//g
-
-/** The text without `//` and `/* *\/` comments; comment markers inside strings stay. */
-function stripComments(text: string): string {
-  return text.replace(STRING_OR_COMMENT_RE, (_all, quoted: string | undefined) => quoted ?? ' ')
-}
-
-/** The names after the first in `export const a = 1, b = 2`: those after a top-level comma. */
-function otherDeclarators(content: string, decl: RegExpExecArray): string[] {
-  if (!/^export\s+(?:declare\s+)?(?:const|let|var)\s/.test(content)) return []
-  const names: string[] = []
-  let depth = 0
-  let quote = ''
-  const rest = stripComments(content.slice(decl[0].length))
-  for (let i = 0; i < rest.length; i++) {
-    const ch = rest[i]!
-    if (quote !== '') {
-      if (ch === '\\') i++
-      else if (ch === quote) quote = ''
-    } else if (ch === '"' || ch === "'" || ch === '`') quote = ch
-    else if ('([{'.includes(ch)) depth++
-    else if (')]}'.includes(ch)) depth--
-    else if (ch === ',' && depth === 0) {
-      // A declarator may carry a type or initializer, or stand bare before the next `,` or `;`.
-      const next = /^\s*([\w$]+)\s*(?:[=:,;]|$)/.exec(rest.slice(i + 1))
-      if (next) names.push(next[1]!)
-    }
-  }
-  return names
-}
-
-function exportNames(content: string, inBlock: boolean): { names: string[]; inBlock: boolean } {
-  if (inBlock) {
-    return { names: braceNames(content.replace(/\}.*$/, '')), inBlock: !content.includes('}') }
-  }
-  const brace = BRACE_RE.exec(content)
-  if (brace) return { names: braceNames(brace[1]!), inBlock: brace[2] === undefined }
-  const decl = DECL_RE.exec(content)
-  if (decl) return { names: [decl[1]!, ...otherDeclarators(content, decl)], inBlock: false }
-  const star = STAR_RE.exec(content)
-  if (star?.[1] !== undefined) return { names: [star[1]], inBlock: false }
-  const base = star?.[2]!
-    .split('/')
-    .pop()!
-    .replace(/\.[jt]sx?$/, '')
-  return { names: base ? [base] : [], inBlock: false }
-}
-
-function removedExports(lines: string[]): string[] {
+function removedExports(lines: string[], path: string, warnings: string[]): string[] {
   const removed = new Set<string>()
   const added = new Set<string>()
-  // Each side of the diff has its own view of whether it is inside a multi-line `export {` block.
-  let oldIn = false
-  let newIn = false
+  // Each side of the diff has its own view of whether it is inside a multi-line `export {` block
+  // or `const` declarator list.
+  let oldSide = NO_SIDE
+  let newSide = NO_SIDE
+  let warned = false
   for (const line of lines) {
     if (line.startsWith('@@')) {
-      // Git names the last unindented line above a hunk in its header, so an `export {` opener
-      // further up than the context lines is still visible there.
-      const opener = BRACE_RE.exec(line.replace(/^@@[^@]*@@ ?/, ''))
-      oldIn = newIn = opener !== null && opener[2] === undefined
+      // Git names the last unindented line above a hunk in its header, so an `export {` or
+      // `export const a = 1,` opener further up than the context lines is still visible there.
+      oldSide = newSide = exportNames(line.replace(/^@@[^@]*@@ ?/, ''), NO_SIDE).side
       continue
     }
     const kind = line[0]
     if (kind !== '-' && kind !== '+' && kind !== ' ') continue
     const content = line.slice(1)
     if (kind !== '+') {
-      const read = exportNames(content, oldIn)
-      oldIn = read.inBlock
+      const read = exportNames(content, oldSide)
+      oldSide = read.side
       if (kind === '-') for (const name of read.names) removed.add(name)
+      if (kind === '-' && read.unread && !warned) {
+        warned = true
+        warnings.push(
+          `A destructured export in ${path} could not be read, so its removal was not checked.`,
+        )
+      }
     }
     if (kind !== '-') {
-      const read = exportNames(content, newIn)
-      newIn = read.inBlock
+      const read = exportNames(content, newSide)
+      newSide = read.side
       if (kind === '+') for (const name of read.names) added.add(name)
     }
   }
@@ -148,9 +94,14 @@ export function parseDiffSurfaces(diff: string, route: RouteParser = appRouterRo
     if ((deleted || renamedFrom !== undefined) && oldPath) {
       const found = route(oldPath)
       // A rename that keeps the route (a moved group folder, say) removes nothing.
+      // The comparison keeps dynamic segments: `[id]/page.tsx` and `page.tsx` are different routes.
       if (
         found &&
-        !(renamedFrom !== undefined && newPath !== undefined && route(newPath) === found)
+        !(
+          renamedFrom !== undefined &&
+          newPath !== undefined &&
+          sameRoute(route(newPath, true), route(oldPath, true))
+        )
       ) {
         surfaces.routes.push(found)
       }
@@ -163,7 +114,7 @@ export function parseDiffSurfaces(diff: string, route: RouteParser = appRouterRo
       surfaces.packageJsons.push({ before: oldPath ?? manifest, after: manifest })
     }
     if (hunk !== -1 && /\.[cm]?[jt]sx?$/.test(oldPath ?? '')) {
-      surfaces.exports.push(...removedExports(lines.slice(hunk)))
+      surfaces.exports.push(...removedExports(lines.slice(hunk), oldPath!, surfaces.warnings))
     }
   }
   return surfaces

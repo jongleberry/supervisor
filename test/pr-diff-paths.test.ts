@@ -140,3 +140,11 @@ describe('routeParser', () => {
     expect(parse('a+b.tsx')).toBeUndefined()
   })
 })
+
+describe('routeParser with keepDynamic', () => {
+  it('keeps dynamic segments but still drops groups', () => {
+    expect(appRouterRoute('app/(g)/products/[id]/page.tsx', true)).toBe('/products/[id]')
+    const parse = routeParser(['src/routes/{route}/+page.svelte'])
+    expect(parse('src/routes/(g)/billing/[id]/+page.svelte', true)).toBe('/billing/[id]')
+  })
+})
