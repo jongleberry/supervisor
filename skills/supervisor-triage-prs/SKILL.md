@@ -40,6 +40,10 @@ review is requested.
   an owned area, or one with a live owner session, gets one routed message and a `routed` record for
   any fix it needs; the supervisor does not fix it or run parallel workers on it. Dispatching a
   worker for a fix is the fallback for PRs no one owns.
+- **Sweep Phase B gate:** when called from [supervisor-sweep Phase B](../supervisor-sweep/SKILL.md#phase-b---automation-prs),
+  a PR that fails the automation gate (it changes business behavior, is not bounded, or the review
+  is unsure) is held and escalated with its reason. Its decision is neither `MERGE` nor `CLOSE`, and
+  nothing closes it in that phase.
 - **Stop switch:** before Step 1, and before every mutation in Steps 3b to 6 (ready, steer, merge,
   dispatch, close, branch delete, issue close), run `supervisor stop --status` (see the
   [stop switch](../supervisor-loop/references/stop-switch.md)). On any exit but 0, mutate nothing
