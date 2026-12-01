@@ -6,6 +6,7 @@ import { dumps, type JsonObject } from './json.js'
 import { PULL_REF } from './late-review.js'
 import { approvedReviews, trustedReviewer } from './merge-stack-review.js'
 import { checkedForRecord } from './merge-check.js'
+import { refuseOutsideEnforce } from './merge-scope.js'
 import { refuseWhenStopped } from './stop.js'
 import { arrayField, loadState, saveState, StateError, withStateLock } from './store.js'
 
@@ -139,9 +140,11 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
     }
     return value
   }) as [string, string]
-  if (!PULL_REF.test(pr)) {
+  const ref = PULL_REF.exec(pr)
+  if (!ref) {
     refuse(`--pr '${pr}' must look like owner/repo#N`)
   }
+  refuseOutsideEnforce(ctx.loaded, `${ref[1]}/${ref[2]}`, 'merge-stack')
   const { repository, layers, all } = await openLayers(pr, ctx)
   const reviewer = await trustedReviewer(values.reviewer?.trim(), ctx)
   const reviews = await approvedReviews(repository, layers, reviewer, ctx)

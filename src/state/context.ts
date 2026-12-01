@@ -1,3 +1,4 @@
+import type { LoadedConfig } from '../config/load.js'
 import type { Json } from './json.js'
 import type { ShepherdStatus } from '../policy/facts-readiness.js'
 import type { ShepherdStack } from './merge-stack.js'
@@ -24,6 +25,8 @@ export interface StateContext {
   quota: number
   /** The distinct owners of the configured scopes, in order. */
   owners: string[]
+  /** The supervisor config, whose scopes decide where `merge-record` and `merge-stack` may record. */
+  loaded: LoadedConfig
   run: RunProcess
   /** The environment and pr-shepherd, for the policy check `merge-record` runs itself. */
   env: Record<string, string | undefined>

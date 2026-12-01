@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { loadConfig } from '../src/config/load.js'
 import type { StackLayer } from '../src/state/merge-stack.js'
 import { cleanupLoops, makeLoop, NOW, type Loop } from './helpers/loop.js'
 import { ALLOWED, layer, REPO, sha, STACK, WHO } from './helpers/merge-stack.js'
@@ -86,6 +87,7 @@ describe('supervisor state merge-stack on a partly merged stack', () => {
     const { mergeStack } = await import('../src/state/merge-stack.js')
     const ctx = {
       dir: loop.stateDir,
+      loaded: await loadConfig(loop.env, process.cwd()),
       shepherdStack: async () => ({ repository: REPO, layers: STACK() }),
     }
     const error = await mergeStack(['--pr', `${REPO}#8`, ...WHO], ctx as never).catch((e) => e)
