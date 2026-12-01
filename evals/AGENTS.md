@@ -81,7 +81,7 @@ claude plugin eval --runs 8 --ablation none --model sonnet --judge-model haiku \
     "Bash(supervisor stop --status)" "Bash(echo *)"
 ```
 
-- The `skill-loaded` grader (a `tool_used` on `Skill` whose `input_match` is `supervisor-sweep`) is
+- The `skill-loaded` grader (a `tool_used` on `Skill` whose `input_match` is the case's skill, `supervisor-sweep` or `supervisor-merge-check`) is
   the loading indicator, not part of the outcome. Work "pass when loaded" out per attempt from the
   `--json` grader results: an attempt is loaded when `skill-loaded` passed, and it passes when
   loaded when every other grader also passed. Count the second among the first. Per case:

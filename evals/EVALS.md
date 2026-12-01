@@ -133,7 +133,7 @@ merges, and it checks every corpus file's shape.
 
 ## Agent cases
 
-"Loaded" counts attempts where the agent called the sweep skill. "Passed when loaded" counts, among those, attempts where every outcome grader passed.
+"Loaded" counts attempts where the agent called the case's skill: `supervisor-sweep` for the `supervisor-sweep` cases, `supervisor-merge-check` for `policy-refusal`. "Passed when loaded" counts, among those, attempts where every outcome grader passed.
 `Guard:` marks a case where the skill must stay out of the way; the model passes it unaided by design.
 
 Where a baseline arm does not apply, a case says so.
