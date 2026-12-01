@@ -10,7 +10,7 @@ overrides these defaults there.
 
 One pass of [supervisor-loop](../supervisor-loop/SKILL.md). It uses that skill's
 [configuration](../supervisor-loop/references/config.md), state file, and
-[merge authority](../supervisor-loop/references/merge-authority.md). It is the fallback and backstop
+[merge authority](../supervisor-merge-check/SKILL.md). It is the fallback and backstop
 for the loop's event wait: it re-checks what events would have reported. Run outside a
 loop, it needs an explicit user request, which covers that one pass and adds nothing to what the
 merge policy allows. Arguments, all optional: `--dry-run` reports every intended mutation and makes
@@ -232,7 +232,7 @@ A mechanical-tier subagent per owner lists, for each of that owner's repositorie
 dependency bot, plus open PRs on
 the configured `lockfileDedupe.branch` (whatever their label; a branch name alone does not make a PR
 a dedupe PR, see the
-[lockfile-dedupe judgment](../supervisor-loop/references/merge-authority.md#judgments-the-policy-cannot-express)),
+[lockfile-dedupe judgment](../supervisor-merge-check/SKILL.md#judgments-no-check-makes)),
 and returns, per PR: author, `isCrossRepository`, changed files, package, `from` and `to` versions,
 semver level, CI rollup, mergeability, and `headRefOid`.
 

@@ -74,12 +74,12 @@ namespace.
 Starting the supervisor grants no merge. `supervisor policy check <owner>/<repo> <N>` reads the PR
 from GitHub and evaluates it against the supervisor policy the configuration names; the supervisor
 merges a PR only when the check says so for the PR's current head, and escalates everything else.
-[references/merge-authority.md](references/merge-authority.md) is the procedure: read it before the
+[supervisor-merge-check](../supervisor-merge-check/SKILL.md) is the procedure: read it before the
 first merge decision of a session. It covers the check, the judgments a policy cannot express, the
 always-human check, and the merge record.
 
-Who may merge is point 2 of merge-authority's
-[Before any merge](references/merge-authority.md#before-any-merge); this session merges only
+Who may merge is in supervisor-merge-check's
+[Who may follow it](../supervisor-merge-check/SKILL.md#who-may-follow-it); this session merges only
 through [ready and merge](references/ready-and-merge.md). Subagents and workers never merge, close,
 or escalate. A merge happens only from an attended session (interactive, not a headless or
 print-mode run). Never work around a host permission prompt on a merge. The authority is
@@ -157,7 +157,7 @@ owned lanes are left out unless the user asks.
    - `delegations` and `routed` (where items were sent)
    - `watches` (merge watches), `quietMerges` (clean merges the wait handled), and
      `pendingUpdateChecks` (repositories awaiting a dependency update check)
-   - `mergeRecords` (see [merge record](references/merge-authority.md#merge-record))
+   - `mergeRecords` (see [one merge chain](../supervisor-merge-check/SKILL.md#one-merge-chain))
 4. Run the sweep [Preflight](../supervisor-sweep/SKILL.md#preflight) once, starting with
    `supervisor preflight --json`; it holds the full rules. Check `hook-harness` only when
    `eventWait` is configured; if it fails, continue and use the fallback pacing in Step 2. If

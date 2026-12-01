@@ -20,8 +20,8 @@ Run `supervisor stop --status` and continue only on exit 0:
 - before every mutation: a dispatch, a push by a worker, a label, a comment, a reaction, an issue, a
   mark-ready, a close, a branch delete;
 - before every merge, as the first step of
-  [before any merge](merge-authority.md#before-any-merge), chained with `&&` to the merge command
-  so a stopped switch blocks it (see [one merge chain](merge-authority.md#one-merge-chain)).
+  [supervisor-merge-check](../../supervisor-merge-check/SKILL.md#steps), chained with `&&` to the merge command
+  so a stopped switch blocks it (see [one merge chain](../../supervisor-merge-check/SKILL.md#one-merge-chain)).
 
 A check holds for the step that follows it, not for the tick: a long tick checks again before each
 mutation.

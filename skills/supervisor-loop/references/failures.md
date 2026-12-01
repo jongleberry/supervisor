@@ -188,7 +188,7 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   closes only when `supervisor flake status` reports `closable`, not when the fix merges. A fix for
   real default-branch breakage may still use a closing keyword. State whether the fix is
   test-only; merge a flake fix only when it is. The supervisor merges only when the
-  [merge authority](merge-authority.md) allows it for the current head. A fix that adds a retry,
+  [merge authority](../../supervisor-merge-check/SKILL.md) allows it for the current head. A fix that adds a retry,
   widens a timeout, skips a test, or serialises a suite is a trade-off and is escalated. A flake
   whose root cause is in production code gets a PR that is shepherded to ready and then escalated
   for the merge decision, not merged. A real-breakage fix is escalated unless the policy check
