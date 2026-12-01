@@ -59,19 +59,20 @@ function selects(scope: Scope, repo: ListedRepo): boolean {
 }
 
 /**
- * Every scope that covers `<owner>/<name>`: same owner in any case, the name listed (or every
- * repository), and not excluded. Fork status is not known here, so `excludeForks` does not narrow
+ * Every scope that covers `<owner>/<name>`: same owner, the name listed (or every repository), and
+ * not excluded, each compared in any case, as GitHub resolves names. Fork status is not known here, so `excludeForks` does not narrow
  * a scope.
  */
 export function coveringScopes(loaded: LoadedConfig, repo: string): Scope[] {
   const at = repo.indexOf('/')
   const owner = repo.slice(0, at).toLowerCase()
-  const name = repo.slice(at + 1)
+  const name = repo.slice(at + 1).toLowerCase()
+  const named = (list: readonly string[]) => list.some((listed) => listed.toLowerCase() === name)
   return loaded.config.scopes.filter(
     (scope) =>
       scope.owner.toLowerCase() === owner &&
-      (scope.repos === '*' || scope.repos.includes(name)) &&
-      !(scope.excludedRepos ?? []).includes(name),
+      (scope.repos === '*' || named(scope.repos)) &&
+      !named(scope.excludedRepos ?? []),
   )
 }
 

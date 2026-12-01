@@ -73,7 +73,12 @@ describe('merge-record and merge-stack refuse a repository outside an enforce sc
 
   it('refuses both commands for a repository no scope covers, recording nothing', async () => {
     loop = await loopIn('enforce')
-    for (const repo of ['other-org/example-repo', 'example-org/archived-repo']) {
+    const repos = [
+      'other-org/example-repo',
+      'example-org/archived-repo',
+      'example-org/Archived-Repo',
+    ]
+    for (const repo of repos) {
       const why = `no scope in the supervisor config covers ${repo}, so the supervisor merges nothing there\n`
       expect(await record(repo)).toEqual({ code: 1, stdout: '', stderr: `merge-record: ${why}` })
       expect(await stack(repo)).toEqual({ code: 1, stdout: '', stderr: `merge-stack: ${why}` })
