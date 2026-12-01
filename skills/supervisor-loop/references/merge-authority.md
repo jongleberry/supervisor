@@ -20,9 +20,10 @@ All of these hold, or the PR is left ready and escalated:
    attended (interactive, not a headless or print-mode run) when `mergeAuthority.attendedOnly` is
    true. When `mergeAuthority.hosts` or `mergeAuthority.models` is a non-empty list, this host and
    this model are in it.
-3. **The scope is in `enforce` mode.** Nothing merges in a `report` scope, or in a repository no
-   scope covers. `supervisor state merge-record` and `merge-stack` refuse both with exit 1 before
-   any check, and record nothing.
+3. **The scope is in `enforce` mode.** Nothing merges when no scope covers the repository, or when
+   every scope that covers it is in `report` mode. A repository that an `enforce` scope also covers
+   is allowed. `supervisor state merge-record` and `merge-stack` refuse both cases with exit 1
+   before any check, and record nothing.
 4. **No [judgment below](#judgments-the-policy-cannot-express) sends it to a person.**
 5. **The policy check allows it** for the current head, as below.
 6. **`finalReview.status`, when configured, exits 0** for the current head.
