@@ -4,6 +4,18 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-11-30: An unowned ejection is only listed in the summary (#231); not re-measured
+
+- Change: the "Ejected PR" bullet in `skills/supervisor-loop/references/failures.md` says that with
+  no identifiable running owner the supervisor lists the PR in the summary with the cause and does
+  nothing else (no fixer dispatch, escalation, requeue or issue). A flake fingerprint still files
+  or updates a flake issue. No case, grader or fixture changed.
+- Not re-run: `claude plugin eval` was not available to the session that made this change. The
+  native-reserve cases load the sweep skill but do not exercise ejections, and their scores stay
+  those of the earlier entries, marked not re-measured in [EVALS.md](EVALS.md) and
+  [README.md](README.md). The `queue-ejection` case, in open PR #228, is the case that exercises
+  this rule; it is not on the default branch, so it needs a run once that PR merges.
+
 ## 2026-11-30: Phase A merges on the policy check's verdict; sweep skill changed without a run
 
 - No run, no case, grader or number changed. The Phase A line in `skills/supervisor-sweep/SKILL.md`
