@@ -441,9 +441,9 @@ Each full sweep, never `--dry-run` (which runs it without `--remove-safe`), runs
 `supervisor git-locks --remove-safe --json` as a standalone command, once per sweep, after
 preflight. It reads the config, finds each scope's `<checkoutRoot>/<name>/.git/*.lock` (top level of
 `.git` only), and removes a lock without asking only when no git process has its working
-directory in that repository, none of your own processes holds the lock file open (git does until it commits), AND
+directory in that checkout (a process in a worktree nested in it does not count), none of your own processes holds the lock file open (git does until it commits), AND
 the lock is old enough: a 0-byte lock at least 60 seconds old, or a non-empty lock at least 10
-minutes old. Any error while inspecting processes counts as "in use". Each entry has `repo`, `path`, `size`, `mtime`, `ageSeconds`,
+minutes old. Any error while inspecting processes counts as "in use". Each entry has `repo`, `path`, `size`, `mtime`, `mode` (octal string), `ageSeconds`,
 `gitProcess`, `removable`, and `removed`. Because `supervisor` is in the sandbox's excluded
 commands, a standalone run sees the host filesystem: a lock that exists only as a sandbox mount
 point is not reported, and is never removed.
