@@ -35,15 +35,25 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    keep its output in a file,
    and merge only the head in its `pull.head`.
    - When the policy check's next step is `request_review`, request a final review of the current
-     head at the depth it names, as `finalReview.request` says, at most once per head. The record,
+     head at the depth it names, at most once per head. The record,
      in both modes, is the `escalations` key `final-review:<owner>/<repo>#<N>@<head>`: read it with
      `supervisor state show escalations`. When it is present, send nothing. When it is absent,
      request the review, then write it with
      `supervisor state set escalations 'final-review:<owner>/<repo>#<N>@<head>' --json '"<ISO time>"'`.
-     `session` messages the final reviewer's session with the PR and head. `label` adds
-     `finalReview.label`; if the label is already on the PR from an older head, remove it and add
-     it again so the reviewer's label trigger fires for this head. A new head is a new key, so a
-     pushed fix gets a new request. Either way leave the PR ready and report
+     Request it by adding the label `final-review:requested` (`finalReview.label` overrides the
+     name) with
+     `gh api --method POST repos/<owner>/<repo>/issues/<N>/labels -f 'labels[]=final-review:requested'`,
+     the REST endpoint, because `gh pr edit --add-label` rejects a label the repository has not
+     defined. code-reviewer's review loop picks it up. If the label is already on the PR from an
+     older head, remove it first with
+     `gh api --method DELETE repos/<owner>/<repo>/issues/<N>/labels/final-review:requested`, then
+     add it, so the reviewer's label trigger fires for this head. Skip a PR that already carries
+     `final-review:in-progress`, or `final-review:approved` for the current head. Only when the
+     label cannot be added (for example, no permission), fall back to a `session` message to the
+     final reviewer's session (the `code-reviewer` loop session) with the PR and head, or
+     `code-reviewer run --repo <repo> --pr <n>`; never message the session when the label can be
+     added. The label add is a GitHub mutation, so `--dry-run` reports it and does not run it. A
+     new head is a new key, so a pushed fix gets a new request. Either way leave the PR ready and report
      `awaiting-final-review`. A later sweep reruns the check. Nothing waits on the reviewer.
    - When `finalReview.status` is configured, run it too: exit 0 means the newest final review
      approved the current head. Any other exit code means do not merge.

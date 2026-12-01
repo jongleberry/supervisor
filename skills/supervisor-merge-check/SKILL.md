@@ -25,8 +25,10 @@ subagent, a worker, or a headless or print-mode run: they never merge. When you 
 3. **Act on `nextStep.action`:**
    - `collect_classifiers`: run [supervisor-classify](../supervisor-classify/SKILL.md) for
      `nextStep.missing`, then rerun the check with `--classifiers`.
-   - `request_review`: request the final review of `pull.head` at `nextStep.depth`, as
-     `finalReview.request` says. Leave the PR ready; do not wait.
+   - `request_review`: request the final review of `pull.head` at `nextStep.depth` by adding the
+     `final-review:requested` label, as [ready and merge](../supervisor-loop/references/ready-and-merge.md)
+     step 5 says (a message to the code-reviewer session only if the label cannot be added). Leave
+     the PR ready; do not wait.
    - `shepherd`: run `pr-shepherd` on the PR, then rerun the check.
    - `merge`: only with `authorOnlyWarnings` empty and every point of merge-authority's
      [Before any merge](../supervisor-loop/references/merge-authority.md#before-any-merge) holding,
