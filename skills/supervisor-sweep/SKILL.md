@@ -14,7 +14,9 @@ One pass of [supervisor-loop](../supervisor-loop/SKILL.md). It uses that skill's
 for the loop's event wait: it re-checks what events would have reported. Run outside a
 loop, it needs an explicit user request, which covers that one pass and adds nothing to what the
 merge policy allows. Arguments, all optional: `--dry-run` reports every intended mutation and makes
-none, and `--owner <owner>`, `--repo <owner>/<repo>`, or `--phase <letter>` narrows the pass.
+none (a step marked "never `--dry-run`", such as Phase G3's scheduled prompts, is skipped instead and
+listed as skipped, not reported as intended, unless the step says what a dry run does instead, as
+Stale git locks does by running without `--remove-safe`), and `--owner <owner>`, `--repo <owner>/<repo>`, or `--phase <letter>` narrows the pass.
 
 Requires `@jongleberry/supervisor` 0.5.9 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
 
@@ -425,7 +427,9 @@ advances even when preflight skipped G2, so commands posted in that gap would be
 
 When `scheduledPrompts` is configured, each full sweep, never `--dry-run`, runs its `quota` of
 scheduled prompts (default exactly one), following
-[references/scheduled-prompts.md](references/scheduled-prompts.md). A prompt aimed at an area with
+[references/scheduled-prompts.md](references/scheduled-prompts.md). A `--dry-run` sweep runs no
+scheduled prompt, dispatches no worker for one and records no run; its summary says "scheduled
+prompts: skipped (dry run)". A prompt aimed at an area with
 an owner goes to that owner as one routed message.
 
 ## Stale ownership and taxonomy drift
