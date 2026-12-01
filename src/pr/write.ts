@@ -1,5 +1,5 @@
 import { PrToolError } from './gh-client.js'
-import type { PullRef } from './github.js'
+import { readPull, updatePull, type PullDetails, type PullRef } from './github.js'
 import {
   PROVENANCE_END_MARKER,
   renderProvenanceLines,
@@ -53,8 +53,8 @@ export async function preparePrWrite(
   const cleanProv = sanitizeProvenanceInput(params.provenance)
   const redacted = cleanTitle.redacted || cleanBody.redacted || cleanProv.redacted
   const lines = renderProvenanceLines(cleanProv.input, params.extraFields)
-  // Supervisor renders the section: a copy in the caller's body is dropped, and a stray marker
-  // left behind fails validation.
+  // Supervisor renders the section: a complete copy in the caller's body is replaced where it
+  // stands (validation sees the body without it), and a stray marker left behind fails validation.
   const callerBody = removeProvenanceSection(cleanBody.text)
   const validation = validatePr({
     title: cleanTitle.text,
@@ -74,7 +74,7 @@ export async function preparePrWrite(
   const provenance = `${lines}\n${PROVENANCE_END_MARKER}`
   return {
     title: cleanTitle.text,
-    body: applyProvenanceSection(callerBody, provenance),
+    body: applyProvenanceSection(cleanBody.text, provenance),
     provenance,
     redacted,
     linkedIssue,
@@ -101,4 +101,35 @@ export async function finishPrWrite(
       projects: prepared.taxonomy.projects,
     },
   }
+}
+
+/**
+ * Writes the prepared description of pull request `pr`, returning the pull request. With nothing
+ * to change it writes nothing. When `bodyRead` is true the body was read from GitHub rather than
+ * supplied, so the PATCH would overwrite whatever is saved now: re-read right before it and fail
+ * on a difference. GitHub REST has no conditional PATCH, so the window left is the gap between
+ * that re-read and the PATCH.
+ */
+export async function writeDescription(
+  run: RunProcess,
+  repository: string,
+  pr: number,
+  title: string | undefined,
+  prepared: PreparedPrWrite,
+  existing: PullDetails | undefined,
+  bodyRead: boolean,
+): Promise<PullRef> {
+  if (existing !== undefined && title === undefined && prepared.body === existing.body) {
+    return existing
+  }
+  if (bodyRead && (await readPull(run, repository, pr)).body !== existing!.body) {
+    throw new PrToolError(
+      'conflict',
+      `The description of ${repository}#${pr} changed since it was read; retry.`,
+    )
+  }
+  return await updatePull(run, repository, pr, {
+    ...(title !== undefined ? { title } : {}),
+    body: prepared.body,
+  })
 }

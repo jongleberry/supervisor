@@ -108,7 +108,10 @@ only through MCP tools, so this is a procedure and not a CLI command. It runs in
    its `- session: <id>` line is the session. A PR opened before provenance moved into the
    description has a comment by the PR's own author (the comment node's `author.login`) that starts
    with the marker line and has `- role: author` instead. The list call returns at most 100
-   comments per PR. When a PR has no section, shows 100 comments and none is a provenance comment, read all of them with
+   comments per PR. Page through the rest whenever neither the description section nor the
+   comments fetched so far hold such an author claim (`role: author`, by the PR's author): a
+   shepherd section, a section with another role, or a comment by someone else does not stop
+   the paging. Read all of them with
    `gh api --paginate repos/<owner>/<repo>/issues/<N>/comments` before excluding the PR. On that REST call the author is `user.login`, not `author.login`. A PR with
    no such section or comment is human-authored and is excluded from numerator and denominator.
 4. For each distinct session id, read the journal live with agent-blackboard's `entry_get`. The

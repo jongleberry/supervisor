@@ -72,7 +72,7 @@ export function formatOwnership(findings: OwnershipFinding[], warnings: string[]
     const head = `#${f.number}  ${f.title.replace(/[\r\n]+/g, ' ')}`
     const claim =
       f.ownership === 'unowned'
-        ? 'unowned: no provenance section'
+        ? 'unowned: no usable provenance'
         : `stale: ${f.owner!.role} session ${f.owner!.session} is not live`
     return [
       head,

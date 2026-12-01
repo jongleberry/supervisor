@@ -11,6 +11,7 @@ export const PR_TOOL_ERROR_CODES = [
   'not-found',
   'insufficient-scope',
   'pr-partially-written',
+  'conflict',
 ] as const
 
 export type PrToolErrorCode = (typeof PR_TOOL_ERROR_CODES)[number]

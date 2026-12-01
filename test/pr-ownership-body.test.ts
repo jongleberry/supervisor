@@ -34,7 +34,7 @@ describe('supervisor pr ownership reads the description first', () => {
         '#3  PR 3',
         '  stale: author session gone-comment is not live',
         '#4  PR 4',
-        '  unowned: no provenance section',
+        '  unowned: no usable provenance',
         '',
       ].join('\n'),
     )

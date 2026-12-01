@@ -423,8 +423,9 @@ pass it in:
 4. Run `supervisor pr ownership <owner>/<repo> --sessions <file> --json`.
 
 - `stale`: the PR's provenance section (for an older PR, its latest author or shepherd provenance comment)
-  names a session that is not live. Before routing it, read the PR's provenance section and the live session list again: a
-  session that started after the list was written may now own it. Only if no live session does,
+  names a session that is not live. Before routing it, reread the description's provenance section
+  and, when it has no usable section, the latest author or shepherd provenance comment too, then
+  the live session list: a session that started after the list was written may now own it. Only if no live session does,
   route it as unowned work, to the owner of its area if there is one.
 - `unowned`: no provenance section (or older author comment), so no owner is known. Report it and never
   guess one; pick it up only under the loop's rules for unowned work.

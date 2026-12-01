@@ -1,3 +1,4 @@
+import { fenceMask } from './body-text.js'
 import { PROVENANCE_END_MARKER, PROVENANCE_MARKER } from './provenance.js'
 
 const SUMMARY_RE = /<summary>\s*Provenance\s*<\/summary>/i
@@ -5,12 +6,20 @@ const DETAILS_END_RE = /<\/details>/i
 
 const isLine = (line: string, marker: string): boolean => line.replace(/\r$/, '') === marker
 
-/** The line span (markers included) of the supervisor provenance section in `lines`, if any. */
+/**
+ * The line span (markers included) of the first complete supervisor provenance section in `lines`,
+ * if any. Lines in fenced code blocks never count. An opening marker followed by another opening
+ * marker before a closing one stays unmatched: the later section is the one that closes.
+ */
 function findSection(lines: string[]): { start: number; end: number } | undefined {
-  const start = lines.findIndex((line) => isLine(line, PROVENANCE_MARKER))
-  if (start === -1) return undefined
-  const end = lines.findIndex((line, i) => i > start && isLine(line, PROVENANCE_END_MARKER))
-  return end === -1 ? undefined : { start, end }
+  const mask = fenceMask(lines)
+  let open = -1
+  for (const [i, line] of lines.entries()) {
+    if (mask[i]) continue
+    if (isLine(line, PROVENANCE_MARKER)) open = i
+    else if (open !== -1 && isLine(line, PROVENANCE_END_MARKER)) return { start: open, end: i }
+  }
+  return undefined
 }
 
 /** The section's text from the opening marker through its last field line, or undefined. */
@@ -39,20 +48,27 @@ export function removeProvenanceSection(body: string): string {
 }
 
 /**
- * Puts `section` (opening marker through closing marker) in `body`: replaces the existing section
- * in place, else adds it inside the body's own `Provenance` details block, else appends a new one.
+ * Puts `section` (opening marker through closing marker) in `body`: replaces the first complete
+ * section in place and drops any further ones, else adds it inside the body's own `Provenance`
+ * details block, else appends a new one. Fenced code blocks are never touched.
  */
 export function applyProvenanceSection(body: string, section: string): string {
   const lines = body.split('\n')
   const span = findSection(lines)
   const sectionLines = section.split('\n')
   if (span !== undefined) {
-    lines.splice(span.start, span.end - span.start + 1, ...sectionLines)
-    return lines.join('\n')
+    const kept = [...lines.slice(0, span.start), ...sectionLines]
+    if (span.end + 1 < lines.length) {
+      kept.push(removeProvenanceSection(lines.slice(span.end + 1).join('\n')))
+    }
+    return kept.join('\n')
   }
-  const summary = lines.findIndex((line) => SUMMARY_RE.test(line))
+  const mask = fenceMask(lines)
+  const summary = lines.findIndex((line, i) => !mask[i] && SUMMARY_RE.test(line))
   const close =
-    summary === -1 ? -1 : lines.findIndex((line, i) => i > summary && DETAILS_END_RE.test(line))
+    summary === -1
+      ? -1
+      : lines.findIndex((line, i) => i > summary && !mask[i] && DETAILS_END_RE.test(line))
   if (close !== -1) {
     let end = close
     while (lines[end - 1]!.trim() === '') end--

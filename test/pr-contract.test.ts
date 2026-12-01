@@ -69,6 +69,18 @@ describe('PR description skill and pr_validate contract', () => {
       provenance: VALID_SECTION,
     })
 
+    const copied = await callMcpTool(
+      'pr_validate',
+      {
+        repository: 'example-org/example-repo',
+        title: VALID_TITLE,
+        body: `${VALID_BODY}\n\n${VALID_BLOCK}`,
+        provenanceSection: VALID_SECTION,
+      },
+      { env },
+    )
+    expect(copied.structuredContent).toMatchObject({ valid: true, errors: [] })
+
     const fixtures: ContractFixture[] = [
       { rule: 'title-required', title: '   ' },
       { rule: 'title-length', title: 'A'.repeat(73) },
@@ -80,7 +92,7 @@ describe('PR description skill and pr_validate contract', () => {
         rule: 'no-credentials',
         body: `${VALID_BODY}\n\nDebug token: ghp_1234567890abcdefghijklmnop123456`,
       },
-      { rule: 'provenance-in-body', body: `${VALID_BODY}\n\n${VALID_BLOCK}` },
+      { rule: 'provenance-in-body', body: `${VALID_BODY}\n\n<!-- supervisor:provenance v1 -->` },
       {
         rule: 'provenance-marker',
         provenanceSection: VALID_SECTION.replace('<!-- supervisor:provenance v1 -->', '<!-- x -->'),

@@ -1,4 +1,5 @@
 import { CORE_PROVENANCE_FIELDS } from '../config/provenance.js'
+import { stripCodeFences } from './body-text.js'
 import { createCommentStripper } from './html-comments.js'
 import { PROVENANCE_MARKER, validateProvenanceSection } from './provenance.js'
 import { containsCredential } from './redact.js'
@@ -141,7 +142,11 @@ export function validatePr(input: {
     })
   }
 
-  if (input.body.split('\n').some((line) => line.trimEnd() === PROVENANCE_MARKER)) {
+  if (
+    stripCodeFences(input.body)
+      .split('\n')
+      .some((line) => line.trimEnd() === PROVENANCE_MARKER)
+  ) {
     errors.push({
       rule: 'provenance-in-body',
       message:
