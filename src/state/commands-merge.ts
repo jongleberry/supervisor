@@ -3,6 +3,7 @@ import { need, REPOSITORY, TEXT, UsageError, type StateContext } from './context
 import { dumps, get, isObject, type JsonObject } from './json.js'
 import { PULL_REF } from './late-review.js'
 import { checkedForRecord, refuse } from './merge-check.js'
+import { refuseOutsideEnforce } from './merge-scope.js'
 import { refuseWhenStopped } from './stop.js'
 import { arrayField, expectArray, loadState, saveState, withStateLock } from './store.js'
 
@@ -36,6 +37,7 @@ export async function mergeRecord(args: string[], ctx: StateContext): Promise<nu
   if (!HEAD.test(given)) {
     refuse(`--head '${given}' must be a full commit id`)
   }
+  refuseOutsideEnforce(ctx.loaded, `${ref[1]}/${ref[2]}`, 'merge-record')
   const head = given.toLowerCase()
   const allowed = await checkedForRecord(pr, head, values.classifiers, ctx)
   const record: JsonObject = {

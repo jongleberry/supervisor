@@ -99,6 +99,7 @@ export async function runStateCommand(args: string[], io: CliIo): Promise<number
       history: loaded.config.scheduledPrompts?.history ?? DEFAULT_PROMPT_HISTORY,
       quota: loaded.config.scheduledPrompts?.quota ?? DEFAULT_PROMPT_QUOTA,
       owners: [...new Set(loaded.config.scopes.map((scope) => scope.owner))],
+      loaded,
       run: io.runProcess,
       env: io.env,
       shepherdStatus: io.shepherdStatus,

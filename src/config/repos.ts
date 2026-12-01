@@ -59,20 +59,28 @@ function selects(scope: Scope, repo: ListedRepo): boolean {
 }
 
 /**
- * True when every scope that covers `<owner>/<name>` runs in report mode, so the loop cannot act
- * on the repository. A repository no scope names counts as enforced: nothing says to skip it.
- * Fork status is not known here, so `excludeForks` does not narrow a scope.
+ * Every scope that covers `<owner>/<name>`: same owner in any case, the name listed (or every
+ * repository), and not excluded. Fork status is not known here, so `excludeForks` does not narrow
+ * a scope.
  */
-export function inReportMode(loaded: LoadedConfig, repo: string): boolean {
+export function coveringScopes(loaded: LoadedConfig, repo: string): Scope[] {
   const at = repo.indexOf('/')
   const owner = repo.slice(0, at).toLowerCase()
   const name = repo.slice(at + 1)
-  const covering = loaded.config.scopes.filter(
+  return loaded.config.scopes.filter(
     (scope) =>
       scope.owner.toLowerCase() === owner &&
       (scope.repos === '*' || scope.repos.includes(name)) &&
       !(scope.excludedRepos ?? []).includes(name),
   )
+}
+
+/**
+ * True when every scope that covers `<owner>/<name>` runs in report mode, so the loop cannot act
+ * on the repository. A repository no scope names counts as enforced: nothing says to skip it.
+ */
+export function inReportMode(loaded: LoadedConfig, repo: string): boolean {
+  const covering = coveringScopes(loaded, repo)
   return covering.length > 0 && covering.every((scope) => scope.mode === 'report')
 }
 

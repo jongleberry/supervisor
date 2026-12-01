@@ -15,6 +15,10 @@ read-modify-write, checks the shape of the fields it touches, and replaces the f
 While the stop switch is set (see: supervisor stop --help), sweep-start, merge-record and merge-stack refuse
 with one line and exit ${STOPPED_EXIT}. Every other subcommand only records facts and keeps working.
 
+merge-record and merge-stack record only in an enforce scope: before any GitHub or pr-shepherd call,
+they refuse with exit 1, recording nothing, a repository that no scope covers or that every covering
+scope runs in report mode.
+
 Subcommands:
   show [key]                              Print one key, or the top-level keys
   set <path> --json <value>               Set a path under a known field to a JSON value
