@@ -35,16 +35,40 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    keep its output in a file,
    and merge only the head in its `pull.head`.
    - When the policy check's next step is `request_review`, request a final review of the current
-     head at the depth it names, as `finalReview.request` says, at most once per head. The record,
-     in both modes, is the `escalations` key `final-review:<owner>/<repo>#<N>@<head>`: read it with
-     `supervisor state show escalations`. When it is present, send nothing. When it is absent,
-     request the review, then write it with
+     head, at most once per head. The record, in both modes, is the `escalations` key
+     `final-review:<owner>/<repo>#<N>@<head>`: read it with `supervisor state show escalations`.
+     When it is present, send nothing. When it is absent, request the review, then write it with
      `supervisor state set escalations 'final-review:<owner>/<repo>#<N>@<head>' --json '"<ISO time>"'`.
-     `session` messages the final reviewer's session with the PR and head. `label` adds
-     `finalReview.label`; if the label is already on the PR from an older head, remove it and add
-     it again so the reviewer's label trigger fires for this head. A new head is a new key, so a
-     pushed fix gets a new request. Either way leave the PR ready and report
-     `awaiting-final-review`. A later sweep reruns the check. Nothing waits on the reviewer.
+     A new head is a new key, so a pushed fix gets a new request.
+     - **How:** `finalReview.request` lists the ways, tried in this order: `label`, then `session`.
+       An empty list requests nothing and writes no `escalations` record, so the PR stays
+       `awaiting-final-review` until a person requests the review. With `label` listed, add the label and never message the
+       session unless the label cannot be added (for example, no permission). The fallbacks reach
+       code-reviewer only from some harnesses. `session` alone
+       means message the session. `<label>` below is `finalReview.label`, default
+       `final-review:requested`.
+     - **Label:** add it with
+       `gh api --method POST repos/<owner>/<repo>/issues/<N>/labels -f "labels[]=$label"`, with the
+       shell variable `label` set to `<label>` so a label with a quote is passed as data. Use this
+       REST endpoint because `gh pr edit --add-label` rejects a label the repository has not
+       defined. code-reviewer's review loop picks it up and posts the review as the trusted
+       reviewer. If `<label>` is still on the PR from an older head, remove it first with
+       `gh api --method DELETE 'repos/<owner>/<repo>/issues/<N>/labels/<label>'` (quote the path, and
+       URL-encode `<label>` when it has a space or other reserved character), then add it, so the
+       label trigger fires for this head. Skip a PR that carries `final-review:in-progress`: that
+       review is running, and code-reviewer reruns it for a newer head. A `final-review:approved`
+       label is not a reason to skip: a label carries no head, so after a push it is stale. The
+       label carries no depth; the reviewer picks its own, so `nextStep.depth` reaches it only by
+       the session message.
+     - **Session (fallback):** message the final reviewer's session (the `code-reviewer` loop
+       session) with the PR, head and `nextStep.depth`, or run
+       `code-reviewer run --repo <repo> --pr <n>`.
+     - A draft, or any review that must not touch GitHub, uses the `--no-claim` path in the
+       sweep's [Who reviews](../../supervisor-sweep/SKILL.md#rules-for-every-phase)
+       rule instead. The label add and the session message are mutations: `--dry-run` reports them
+       ("would add `<label>`") and runs neither.
+     - Either way leave the PR ready and report `awaiting-final-review`. A later sweep reruns the
+       check. Nothing waits on the reviewer.
    - When `finalReview.status` is configured, run it too: exit 0 means the newest final review
      approved the current head. Any other exit code means do not merge.
    - When the policy check's next step is `shepherd`, the policy allows the merge but

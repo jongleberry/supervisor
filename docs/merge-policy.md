@@ -63,7 +63,7 @@ The baseline covers a gap in a policy. It does not replace the inherited rule on
 | `seats`                | Who must approve        | The same. A bot fills a seat only where a set names it, so `bot:<review app>` is how a rule requires the final reviewer |
 | `pr/*`, `rule/*` facts | As documented           | The same, computed from the GitHub API                                                                                  |
 | `repo/<name>`          | Custom classifiers      | The same definitions, run by the supervisor's model                                                                     |
-| `claude/code_review`   | Anthropic's Code Review | Mapped to a review request to [code-reviewer](https://github.com/jonathanong/code-reviewer) at the matching depth       |
+| `claude/code_review`   | Anthropic's Code Review | Mapped to a final review by [code-reviewer](https://github.com/jonathanong/code-reviewer), which picks its own depth    |
 
 **Extensions, in the supervisor policy only.** A repository policy cannot use them, because the product would refuse the file.
 
@@ -139,7 +139,7 @@ The check applies wherever the CLI loads the supervisor policy: `--supervisor-po
 
 The format takes no new keys, so full versus light review is expressed with what exists:
 
-1. **The review level.** `claude/code_review(level=quick|standard|deep)`: a rule on sensitive paths asks for `deep`. The supervisor requests a review of that depth from the final reviewer.
+1. **The review level.** `claude/code_review(level=quick|standard|deep)`: a rule on sensitive paths asks for `deep`. code-reviewer picks the depth from the PR; the supervisor cannot ask for one, so a review below the rule's level leaves the rule unmet.
 2. **Path rules.** Light paths, such as docs and tests, need only the reviewer bot. Full paths need a person, or two seats. The strictest matching rule wins.
 3. **Later, a classifier.** If paths prove a poor guide to risk, the single `repo/classify` classifier can decide from the diff, with a further outcome for review depth. With no result, the stricter verdict holds.
 
@@ -201,7 +201,7 @@ pr-shepherd reads its `.pr-shepherdrc.yml` from a checkout of the target reposit
 
 When `nextStep.action` is `request_review`, the policy approves the PR once its bot seat (or `claude/code_review` classifier) is satisfied on the current head:
 
-1. **The request:** the supervisor requests a final review of that head at `nextStep.depth`, once per head (tracked in `escalations` as `final-review:<owner>/<repo>#<N>@<head>`), using `finalReview.request`: `session` sends a message to the standing final-reviewer session (such as the `code-reviewer` loop session) naming the PR, head SHA, and depth; `label` adds `finalReview.label` (removing and re-adding it if present from an older head); both runs both. The supervisor leaves the PR ready, reports `awaiting-final-review`, and does not block waiting.
+1. **The request:** the supervisor requests a final review of that head once per head (tracked in `escalations` as `final-review:<owner>/<repo>#<N>@<head>`), using `finalReview.request`, tried in order: `label` adds `finalReview.label` (default `final-review:requested`) with the REST endpoint `gh api --method POST repos/<owner>/<repo>/issues/<N>/labels -f 'labels[]=<label>'`, removing and re-adding it if present from an older head and skipping a PR that carries `final-review:in-progress`; `session` messages the standing final-reviewer session (such as the `code-reviewer` loop session) with the PR, head SHA and `nextStep.depth`, and with `label` listed it is only the fallback when the label cannot be added. The label carries no depth, so the reviewer picks its own. The supervisor leaves the PR ready, reports `awaiting-final-review`, and does not block waiting.
 2. **The reviewer's review on the head:** the final reviewer inspects that exact head SHA and submits its review on GitHub (an approval that fills the `bot:<review app>` seat, and/or a review body carrying the `<!-- final-review ... -->` marker for `claude/code_review`).
 3. **The next policy check sees the seat filled:** when a later sweep runs or a review event wakes the loop, `supervisor policy check` (or `policy_check`) reads the updated reviews for that head from GitHub and sees the bot seat filled (and with `classify-collect`, maps the final review to `claude/code_review`).
 4. **pr-shepherd reports ready:** if `readiness.ready` is still false (for example `triage` or `wait`), `nextStep` becomes `shepherd` — the supervisor runs `pr-shepherd` on the PR until the head is ready. Any new commit pushed during triage starts a fresh round trip for the new head. Once `pr-shepherd` answers `merge` for the reviewed head, the next policy check returns `nextStep.action: "merge"`.

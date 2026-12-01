@@ -66,12 +66,11 @@ summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Reposit
    reports one outcome: `draft PR`, `verified no-op`, or `incomplete`.
    Issue mode opens no PR: it reports the outcome its issue wrapper defines, plus the issues it
    touched.
-4. **Review:** code-reviewer, never the author, checks every run (see
-   [Reviews go to code-reviewer](../SKILL.md#rules-for-every-phase); a draft PR gets a review-tier
-   subagent until code-reviewer can review a draft). It checks the outcome report and, for a PR, its diff against the
+4. **Review:** the supervisor itself, never the author, checks every run (see
+   [Who reviews](../SKILL.md#rules-for-every-phase)). It checks the outcome report and, for a PR, its diff against the
    prompt's scope and the [Phase B](../SKILL.md#phase-b---automation-prs) gate (no business-behavior
-   change; bounded). A claimed no-op gets a spot-check of its reported audited scope. Reviewers
-   return findings only.
+   change; bounded). A claimed no-op gets a spot-check of its reported audited scope. A PR it
+   marks ready still gets code-reviewer's final review before it merges.
 5. **Decide:** the supervisor marks a passing PR ready so Phase B handles it. A failure goes back to
    the author worker or is escalated. Closing is not something the merge policy covers.
 6. **Record:** the rotation advances only past the leading contiguous run of completed prompts from

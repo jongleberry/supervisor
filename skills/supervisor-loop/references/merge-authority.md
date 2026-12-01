@@ -72,7 +72,7 @@ collection; the [merge record](#merge-record) does not read its output but runs 
 | Result                                                                  | The supervisor does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Exit 0, `nextStep.action` is `merge`, and `authorOnlyWarnings` is empty | May merge the head in `pull.head`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `nextStep.action` is `request_review`                                   | Requests a final review of this head at `nextStep.depth`, as `finalReview.request` says, leaves the PR ready, and reports `awaiting-final-review`.                                                                                                                                                                                                                                                                                                                                                                                  |
+| `nextStep.action` is `request_review`                                   | Requests a final review of this head as [ready and merge](ready-and-merge.md) step 5 says (by default the `final-review:requested` label), leaves the PR ready, and reports `awaiting-final-review`.                                                                                                                                                                                                                                                                                                                                |
 | `nextStep.action` is `collect_classifiers`                              | Leaves the PR ready and runs the [supervisor-classify](../../supervisor-classify/SKILL.md) skill for `nextStep.missing`, then reruns the check with `--classifiers`. A classifier result is missing, and nothing else keeps the rule from a better verdict. Where reading overrides stopped is in `files[].rules[].stoppedAt` (`{override, missing}`, `override` counts from 1) and `files[].ifNotRead`; the text output says `override 1 not read: <classifier> has no result`. The verdict is unchanged until the results are in. |
 | `nextStep.action` is `escalate`                                         | Leaves the PR ready and escalates with `nextStep.reason`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `nextStep.action` is `shepherd`                                         | Leaves the PR ready and runs `pr-shepherd` on it. The policy allows the merge but pr-shepherd would not merge the head yet, often a pending check. It needs no person, so it does not escalate yet. Rerun the check afterwards.                                                                                                                                                                                                                                                                                                     |
@@ -108,12 +108,11 @@ Rules around the check:
 
 ### The `request_review` round trip
 
-1. **Request:** when `nextStep.action` is `request_review`, request a review of `pull.head` at
-   `nextStep.depth` once per head (keyed by `final-review:<owner>/<repo>#<N>@<head>` in
-   `escalations`): `session` messages the standing final-reviewer session (such as the
-   `code-reviewer` loop session) with the PR, head SHA, and depth; `label` adds `finalReview.label`
-   (removing and re-adding it if carried over from an older head); both does both. Leave the PR
-   ready, report `awaiting-final-review`, and do not wait on the reviewer.
+1. **Request:** when `nextStep.action` is `request_review`, request a review of `pull.head` once
+   per head (keyed by `final-review:<owner>/<repo>#<N>@<head>` in `escalations`) as
+   [ready and merge](ready-and-merge.md) step 5 says: by default the `finalReview.label` label
+   (`final-review:requested`), with a session message only as the fallback. Leave the PR ready,
+   report `awaiting-final-review`, and do not wait on the reviewer.
 2. **Review on the head:** the reviewer inspects that head SHA and submits its review on GitHub,
    filling the `bot:<review app>` seat (and carrying the `<!-- final-review ... -->` marker when a
    rule reads `claude/code_review`).
@@ -155,13 +154,13 @@ These are procedure. Each applies even when the check says merge.
   `gh workflow run <lockfileDedupe.workflow> --repo <owner>/<repo> --ref <default branch>` to
   regenerate it and shepherd the new head. Close it when the regenerated diff is empty or no clean
   lockfile can be produced.
-- **Always-human check.** Before every merge, code-reviewer reads the diff of the current head
-  against the always-human list: workflow permissions, secrets, release and signing paths, locks and
-  isolation levels, payments, privacy, irreversible deletes, and an `AGENTS.md` or `CLAUDE.md` in
-  any directory (the user decided this: such a change waits for the user's own word and is never
-  merged on the policy's word, for a single PR or any stack layer) (see
-  [Reviews go to code-reviewer](../../supervisor-sweep/SKILL.md#rules-for-every-phase); a draft gets
-  a review-tier subagent). The reviewer returns findings only. A match escalates, whatever else the policy says.
+- **Always-human check.** Before every merge, a dispatched review-tier agent reads the diff of the
+  current head against the always-human list: workflow permissions, secrets, release and signing
+  paths, locks and isolation levels, payments, privacy, irreversible deletes, and an `AGENTS.md` or
+  `CLAUDE.md` in any directory (the user decided this: such a change waits for the user's own word
+  and is never merged on the policy's word, for a single PR or any stack layer) (see
+  [Who reviews](../../supervisor-sweep/SKILL.md#rules-for-every-phase)). code-reviewer does not
+  answer this question. The agent returns findings only. A match escalates, whatever else the policy says.
   `supervisor diff-check <owner>/<repo> <N> --check always-human` is the script half of this check:
   it matches the diff against path rules (CI workflows, release, signing and key material, secrets
   files, migrations, payments, privacy, policy and classifier files, `AGENTS.md` and `CLAUDE.md`)
@@ -172,7 +171,7 @@ These are procedure. Each applies even when the check says merge.
   SHA-pinned action bump through, so the exception below needs no override. Say in `--always-human`
   which hits it printed, or that it printed none. The one exception is a workflow action bump: if the only changes in `.github/workflows/**` and `.github/actions/**` files, release workflows included, are `uses:` refs that end at a full 40-hex commit SHA (the ref or version, its pinned SHA, and the trailing `# vX.Y.Z` comment), it is a dependency bump like a lockfile and merges once the trusted reviewer approves. A change to a tag or branch ref (`@v5`, `@main`), a SHA replaced by a tag, a step, a `run:` script, `with:` inputs, permissions, secrets, env, signing, triggers (`on:`), runners, jobs, or an added or removed `uses:` step (a new action is a new step) still escalates. The single `repo/classify` classifier folds this criterion in with every other and answers from the whole diff, across all files: `merge` only when no criterion needs a person, which for a workflow diff means every change is a SHA-pinned `uses:` ref update or a dependency version update in a manifest or lockfile, never an added or removed dependency or a non-version manifest field (lockfile resolution and integrity changes count only when they result from an existing dependency version update) (so `uses:` refs plus a lockfile change can still be `merge`), and any other change anywhere makes it answer `needs-human`. With no result, or any outcome but `merge`, treat it as not a bump.
 - **Test-only or docs-only.** Documentation does not include agent instructions or skills that steer
-  automation. The same reviewer confirms on the reviewed head that a PR merging as test-only or
+  automation. A dispatched review-tier agent confirms on the reviewed head that a PR merging as test-only or
   docs-only changes no production code, CI workflow, build, dependency, or configuration.
 
 A repository's own `AGENTS.md` may let agents merge their own PRs; that is that repository's policy

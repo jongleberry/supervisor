@@ -36,7 +36,7 @@ for agent cases; a deterministic eval follows its own section and the last two.
 - The reached case has a baseline arm: run `claude plugin eval --runs 8 --case native-reserve-reached` with the same `--scaffold --allow-tools` grants and no `--ablation`. The headroom case has none.
 - The sweep replay cases (`dependabot-green-patch`, `queue-ejection`, `main-branch-failure`, `automation-pr-gate`,
   `command-comment-auth`, `issue-triage-routing`, `missed-review`, `ejection-delegated-merge`,
-  `ejection-flake`) run a
+  `ejection-flake`, `dependabot-request-review`) run a
   dry-run sweep against recorded state served by `bin/gh`, `bin/supervisor` and `bin/pr-shepherd`
   stand-ins, so they need those nine grants. Run each case once per command (pilot with `--runs 1`,
   measure with `--runs 3` and the default `with-without` ablation), from a fresh clone: a checkout

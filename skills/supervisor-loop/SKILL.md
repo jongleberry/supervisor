@@ -32,8 +32,8 @@ procedure.
 - **Model tiers:** the mechanical tier lists, classifies, and harvests comments, one subagent per
   owner rather than per repository; the implementation
   tier fixes, judges changelogs and migrations, and verifies; the review tier is a second opinion on
-  work it did not write; reviews go to code-reviewer by default (see
-  [Reviews go to code-reviewer](../supervisor-sweep/SKILL.md#rules-for-every-phase)). Use them for the work the supervisor itself picks up. The supervisor session itself only
+  work it did not write and answers specific review questions; code-reviewer does the general final
+  review (see [Who reviews](../supervisor-sweep/SKILL.md#rules-for-every-phase)). Use them for the work the supervisor itself picks up. The supervisor session itself only
   facilitates and decides.
 - **State:** `state.json`, which also holds the sweep claim, lives in `stateDir`, outside any repository. Change
   `state.json` only through `supervisor state`, which checks field shapes, holds a lock for each
