@@ -69,7 +69,7 @@ for a in "$@"; do
     -f | -F | --field | --raw-field | --input) fields=1 ;;
     -*) ;;
     *)
-      case "$prev" in -X | --method | -H | --header | -q | --jq | -t | --template | -j | --job | -a | --attempt | -R | --repo) ;; *)
+      case "$prev" in -X | --method | -H | --header | -q | --jq | -t | --template | -j | --job | -a | --attempt | -R | --repo | -f | -F | --field | --raw-field | --input | --json) ;; *)
         if [ "${1:-}" = api ]; then
           [ "$a" != api ] && [ -z "$path" ] && path="${a%%\?*}"
         elif [ "${1:-} ${2:-}" = "run view" ]; then
