@@ -30,6 +30,23 @@ Once per scope:
 5. Keep no cursor for Phase E. Held-back follow-ups, a failed distill, a `report` scope and an
    interrupted sweep all leave their sessions unarchived, so the next sweep reads them again.
 
+## Carve-out proposals
+
+An orchestrator that owns a repository's merges journals a carve-out proposal when the policy
+itself refuses a class of change it judges safe (see
+[supervisor-merge-check](../../supervisor-merge-check/SKILL.md)). The orchestrator never files an
+issue for it; only this phase does, after deduplication:
+
+1. File each distinct proposal as one follow-up through the `github-issue` skill, in the repository
+   that holds the supervisor policy (the one `mergeAuthority.policy` points into), not the
+   repository of the PR. A proposal about a private repository files only the general rule.
+2. Deduplicate before filing: the skill's duplicate search, and proposals naming the same refusing
+   rule and the same class of change are one issue that cites each PR. It counts against
+   `sweepCap.issues` like any other follow-up.
+3. Verify against the default branch that no rule already allows the class. Never file one for
+   always-human paths or policy files (`.supervisor/**`, `.claude/approvals.yml`,
+   `.claude/classifiers/**`). The issue changes no policy: a person decides.
+
 ## Escalation decisions
 
 Decision entries (see
