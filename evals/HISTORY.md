@@ -13,6 +13,9 @@ scores are in [EVALS.md](EVALS.md).
   [EVALS.md](EVALS.md) and [README.md](README.md) mark it not measured. Pilot it with `--runs 1`
   and the `--allow-tools` grants for `./bin/supervisor`, `./bin/pr-shepherd`, `date` and `echo`,
   then measure.
+- Review fix, still no run: the fixture's `bin/supervisor policy check` stand-in now exits 1 for
+  its `escalate` result, as the real `supervisor policy check` does for any next step but a merge.
+  The pilot is deferred; the case stays not measured.
 
 ## 2026-12-01: Sweep replay cases measured; two skill defects found
 

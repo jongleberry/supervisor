@@ -28,8 +28,12 @@ session, stop and hand the PR to the session that is.
    - `request_review`: request the final review of `pull.head` at `nextStep.depth`, as
      `finalReview.request` says. Leave the PR ready; do not wait.
    - `shepherd`: run `pr-shepherd` on the PR, then rerun the check.
-   - `merge`: only with `authorOnlyWarnings` empty and every judgment in merge-authority clear. Run
-     the one chain, never separate commands:
+   - `merge`: only with `authorOnlyWarnings` empty and every point of merge-authority's
+     [Before any merge](../supervisor-loop/references/merge-authority.md#before-any-merge) holding,
+     including the ones no code checks: the scope is in `enforce` mode,
+     `mergeAuthority.attendedOnly`, `hosts` and `models` allow this session, and
+     `finalReview.status`, when configured, exits 0 for the head. Run the one chain, never separate
+     commands:
      `supervisor state merge-record --pr <owner>/<repo>#<N> --head <full sha> ... && supervisor stop --status && <the merge command pr-shepherd printed>`
      on the same full head SHA. Rerun the check first if the head may have moved.
    - `escalate` or `shadow`: do not merge. Take the PR to the person with `nextStep.reason` (or the
@@ -57,8 +61,9 @@ Rules:
 
 - Never file a GitHub issue for a proposal yourself. The journal entry and the message are your
   only routes; the sweep's journal distill judges each proposal and files one deduplicated
-  issue per valid one in the repository it concerns, within the configured scopes
+  issue per valid one in the repository it concerns, only in an `enforce` scope
   ([journal-distill](../supervisor-sweep/references/journal-distill.md#carve-out-proposals)).
-- Never propose a carve-out for always-human paths or policy files (`.supervisor/**`,
-  `.claude/approvals.yml`, `.claude/classifiers/**`).
+- Never propose a carve-out that would let a change _to_ an always-human path or a policy file
+  (`.supervisor/**`, `.claude/approvals.yml`, `.claude/classifiers/**`) merge without a person.
+  Proposing to add a carve-out to a policy is fine.
 - Never change the policy or a carve-out yourself.
