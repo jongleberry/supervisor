@@ -6,7 +6,7 @@ description: Use when an orchestrator session wants to know whether it may merge
 # Supervisor: check whether you may merge
 
 Read every applicable `AGENTS.md` first. Repository-local policy overrides these defaults. The
-result table and the judgments the policy cannot express are in
+"Before any merge" list, the result table and the judgments the policy cannot express are in
 [merge-authority](../supervisor-loop/references/merge-authority.md); this skill does not repeat them.
 
 ## Who may follow it

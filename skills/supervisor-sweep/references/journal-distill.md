@@ -38,7 +38,7 @@ itself refuses a class of change it judges safe (see
 issue for it; only this phase does, after deduplication:
 
 1. **Where it goes.** The repository the proposal concerns, and only a repository in an `enforce`
-   scope. A `report` scope files nothing: list its proposals in the sweep summary instead. A
+   scope. A `report` scope files nothing: list its proposals in the sweep summary as `would file`. A
    carve-out for the supervisor policy goes to the repository that holds that policy (the one
    `mergeAuthority.policy` points into). A carve-out for a repository's own policy
    (`.supervisor/approvals.yml`, `.claude/approvals.yml`) goes to that repository. A proposal about
