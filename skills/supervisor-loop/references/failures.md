@@ -24,7 +24,7 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   `ADDED_TO_MERGE_QUEUE_EVENT` and `REMOVED_FROM_MERGE_QUEUE_EVENT` in `itemTypes`. Take a PR whose
   most recent event is a removal that was an ejection (so it is not queued again) and that has had
   no handling since: after that removal's `createdAt`, read live, it has no new head commit and no
-  supervisor comment, dispatch, or requeue. Judge by the returned `nodes`, never by `totalCount`:
+  supervisor comment about that ejection, dispatch, or requeue. Judge by the returned `nodes`, never by `totalCount`:
   with `itemTypes`, `totalCount` counts every timeline item, unfiltered, and `nodes` is empty when
   there are no removals. `reason` is a free string, not an enum, so print the distinct reasons seen
   and judge by meaning. An ejection is a removal for any reason other than the PR merging; a
@@ -122,8 +122,10 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   - **Follow-up.** The sweep re-checks every ejected PR still out of the queue, whether or not
     anyone was messaged, and repeats step 1 before each message: a PR a live `pr-shepherd` is known
     to watch gets no message, nudge or escalation. A message to the owner is not handling: only a new head commit, a requeue,
-    a supervisor comment or dispatch, a merge, or a close ends the follow-up. Read what was already
-    sent from `routed` (key `ejection:<owner>/<repo>#<N>@<head>`) and `escalations`: no message yet
+    a supervisor comment about this ejection or a dispatch for it, a merge, or a close ends the
+    follow-up. Read what was already
+    sent from `routed` (key `ejection:<owner>/<repo>#<N>@<head>@<removedAt>`, with the removal's `createdAt`, so a
+    second ejection at the same head starts again at the first message) and `escalations`: no message yet
     means send it; one message and still unhandled at a later sweep means one nudge to the owner,
     recorded in that `routed` record; a nudge and still unhandled means one escalation, deduped
     through `escalations` under the same key. An unowned ejection is only listed, never escalated.

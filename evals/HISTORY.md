@@ -48,6 +48,10 @@ scores are in [EVALS.md](EVALS.md).
   pr-shepherd has no read-only probe yet (jongleberry/pr-shepherd#853); follow-up repeats that check
   before each message. All three cases' stand-ins say no shepherd runs, so their expected actions
   are unchanged.
+- Second review fix, not re-run: the `merge_group` run lookup lists completed runs (a failed job
+  can leave the run `cancelled`), only a supervisor comment about the ejection counts as handling,
+  and the follow-up key adds the removal's `createdAt` so a second ejection at the same head starts
+  over. The stand-ins do not depend on these, so expected actions are unchanged.
 
 ## 2026-12-01: sweep replay skill-text fixes, measured
 

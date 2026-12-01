@@ -65,7 +65,7 @@ Requires `@jongleberry/supervisor` 0.5.9 or newer (`pnpm add -g @jongleberry/sup
   failure later superseded by a green run needs no fix and drops out), and to any open PR whose most
   recent merge-queue event is a removal that was an ejection, that is not queued again, and that has
   had no handling since (found by listing the repository's open PRs and reading each one's latest
-  added and removed events; handled means a new head commit or a supervisor comment, dispatch, or
+  added and removed events; handled means a new head commit or a supervisor comment about that ejection, dispatch, or
   requeue after the removal's `createdAt`; a message to its owner is not handling: an owned one
   still unhandled gets one nudge, then one escalation, unless a live `pr-shepherd` is known to watch it, and a conflicted one that is now `MERGEABLE`
   is followed up the same way, as in the failures reference; a person's removal is its owner's, and a removal followed
