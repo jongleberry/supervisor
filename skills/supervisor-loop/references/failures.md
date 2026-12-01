@@ -91,7 +91,7 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   the flake handling below. Notify the PR's owning agent session only when no shepherd is running
   for the PR (`pr-shepherd` exit 17 means a live one exists) and one can be identified and is running (PR provenance lines, branch name, or the
   harness's list of live agents), with the failing check, run id, test, and a PR-caused or flake
-  judgment. With no such owner, list the PR in the summary with the cause and do nothing else: no
+  judgment. With no such owner, list a change-caused ejection in the summary with the cause and do nothing else: no
   fixer on the PR's branch, no later escalation, no requeue, no issue. An ejection with a flake fingerprint files or updates
   a flake issue and adds a summary line, whoever shepherds.
 - **Flake:** first search the repository's open issues for the failing test's file basename and
