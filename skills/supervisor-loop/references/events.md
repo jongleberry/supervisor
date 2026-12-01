@@ -67,7 +67,7 @@ Never trust `authorAssociation`: it is wrong for private organization members.
 ## Per event
 
 - **`ejection`, failed `workflow_run` on `main`:** see [failures](failures.md). An ejection goes to
-  the PR's owner session (never to a delegation), unless a live `pr-shepherd` already watches it, and
+  the PR's owner session (never to a delegation), unless a live `pr-shepherd` is known to watch it (never start one to find out), and
   an ejection for failed checks is classified from its `merge_group` run's jobs first. A dequeue carries no
   run: find it with
   `gh run list --repo <owner>/<repo> --event merge_group --status failure --limit 5` and match the

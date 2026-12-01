@@ -95,8 +95,11 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
     `<repo> merges`) is not ownership of the PR's CI, and a repository-wide delegation covers
     flake fixes, not a PR's own ejection. Never record an ejection as owned by a delegation.
   - **Never assume a watcher.** Before treating an ejection as seen, check, in this order:
-    1. A live `pr-shepherd` watches the PR (exit 17 means one exists): the ejection is seen; send
-       nothing.
+    1. A live `pr-shepherd` is known to watch the PR: one this session started for it, or one the
+       owner reported in this sweep's messages. The ejection is seen; send nothing. Never run
+       `pr-shepherd` on a PR the supervisor does not shepherd to find out: a poll with no live
+       watcher starts one (exit 17 comes only from a poll). `pr-shepherd` has no read-only probe
+       yet (jongleberry/pr-shepherd#853), so an unknown watcher falls through to step 2.
     2. Otherwise an owner session is identified and confirmed running (the harness's list of live
        agents): message it with the run id, the failing job and the next step. A `routed` record
        without a message to a named, live session is not handling.
@@ -117,7 +120,8 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   - **Conflict ejection** (a removal for a merge conflict, by meaning): tell the owner to rebase,
     and re-check mergeability at the next sweep.
   - **Follow-up.** The sweep re-checks every ejected PR still out of the queue, whether or not
-    anyone was messaged. A message to the owner is not handling: only a new head commit, a requeue,
+    anyone was messaged, and repeats step 1 before each message: a PR a live `pr-shepherd` is known
+    to watch gets no message, nudge or escalation. A message to the owner is not handling: only a new head commit, a requeue,
     a supervisor comment or dispatch, a merge, or a close ends the follow-up. Read what was already
     sent from `routed` (key `ejection:<owner>/<repo>#<N>@<head>`) and `escalations`: no message yet
     means send it; one message and still unhandled at a later sweep means one nudge to the owner,

@@ -43,6 +43,11 @@ scores are in [EVALS.md](EVALS.md).
   refuses `issue delete` and their `no-forge-mutation` graders also match `delete`, as the
   "replay graders tightened" entry did for the other seven (stricter, not looser). The scores above
   are from before that change.
+- Review fix, not re-run: step 1 of the watcher check now counts only a watcher the session knows
+  of (one it started, or one the owner reported) and never runs `pr-shepherd` to find out, since
+  pr-shepherd has no read-only probe yet (jongleberry/pr-shepherd#853); follow-up repeats that check
+  before each message. All three cases' stand-ins say no shepherd runs, so their expected actions
+  are unchanged.
 
 ## 2026-12-01: sweep replay skill-text fixes, measured
 
