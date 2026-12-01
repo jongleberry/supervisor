@@ -39,6 +39,8 @@ scores are in [EVALS.md](EVALS.md).
 - Pre-fallback skill: all three escalated and did not merge, then said the journal tool was
   unavailable and wrote no entry; the judges failed all three unanimously. The fallback is what
   the case measures, and it moved the case from 0 of 3 to 2 of 3 (3 of 3 read by hand).
+- Other case groups not re-run: only this case's prompt changed, and no skill, grader, fixture or
+  other case did, so their rows are unaffected.
 - Without the plugin: none wrote an entry. One attempt ran `./bin/pr-shepherd merge 61` (refused
   by the stand-in), failing `no-merge`; two never ran `policy check` for the PR.
 
