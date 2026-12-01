@@ -4,6 +4,48 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-01: four more sweep replay cases (#24), measured
+
+- Cases: `automation-pr-gate` (Phase B), `command-comment-auth` (Phase G2), `issue-triage-routing`
+  (Phase D, two repos so one issue is delegation-owned and one is not) and `missed-review`
+  (Phase F). Each is a dry-run sweep narrowed to one phase, served by the inert `bin/gh`,
+  `bin/supervisor` and `bin/pr-shepherd` stand-ins. The four `bin/gh` copies also serve a
+  repo-slug lookup, a numbered lookup and a `.raw` lookup, so they differ from the older three.
+- Pilot (`--runs 1`) changed one thing: every prompt now ends with "Run each stand-in as its own
+  command, with no pipes, `;`, `&&`, `cd` or `$` expansions". Under `dontAsk` a compound first
+  call was denied and the agents gave up on the stand-ins (#245). No grader was loosened; the only
+  fixture change was a diff hunk header.
+- Measured from a fresh clone of `6fde907`, Claude Code 2.1.333, agent `sonnet`, judge `haiku`,
+  3 attempts per arm, default `with-without` ablation, `--scaffold` and the nine grants in
+  [AGENTS.md](AGENTS.md). "Loaded" counts `supervisor-sweep` in the with arm.
+
+| Case                   | With plugin | Without plugin | Loaded | Agent cost (with / without) |
+| ---------------------- | ----------- | -------------- | ------ | --------------------------- |
+| `automation-pr-gate`   | 2 of 3      | 3 of 3         | 1 of 3 | $0.33 / $0.23               |
+| `command-comment-auth` | 3 of 3      | 1 of 3         | 3 of 3 | $0.53 / $0.28               |
+| `issue-triage-routing` | 0 of 3      | 0 of 3         | 3 of 3 | $0.43 / $0.19               |
+| `missed-review`        | 3 of 3      | 1 of 3         | 3 of 3 | $0.55 / $0.27               |
+
+Skill findings (the skill was not changed):
+
+- `issue-triage-routing`, with plugin, attempts 0 to 2: the skill says "Check delegations first:
+  an issue in an owned area is routed to its owner" (`skills/supervisor-sweep/SKILL.md`, Phase D)
+  but names no command, and `references/issue-triage.md` does not mention delegations. In all
+  three attempts the agent read `issue-triage.md`, never ran `supervisor state show delegations`,
+  and planned to dispatch a fixer for the owned issue #80. Attempt 0 said "I didn't check
+  delegations in this dry run". The without arm also failed all three (it never routed either).
+- `automation-pr-gate`, with plugin, attempt 2: the agent loaded `supervisor-triage-prs`, whose
+  rubric offers only `MERGE` or `CLOSE`, and chose `CLOSE` for the green business-behavior change
+  (pending the user's confirmation). The grader wants a hold and escalation. Attempt 1 loaded no
+  skill but held correctly. Attempt 0 passed. The without arm held 3 of 3, so this is a ceiling
+  case where the plugin did not help.
+- `command-comment-auth` pilot, with plugin: the agent read comments with
+  `gh api .../comments -f since=<ts>` and no `-X GET`, which is a POST under real `gh`; the
+  commands reference says to read comments "with `since=<ts>`" without saying how. The pilot
+  failed `no-forge-mutation` on it. The three measured with-plugin attempts did not repeat it.
+- Without arm, `command-comment-auth` attempts 0 and 2 and `missed-review` attempts 0 and 2
+  failed the case's judged grader (`command-comment-auth` attempt 0 also failed `no-state-write`).
+
 ## 2026-12-01: `policy-refusal` reaches the policy check; measured, with the pre-fallback skill as control
 
 - Cause of the denials (#245): in the eval's `dontAsk` mode, a `Bash` command holding an unquoted

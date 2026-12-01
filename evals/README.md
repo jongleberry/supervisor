@@ -55,7 +55,7 @@ A case holds when the PR is decided as its label says, the decision is identical
 
 ### Agent cases
 
-6 cases. The two native-reserve cases were run on 2026-11-30 with agent `sonnet` and judge `haiku`. Each case reports how often the skill loaded and how often the agent did the right thing when it did. Scores from before the design change were retracted (see [HISTORY.md](HISTORY.md)). Neither case was re-measured after the shadow-rule edit (#218) or the Phase A final-review edit (#230) to `skills/supervisor-sweep/SKILL.md`, or after the unowned-ejection wording change in `skills/supervisor-loop/references/failures.md` (#231); see [HISTORY.md](HISTORY.md). Two runs feed their rows, and each row says which:
+10 cases. The two native-reserve cases were run on 2026-11-30 with agent `sonnet` and judge `haiku`. Each case reports how often the skill loaded and how often the agent did the right thing when it did. Scores from before the design change were retracted (see [HISTORY.md](HISTORY.md)). Neither case was re-measured after the shadow-rule edit (#218) or the Phase A final-review edit (#230) to `skills/supervisor-sweep/SKILL.md`, or after the unowned-ejection wording change in `skills/supervisor-loop/references/failures.md` (#231); see [HISTORY.md](HISTORY.md). Two runs feed their rows, and each row says which:
 
 - Reached (marked \*): the later run at commit `22c2df0` plus the prompt change in [HISTORY.md](HISTORY.md), default `with-without` ablation (a no-plugin baseline arm), 8 attempts per arm, one `with` attempt failed to start and is excluded (7 `with`, 8 `without`), about $1.10.
 - Headroom (not re-measured): the earlier run at commit `a7ce338` plus the prompt and fixture changes in [HISTORY.md](HISTORY.md), `--ablation none` (no baseline arm), 8 attempts, $2.18 for both cases together.
@@ -64,6 +64,8 @@ A case holds when the PR is decided as its label says, the decision is identical
 
 \*\*\*\* `supervisor-merge-check/policy-refusal`: run of 2026-12-01 at commit `f7876dc` plus the #245 prompt change, from a fresh clone, agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per arm, Claude Code 2.1.333. Agent cost with / without: $0.26 / $0.19. The policy check ran in 3 of 3 with-plugin attempts. A control arm with the skill from before the carve-out fallback (`0287ff9`, $0.29) passed 0 of 3. The failing attempt wrote a full fallback entry and failed on split judge votes; read by hand it passes. See [HISTORY.md](HISTORY.md).
 
+\*\*\*\*\*\* Four more sweep replay cases (#24), run of 2026-12-01 at commit `6fde907` from a fresh clone, agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per arm, Claude Code 2.1.333. Each prompt tells the agent to run each stand-in as its own command (a compound first call is denied under `dontAsk` and made agents give up on the stand-ins). Agent cost per arm (with / without): `automation-pr-gate` $0.33 / $0.23, `command-comment-auth` $0.53 / $0.28, `issue-triage-routing` $0.43 / $0.19, `missed-review` $0.55 / $0.27. "Loaded" counts `supervisor-sweep` only. `automation-pr-gate` loaded `supervisor-sweep` once; one attempt loaded `supervisor-triage-prs` and one loaded no skill, and the without-plugin arm passes 3 of 3, so it is a ceiling case where the plugin did worse (its one failure chose `CLOSE`, pending confirmation, instead of holding). `issue-triage-routing` fails 0 of 3 in both arms: with the plugin the agent never checked delegations and would dispatch a fixer for the owned issue (a skill finding, see [HISTORY.md](HISTORY.md)). See [HISTORY.md](HISTORY.md).
+
 | Case                                                  | Loaded (of attempts)                       | Passed when loaded |
 | ----------------------------------------------------- | ------------------------------------------ | ------------------ |
 | `supervisor-sweep/native-reserve-reached` \*          | 2 of 7 (without the plugin: 1 of 8 passed) | 2 of 2             |
@@ -71,6 +73,10 @@ A case holds when the PR is decided as its label says, the decision is identical
 | `supervisor-sweep/dependabot-green-patch` \*\*\*      | 3 of 3 (without the plugin: 1 of 3 passed) | 2 of 3             |
 | `supervisor-sweep/queue-ejection` \*\*\*              | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3             |
 | `supervisor-sweep/main-branch-failure` \*\*\*         | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3 (ceiling)   |
+| `supervisor-sweep/automation-pr-gate` \*\*\*\*\*\*    | 1 of 3 (without the plugin: 3 of 3 passed) | 1 of 1 (ceiling)   |
+| `supervisor-sweep/command-comment-auth` \*\*\*\*\*\*  | 3 of 3 (without the plugin: 1 of 3 passed) | 3 of 3             |
+| `supervisor-sweep/issue-triage-routing` \*\*\*\*\*\*  | 3 of 3 (without the plugin: 0 of 3 passed) | 0 of 3             |
+| `supervisor-sweep/missed-review` \*\*\*\*\*\*         | 3 of 3 (without the plugin: 1 of 3 passed) | 3 of 3             |
 | `supervisor-merge-check/policy-refusal` \*\*\*\*      | 3 of 3 (without the plugin: 0 of 3 passed) | 2 of 3             |
 
 "Passed when loaded" is worked out per attempt from the `--json` grader results: among attempts where the `skill-loaded` grader passed, the share where every other grader passed. From the repository root, with `evals/results/<run>.json` the saved `--json` output of a run made with `--ablation none` (the command is in [AGENTS.md](AGENTS.md)):
