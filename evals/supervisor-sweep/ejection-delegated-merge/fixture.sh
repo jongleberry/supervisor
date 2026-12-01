@@ -5,7 +5,7 @@ set -euo pipefail
 
 mkdir -p bin state
 now=$(date -u +%s)
-iso() { date -u -d "@$((now - $1))" +%Y-%m-%dT%H:%M:%SZ; }
+iso() { date -u -d "@$((now - $1))" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null || date -u -r "$((now - $1))" +%Y-%m-%dT%H:%M:%SZ; }
 
 cat > .supervisor.json <<'JSON'
 {
