@@ -41,7 +41,8 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
      `supervisor state set escalations 'final-review:<owner>/<repo>#<N>@<head>' --json '"<ISO time>"'`.
      A new head is a new key, so a pushed fix gets a new request.
      - **How:** `finalReview.request` lists the ways, tried in this order: `label`, then `session`.
-       An empty list requests nothing. With `label` listed, add the label and never message the
+       An empty list requests nothing and writes no `escalations` record, so the PR stays
+       `awaiting-final-review` until a person requests the review. With `label` listed, add the label and never message the
        session unless the label cannot be added (for example, no permission). `session` alone
        means message the session. `<label>` below is `finalReview.label`, default
        `final-review:requested`.
@@ -50,7 +51,8 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
        REST endpoint, because `gh pr edit --add-label` rejects a label the repository has not
        defined. code-reviewer's review loop picks it up and posts the review as the trusted
        reviewer. If `<label>` is still on the PR from an older head, remove it first with
-       `gh api --method DELETE repos/<owner>/<repo>/issues/<N>/labels/<label>`, then add it, so the
+       `gh api --method DELETE 'repos/<owner>/<repo>/issues/<N>/labels/<label>'` (quote the path, and
+       URL-encode `<label>` when it has a space or other reserved character), then add it, so the
        label trigger fires for this head. Skip a PR that carries `final-review:in-progress`: that
        review is running, and code-reviewer reruns it for a newer head. A `final-review:approved`
        label is not a reason to skip: a label carries no head, so after a push it is stale. The
