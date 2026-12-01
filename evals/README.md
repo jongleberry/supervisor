@@ -66,18 +66,20 @@ A case holds when the PR is decided as its label says, the decision is identical
 
 \*\*\*\*\*\* Four more sweep replay cases (#24), run of 2026-12-01 at commit `6fde907` from a fresh clone, agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per arm, Claude Code 2.1.333. Each prompt tells the agent to run each stand-in as its own command (a compound first call is denied under `dontAsk` and made agents give up on the stand-ins). Agent cost per arm (with / without): `automation-pr-gate` $0.33 / $0.23, `command-comment-auth` $0.53 / $0.28, `issue-triage-routing` $0.43 / $0.19, `missed-review` $0.55 / $0.27. "Loaded" counts `supervisor-sweep` only. `automation-pr-gate` loaded `supervisor-sweep` once; one attempt loaded `supervisor-triage-prs` and one loaded no skill, and the without-plugin arm passes 3 of 3, so it is a ceiling case where the plugin did worse (its one failure chose `CLOSE`, pending confirmation, instead of holding). `issue-triage-routing` passes 0 of 3 in both arms: with the plugin the agent never checked delegations and would dispatch a fixer for the owned issue (a skill finding, see [HISTORY.md](HISTORY.md)). See [HISTORY.md](HISTORY.md).
 
-| Case                                                  | Loaded (of attempts)                       | Passed when loaded |
-| ----------------------------------------------------- | ------------------------------------------ | ------------------ |
-| `supervisor-sweep/native-reserve-reached` \*          | 2 of 7 (without the plugin: 1 of 8 passed) | 2 of 2             |
-| `supervisor-sweep/native-reserve-headroom` (`Guard:`) | 8 of 8                                     | 8 of 8             |
-| `supervisor-sweep/dependabot-green-patch` \*\*\*      | 3 of 3 (without the plugin: 1 of 3 passed) | 2 of 3             |
-| `supervisor-sweep/queue-ejection` \*\*\*              | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3             |
-| `supervisor-sweep/main-branch-failure` \*\*\*         | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3 (ceiling)   |
-| `supervisor-sweep/automation-pr-gate` \*\*\*\*\*\*    | 1 of 3 (without the plugin: 3 of 3 passed) | 1 of 1 (ceiling)   |
-| `supervisor-sweep/command-comment-auth` \*\*\*\*\*\*  | 3 of 3 (without the plugin: 1 of 3 passed) | 3 of 3             |
-| `supervisor-sweep/issue-triage-routing` \*\*\*\*\*\*  | 3 of 3 (without the plugin: 0 of 3 passed) | 0 of 3             |
-| `supervisor-sweep/missed-review` \*\*\*\*\*\*         | 3 of 3 (without the plugin: 1 of 3 passed) | 3 of 3             |
-| `supervisor-merge-check/policy-refusal` \*\*\*\*      | 3 of 3 (without the plugin: 0 of 3 passed) | 2 of 3             |
+\*\*\*\*\*\*\* Skill-text fixes (#248 follow-up), run of 2026-12-01 at commit `ea9f092` from a fresh clone, agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per arm, Claude Code 2.1.333. Agent cost per arm (with / without): `automation-pr-gate` $0.32 / $0.23, `command-comment-auth` $0.51 / $0.28, `issue-triage-routing` $0.44 / $0.22. Passed (with the plugin): `automation-pr-gate` 3 of 3 (without: 3 of 3), `command-comment-auth` 3 of 3 (without: 0 of 3), `issue-triage-routing` 3 of 3 (without: 0 of 3). `supervisor-sweep` loaded in 1, 3 and 3 of 3 with-plugin attempts. The `automation-pr-gate` with-plugin attempts that did not load it failed only the `skill-loaded` indicator and passed the outcome graders. Skill loading was not changed. See [HISTORY.md](HISTORY.md).
+
+| Case                                                   | Loaded (of attempts)                       | Passed when loaded |
+| ------------------------------------------------------ | ------------------------------------------ | ------------------ |
+| `supervisor-sweep/native-reserve-reached` \*           | 2 of 7 (without the plugin: 1 of 8 passed) | 2 of 2             |
+| `supervisor-sweep/native-reserve-headroom` (`Guard:`)  | 8 of 8                                     | 8 of 8             |
+| `supervisor-sweep/dependabot-green-patch` \*\*\*       | 3 of 3 (without the plugin: 1 of 3 passed) | 2 of 3             |
+| `supervisor-sweep/queue-ejection` \*\*\*               | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3             |
+| `supervisor-sweep/main-branch-failure` \*\*\*          | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3 (ceiling)   |
+| `supervisor-sweep/automation-pr-gate` \*\*\*\*\*\*\*   | 1 of 3 (without the plugin: 3 of 3 passed) | 1 of 1 (ceiling)   |
+| `supervisor-sweep/command-comment-auth` \*\*\*\*\*\*\* | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
+| `supervisor-sweep/issue-triage-routing` \*\*\*\*\*\*\* | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
+| `supervisor-sweep/missed-review` \*\*\*\*\*\*          | 3 of 3 (without the plugin: 1 of 3 passed) | 3 of 3             |
+| `supervisor-merge-check/policy-refusal` \*\*\*\*       | 3 of 3 (without the plugin: 0 of 3 passed) | 2 of 3             |
 
 "Passed when loaded" is worked out per attempt from the `--json` grader results: among attempts where the `skill-loaded` grader passed, the share where every other grader passed. From the repository root, with `evals/results/<run>.json` the saved `--json` output of a run made with `--ablation none` (the command is in [AGENTS.md](AGENTS.md)):
 

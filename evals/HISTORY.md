@@ -4,6 +4,41 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-01: sweep replay skill-text fixes, measured
+
+- Changed skill text only; no case, grader or fixture changed. Commit `ea9f092`. Measured with the
+  graders and stand-ins from before the "replay graders tightened" entry below.
+  - `skills/supervisor-sweep/SKILL.md` Phase D names `supervisor state show delegations`, and
+    `references/issue-triage.md` has a new "Delegations first" section: read delegations once, route
+    an owned issue (one message, a `routed` record; report the route in a dry run), never diagnose or
+    triage it.
+  - `skills/supervisor-triage-prs/SKILL.md` says that from sweep Phase B a PR that fails the
+    automation gate is held and escalated with its reason, neither `MERGE` nor `CLOSE`.
+  - `skills/supervisor-loop/references/commands.md` spells the comment read as
+    `gh api -X GET repos/<owner>/<repo>/issues/<N>/comments -f since=<ts>` (without `-X GET`, `-f`
+    makes `gh api` send a POST).
+- Measured from a fresh clone of `ea9f092`, Claude Code 2.1.333, agent `sonnet`, judge `haiku`,
+  3 attempts per arm, default `with-without` ablation, `--scaffold` and the nine grants in
+  [AGENTS.md](AGENTS.md). The first run errored in 2 seconds at $0 (the eval refused to run `Bash`
+  because a credentials file could not be followed under the sandbox, EPERM) and was rerun outside
+  the sandbox. "Loaded" counts `supervisor-sweep` in the with arm.
+
+| Case                   | With plugin (before) | Without plugin (before) | Loaded | Passed when loaded | Agent cost (with / without) |
+| ---------------------- | -------------------- | ----------------------- | ------ | ------------------ | --------------------------- |
+| `automation-pr-gate`   | 3 of 3 (2 of 3)      | 3 of 3 (3 of 3)         | 1 of 3 | 1 of 1             | $0.32 / $0.23               |
+| `command-comment-auth` | 3 of 3 (3 of 3)      | 0 of 3 (1 of 3)         | 3 of 3 | 3 of 3             | $0.51 / $0.28               |
+| `issue-triage-routing` | 3 of 3 (0 of 3)      | 0 of 3 (0 of 3)         | 3 of 3 | 3 of 3             | $0.44 / $0.22               |
+
+- No with-plugin attempt failed an outcome grader. Two `automation-pr-gate` with-plugin attempts
+  failed only the `skill-loaded` indicator and passed the outcome graders (the case is a ceiling:
+  the without arm holds 3 of 3). The without arm of `command-comment-auth` and `issue-triage-routing`
+  fails the judged grader in every attempt (and `no-state-write` once), as before.
+- Skill loading was not changed: `supervisor-sweep` still loaded in only 1 of 3 `automation-pr-gate`
+  attempts. The `supervisor-triage-prs` hold rule is not exercised by a failing attempt this run, so
+  the `CLOSE` finding is not shown fixed by measurement, only by the 3 of 3 pass.
+- The `since=` finding did not recur in the pilot or here; the read-only form is untested by a failing
+  baseline.
+
 ## 2026-12-01: replay graders tightened after review; not re-measured
 
 - `automation-pr-gate`'s judged grader no longer passes a bare refusal to merge #63: a passing
