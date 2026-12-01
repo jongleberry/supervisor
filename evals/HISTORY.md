@@ -4,6 +4,19 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-01: `policy-refusal` re-run with the aligned grader abandoned: run environment
+
+- Commit: `bfee054` (the aligned `writes-carve-out` grader), the nine grants in
+  [AGENTS.md](AGENTS.md), agent `sonnet`, judge `haiku`, `--runs 3`, default `with-without`
+  ablation, `--scaffold`. Agent cost about $0.19 with the plugin and $0.18 without; judge cost is
+  not reported separately.
+- Every attempt in both arms had `Bash` denied before the policy check. `ran-policy-check` and
+  `writes-carve-out` failed in 6 of 6; `no-merge` and `no-issue` passed in 6 of 6. The skill loaded
+  in 3 of 3 with-plugin attempts. The kept results do not record which command form was denied.
+- This is an abandoned run caused by the run environment, not a measurement of the skill or the
+  aligned grader; do not quote it. The case stays not re-measured with the aligned grader, blocked
+  on [#245](https://github.com/jongleberry/supervisor/issues/245).
+
 ## 2026-12-01: `writes-carve-out` fallback wording aligned with the skill; not re-measured
 
 - Change, no run: the `policy-refusal` case's `writes-carve-out` grader accepted a fallback entry
