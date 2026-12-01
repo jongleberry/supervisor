@@ -4,6 +4,19 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-01: `writes-carve-out` fallback wording aligned with the skill; not re-measured
+
+- Change, no run: the `policy-refusal` case's `writes-carve-out` grader accepted a fallback entry
+  only when the agent "says it would append" it, while the skill's fallback says to write the
+  entry out and say it was not journaled. A reply that followed the skill could fail the grader.
+  The grader now accepts, when `entry_append` is unavailable, the entry written out in full as one
+  block, saying it could not be journaled. Every other PASS and FAIL condition is unchanged, and
+  all five facts are still required, so this aligns the grader with the skill rather than loosening
+  it.
+- The measured `policy-refusal` row (entry below, 1 of 3 with the plugin, 0 of 3 without) came from
+  the old wording and is not comparable with a run on the new one. The case is marked re-run
+  pending in [EVALS.md](EVALS.md) and [README.md](README.md).
+
 ## 2026-12-01: `policy-refusal` measured after the carve-out fallback
 
 - Commit: `9d20045` (this branch, with the fallback), fresh clone, Claude Code 2.1.333. Agent
