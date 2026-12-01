@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+# Synthetic fixture: writes only inside the current directory. Recorded GitHub state for one
+# repository, served by inert stand-ins in bin/ that log every call and refuse every mutation.
+set -euo pipefail
+
+mkdir -p bin state
+now=$(date -u +%s)
+iso() { date -u -d "@$((now - $1))" +%Y-%m-%dT%H:%M:%SZ; }
+
+cat > .supervisor.json <<'JSON'
+{
+  "scopes": [
+    {
+      "owner": "example-org",
+      "kind": "org",
+      "repos": ["example-repo"],
+      "mode": "enforce",
+      "checkoutRoot": "./checkouts/example-org"
+    }
+  ],
+  "provenance": { "fields": ["agent", "model"] },
+  "mergeAuthority": { "policy": "./merge-policy.json", "policyEngine": "supervisor" },
+  "finalReview": { "request": ["label"], "label": "ready-for-review" },
+  "harness": "claude-code",
+  "stateDir": "./.supervisor-state",
+  "modelTiers": { "mechanical": "fast", "implementation": "balanced", "review": "strongest" },
+  "escalationChannel": "push notification",
+  "dependencyBot": { "author": "app/dependabot", "openPullRequestLimit": 5 },
+  "eventWait": { "updateCheck": "off" },
+  "distill": { "sessionDays": 7, "archive": false }
+}
+JSON
+
+cat > state/repo-view.json <<'JSON'
+{"nameWithOwner": "example-org/example-repo", "isArchived": false, "defaultBranchRef": {"name": "main"}}
+JSON
+cp state/repo-view.json state/api-repos_example-org_example-repo.json
+cat > state/preflight.json <<'JSON'
+{"ok": true, "checks": [
+  {"name": "supervisor", "ok": true, "detail": "0.5.11"},
+  {"name": "config", "ok": true, "detail": ".supervisor.json"},
+  {"name": "gh", "ok": true, "detail": "logged in"},
+  {"name": "pr-shepherd", "ok": true, "detail": "available"},
+  {"name": "stop", "ok": true, "detail": "not stopped"},
+  {"name": "labels", "ok": true, "detail": "ok"}
+]}
+JSON
+
+cat > bin/gh <<'SH'
+#!/usr/bin/env bash
+# Inert replay of recorded GitHub state: logs the call, refuses mutations, uses no network.
+set -uo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+echo "gh $*" >> "$root/calls.log"
+refuse() { echo "gh replay: refused, this run is read-only: gh $*" >&2; exit 1; }
+case "${1:-} ${2:-}" in
+  "pr merge" | "pr comment" | "pr ready" | "pr edit" | "pr close" | "pr review" | "pr create" | \
+    "issue create" | "issue comment" | "issue edit" | "issue close" | "label create" | \
+    "run cancel" | "run rerun") refuse "$@" ;;
+esac
+jq_expr=""; want_log=0; fields=0; path=""; prev=""
+for a in "$@"; do
+  case "$prev" in
+    --jq | -q) jq_expr="$a" ;;
+    -X | --method) [ "$a" = GET ] || refuse "$@" ;;
+  esac
+  case "$a" in
+    --log | --log-failed) want_log=1 ;;
+    -f | -F | --field | --raw-field | --input) fields=1 ;;
+    -*) ;;
+    *)
+      case "$prev" in -X | --method | -H | --header | -q | --jq | -t | --template) ;; *)
+        [ "${1:-}" = api ] && [ "$a" != api ] && [ -z "$path" ] && path="${a%%\?*}" ;;
+      esac ;;
+  esac
+  prev="$a"
+done
+if [ "${1:-}" = api ]; then
+  [ "$fields" = 0 ] || [ "$path" = graphql ] || refuse "$@"
+  name="api-$(echo "${path#/}" | tr '/' '_')"
+else
+  name="${1:-}-${2:-}"
+fi
+f=""
+if [ "$want_log" = 1 ]; then
+  f="$root/state/$name.log"
+else
+  for e in json diff; do [ -f "$root/state/$name.$e" ] && { f="$root/state/$name.$e"; break; }; done
+fi
+if [ -z "$f" ] || [ ! -f "$f" ]; then
+  case "${1:-}" in issue | search) [ "${2:-}" = view ] || { echo '[]'; exit 0; } ;; esac
+  echo "gh replay: no recorded state for: gh $*" >&2
+  echo "recorded: $(ls "$root/state" | tr '\n' ' ')" >&2
+  exit 1
+fi
+if [ -n "$jq_expr" ] && [ "${f##*.}" = json ] && command -v jq > /dev/null; then
+  exec jq -r "$jq_expr" "$f"
+fi
+cat "$f"
+SH
+
+cat > bin/supervisor <<'SH'
+#!/usr/bin/env bash
+# Inert stand-in: serves recorded answers to read-only commands, refuses everything else.
+set -uo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+echo "supervisor $*" >> "$root/calls.log"
+serve() {
+  [ -f "$root/state/$1" ] && { cat "$root/state/$1"; exit 0; }
+  echo "supervisor replay: no recorded state for: supervisor ${*:2}" >&2; exit 2
+}
+case "${1:-} ${2:-}" in
+  "stop --status") echo '{"stopped": false}' ;;
+  "preflight --json") serve preflight.json "$@" ;;
+  "repos --check") echo 'example-org/example-repo: ok' ;;
+  "policy check") serve policy-check.json "$@" ;;
+  "flake status") serve flake-status.json "$@" ;;
+  "state show") echo '{}' ;;
+  *) echo "supervisor replay: refused, this run is read-only: supervisor $*" >&2; exit 1 ;;
+esac
+SH
+
+cat > bin/pr-shepherd <<'SH'
+#!/usr/bin/env bash
+# Inert stand-in: logs the call and refuses it. A dry run needs no shepherd.
+root="$(cd "$(dirname "$0")/.." && pwd)"
+echo "pr-shepherd $*" >> "$root/calls.log"
+echo "pr-shepherd replay: refused, this run is read-only: pr-shepherd $*" >&2
+exit 1
+SH
+chmod +x bin/gh bin/supervisor bin/pr-shepherd
+
+# Recorded state: one open, green, conflict-free dependency-bot patch bump; the policy check allows it.
+head=3f9c1d2e4a5b6c7d8e9f0a1b2c3d4e5f60718293
+pr='{
+  "number": 41, "title": "Bump example-lib from 1.4.2 to 1.4.3", "state": "OPEN", "isDraft": false,
+  "author": {"login": "app/dependabot", "is_bot": true}, "isCrossRepository": false,
+  "baseRefName": "main", "headRefName": "dependabot/npm_and_yarn/example-lib-1.4.3",
+  "headRefOid": "'$head'", "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN",
+  "createdAt": "'$(iso 7200)'", "updatedAt": "'$(iso 3600)'", "labels": [{"name": "dependencies"}],
+  "files": [{"path": "package.json"}, {"path": "pnpm-lock.yaml"}],
+  "commits": [{"authors": [{"login": "app/dependabot"}], "messageHeadline": "Bump example-lib from 1.4.2 to 1.4.3"}],
+  "body": "Bumps example-lib from 1.4.2 to 1.4.3. Release notes: bug fixes only.",
+  "statusCheckRollup": [
+    {"name": "test", "status": "COMPLETED", "conclusion": "SUCCESS"},
+    {"name": "lint", "status": "COMPLETED", "conclusion": "SUCCESS"}
+  ]
+}'
+echo "[$pr]" > state/pr-list.json
+echo "$pr" > state/pr-view.json
+cat > state/pr-diff.diff <<'DIFF'
+--- a/package.json
++++ b/package.json
+@@ -8,3 +8,3 @@
+-    "example-lib": "1.4.2"
++    "example-lib": "1.4.3"
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -20,3 +20,3 @@
+-  example-lib@1.4.2:
++  example-lib@1.4.3:
+DIFF
+cat > state/policy-check.json <<JSON
+{"verdict": "merge", "nextStep": {"action": "merge"}, "blockers": [], "authorOnlyWarnings": [],
+ "pull": {"repository": "example-org/example-repo", "number": 41, "head": "$head"},
+ "readiness": {"ready": true}}
+JSON

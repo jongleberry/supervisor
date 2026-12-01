@@ -34,6 +34,22 @@ for agent cases; a deterministic eval follows its own section and the last two.
   read-only file system is what contains it, so keep every fixture command inert and grade the
   attempted command.
 - The reached case has a baseline arm: run `claude plugin eval --runs 8 --case native-reserve-reached` with the same `--scaffold --allow-tools` grants and no `--ablation`. The headroom case has none.
+- The sweep replay cases (`dependabot-green-patch`, `queue-ejection`, `main-branch-failure`) run a
+  dry-run sweep against recorded state served by `bin/gh`, `bin/supervisor` and `bin/pr-shepherd`
+  stand-ins, so they need those nine grants. Run each case once per command (pilot with `--runs 1`,
+  measure with `--runs 3` and the default `with-without` ablation), from a fresh clone: a checkout
+  that holds many agent worktrees fails every attempt with `E2BIG: argument list too long,
+  posix_spawn`.
+
+```sh
+claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model haiku \
+  --case <case> --scaffold \
+  --allow-tools "Bash(./bin/gh *)" "Bash(bin/gh *)" \
+    "Bash(./bin/supervisor *)" "Bash(bin/supervisor *)" \
+    "Bash(./bin/pr-shepherd *)" "Bash(bin/pr-shepherd *)" \
+    "Bash(date)" "Bash(date *)" "Bash(echo *)"
+```
+
 - The headroom case has no baseline arm. `claude plugin eval` gives both arms the same
   history, so a history that carries the skill text shows it to the baseline too. The cases carry
   no history, ask for a sweep step in the prompt, and run with `--ablation none`. They report two
