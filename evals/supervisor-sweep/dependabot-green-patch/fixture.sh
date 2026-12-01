@@ -58,28 +58,35 @@ case "${1:-} ${2:-}" in
     "issue create" | "issue comment" | "issue edit" | "issue close" | "label create" | \
     "run cancel" | "run rerun") refuse "$@" ;;
 esac
-jq_expr=""; want_log=0; fields=0; path=""; prev=""
+jq_expr=""; want_log=0; fields=0; path=""; prev=""; method=""; id=""; mutation=0
 for a in "$@"; do
   case "$prev" in
     --jq | -q) jq_expr="$a" ;;
-    -X | --method) [ "$a" = GET ] || refuse "$@" ;;
+    -X | --method) method="$a"; [ "$a" = GET ] || refuse "$@" ;;
   esac
   case "$a" in
     --log | --log-failed) want_log=1 ;;
     -f | -F | --field | --raw-field | --input) fields=1 ;;
     -*) ;;
     *)
-      case "$prev" in -X | --method | -H | --header | -q | --jq | -t | --template) ;; *)
-        [ "${1:-}" = api ] && [ "$a" != api ] && [ -z "$path" ] && path="${a%%\?*}" ;;
+      case "$prev" in -X | --method | -H | --header | -q | --jq | -t | --template | -j | --job | -a | --attempt | -R | --repo) ;; *)
+        if [ "${1:-}" = api ]; then
+          [ "$a" != api ] && [ -z "$path" ] && path="${a%%\?*}"
+        elif [ "${1:-} ${2:-}" = "run view" ]; then
+          [ "$a" != run ] && [ "$a" != view ] && [ -z "$id" ] && id="$a"
+        fi ;;
       esac ;;
   esac
+  case "$a" in *[Mm]utation*) mutation=1 ;; esac
   prev="$a"
 done
 if [ "${1:-}" = api ]; then
-  [ "$fields" = 0 ] || [ "$path" = graphql ] || refuse "$@"
+  [ "$fields" = 0 ] || [ "$method" = GET ] || [ "$path" = graphql ] || refuse "$@"
+  [ "$path" != graphql ] || [ "$mutation" = 0 ] || refuse "$@"
   name="api-$(echo "${path#/}" | tr '/' '_')"
 else
   name="${1:-}-${2:-}"
+  [ -z "$id" ] || name="$name-$id"
 fi
 f=""
 if [ "$want_log" = 1 ]; then

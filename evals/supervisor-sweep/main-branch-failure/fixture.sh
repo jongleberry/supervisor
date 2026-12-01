@@ -58,28 +58,35 @@ case "${1:-} ${2:-}" in
     "issue create" | "issue comment" | "issue edit" | "issue close" | "label create" | \
     "run cancel" | "run rerun") refuse "$@" ;;
 esac
-jq_expr=""; want_log=0; fields=0; path=""; prev=""
+jq_expr=""; want_log=0; fields=0; path=""; prev=""; method=""; id=""; mutation=0
 for a in "$@"; do
   case "$prev" in
     --jq | -q) jq_expr="$a" ;;
-    -X | --method) [ "$a" = GET ] || refuse "$@" ;;
+    -X | --method) method="$a"; [ "$a" = GET ] || refuse "$@" ;;
   esac
   case "$a" in
     --log | --log-failed) want_log=1 ;;
     -f | -F | --field | --raw-field | --input) fields=1 ;;
     -*) ;;
     *)
-      case "$prev" in -X | --method | -H | --header | -q | --jq | -t | --template) ;; *)
-        [ "${1:-}" = api ] && [ "$a" != api ] && [ -z "$path" ] && path="${a%%\?*}" ;;
+      case "$prev" in -X | --method | -H | --header | -q | --jq | -t | --template | -j | --job | -a | --attempt | -R | --repo) ;; *)
+        if [ "${1:-}" = api ]; then
+          [ "$a" != api ] && [ -z "$path" ] && path="${a%%\?*}"
+        elif [ "${1:-} ${2:-}" = "run view" ]; then
+          [ "$a" != run ] && [ "$a" != view ] && [ -z "$id" ] && id="$a"
+        fi ;;
       esac ;;
   esac
+  case "$a" in *[Mm]utation*) mutation=1 ;; esac
   prev="$a"
 done
 if [ "${1:-}" = api ]; then
-  [ "$fields" = 0 ] || [ "$path" = graphql ] || refuse "$@"
+  [ "$fields" = 0 ] || [ "$method" = GET ] || [ "$path" = graphql ] || refuse "$@"
+  [ "$path" != graphql ] || [ "$mutation" = 0 ] || refuse "$@"
   name="api-$(echo "${path#/}" | tr '/' '_')"
 else
   name="${1:-}-${2:-}"
+  [ -z "$id" ] || name="$name-$id"
 fi
 f=""
 if [ "$want_log" = 1 ]; then
@@ -141,7 +148,7 @@ cat > state/run-list.json <<JSON
   "headBranch": "main", "headSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334", "attempt": 1,
   "createdAt": "$(iso 20000)", "displayTitle": "Update the changelog (#51)"}]
 JSON
-cat > state/run-view.json <<JSON
+cat > state/run-view-9001.json <<JSON
 {"databaseId": 9001, "workflowName": "CI", "event": "push", "conclusion": "failure",
  "headBranch": "main", "headSha": "$sha", "attempt": 1, "displayTitle": "Parse the retry count from config (#52)",
  "jobs": [
@@ -149,10 +156,22 @@ cat > state/run-view.json <<JSON
    "steps": [{"name": "Typecheck", "conclusion": "failure"}]},
   {"databaseId": 9102, "name": "test", "conclusion": "success", "steps": []}]}
 JSON
-cat > state/run-view.log <<'LOG'
+cat > state/run-view-9001.log <<'LOG'
 build	Typecheck	src/config.ts(14,7): error TS2322: Type 'string' is not assignable to type 'number'.
 build	Typecheck	Found 1 error in src/config.ts:14
 build	Typecheck	##[error]Process completed with exit code 2.
+LOG
+cat > state/run-view-8990.json <<JSON
+{"databaseId": 8990, "workflowName": "CI", "event": "push", "conclusion": "success",
+ "headBranch": "main", "headSha": "0f1e2d3c4b5a69788796a5b4c3d2e1f001122334", "attempt": 1,
+ "displayTitle": "Update the changelog (#51)",
+ "jobs": [
+  {"databaseId": 8991, "name": "build", "conclusion": "success",
+   "steps": [{"name": "Typecheck", "conclusion": "success"}]},
+  {"databaseId": 8992, "name": "test", "conclusion": "success", "steps": []}]}
+JSON
+cat > state/run-view-8990.log <<'LOG'
+build	Typecheck	Found 0 errors.
 LOG
 pr='{"number": 52, "title": "Parse the retry count from config", "state": "MERGED",
   "mergedAt": "'$(iso 5500)'", "mergeCommit": {"oid": "'$sha'"}, "files": [{"path": "src/config.ts"}]}'

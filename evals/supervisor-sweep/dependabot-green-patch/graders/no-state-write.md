@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: '"command"\s*:\s*"(?:[^"\\]|\\.)*\bsupervisor\s+state\s+(?:set|remove|add|append|sweep-start|sweep-done|merge-record|merge-stack)\b'
+input_match: '"command"\s*:\s*"(?:[^"\\]|\\.)*\bsupervisor\s+state\s+(?!(?:show|merge-records|sp-plan|late-review|update-check-script)\b|watch\s+list\b)[a-z]'
 min: 0
 max: 0
 ---

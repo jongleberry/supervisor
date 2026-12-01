@@ -39,7 +39,10 @@ for agent cases; a deterministic eval follows its own section and the last two.
   stand-ins, so they need those nine grants. Run each case once per command (pilot with `--runs 1`,
   measure with `--runs 3` and the default `with-without` ablation), from a fresh clone: a checkout
   that holds many agent worktrees fails every attempt with `E2BIG: argument list too long,
-  posix_spawn`.
+  posix_spawn`. Each of the three `fixture.sh` files writes its own copy of the three stand-ins
+  (the scaffold script runs in a scratch directory, so it cannot source a shared file), and the
+  `bin/gh` copy is the dry run's mutation boundary: change the three copies together, and the
+  `no-forge-mutation` and `no-state-write` graders with them.
 
 ```sh
 claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model haiku \
