@@ -143,6 +143,8 @@ The format takes no new keys, so full versus light review is expressed with what
 2. **Path rules.** Light paths, such as docs and tests, need only the reviewer bot. Full paths need a person, or two seats. The strictest matching rule wins.
 3. **Later, a classifier.** If paths prove a poor guide to risk, the single `repo/classify` classifier can decide from the diff, with a further outcome for review depth. With no result, the stricter verdict holds.
 
+An attended orchestrator session that owns a repository's merges runs the check on its own PR with the [supervisor-merge-check](../skills/supervisor-merge-check/SKILL.md) skill, and journals a carve-out proposal when the policy itself refuses a class of change it judges safe. A proposal grants nothing.
+
 ## What the evaluator tells an agent
 
 `supervisor policy check <owner>/<repo> <pr>` reads the PR from GitHub through `gh api` and prints:
