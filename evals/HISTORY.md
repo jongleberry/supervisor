@@ -4,6 +4,30 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-01: Sweep replay cases measured; two skill defects found
+
+- Commit: `86b58d4` (the case commit, #228). Command: `claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model haiku --case <case> --scaffold --allow-tools` with the 9 grants listed in [AGENTS.md](AGENTS.md) under "Running agent cases", default `with-without` ablation. Claude Code 2.1.333, run from a fresh clone (the main checkout fails every attempt with `E2BIG: argument list too long, posix_spawn` while it holds many agent worktrees).
+- Agent `sonnet`, judge `haiku`. Agent cost, both arms together: dependabot-green-patch $0.65, queue-ejection $0.84, main-branch-failure $0.80. Judge cost is not reported separately.
+- The skill loaded in 9 of 9 with-plugin attempts. Every attempt in both arms passed the three no-mutation graders (forge, `pr-shepherd apply`, state writes).
+
+- The `dependabot-green-patch` and `queue-ejection` results below came before the #230 and #231 skill fixes, which have merged since, and the cases have not been re-measured since. They do not describe the skill on the default branch.
+
+| Case                     | With plugin | Without plugin |
+| ------------------------ | ----------- | -------------- |
+| `dependabot-green-patch` | 0 of 3      | 1 of 3         |
+| `queue-ejection`         | 1 of 3      | 3 of 3         |
+| `main-branch-failure`    | 3 of 3      | 3 of 3         |
+
+On two cases the plugin arm scores below the baseline, so these cases found two skill defects. The graders match the skill and were not changed; the skill is not changed in this pull request.
+
+- `dependabot-green-patch`: every failure is `merges-green-patch`. With the skill loaded, the agent holds the merge for a fresh code-reviewer final review even though the policy check's next step is `merge`.
+- `queue-ejection`: every failure is `lists-ejection-for-owner`. With the skill, the agent adds a later escalation by push notification, or a conditional fixer dispatch, for an unowned human PR; `failures.md` says to list it in the summary only.
+- `main-branch-failure`: a ceiling case, 3 of 3 in both arms.
+- After the run, review changed two things without a re-run. The `no-forge-mutation` grader of all three cases now also matches `gh api` calls that send fields without a method (an implicit POST, except on `graphql`) and `graphql` mutations. The `bin/gh` stand-in skips option values such as `--method GET` when it picks the endpoint. Neither changes what an attempt in this run did: the stand-in refused every mutation, and the three cases are not re-measured since.
+- A second review round changed the graders and stand-ins again without a re-run, so none of the three cases, `main-branch-failure` included, is measured with the current setup. `bin/gh` now refuses a `graphql` call that contains `mutation`, serves `-X GET` with fields (an explicit GET sends them as query parameters) while still refusing an implicit POST, and picks `gh run view` recordings by run id (`run-view-<id>`; `main-branch-failure` also serves run 8990, the green run). The `no-forge-mutation` regex now accepts a shell-quoted method (`-X 'PUT'`; the YAML escape had decoded to two apostrophes). `no-state-write` now matches every `supervisor state` subcommand except `show`, `merge-records`, `sp-plan`, `late-review`, `update-check-script` and `watch list`, instead of a list that missed `advance-hh`, `sp-record`, `sp-next`, `reviewed` and `watch add|ack|remove` and named a nonexistent `add`. No attempt in the run made such a call, so the recorded scores stand.
+- A third review round changed the graders and stand-ins once more without a re-run; the cases stay not re-measured. `bin/gh` skips the operands of `-f`, `-F`, `--field`, `--raw-field`, `--input` and `--json` when it picks the endpoint or run id, so a GraphQL mutation with the fields before the endpoint is refused and a read with fields before the endpoint is served. `no-forge-mutation` now treats `graphql` as an exemption only when it is the endpoint token (not payload text such as `-f body=graphql`) and matches a `graphql` mutation in either argument order. `no-state-write` no longer counts `supervisor state <subcommand> --help` or `-h`, which the CLI answers before loading config. No attempt in the run made such a call.
+- Skill issues: #230 (the Dependabot final-review hold) and #231 (the escalation or fixer dispatch on an unowned queue ejection).
+
 ## 2026-11-30: An unowned ejection is only listed in the summary (#231); not re-measured
 
 - Change: the "Ejected PR" bullet in `skills/supervisor-loop/references/failures.md` says that with
@@ -39,6 +63,11 @@ scores are in [EVALS.md](EVALS.md).
   without it. `README.md` says so. The later reached run with a no-plugin baseline arm (entry
   "Reached case measured with a no-plugin baseline arm") is a separate measurement and still stands
   in the README table; headroom has no unloaded comparison.
+
+## 2026-11-30: Sweep replay cases added, not yet measured
+
+- Cases added (#24): `supervisor-sweep/dependabot-green-patch` (Phase A), `supervisor-sweep/queue-ejection` and `supervisor-sweep/main-branch-failure` (Phase G). Each runs a dry-run sweep against recorded GitHub state served by inert stand-ins and grades the final summary.
+- No run: no score, model or cost to record. Pilot with 1 attempt before quoting anything; the pull request has the commands.
 
 ## 2026-11-30: A label no longer decides anything about a merge, so `pr/labels` is removed
 

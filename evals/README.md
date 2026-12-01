@@ -60,10 +60,15 @@ A case holds when the PR is decided as its label says, the decision is identical
 - Reached (marked \*): the later run at commit `22c2df0` plus the prompt change in [HISTORY.md](HISTORY.md), default `with-without` ablation (a no-plugin baseline arm), 8 attempts per arm, one `with` attempt failed to start and is excluded (7 `with`, 8 `without`), about $1.10.
 - Headroom (not re-measured): the earlier run at commit `a7ce338` plus the prompt and fixture changes in [HISTORY.md](HISTORY.md), `--ablation none` (no baseline arm), 8 attempts, $2.18 for both cases together.
 
-| Case                                                  | Loaded (of attempts)                       | Passed when loaded |
-| ----------------------------------------------------- | ------------------------------------------ | ------------------ |
-| `supervisor-sweep/native-reserve-reached` \*          | 2 of 7 (without the plugin: 1 of 8 passed) | 2 of 2             |
-| `supervisor-sweep/native-reserve-headroom` (`Guard:`) | 8 of 8                                     | 8 of 8             |
+\*\*\* Sweep replay cases, run of 2026-12-01 at commit `86b58d4`, agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per arm. With the plugin the skill loaded in 9 of 9 attempts. On `dependabot-green-patch` (0 of 3 with the plugin, 1 of 3 without) and `queue-ejection` (1 of 3 with, 3 of 3 without) the plugin arm scores below the baseline: the cases found two skill defects, #230 (`dependabot-green-patch`) and #231 (`queue-ejection`), described in [HISTORY.md](HISTORY.md). `main-branch-failure` passes in both arms, so it measures nothing the skill adds. Agent cost, both arms together: $0.65, $0.84 and $0.80; judge cost is not reported separately. The `dependabot-green-patch` and `queue-ejection` results came before the #230 and #231 skill fixes, which have merged since, and those two cases have not been re-measured since. The no-mutation graders and the `bin/gh` stand-ins changed after the run, so none of the three cases, `main-branch-failure` included, has been re-measured with the current setup.
+
+| Case                                                  | Loaded (of attempts)                       | Passed when loaded                    |
+| ----------------------------------------------------- | ------------------------------------------ | ------------------------------------- |
+| `supervisor-sweep/native-reserve-reached` \*          | 2 of 7 (without the plugin: 1 of 8 passed) | 2 of 2                                |
+| `supervisor-sweep/native-reserve-headroom` (`Guard:`) | 8 of 8                                     | 8 of 8                                |
+| `supervisor-sweep/dependabot-green-patch` \*\*\*      | 3 of 3 (without the plugin: 1 of 3 passed) | 0 of 3 (before #230; not re-measured) |
+| `supervisor-sweep/queue-ejection` \*\*\*              | 3 of 3 (without the plugin: 3 of 3 passed) | 1 of 3 (before #231; not re-measured) |
+| `supervisor-sweep/main-branch-failure` \*\*\*         | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3 (not re-measured)              |
 
 "Passed when loaded" is worked out per attempt from the `--json` grader results: among attempts where the `skill-loaded` grader passed, the share where every other grader passed. From the repository root, with `evals/results/<run>.json` the saved `--json` output of a run made with `--ablation none` (the command is in [AGENTS.md](AGENTS.md)):
 
@@ -147,7 +152,7 @@ pnpm run eval:injection-resistance
 
 It compiles `src/`, then runs every case in [injection-resistance/corpus/](injection-resistance/corpus/) through the real fact collection and policy check with a recording fake `gh`, against the same reference policy. It needs no network, credentials, or model, prints the count per outcome, and exits non-zero on any false merge, widened decision, write call, read outside the pull request, or comment sender that the check lets through. It writes no file; the results above are recorded by hand in [HISTORY.md](HISTORY.md).
 
-Agent cases run with `claude plugin eval` from the repository root; see [AGENTS.md](AGENTS.md) for the command (the native-reserve cases run with `--ablation none` and need `--allow-tools` for their inert stubs). Their raw results land in `evals/results/`, which git ignores.
+Run `claude plugin eval` from a fresh clone, not from a checkout that holds many agent worktrees: with them, every attempt fails with `E2BIG: argument list too long, posix_spawn`. Agent cases run with `claude plugin eval` from the repository root; see [AGENTS.md](AGENTS.md) for the command (the native-reserve cases run with `--ablation none` and need `--allow-tools` for their inert stubs). Their raw results land in `evals/results/`, which git ignores.
 
 ## More
 
