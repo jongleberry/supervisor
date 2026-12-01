@@ -37,15 +37,21 @@ itself refuses a class of change it judges safe (see
 [supervisor-merge-check](../../supervisor-merge-check/SKILL.md)). The orchestrator never files an
 issue for it; only this phase does, after deduplication:
 
-1. File each distinct proposal as one follow-up through the `github-issue` skill, in the repository
-   that holds the supervisor policy (the one `mergeAuthority.policy` points into), not the
-   repository of the PR. A proposal about a private repository files only the general rule.
-2. Deduplicate before filing: the skill's duplicate search, and proposals naming the same refusing
-   rule and the same class of change are one issue that cites each PR. It counts against
-   `sweepCap.issues` like any other follow-up.
-3. Verify against the default branch that no rule already allows the class. Never file one for
-   always-human paths or policy files (`.supervisor/**`, `.claude/approvals.yml`,
-   `.claude/classifiers/**`). The issue changes no policy: a person decides.
+1. **Where it goes.** The repository the proposal concerns, and only a repository in the configured
+   scopes. A carve-out for the supervisor policy goes to the repository that holds that policy (the
+   one `mergeAuthority.policy` points into). A carve-out for a repository's own policy
+   (`.supervisor/approvals.yml`, `.claude/approvals.yml`) goes to that repository. A proposal about
+   a repository no scope covers is not filed: list it in the sweep summary. A proposal about a
+   private repository files only the general rule.
+2. **Judge before filing.** File a proposal only if it is still relevant and useful, and valid
+   against the current default branch: the rule it names still refuses that class of change, the
+   class is described concretely, and the safety argument holds. Drop a stale or invalid proposal
+   and record why in the summary. Never file one for always-human paths or policy files
+   (`.supervisor/**`, `.claude/approvals.yml`, `.claude/classifiers/**`).
+3. **File through `github-issue`**, one issue per distinct proposal, deduplicated: the skill's
+   duplicate search, and proposals naming the same refusing rule and the same class of change are
+   one issue that cites each PR. It counts against `sweepCap.issues` like any other follow-up. The
+   issue changes no policy: a person decides.
 
 ## Escalation decisions
 

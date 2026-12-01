@@ -56,8 +56,8 @@ and you judge this class of change safe to merge without a person:
 Rules:
 
 - Never file a GitHub issue for a proposal yourself. The journal entry and the message are your
-  only routes; the sweep's journal distill files one deduplicated issue per distinct proposal in
-  the repository that holds the policy
+  only routes; the sweep's journal distill judges each proposal and files one deduplicated
+  issue per valid one in the repository it concerns, within the configured scopes
   ([journal-distill](../supervisor-sweep/references/journal-distill.md#carve-out-proposals)).
 - Never propose a carve-out for always-human paths or policy files (`.supervisor/**`,
   `.claude/approvals.yml`, `.claude/classifiers/**`).
