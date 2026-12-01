@@ -85,15 +85,40 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   and stop otherwise; later commits on the branch do not make it stale. When a fix PR for the same
   failure already exists, update it instead of opening another.
 - **Ejected PR:** when a stack layer is ejected, the layers above it are removed within about a
-  minute with a `stack_*` reason. They are collateral: do not classify them. Requeueing belongs to whichever agent shepherds the PR, through `pr-shepherd`'s
-  "Merge queue ejection" playbook. The supervisor never requeues a PR it is not shepherding (one
-  whose shepherd it did not start in this session). For such a PR it still diagnoses the failure for
-  the flake handling below. Notify the PR's owning agent session only when no shepherd is running
-  for the PR (`pr-shepherd` exit 17 means a live one exists) and one can be identified and is running (PR provenance lines, branch name, or the
-  harness's list of live agents), with the failing check, run id, test, and a PR-caused or flake
-  judgment. With no running shepherd and no such owner, list a change-caused ejection in the summary with the cause and do nothing else: no
-  fixer on the PR's branch, no later escalation, no requeue, no issue. An ejection with a flake fingerprint files or updates
-  a flake issue and adds a summary line, whoever shepherds.
+  minute with a `stack_*` reason. They are collateral: do not classify them. Requeueing belongs to
+  whichever agent shepherds the PR, through `pr-shepherd`'s "Merge queue ejection" playbook. The
+  supervisor never requeues a PR it is not shepherding (one whose shepherd it did not start in this
+  session); this widens no merge authority. For such a PR it still diagnoses the failure.
+  - **The owner is the session that opened or shepherds the PR**, found from the branch or
+    worktree name, the provenance section of the PR description, or the PR's activity. A
+    [delegation](delegations.md) does not own an ejection: a merge delegation (an area such as
+    `<repo> merges`) is not ownership of the PR's CI, and a repository-wide delegation covers
+    flake fixes, not a PR's own ejection. Never record an ejection as owned by a delegation.
+  - **Never assume a watcher.** Before treating an ejection as seen, verify a live watcher: a live
+    `pr-shepherd` (exit 17 means one exists) or a running owner session in the harness's list of
+    live agents. A `routed` record without a message to a named, live session is not handling. When
+    none can be verified, message the owner with the run id, the failing job and the next step.
+    When no owner session can be found at all, handle it as unowned: list a change-caused ejection
+    in the summary with the cause and do nothing else (no fixer on the PR's branch, no requeue, no
+    issue); a flake still follows the flake handling.
+  - **Classify every `CI_FAILURE` ejection before routing.** Find the `merge_group` run for the
+    `gh-readonly-queue/<base>/pr-<N>-*` branch and read its jobs, not its conclusion: a `cancelled`
+    run can hide a failed job. Compare the failing job with the PR's diff and the PR's own checks at
+    that head. A failure the diff does not explain, with the PR's own checks green, is a flake. A
+    failure the diff explains is change-caused: tell the owner the cause and that the fix comes
+    before a re-enqueue.
+  - **Flake ejection:** tell the owner to re-enqueue, with the run id and failing job. File or find
+    the flake issue (deduped, as [Flake](#handling-a-failure) below), and route the fix to the
+    tests owner when a delegation names one, else dispatch a worker. The supervisor itself does not
+    requeue.
+  - **`MERGE_CONFLICT`:** tell the owner to rebase, and re-check mergeability at the next sweep.
+  - **Follow-up.** The sweep re-checks every ejected PR still out of the queue with no handling
+    since the removal (Phase G). Handling is a new head commit, a supervisor comment, dispatch or
+    requeue, or a message sent to a live owner. A PR that stays unhandled after that message gets
+    one nudge to the owner at a later sweep, then one escalation, deduped through `escalations`
+    under `ejection:<owner>/<repo>#<N>@<head>`. An unowned ejection is only listed, never escalated.
+    A conflicted PR that has since become `MERGEABLE`
+    and is still out of the queue is the same follow-up: tell the owner to re-enqueue.
 - **Flake:** first search the repository's open issues for the failing test's file basename and
   test name. If one matches, comment once on it with the run id, job, and the PR or commit, and use
   that issue number instead of reporting a new flake; otherwise file an issue through the

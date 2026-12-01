@@ -65,8 +65,10 @@ Requires `@jongleberry/supervisor` 0.5.9 or newer (`pnpm add -g @jongleberry/sup
   failure later superseded by a green run needs no fix and drops out), and to any open PR whose most
   recent merge-queue event is a removal that was an ejection, that is not queued again, and that has
   had no handling since (found by listing the repository's open PRs and reading each one's latest
-  added and removed events; handled means a new head commit or a supervisor comment, dispatch, or
-  requeue after the removal's `createdAt`; a person's removal is its owner's, and a removal followed
+  added and removed events; handled means a new head commit or a supervisor comment, dispatch,
+  requeue, or message to a live owner after the removal's `createdAt`; an unhandled one gets one
+  nudge to its owner, then one escalation, and a conflicted one that is now `MERGEABLE` is
+  followed up the same way; a person's removal is its owner's, and a removal followed
   by a merge is resolved, as in the failures reference). Held-back work,
   dispatches and issues alike, is taken oldest first across all phases, before any new work. Report how many
   new issues and how many dispatches were held back in the Phase H summary (and on `--dry-run`,
@@ -349,8 +351,10 @@ default-branch runs for each of that owner's repositories from the last 24 hours
 dependency bot's own update job are not ordinary failures: handle them as
 [Dependency-bot update job failed](../supervisor-loop/references/failures.md#dependency-bot-update-job-failed)
 describes. Handle each other failure as failures
-describes, checking delegations first: a failure in an owned area is one routed message plus a
-`routed` record. Only for unowned failures: group, dedupe against fixes in flight, diagnose, and
+describes, checking delegations first: a default-branch failure or flake in an owned area is one
+routed message plus a `routed` record. A merge-queue ejection is never owned by a delegation: it
+goes to the PR's owner session, after verifying a live watcher or owner and classifying a
+`CI_FAILURE` from the jobs of its `merge_group` run (see Ejected PR in failures). Only for unowned failures: group, dedupe against fixes in flight, diagnose, and
 file or delegate flakes. Also discover retry-only flakes
 (see [Finding retry-only flakes](../supervisor-loop/references/failures.md#finding-failures)): per
 repository, run `supervisor flake status` on its CI workflow without `--job`, and file or update a
