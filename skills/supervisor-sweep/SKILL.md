@@ -153,18 +153,11 @@ Requires `@jongleberry/supervisor` 0.5.9 or newer (`pnpm add -g @jongleberry/sup
   dependency), is a dependency bump that merges once the
   trusted reviewer approves; a tag or branch ref, a new or removed `uses:` step, or any other
   change there still waits, and with no `repo/classify` result, or any outcome but `merge`, it is not a bump):
-  add the label `final-review:requested` with
-  `gh api --method POST repos/<owner>/<repo>/issues/<N>/labels -f 'labels[]=final-review:requested'`
-  (the REST endpoint, because `gh pr edit --add-label` rejects a label the repository has not
-  defined); code-reviewer's review loop picks it up and posts the review as the trusted reviewer.
-  Never message the code-reviewer session for this. Add the label again after a push that needs a
-  fresh review: if it is still on the PR, remove it first with
-  `gh api --method DELETE repos/<owner>/<repo>/issues/<N>/labels/final-review:requested`, then add
-  it. Skip a PR that already carries `final-review:in-progress`, or `final-review:approved` for
-  its current head. The label add is a GitHub mutation: a `--dry-run` reports it ("would add
-  `final-review:requested`") and does not run it. A message to the code-reviewer session, or
-  `code-reviewer run --repo <repo> --pr <n>`, is only the fallback when the label cannot be added
-  (for example, no permission). A
+  request it by adding the `finalReview.label` label (default `final-review:requested`) through
+  the REST endpoint, never by messaging the code-reviewer session while the label can be added,
+  and again after a push that needs a fresh review, exactly as
+  [ready and merge](../supervisor-loop/references/ready-and-merge.md) step 5 says;
+  code-reviewer's review loop picks it up and posts the review as the trusted reviewer. A
   review-tier subagent is only a second opinion, used when code-reviewer's result looks doubtful (a
   finding that contradicts the diff, or an approval of something plainly wrong). When the second
   opinion catches something code-reviewer missed, message the code-reviewer session with the PR, the
