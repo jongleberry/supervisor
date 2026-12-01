@@ -99,9 +99,10 @@ describe('config validation', () => {
     expect(validateConfigData({ ...config, sweepCap: { dispatches: 3 } })).toEqual({ valid: true })
   })
 
-  it('still accepts the deprecated distill.retroDays', () => {
+  it('still accepts the deprecated distill.retroDays and mergeAuthority.attendedOnly', () => {
     const config = loadExampleConfig()
     config.distill = { retroDays: 1, sessionDays: 7, archive: true }
+    ;(config.mergeAuthority as Record<string, unknown>).attendedOnly = true
     expect(validateConfigData(config)).toEqual({ valid: true })
   })
 

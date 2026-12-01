@@ -45,12 +45,15 @@ export function applyDefaults(raw: SupervisorConfig): LoopConfig {
     sweepCap,
     labels,
     flake,
+    mergeAuthority,
     ...rest
   } = raw
+  const { attendedOnly: _ignoredAttendedOnly, ...activeMergeAuthority } = mergeAuthority
   const { hookHarness: _ignored, ...wait } = eventWait ?? {}
   const { automation: _ignoredAutomation, ...activeLabels } = labels ?? {}
   return {
     ...rest,
+    mergeAuthority: activeMergeAuthority,
     ...(labels === undefined ? {} : { labels: activeLabels }),
     scopes: raw.scopes.map((scope) =>
       scope.checkoutRoot === undefined

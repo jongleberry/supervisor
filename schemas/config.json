@@ -105,7 +105,7 @@
     "mergeAuthority": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["policy", "policyEngine", "attendedOnly", "hosts", "models"],
+      "required": ["policy", "policyEngine", "hosts", "models"],
       "properties": {
         "policy": {
           "type": "string",
@@ -116,7 +116,9 @@
           "enum": ["supervisor", "claude-approvals", "compare"]
         },
         "attendedOnly": {
-          "type": "boolean"
+          "type": "boolean",
+          "deprecated": true,
+          "description": "Deprecated and ignored: a merge always needs an attended session. Accepted so existing configs still load. Remove it."
         },
         "hosts": {
           "type": "array",

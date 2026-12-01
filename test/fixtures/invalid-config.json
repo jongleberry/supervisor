@@ -12,7 +12,6 @@
   "mergeAuthority": {
     "policy": "./policy.json",
     "policyEngine": "supervisor",
-    "attendedOnly": true,
     "hosts": [],
     "models": [],
     "extraField": true

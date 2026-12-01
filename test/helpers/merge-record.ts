@@ -26,7 +26,6 @@ export async function policyLoop(): Promise<Loop> {
     mergeAuthority: {
       policy: policyDir('pull-facts'),
       policyEngine: 'supervisor',
-      attendedOnly: true,
       hosts: ['workstation-1'],
       models: ['claude-sonnet'],
     },

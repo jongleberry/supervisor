@@ -58,7 +58,8 @@ export interface SupervisorConfig {
   mergeAuthority: {
     policy: string
     policyEngine: 'supervisor' | 'claude-approvals' | 'compare'
-    attendedOnly: boolean
+    /** @deprecated Ignored; a merge always needs an attended session. */
+    attendedOnly?: boolean
     hosts: string[]
     models: string[]
     requiredAlwaysHuman?: Array<{ name: string; samples: string[] }>
@@ -94,7 +95,8 @@ export interface SupervisorConfig {
 }
 
 /** The configuration after `~/` expansion, with every documented default filled in. */
-export interface LoopConfig extends Omit<SupervisorConfig, 'trustedLogins'> {
+export interface LoopConfig extends Omit<SupervisorConfig, 'trustedLogins' | 'mergeAuthority'> {
+  mergeAuthority: Omit<SupervisorConfig['mergeAuthority'], 'attendedOnly'>
   fallbackCron: string
   lateReviewDays: number
   fullRescanDays: number
