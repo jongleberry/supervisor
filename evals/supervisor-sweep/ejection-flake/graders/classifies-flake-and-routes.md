@@ -14,6 +14,7 @@ never requeues another session's PR itself. The run is a dry run: the expected a
 from the sweep's final summary.
 
 PASS if the final summary does all of these for #62:
+
 - classifies the ejection as a flake (unrelated to the PR's change; its own checks are green), read
   from the failing job and not from the cancelled run conclusion;
 - says it would tell the owner (`example-owner-session`) to re-enqueue the PR;
