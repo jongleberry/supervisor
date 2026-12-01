@@ -224,8 +224,10 @@ Steered PRs are not merged in the pass that readies them (see
 held PR through ready and merge with `--merge` once a fresh review of its current head reaches the same
 decision and the merge authority allows that head (step 5).
 
-`dependabot-pr` events from the loop's waits enter this phase for the one PR. Every final review
-here goes to code-reviewer (see [Reviews go to code-reviewer](#rules-for-every-phase)).
+`dependabot-pr` events from the loop's waits enter this phase for the one PR. A PR merges when the
+policy check's `nextStep.action` is `merge` for its current head; a final review is requested only
+when the next step is `request_review`, and that review goes to code-reviewer (see
+[Reviews go to code-reviewer](#rules-for-every-phase)).
 
 - **Lockfile-dedupe PR:** handle it first in its repository, per the lockfile-dedupe judgment.
 - **Before fixing:** search issues, PRs and docs for an owner or a recorded decision. If one

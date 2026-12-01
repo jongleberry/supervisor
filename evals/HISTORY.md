@@ -4,6 +4,18 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-11-30: Phase A merges on the policy check's verdict; sweep skill changed without a run
+
+- No run, no case, grader or number changed. The Phase A line in `skills/supervisor-sweep/SKILL.md`
+  ("Every final review here goes to code-reviewer") could be read as asking for a fresh final review
+  of a green dependency PR even when `supervisor policy check` said `nextStep.action: merge` for the
+  current head (#230). It now says a PR merges on that verdict and a final review is requested only
+  when the next step is `request_review`, and then goes to code-reviewer.
+- Affected rows, marked not re-measured in `EVALS.md` and `README.md`: both native-reserve cases
+  (the skill text they load changed; neither exercises Phase A).
+- Not measured: a green-patch Dependabot case (`dependabot-green-patch`, proposed in an open pull
+  request) would exercise this rule. It is not in this tree, so no row here depends on it.
+
 ## 2026-11-30: Native-reserve cases accepted as a loaded-only measurement
 
 - No new run, no case or number changed. This records a decision on #197 and refers to the #211
