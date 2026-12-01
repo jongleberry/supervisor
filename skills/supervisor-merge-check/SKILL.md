@@ -7,12 +7,14 @@ description: Use when an orchestrator session wants to know whether it may merge
 
 Read every applicable `AGENTS.md` first. Repository-local policy overrides these defaults. The
 "Before any merge" list, the result table and the judgments the policy cannot express are in
-[merge-authority](../supervisor-loop/references/merge-authority.md); this skill does not repeat them.
+[merge-authority](../supervisor-loop/references/merge-authority.md). This skill names only the
+checks no code makes for you; the rest stay there.
 
 ## Who may follow it
 
 An attended (interactive) orchestrator session that owns the repository's merges. Never a
-subagent, a worker, or a headless or print-mode run: they never merge. When you are not that
+subagent, a worker, or a headless or print-mode run: they never merge, whatever
+`mergeAuthority.attendedOnly` says. When you are not that
 session, stop and hand the PR to the session that is.
 
 ## Steps
