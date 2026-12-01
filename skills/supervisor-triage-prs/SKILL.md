@@ -40,6 +40,10 @@ review is requested.
   an owned area, or one with a live owner session, gets one routed message and a `routed` record for
   any fix it needs; the supervisor does not fix it or run parallel workers on it. Dispatching a
   worker for a fix is the fallback for PRs no one owns.
+- **Sweep Phase B gate:** when called from [supervisor-sweep Phase B](../supervisor-sweep/SKILL.md#phase-b---automation-prs),
+  a PR that fails the automation gate (it changes business behavior, is not bounded, or the review
+  is unsure) keeps its Step 3 decision but joins the exclusion set and is escalated with its reason:
+  it is not merged, and nothing closes it in that phase. Its Step 6 action is `held, escalated`.
 - **Stop switch:** before Step 1, and before every mutation in Steps 3b to 6 (ready, steer, merge,
   dispatch, close, branch delete, issue close), run `supervisor stop --status` (see the
   [stop switch](../supervisor-loop/references/stop-switch.md)). On any exit but 0, mutate nothing
@@ -188,7 +192,8 @@ gh pr view <N> --repo <owner>/<repo> --json isDraft,state
 
 Emit a summary table with the columns PR, Decision, Action, and Steering. Actions are
 `ready + pr-shepherd merge`, `ready, steered-hold`, `ready, awaiting final review`,
-`ready, escalated`, `preflight failed - unchanged`, and `closed + branch deleted`.
+`ready, escalated`, `held, escalated` (sweep Phase B gate), `preflight failed - unchanged`, and
+`closed + branch deleted`.
 
 After Steps 4 and 5, amend the Step 3 creation feedback with action-time steering and CI evidence.
 Do not wait for the newly started `pr-shepherd` run; record only evidence available during this run.

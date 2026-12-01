@@ -295,8 +295,8 @@ back, leave it in `intake` for the next sweep and count it as held back in the s
 
 ## Phase D - Issue triage
 
-Follow [references/issue-triage.md](references/issue-triage.md). Check delegations first: an issue in an owned area is routed to its owner, one message and a
-`routed` record, and not diagnosed here. Every open issue in the selected
+Follow [references/issue-triage.md](references/issue-triage.md). Check delegations first (`supervisor state show delegations`): an issue in an owned area is routed
+to its owner, one message and a `routed` record, and not diagnosed here. Every open issue in the selected
 repositories ends in a milestone or project, closed, worked on now (a one-off, or a flake: see the
 loop's [failures](../supervisor-loop/references/failures.md)), or listed once as `needs decision`.
 It creates a milestone for a shared theme, never a project.

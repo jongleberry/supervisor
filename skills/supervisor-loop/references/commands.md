@@ -64,7 +64,9 @@ The sweep backstop finds commands the events missed:
   or `user:<owner>` for a user scope; if the search reaches GitHub's 1,000-result cap or page
   limit, narrow by date range or `repo:<owner>/<repo>` per the sweep's Limits rule). Keep only
   selected repositories, then read conversation comments only on those matched issues and PRs with
-  `since=<ts>` for the exact time (never inline review comments or review bodies).
+  `since=<ts>` for the exact time (never inline review comments or review bodies). Read them with
+  `gh api --paginate -X GET repos/<owner>/<repo>/issues/<N>/comments -f since=<ts>`: without
+  `-X GET`, `-f` makes `gh api` send a POST, and without `--paginate` only the first 30 are read.
 - **Candidates and authorization:** apply the syntax filter locally first (conversation comment
   whose first non-blank token is `/shepherd`, `/plan`, or `/fix`). Only for syntax-matching
   candidates, run `supervisor auth check <owner>/<repo> <login>` live; drop any sender whose check

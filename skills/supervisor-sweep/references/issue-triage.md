@@ -4,6 +4,15 @@ Every open issue must be in a milestone or a project, or be worked on now. Work 
 `github-issue` skill, under the scope's `taxonomy`. Without `taxonomy`, use each repository's own
 open milestones and projects.
 
+## Delegations first
+
+Before the list, read the delegations once: `supervisor state show delegations`. An issue matches a
+delegation when its repository and kind of work fall in the delegation's `area` (the most specific
+area wins; see [delegations](../../supervisor-loop/references/delegations.md)). Route an owned issue
+to its owner: one message and a `routed` record, then move on. Do not diagnose, triage, or dispatch
+a fixer for it, and do not assign it a milestone here. In a dry run, report the route without
+sending the message or writing the record. Only an unowned issue goes through the steps below.
+
 ## List
 
 A mechanical-tier subagent per owner builds the list from the repositories selected in supervisor-loop
