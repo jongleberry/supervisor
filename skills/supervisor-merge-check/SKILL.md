@@ -13,9 +13,7 @@ checks no code makes for you; the rest stay there.
 ## Who may follow it
 
 An attended (interactive) orchestrator session that owns the repository's merges. Never a
-subagent, a worker, or a headless or print-mode run: they never merge, whatever
-`mergeAuthority.attendedOnly` says. When you are not that
-session, stop and hand the PR to the session that is.
+subagent, a worker, or a headless or print-mode run: they never merge. When you are not that session, stop and hand the PR to the session that is.
 
 ## Steps
 

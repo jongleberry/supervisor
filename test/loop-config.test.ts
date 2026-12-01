@@ -100,16 +100,20 @@ describe('loop config loading', () => {
     expect(requireStateDir({ path: examplePath, config })).toBe('/var/state')
   })
 
-  it('loads a config file that still sets deprecated trustedLogins and ignores it', async () => {
+  it('loads a config file that still sets deprecated trustedLogins and attendedOnly and ignores them', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'supervisor-cfg-'))
     try {
       const raw = JSON.parse(readFileSync(examplePath, 'utf8')) as Record<string, unknown>
+      expect('attendedOnly' in (raw.mergeAuthority as object)).toBe(false)
       raw.trustedLogins = ['example-user']
+      ;(raw.mergeAuthority as Record<string, unknown>).attendedOnly = true
       const file = join(dir, 'supervisor.json')
       await writeFile(file, JSON.stringify(raw))
       const loaded = await loadConfig({ SUPERVISOR_CONFIG: file }, '/unused')
       expect(loaded.path).toBe(file)
       expect('trustedLogins' in loaded.config).toBe(false)
+      expect('attendedOnly' in loaded.config.mergeAuthority).toBe(false)
+      expect(loaded.config.mergeAuthority.policyEngine).toBe('supervisor')
     } finally {
       await rm(dir, { recursive: true, force: true })
     }

@@ -7,7 +7,6 @@
   "mergeAuthority": {
     "policy": "./merge-policy.json",
     "policyEngine": "supervisor",
-    "attendedOnly": true,
     "hosts": [],
     "models": []
   },

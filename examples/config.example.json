@@ -32,7 +32,6 @@
   "mergeAuthority": {
     "policy": "./merge-policy.json",
     "policyEngine": "supervisor",
-    "attendedOnly": true,
     "hosts": ["workstation-1"],
     "models": ["claude-sonnet", "gpt-5"]
   },

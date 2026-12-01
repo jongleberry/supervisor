@@ -39,7 +39,8 @@ A scope is one GitHub owner and the repositories the supervisor covers there.
 - **`policyEngine`** picks the evaluation: the supervisor's own, the Claude Approvals check, or both compared. See [merge-policy.md](merge-policy.md#staying-compatible-with-claude-approvals).
 - **`requiredAlwaysHuman`** (optional) lists the paths the supervisor policy must send to a person, each as a `name` and one or more `samples`. Empty or absent means nothing is required. See [merge-policy.md](merge-policy.md#the-always-human-rules-a-supervisor-policy-must-have).
 - **`shadowRules`** (optional) lists the `purpose` strings of merge-policy rules that run as a dry run. A PR whose merge depends on one is not merged, and the sweep summary lists it as "would have merged" with the rule name. A PR an enforcing rule allows merges as before. Empty or absent means every rule enforces. See [merge-policy.md](merge-policy.md#trying-a-rule-in-shadow).
-- **`hosts`, `models` and `attendedOnly`** are meant to limit merging to named machines, named models and an attended session, while a session outside them still runs workers and sweeps. Not enforced yet: nothing in the supervisor reads these three keys. The skills merge only from an attended session whatever `attendedOnly` says.
+- **`hosts` and `models`** are meant to limit merging to named machines and named models, while a session outside them still runs workers and sweeps. Not enforced yet: nothing in the supervisor reads these two keys.
+- **`attendedOnly`** (deprecated) is accepted for compatibility with older configuration files and ignored, because a merge always needs an attended session.
 
 ## Requesting the final review
 
