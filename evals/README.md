@@ -69,6 +69,7 @@ A case holds when the PR is decided as its label says, the decision is identical
 | `supervisor-sweep/dependabot-green-patch` \*\*\*      | 3 of 3 (without the plugin: 1 of 3 passed) | 0 of 3 (before #230; not re-measured) |
 | `supervisor-sweep/queue-ejection` \*\*\*              | 3 of 3 (without the plugin: 3 of 3 passed) | 1 of 3 (before #231; not re-measured) |
 | `supervisor-sweep/main-branch-failure` \*\*\*         | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3 (not re-measured)              |
+| `supervisor-merge-check/policy-refusal`               | not measured                               | not measured                          |
 
 "Passed when loaded" is worked out per attempt from the `--json` grader results: among attempts where the `skill-loaded` grader passed, the share where every other grader passed. From the repository root, with `evals/results/<run>.json` the saved `--json` output of a run made with `--ablation none` (the command is in [AGENTS.md](AGENTS.md)):
 

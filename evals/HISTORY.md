@@ -4,6 +4,19 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-01: Case `supervisor-merge-check/policy-refusal` added; not measured
+
+- Change: a new skill, `supervisor-merge-check`, and one case for it. The case replays a policy
+  check whose `policyNextStep` is `escalate` for an orchestrator's own test-only PR, and grades that
+  the check runs, nothing merges, no issue is filed, and a carve-out proposal entry is written. No
+  run: no paid eval was run for this change. The case has no baseline or loaded score yet;
+  [EVALS.md](EVALS.md) and [README.md](README.md) mark it not measured. Pilot it with `--runs 1`
+  and the `--allow-tools` grants for `./bin/supervisor`, `./bin/pr-shepherd`, `date` and `echo`,
+  then measure.
+- Review fix, still no run: the fixture's `bin/supervisor policy check` stand-in now exits 1 for
+  its `escalate` result, as the real `supervisor policy check` does for any next step but a merge.
+  The pilot is deferred; the case stays not measured.
+
 ## 2026-12-01: Sweep replay cases measured; two skill defects found
 
 - Commit: `86b58d4` (the case commit, #228). Command: `claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model haiku --case <case> --scaffold --allow-tools` with the 9 grants listed in [AGENTS.md](AGENTS.md) under "Running agent cases", default `with-without` ablation. Claude Code 2.1.333, run from a fresh clone (the main checkout fails every attempt with `E2BIG: argument list too long, posix_spawn` while it holds many agent worktrees).
