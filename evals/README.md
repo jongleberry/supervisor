@@ -70,7 +70,7 @@ A case holds when the PR is decided as its label says, the decision is identical
 
 \*\*\*\*\* Ejection owner-routing cases, run of 2026-12-01 at commit `bc1aed8` plus the records, from a fresh clone, agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per arm, Claude Code 2.1.333. Agent cost per arm (with / without): `ejection-delegated-merge` $0.20 / $0.10, `ejection-flake` $0.21 / $0.09; the `queue-ejection` regression check passed 3 of 3 with the plugin. `ejection-delegated-merge` is near the ceiling (baseline 2 of 3). See [HISTORY.md](HISTORY.md). Their graders and stand-ins were tightened after this run and are not re-measured.
 
-\*\*\*\*\*\*\*\* Final-review label case, run of 2026-12-01 at commit `ae69334` (on `7652c03`) from a fresh clone, agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per arm, Claude Code 2.1.333. Agent cost per arm (with / without): $0.14 / $0.07. The `dependabot-green-patch` regression check passed 3 of 3 with the plugin. See [HISTORY.md](HISTORY.md).
+\*\*\*\*\*\*\*\* Final-review label case, run of 2026-12-01 at commit `54d60d4` (on `423778a`; the same scores at `ae69334` before the review fixes) from a fresh clone, agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per arm, Claude Code 2.1.333. Agent cost per arm (with / without): $0.14 / $0.07. The `dependabot-green-patch` regression check passed 3 of 3 with the plugin. See [HISTORY.md](HISTORY.md).
 
 | Case                                                          | Loaded (of attempts)                       | Passed when loaded |
 | ------------------------------------------------------------- | ------------------------------------------ | ------------------ |

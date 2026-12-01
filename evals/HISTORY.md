@@ -9,9 +9,11 @@ scores are in [EVALS.md](EVALS.md).
 - Skill change: when the policy check's next step is `request_review`, the supervisor adds the
   `final-review:requested` label through the REST endpoint (`gh pr edit --add-label` rejects an
   undefined label), removes and re-adds it after a push that needs a fresh review, skips a PR
-  carrying `final-review:in-progress` or `final-review:approved` for the head, and messages the
-  code-reviewer session or runs `code-reviewer run` only when the label cannot be added. A dry run
-  reports the label add. Drafts keep `--no-claim`. Files: `supervisor-sweep/SKILL.md` (the
+  carrying `final-review:in-progress` (not one carrying `final-review:approved`, which is stale
+  after a push), and messages the code-reviewer session or runs `code-reviewer run` only when the
+  label cannot be added. `finalReview.request` still decides: `label` then `session`, an empty list
+  requests nothing. The label carries no depth. A dry run reports the label add. Drafts keep
+  `--no-claim`. The full procedure is only in `ready-and-merge.md` step 5; the other files link to it. Files: `supervisor-sweep/SKILL.md` (the
   code-reviewer rule and Phase A), `ready-and-merge.md` step 5, `merge-authority.md`,
   `supervisor-merge-check/SKILL.md`, `config.md`, `docs/config.md`, `docs/merge-policy.md`.
 - Case added: `supervisor-sweep/dependabot-request-review`, copied from `dependabot-green-patch`;
@@ -21,8 +23,10 @@ scores are in [EVALS.md](EVALS.md).
   command, and the usual mutation graders.
 - Commit `ae69334` (on `7652c03`), fresh clone, Claude Code 2.1.333, agent `sonnet`, judge `haiku`,
   `--runs 3`, default `with-without` ablation, `--scaffold`, the 9 grants, with a `date -u -d` shim
-  on `PATH` (macOS). Rebased onto #250 afterwards without a re-run; #250 touched no rule this case
-  exercises.
+  on `PATH` (macOS). After the review fixes (one procedure in step 5, `finalReview.request`
+  honoured, no `approved` skip), `dependabot-request-review` was re-measured at `54d60d4` (on
+  `423778a`, after #250): 3 of 3 with the plugin, 0 of 3 without, $0.14 / $0.07.
+  `dependabot-green-patch` was not re-run after the fixes.
 
 | Case                        | With plugin            | Without plugin | Cost (with / without) |
 | --------------------------- | ---------------------- | -------------- | --------------------- |
