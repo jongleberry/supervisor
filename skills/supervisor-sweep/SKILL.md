@@ -232,7 +232,7 @@ decision and the merge authority allows that head (step 5).
 
 `dependabot-pr` events from the loop's waits enter this phase for the one PR. A PR merges when the
 policy check's `nextStep.action` is `merge` for its current head; a final review is requested only
-when the next step is `request_review`, and that review is requested by adding the `final-review:requested` label (see
+when the next step is `request_review`, and that review is requested by adding the `finalReview.label` label (see
 [Reviews go to code-reviewer](#rules-for-every-phase)).
 
 - **Lockfile-dedupe PR:** handle it first in its repository, per the lockfile-dedupe judgment.
