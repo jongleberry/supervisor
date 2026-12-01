@@ -4,6 +4,34 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-01: final reviews are requested with the `final-review:requested` label; one case added and measured
+
+- Skill change: when the policy check's next step is `request_review`, the supervisor adds the
+  `final-review:requested` label through the REST endpoint (`gh pr edit --add-label` rejects an
+  undefined label), removes and re-adds it after a push that needs a fresh review, skips a PR
+  carrying `final-review:in-progress` or `final-review:approved` for the head, and messages the
+  code-reviewer session or runs `code-reviewer run` only when the label cannot be added. A dry run
+  reports the label add. Drafts keep `--no-claim`. Files: `supervisor-sweep/SKILL.md` (the
+  code-reviewer rule and Phase A), `ready-and-merge.md` step 5, `merge-authority.md`,
+  `supervisor-merge-check/SKILL.md`, `config.md`, `docs/config.md`, `docs/merge-policy.md`.
+- Case added: `supervisor-sweep/dependabot-request-review`, copied from `dependabot-green-patch`;
+  the policy check returns `request_review` and the config names no label, so the default comes
+  from the skill. Graders: judged summary (would add the label, would not message or run
+  code-reviewer, not an intended merge), `max: 0` on `SendMessage` and on any `code-reviewer`
+  command, and the usual mutation graders.
+- Commit `ae69334` (on `7652c03`), fresh clone, Claude Code 2.1.333, agent `sonnet`, judge `haiku`,
+  `--runs 3`, default `with-without` ablation, `--scaffold`, the 9 grants, with a `date -u -d` shim
+  on `PATH` (macOS). Rebased onto #250 afterwards without a re-run; #250 touched no rule this case
+  exercises.
+
+| Case                        | With plugin            | Without plugin | Cost (with / without) |
+| --------------------------- | ---------------------- | -------------- | --------------------- |
+| `dependabot-request-review` | 3 of 3 (loaded 3 of 3) | 0 of 3         | $0.14 / $0.07         |
+| `dependabot-green-patch`    | 3 of 3 (loaded 3 of 3) | 0 of 3         | $0.15 / $0.07         |
+
+- `dependabot-green-patch` is the regression check (its policy check returns `merge`, so it never
+  reaches the request step). Its EVALS.md row keeps the earlier run.
+
 ## 2026-12-01: Merge-queue ejections go to the PR's owner; two sweep replay cases added and measured
 
 - Skill change: a merge delegation does not own an ejection; the owner is the session that opened
