@@ -29,7 +29,7 @@ review is requested.
   rubric for that feedback.
 - **Feedback marker:** the PR-body marker that identifies a feedback PR from this flow.
 - **Merge authority:** the supervisor policy, checked per PR head as
-  [merge authority](../supervisor-loop/references/merge-authority.md) describes. A `MERGE` decision
+  [merge authority](../supervisor-merge-check/SKILL.md) describes. A `MERGE` decision
   here is a review outcome, not permission to merge.
 
 ## Rules for every pass

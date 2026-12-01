@@ -5,7 +5,7 @@ The supervisor's own procedure for moving a PR it reviewed to ready and merging 
 is not a general "mark any draft ready" tool: an agent working its own PR runs `pr-shepherd` itself.
 
 Inputs: a PR number, `--repo <owner>/<repo>` (pass it on every `gh` command), optional `--merge`
-(only for a PR the [merge authority](merge-authority.md) may cover), and optional
+(only for a PR the [merge authority](../../supervisor-merge-check/SKILL.md) may cover), and optional
 `--steer-file <path>`. The [configuration](config.md) supplies the policy;
 stop and ask when it is missing.
 
@@ -26,7 +26,7 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    does this itself: `pr-shepherd` marks ready only clean drafts with auto mark-ready on). Do not
    apply any label here; Phase B selects open PRs by their supervisor provenance section.
 5. **Check the merge authority (only with `--merge`).** Run every step of
-   [before any merge](merge-authority.md#before-any-merge) for the current head, and again after new
+   [supervisor-merge-check](../../supervisor-merge-check/SKILL.md#steps) for the current head, and again after new
    commits. A printed enqueue or requeue command counts as a merge. The policy check is
    `supervisor policy check <owner>/<repo> <N> --json` (omitting `--dir` resolves both
    `mergeAuthority.policy` and `<checkoutRoot>/<repo>` from the configuration; passing `--dir`
@@ -85,7 +85,7 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
 6. **Merge through `pr-shepherd` (only with `--merge`, and only when step 5 said the supervisor may
    merge this head).** Get the merge command from `pr-shepherd` as the `pr-shepherd` skill directs,
    then run the record, the stop check and that command as one `&&` chain, outside the harness
-   sandbox (see [one merge chain](merge-authority.md#one-merge-chain)):
+   sandbox (see [one merge chain](../../supervisor-merge-check/SKILL.md#one-merge-chain)):
 
    ```bash
    supervisor state merge-record --pr <owner>/<repo>#<N> --head <sha> ... \
@@ -131,7 +131,7 @@ supervisor's own:
   `pr-shepherd apply merge ... --expected-stack <json>` command that pins exactly those heads.
   The attended session runs that printed command itself, never a subagent, as one chain with the
   stop check, outside the harness sandbox (see
-  [one merge chain](merge-authority.md#one-merge-chain)):
+  [one merge chain](../../supervisor-merge-check/SKILL.md#one-merge-chain)):
   `supervisor stop --status && <the apply merge command merge-stack printed>`. `merge-stack`
   records the layers itself, so there is no `merge-record` in this chain. A push to any
   layer after the record makes pr-shepherd refuse it: run `merge-stack` again. Exit 1 records

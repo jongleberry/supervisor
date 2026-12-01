@@ -18,9 +18,9 @@ session) asks for `supervisor-sweep`, one pass runs, and the run ends. The sweep
 (`supervisor state sweep-start`) keeps passes from overlapping only while it is fresh (two hours by
 default): a pass that runs longer than that can overlap the next one. Without a recurring job or an event
 wait running, nothing re-runs the sweep, so say so in the first report. Merging follows
-[merge authority](merge-authority.md) alone. `mergeAuthority.hosts` and `mergeAuthority.models`
-restrict merges only when they are non-empty lists. Every condition under
-[Before any merge](merge-authority.md#before-any-merge) must hold, for any harness. This page adds
+[merge authority](../../supervisor-merge-check/SKILL.md) alone. `mergeAuthority.hosts` and `mergeAuthority.models`
+restrict merges only when they are non-empty lists. Every step of
+[supervisor-merge-check](../../supervisor-merge-check/SKILL.md#steps) must hold, for any harness. This page adds
 no harness-specific merge rule.
 
 ## Claude Code

@@ -46,7 +46,7 @@ failures make a retry rule invalid; the fix is the root cause.
 
 A PR that adds a retry, widens a timeout, skips a test, or serialises a suite is a trade-off: even
 with a `MERGE` decision it does not merge on its own (see
-[merge authority](../../supervisor-loop/references/merge-authority.md#judgments-the-policy-cannot-express)).
+[merge authority](../../supervisor-merge-check/SKILL.md#judgments-no-check-makes)).
 
 ## What steering looks like
 
