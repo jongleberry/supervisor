@@ -1,6 +1,7 @@
 import { isObject, type JsonObject } from '../state/json.js'
 import type { RunProcess } from '../state/process.js'
 import { hasProvenanceMarker } from './comments.js'
+import { extractProvenanceSection } from './provenance-section.js'
 import { ghJson, PrToolError } from './gh-client.js'
 
 const OPEN_PULLS_QUERY = [
@@ -9,7 +10,7 @@ const OPEN_PULLS_QUERY = [
   '    pullRequests(states: [OPEN], first: 50, after: $cursor) {',
   '      pageInfo { hasNextPage endCursor }',
   '      nodes {',
-  '        number title url isDraft author { login }',
+  '        number title url isDraft body author { login }',
   '        comments(first: 100) { pageInfo { hasNextPage endCursor } nodes { body author { login } } }',
   '      }',
   '    }',
@@ -102,12 +103,10 @@ function parseCommentsPage(
   if (!isObject(raw) || !Array.isArray(raw.nodes)) badResponse('returned unexpected comments')
   let matched = false
   for (const node of raw.nodes) {
-    if (!isObject(node) || typeof node.body !== 'string') {
+    if (!isObject(node) || typeof node.body !== 'string')
       badResponse('returned unexpected comment node')
-    }
-    if (parseAuthorLogin(node.author, 'comment') === prAuthor && hasProvenanceMarker(node.body)) {
-      matched = true
-    }
+    matched ||=
+      parseAuthorLogin(node.author, 'comment') === prAuthor && hasProvenanceMarker(node.body)
   }
   if (matched) return { matched: true, nextCursor: undefined }
   return { matched: false, nextCursor: parsePageInfo(raw.pageInfo, 'comments', prev) }
@@ -138,8 +137,8 @@ async function hasProvenanceInRemainingComments(
 }
 
 /**
- * List open pull requests in `repository` (`<owner>/<repo>`) that carry a supervisor provenance
- * comment posted by the pull request's own author, paginating pull requests and comments.
+ * List open pull requests in `repository` whose description holds a supervisor provenance section,
+ * or, for older ones, a provenance comment by the pull request's author.
  */
 export async function listProvenancePulls(
   run: RunProcess,
@@ -164,14 +163,15 @@ export async function listProvenancePulls(
         typeof node.number !== 'number' ||
         typeof node.title !== 'string' ||
         typeof node.url !== 'string' ||
-        typeof node.isDraft !== 'boolean'
+        typeof node.isDraft !== 'boolean' ||
+        typeof node.body !== 'string'
       ) {
         badResponse('returned unexpected pull request node')
       }
       const prAuthor = parseAuthorLogin(node.author, 'pull request')
       if (prAuthor === null) continue
       const firstPage = parseCommentsPage(node.comments, prAuthor, undefined)
-      let matched = firstPage.matched
+      let matched = firstPage.matched || extractProvenanceSection(node.body) !== undefined
       if (!matched && firstPage.nextCursor !== undefined) {
         matched = await hasProvenanceInRemainingComments(
           run,

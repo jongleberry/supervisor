@@ -6,7 +6,7 @@ import { textContent } from './helpers/mcp.js'
 import {
   callMcpTool,
   VALID_BODY,
-  VALID_COMMENT,
+  VALID_SECTION,
   VALID_PROVENANCE,
   VALID_TITLE,
   writePrConfig,
@@ -32,17 +32,17 @@ describe('MCP pr_validate argument and config errors', () => {
     const base = { repository: REPO, title: VALID_TITLE, body: VALID_BODY }
     const cases: Array<[Record<string, unknown>, string]> = [
       [
-        { ...base, repository: 'bad-repo', provenanceComment: VALID_COMMENT },
+        { ...base, repository: 'bad-repo', provenanceSection: VALID_SECTION },
         'must look like <owner>/<repo>.',
       ],
-      [{ ...base, title: 1, provenanceComment: VALID_COMMENT }, 'title must be a string.'],
-      [{ ...base, body: 1, provenanceComment: VALID_COMMENT }, 'body must be a string.'],
-      [base, 'Provide exactly one of provenance or provenanceComment.'],
+      [{ ...base, title: 1, provenanceSection: VALID_SECTION }, 'title must be a string.'],
+      [{ ...base, body: 1, provenanceSection: VALID_SECTION }, 'body must be a string.'],
+      [base, 'Provide exactly one of provenance or provenanceSection.'],
       [
-        { ...base, provenance: VALID_PROVENANCE, provenanceComment: VALID_COMMENT },
-        'Provide exactly one of provenance or provenanceComment.',
+        { ...base, provenance: VALID_PROVENANCE, provenanceSection: VALID_SECTION },
+        'Provide exactly one of provenance or provenanceSection.',
       ],
-      [{ ...base, provenanceComment: 123 }, 'provenanceComment must be a string.'],
+      [{ ...base, provenanceSection: 123 }, 'provenanceSection must be a string.'],
       [{ ...base, provenance: 'bad' }, 'provenance must be an object.'],
       [
         { ...base, provenance: { ...VALID_PROVENANCE, extra: 1 } },
@@ -85,7 +85,7 @@ describe('MCP pr_validate argument and config errors', () => {
         'provenance.fields.machine must be a string.',
       ],
       [
-        { ...base, provenanceComment: VALID_COMMENT, provenanceFields: ['x'] },
+        { ...base, provenanceSection: VALID_SECTION, provenanceFields: ['x'] },
         'Unknown argument: provenanceFields.',
       ],
     ]
@@ -102,7 +102,7 @@ describe('MCP pr_validate argument and config errors', () => {
     })
     const cfgErr = await callMcpTool(
       'pr_validate',
-      { ...base, provenanceComment: VALID_COMMENT },
+      { ...base, provenanceSection: VALID_SECTION },
       { env: { SUPERVISOR_CONFIG: badConfig } },
     )
     expect(cfgErr.isError).toBe(true)
@@ -114,7 +114,7 @@ describe('MCP pr_validate argument and config errors', () => {
     })
     const dupRes = await callMcpTool(
       'pr_validate',
-      { ...base, provenanceComment: VALID_COMMENT },
+      { ...base, provenanceSection: VALID_SECTION },
       { env: { SUPERVISOR_CONFIG: dupConfig } },
     )
     expect(dupRes.isError).toBeFalsy()

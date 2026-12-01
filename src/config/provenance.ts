@@ -1,7 +1,7 @@
 import { ConfigError, loadConfig } from './load.js'
 import type { Scope } from './types.js'
 
-/** Core claim fields always present in every provenance comment, in fixed order. */
+/** Core claim fields always present in every provenance section, in fixed order. */
 export const CORE_PROVENANCE_FIELDS = ['harness', 'version', 'models', 'session', 'role'] as const
 
 const CORE_FIELD_SET = new Set<string>(CORE_PROVENANCE_FIELDS)

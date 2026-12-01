@@ -94,7 +94,7 @@ Areas refer to pages in this directory: G1 [journal.md](journal.md), G2 [skill-f
 - **Area:** O, G4
 - **Seen:** 8+ sessions.
 - **What happened:** Two sessions opened the same CI fix seconds apart. The user asked which agent owned a PR, why two sessions were both making the same kind of PR, and why subagents made PRs in a repo another session owns.
-- **The supervisor should:** keep a claim per issue and PR (the provenance comment), refuse a duplicate claim, route work to the session that owns the repo, and answer "who owns this?" from the claims.
+- **The supervisor should:** keep a claim per issue and PR (the provenance section), refuse a duplicate claim, route work to the session that owns the repo, and answer "who owns this?" from the claims.
 
 ### 13. Machine disk and memory
 

@@ -4,7 +4,7 @@ import { resolveProvenanceFields } from '../config/provenance.js'
 import { adviseSupersession, auditPr, type PrAudit } from '../pr/pr-audit.js'
 import { PrToolError } from '../pr/gh-client.js'
 import { createPull, readDefaultBranch, readPull, updatePull } from '../pr/github.js'
-import { renderProvenanceComment } from '../pr/provenance.js'
+import { renderProvenanceLines } from '../pr/provenance.js'
 import { validatePr } from '../pr/validate.js'
 import { finishPrWrite, preparePrWrite } from '../pr/write.js'
 import type { RunProcess } from '../state/process.js'
@@ -50,23 +50,23 @@ export async function handlePrValidate(
   try {
     const args = parsePrValidateArgs(rawArgs)
     const { extraFields } = await resolveProvenanceFields(deps.env, deps.cwd, args.repository)
-    const provenanceComment =
-      args.provenanceComment ?? renderProvenanceComment(args.provenance!, extraFields)
+    const provenanceSection =
+      args.provenanceSection ?? renderProvenanceLines(args.provenance!, extraFields)
     const result = validatePr({
       title: args.title,
       body: args.body,
-      provenanceComment,
+      provenanceSection,
       extraFields,
     })
     if (!result.valid || args.pr === undefined) return okResult(result)
     const { route, limit } = await resolvePrAudit(deps.env, deps.cwd, args.repository)
     const audit = await auditPr(deps.runProcess, args.repository, args.pr, args.body, route, limit)
-    const { provenanceComment: kept, ...rest } = result
+    const { provenance: kept, ...rest } = result
     return okResult({
       ...rest,
       valid: audit.errors.length === 0,
       errors: [...result.errors, ...audit.errors],
-      ...(audit.errors.length === 0 ? { provenanceComment: kept } : {}),
+      ...(audit.errors.length === 0 ? { provenance: kept } : {}),
       ...auditNotes(audit),
     })
   } catch (err) {
@@ -101,7 +101,7 @@ export async function handlePrCreate(
       draft: args.draft,
     })
     try {
-      const written = await finishPrWrite(args.repository, pull, prepared, true, deps.runProcess)
+      const written = await finishPrWrite(args.repository, pull, prepared, deps.runProcess)
       // The advisory is best effort: the PR is written, so a failed setup is only a warning.
       let advisories: string[] = []
       let warnings: string[] = []
@@ -150,6 +150,7 @@ export async function handlePrUpdate(
         repository: args.repository,
         title: args.title ?? existing!.title,
         body: args.body ?? existing!.body,
+        bodyHasSection: args.body === undefined,
         ...(args.issue !== undefined ? { issue: args.issue } : {}),
         provenance: args.provenance,
         extraFields,
@@ -179,13 +180,13 @@ export async function handlePrUpdate(
       )
     }
     const pull =
-      existing !== undefined && args.title === undefined && args.body === undefined
+      existing !== undefined && args.title === undefined && prepared.body === existing.body
         ? existing
         : await updatePull(deps.runProcess, args.repository, args.pr, {
             ...(args.title !== undefined ? { title: prepared.title } : {}),
-            ...(args.body !== undefined ? { body: prepared.body } : {}),
+            body: prepared.body,
           })
-    const written = await finishPrWrite(args.repository, pull, prepared, false, deps.runProcess)
+    const written = await finishPrWrite(args.repository, pull, prepared, deps.runProcess)
     return okResult({ ...written, ...auditNotes(audit) })
   } catch (err) {
     return errorResult(err)

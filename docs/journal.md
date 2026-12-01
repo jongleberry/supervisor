@@ -38,8 +38,8 @@ A finding about a private repository stays in that repository. See [privacy.md](
 
 A session that hit friction and wrote nothing looks the same as a clean one, so each sweep reports
 journal coverage per repository, for example `journal coverage: 3/5`: of the agent-authored PRs
-merged in the window, how many had a session (the `session` field of the PR's provenance comment)
-that wrote any entry. Human-authored PRs have no provenance comment and are excluded. It is
+merged in the window, how many had a session (the `session` field of the PR's provenance section)
+that wrote any entry. Human-authored PRs have no provenance section and are excluded. It is
 computed live from GitHub and the journal and stored nowhere; entry quality is not judged. See
 [journal-distill.md](../skills/supervisor-sweep/references/journal-distill.md#journal-coverage).
 

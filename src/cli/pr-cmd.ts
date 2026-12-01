@@ -13,10 +13,10 @@ const PR_HELP = `Usage: supervisor pr list <owner>/<repo> [--json]
        supervisor pr audit <owner>/<repo> <pr> [--json]
        supervisor pr ownership <owner>/<repo> --sessions <file> [--apply-taxonomy --pr <N>...] [--json]
 
-Lists open pull requests in <owner>/<repo> that carry a supervisor provenance comment
-posted by the pull request's author (a comment whose first line is
-"<!-- supervisor:provenance v1 -->"). Paginates both pull requests and comments through
-the GitHub GraphQL API.
+Lists open pull requests in <owner>/<repo> whose description holds a supervisor
+provenance section (opened by "<!-- supervisor:provenance v1 -->"), or, for older pull
+requests, a provenance comment posted by the author (a comment whose first line is that
+marker). Paginates through the GitHub GraphQL API.
 
 Output is one line per pull request ("<owner>/<repo>#<N>  <title>", with "[draft] " for
 drafts) sorted by pull request number, or one JSON array with --json.

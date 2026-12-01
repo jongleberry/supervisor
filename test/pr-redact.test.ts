@@ -66,7 +66,7 @@ describe('credential redaction', () => {
 
   it('leaves normal pull request text and provenance untouched', () => {
     const safeSamples = [
-      'Add MCP PR tools with provenance comments',
+      'Add MCP PR tools with provenance sections',
       'https://github.com/jongleberry/supervisor/issues/17',
       '<!-- supervisor:provenance v1 -->\n- harness: claude-code\n- session: sess-abc-123',
       'Strip anything that looks like a token before writing.',

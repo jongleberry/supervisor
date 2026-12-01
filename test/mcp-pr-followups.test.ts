@@ -31,12 +31,9 @@ describe('pr_create when the advisory cannot be set up', () => {
     const breaking = await writePrConfig(temp, 'breaking.json')
     const gh = createFakeGh((args) => {
       if (args.includes(`repos/${REPO}/pulls`)) {
-        return okJson({ number: 42, url: `https://github.com/${REPO}/pull/42`, nodeId: 'PR_42' })
-      }
-      if (args.includes(`repos/${REPO}/issues/42/comments`)) {
         // The config breaks after the PR is written, so the route parser cannot load.
         writeFileSync(breaking, '{ not json')
-        return okJson({ id: 700, url: `https://github.com/${REPO}/pull/42#issuecomment-700` })
+        return okJson({ number: 42, url: `https://github.com/${REPO}/pull/42`, nodeId: 'PR_42' })
       }
       return okJson({})
     })

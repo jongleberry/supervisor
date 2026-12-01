@@ -37,7 +37,7 @@ describe('supervisor pr ownership without read:project', () => {
     expect(res.stdout).toBe(
       [
         '#1  PR 1',
-        '  unowned: no provenance comment',
+        '  unowned: no provenance section',
         '#2  PR 2',
         '  drift: milestone of example-org/example-repo#10 is "v1"; the PR has none',
         "warning: project drift is unknown, the projects could not be read: gh api graphql exited 1: HTTP 403: your token has not been granted the required scopes: 'read:project'",
@@ -72,7 +72,7 @@ describe('supervisor pr ownership without read:project', () => {
     const file = await sessionsFile(['a'])
     const res = await runPrCli(['pr', 'ownership', REPO, '--sessions', file], gh.run)
     expect(res.stdout).toBe(
-      '#1  PR 1\n  unowned: no provenance comment\n' +
+      '#1  PR 1\n  unowned: no provenance section\n' +
         'warning: project drift is unknown for #1, it was not on the projects page\n',
     )
   })

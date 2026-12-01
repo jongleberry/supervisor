@@ -25,9 +25,9 @@ describe('supervisor pr ownership', () => {
         '  drift: milestone of example-org/example-repo#10 is "v1"; the PR has none',
         '  drift: project of example-org/example-repo#10 is "Roadmap"; the PR has none',
         '#3  PR 3',
-        '  unowned: no provenance comment',
+        '  unowned: no provenance section',
         '#4  PR 4',
-        '  unowned: no provenance comment',
+        '  unowned: no provenance section',
         '  drift: milestone of example-org/example-repo#11 is "v1"; the PR has Other',
         'warning: Closing issue example-org/example-repo#404 could not be read: gh api graphql exited 1: boom',
         '',
@@ -90,7 +90,7 @@ describe('supervisor pr ownership', () => {
     expect(text.stdout).toContain('  applied: milestone v1, projects none\n')
     expect(text.stdout).toContain('#10  PR 10\n  drift: milestone')
     expect(text.stdout).not.toContain(
-      '#4  PR 4\n  unowned: no provenance comment\n  drift: milestone of example-org/example-repo#11 is "v1"; the PR has Other\n  applied',
+      '#4  PR 4\n  unowned: no provenance section\n  drift: milestone of example-org/example-repo#11 is "v1"; the PR has Other\n  applied',
     )
     const patches = gh.calls.filter((c) => c.args.includes('PATCH'))
     expect(patches.map((c) => c.args[3])).toEqual([
@@ -117,7 +117,7 @@ describe('supervisor pr ownership', () => {
       ['pr', 'ownership', REPO, '--sessions', await sessionsFile(['a'])],
       gh.run,
     )
-    expect(res.stdout).toBe('#7  PR 7\n  unowned: no provenance comment\n')
+    expect(res.stdout).toBe('#7  PR 7\n  unowned: no provenance section\n')
   })
 
   it('reads every page of pull requests', async () => {

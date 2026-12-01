@@ -13,6 +13,7 @@ export interface PullNodeInput {
   title: string
   author?: string | null
   isDraft?: boolean
+  body?: string
   comments: Array<string | CommentInput>
   hasNextComments?: boolean
   commentsEndCursor?: string | null
@@ -30,6 +31,7 @@ export function makePullNode(input: PullNodeInput) {
     title: input.title,
     url: `https://github.com/${REPO}/pull/${input.number}`,
     isDraft: input.isDraft ?? false,
+    body: input.body ?? '',
     author: toAuthor(prAuthor, null),
     comments: {
       pageInfo: {

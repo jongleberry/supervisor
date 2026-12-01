@@ -4,7 +4,14 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { VALIDATOR_RULE_IDS, type ValidatorRuleId } from '../src/pr/validate.js'
-import { callMcpTool, VALID_BODY, VALID_COMMENT, VALID_TITLE, writePrConfig } from './helpers/pr.js'
+import {
+  callMcpTool,
+  VALID_BLOCK,
+  VALID_BODY,
+  VALID_SECTION,
+  VALID_TITLE,
+  writePrConfig,
+} from './helpers/pr.js'
 
 const SKILL_PATH = fileURLToPath(new URL('../skills/supervisor-pr/SKILL.md', import.meta.url))
 const SKILL_RULE_RE = /^- \*\*`([a-z0-9-]+)`\*\*:\s*(.+)$/gm
@@ -13,7 +20,7 @@ interface ContractFixture {
   rule: ValidatorRuleId
   title?: string
   body?: string
-  provenanceComment?: string
+  provenanceSection?: string
 }
 
 let temp: string
@@ -50,7 +57,7 @@ describe('PR description skill and pr_validate contract', () => {
         repository: 'example-org/example-repo',
         title: VALID_TITLE,
         body: VALID_BODY,
-        provenanceComment: VALID_COMMENT,
+        provenanceSection: VALID_SECTION,
       },
       { env },
     )
@@ -59,7 +66,7 @@ describe('PR description skill and pr_validate contract', () => {
       valid: true,
       errors: [],
       provenanceFields: ['harness', 'version', 'models', 'session', 'role', 'machine'],
-      provenanceComment: VALID_COMMENT,
+      provenance: VALID_SECTION,
     })
 
     const fixtures: ContractFixture[] = [
@@ -73,34 +80,35 @@ describe('PR description skill and pr_validate contract', () => {
         rule: 'no-credentials',
         body: `${VALID_BODY}\n\nDebug token: ghp_1234567890abcdefghijklmnop123456`,
       },
+      { rule: 'provenance-in-body', body: `${VALID_BODY}\n\n${VALID_BLOCK}` },
       {
         rule: 'provenance-marker',
-        provenanceComment: VALID_COMMENT.replace('<!-- supervisor:provenance v1 -->', '<!-- x -->'),
+        provenanceSection: VALID_SECTION.replace('<!-- supervisor:provenance v1 -->', '<!-- x -->'),
       },
-      { rule: 'provenance-format', provenanceComment: `${VALID_COMMENT}\nnot a bullet line` },
+      { rule: 'provenance-format', provenanceSection: `${VALID_SECTION}\nnot a bullet line` },
       {
         rule: 'provenance-harness',
-        provenanceComment: VALID_COMMENT.replace('- harness: claude-code', '- harness: '),
+        provenanceSection: VALID_SECTION.replace('- harness: claude-code', '- harness: '),
       },
       {
         rule: 'provenance-version',
-        provenanceComment: VALID_COMMENT.replace('- version: 2.1.0', '- version: '),
+        provenanceSection: VALID_SECTION.replace('- version: 2.1.0', '- version: '),
       },
       {
         rule: 'provenance-models',
-        provenanceComment: VALID_COMMENT.replace('- models: claude-sonnet-4-6', '- models: '),
+        provenanceSection: VALID_SECTION.replace('- models: claude-sonnet-4-6', '- models: '),
       },
       {
         rule: 'provenance-session',
-        provenanceComment: VALID_COMMENT.replace('- session: session-123', '- session: '),
+        provenanceSection: VALID_SECTION.replace('- session: session-123', '- session: '),
       },
       {
         rule: 'provenance-role',
-        provenanceComment: VALID_COMMENT.replace('- role: author', '- role: admin'),
+        provenanceSection: VALID_SECTION.replace('- role: author', '- role: admin'),
       },
       {
         rule: 'provenance-scope-fields',
-        provenanceComment: VALID_COMMENT.replace('\n- machine: workstation-1', ''),
+        provenanceSection: VALID_SECTION.replace('\n- machine: workstation-1', ''),
       },
     ]
 
@@ -112,7 +120,7 @@ describe('PR description skill and pr_validate contract', () => {
           repository: 'example-org/example-repo',
           title: item.title ?? VALID_TITLE,
           body: item.body ?? VALID_BODY,
-          provenanceComment: item.provenanceComment ?? VALID_COMMENT,
+          provenanceSection: item.provenanceSection ?? VALID_SECTION,
         },
         { env },
       )

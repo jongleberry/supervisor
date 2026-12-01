@@ -1,3 +1,4 @@
+import { extractProvenanceSection } from '../src/pr/provenance-section.js'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -64,7 +65,7 @@ describe('PR provenance rendering and validation agreement across scopes', () =>
       const gh = createFakeGh((args) =>
         args.includes(`repos/${item.repo}/pulls`)
           ? okJson({ number: 5, url: `https://github.com/${item.repo}/pull/5`, nodeId: 'PR_5' })
-          : okJson({ id: 99, url: `https://github.com/${item.repo}/pull/5#issuecomment-99` }),
+          : okJson({}),
       )
       const provenance = item.fields !== undefined ? { ...baseProv, fields: item.fields } : baseProv
       const created = await callMcpTool(
@@ -80,10 +81,8 @@ describe('PR provenance rendering and validation agreement across scopes', () =>
         { env, runProcess: gh.run },
       )
       expect(created.isError, item.repo).toBeFalsy()
-      const commentCall = gh.calls.find((c) =>
-        c.args.includes(`repos/${item.repo}/issues/5/comments`),
-      )
-      const rendered = getFieldArg(commentCall!.args, 'body')!
+      const createCall = gh.calls.find((c) => c.args.includes(`repos/${item.repo}/pulls`))
+      const rendered = extractProvenanceSection(getFieldArg(createCall!.args, 'body')!)!
 
       const valid = await callMcpTool(
         'pr_validate',
@@ -91,7 +90,7 @@ describe('PR provenance rendering and validation agreement across scopes', () =>
           repository: item.repo,
           title: VALID_TITLE,
           body: VALID_BODY,
-          provenanceComment: rendered,
+          provenanceSection: rendered,
         },
         { env },
       )
@@ -99,7 +98,7 @@ describe('PR provenance rendering and validation agreement across scopes', () =>
         valid: true,
         errors: [],
         provenanceFields: item.expected,
-        provenanceComment: rendered,
+        provenance: rendered,
       })
 
       const mismatch = await callMcpTool(
@@ -108,7 +107,7 @@ describe('PR provenance rendering and validation agreement across scopes', () =>
           repository: item.wrongRepo,
           title: VALID_TITLE,
           body: VALID_BODY,
-          provenanceComment: rendered,
+          provenanceSection: rendered,
         },
         { env },
       )

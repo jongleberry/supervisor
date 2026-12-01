@@ -106,12 +106,13 @@ export async function updatePull(
   run: RunProcess,
   repository: string,
   pr: number,
-  params: { title?: string; body?: string },
+  params: { title?: string; body: string },
 ): Promise<PullRef> {
   const label = `api repos/${repository}/pulls/${pr}`
   const fields = [
     ...(params.title !== undefined ? ['-f', `title=${params.title}`] : []),
-    ...(params.body !== undefined ? ['-f', `body=${params.body}`] : []),
+    '-f',
+    `body=${params.body}`,
   ]
   const raw = await ghJson(
     run,

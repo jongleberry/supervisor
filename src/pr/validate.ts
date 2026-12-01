@@ -1,6 +1,6 @@
 import { CORE_PROVENANCE_FIELDS } from '../config/provenance.js'
 import { createCommentStripper } from './html-comments.js'
-import { validateProvenanceComment } from './provenance.js'
+import { PROVENANCE_MARKER, validateProvenanceSection } from './provenance.js'
 import { containsCredential } from './redact.js'
 
 export const VALIDATOR_RULE_IDS = [
@@ -11,6 +11,7 @@ export const VALIDATOR_RULE_IDS = [
   'section-change',
   'section-verification',
   'no-credentials',
+  'provenance-in-body',
   'provenance-marker',
   'provenance-format',
   'provenance-harness',
@@ -32,14 +33,12 @@ export interface PrValidationResult {
   valid: boolean
   errors: ValidationError[]
   provenanceFields: string[]
-  provenanceComment?: string
+  provenance?: string
 }
 
 const MAX_TITLE_LENGTH = 72
 const BARE_ISSUE_RE =
   /^(?:(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+)?(?:[\w.-]+\/[\w.-]+)?#\d+$/i
-const CLOSING_ISSUE_RE =
-  /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+(?:([\w.-]+\/[\w.-]+))?#([1-9]\d{0,9})\b/gi
 const HEADING_RE = /^##\s+(.+?)\s*$/
 
 const REQUIRED_SECTIONS: ReadonlyArray<{ heading: string; rule: ValidatorRuleId }> = [
@@ -47,34 +46,6 @@ const REQUIRED_SECTIONS: ReadonlyArray<{ heading: string; rule: ValidatorRuleId 
   { heading: 'change', rule: 'section-change' },
   { heading: 'verification', rule: 'section-verification' },
 ]
-
-/** Removes fenced code blocks (backtick or tilde) so headings or issue refs inside them are ignored. */
-export function stripCodeFences(markdown: string): string {
-  const lines = markdown.replace(/\r\n/g, '\n').split('\n')
-  const out: string[] = []
-  let fenceChar = ''
-  let fenceLen = 0
-  for (const line of lines) {
-    const match = /^\s{0,3}(`{3,}|~{3,})/.exec(line)
-    if (fenceChar === '') {
-      if (match) {
-        fenceChar = match[1]![0]!
-        fenceLen = match[1]!.length
-      } else {
-        out.push(line)
-      }
-    } else if (
-      match &&
-      match[1]![0] === fenceChar &&
-      match[1]!.length >= fenceLen &&
-      line.trim() === match[1]!
-    ) {
-      fenceChar = ''
-      fenceLen = 0
-    }
-  }
-  return out.join('\n')
-}
 
 function parseSections(markdown: string): Map<string, string> {
   const sections = new Map<string, string[]>()
@@ -118,23 +89,10 @@ function parseSections(markdown: string): Map<string, string> {
   return result
 }
 
-/** Returns the first same-repository issue number closed by `body`, or undefined if none. */
-export function extractClosingIssue(body: string, repository: string): number | undefined {
-  const stripped = stripCodeFences(body)
-  const lowerRepo = repository.toLowerCase()
-  for (const match of stripped.matchAll(CLOSING_ISSUE_RE)) {
-    const refRepo = match[1]
-    if (refRepo === undefined || refRepo.toLowerCase() === lowerRepo) {
-      return Number(match[2]!)
-    }
-  }
-  return undefined
-}
-
 export function validatePr(input: {
   title: string
   body: string
-  provenanceComment: string
+  provenanceSection: string
   extraFields: readonly string[]
 }): PrValidationResult {
   const errors: ValidationError[] = []
@@ -175,15 +133,23 @@ export function validatePr(input: {
   if (
     containsCredential(input.title) ||
     containsCredential(input.body) ||
-    containsCredential(input.provenanceComment)
+    containsCredential(input.provenanceSection)
   ) {
     errors.push({
       rule: 'no-credentials',
-      message: 'Title, description, and provenance comment must not contain credentials or tokens.',
+      message: 'Title, description, and provenance section must not contain credentials or tokens.',
     })
   }
 
-  const provenance = validateProvenanceComment(input.provenanceComment, input.extraFields)
+  if (input.body.split('\n').some((line) => line.trimEnd() === PROVENANCE_MARKER)) {
+    errors.push({
+      rule: 'provenance-in-body',
+      message:
+        'Description must not contain the supervisor provenance marker; it is rendered for you.',
+    })
+  }
+
+  const provenance = validateProvenanceSection(input.provenanceSection, input.extraFields)
   errors.push(...provenance.errors)
 
   const provenanceFields = [...CORE_PROVENANCE_FIELDS, ...input.extraFields]
@@ -192,6 +158,6 @@ export function validatePr(input: {
     valid,
     errors,
     provenanceFields,
-    ...(valid ? { provenanceComment: input.provenanceComment } : {}),
+    ...(valid ? { provenance: input.provenanceSection } : {}),
   }
 }

@@ -1,23 +1,24 @@
 import { PrToolError } from './gh-client.js'
-import { upsertProvenanceComment } from './comments.js'
 import type { PullRef } from './github.js'
 import {
-  renderProvenanceComment,
+  PROVENANCE_END_MARKER,
+  renderProvenanceLines,
   sanitizeProvenanceInput,
   type ProvenanceInput,
 } from './provenance.js'
+import { applyProvenanceSection, removeProvenanceSection } from './provenance-section.js'
 import { stripCredentials } from './redact.js'
 import { applyIssueTaxonomy, readIssueTaxonomy, type IssueTaxonomy } from './taxonomy.js'
-import { extractClosingIssue, validatePr } from './validate.js'
+import { extractClosingIssue } from './body-text.js'
+import { validatePr } from './validate.js'
 import type { RunProcess } from '../state/process.js'
 
 export interface PrWriteResult {
   repository: string
   pr: number
   url: string
-  provenanceCommentId: number
-  provenanceCommentUrl: string
-  provenanceComment: string
+  /** The provenance section as written in the description. */
+  provenance: string
   redacted: boolean
   inherited: {
     issue: number | null
@@ -28,8 +29,9 @@ export interface PrWriteResult {
 
 export interface PreparedPrWrite {
   title: string
+  /** The description to write, with the provenance section in it. */
   body: string
-  provenanceComment: string
+  provenance: string
   redacted: boolean
   linkedIssue: number | undefined
   taxonomy: IssueTaxonomy
@@ -40,6 +42,8 @@ export async function preparePrWrite(
     repository: string
     title: string
     body: string
+    /** True when `body` is the pull request's current description, which holds the section already. */
+    bodyHasSection?: boolean
     issue?: number
     provenance: ProvenanceInput
     extraFields: readonly string[]
@@ -50,26 +54,29 @@ export async function preparePrWrite(
   const cleanBody = stripCredentials(params.body)
   const cleanProv = sanitizeProvenanceInput(params.provenance)
   const redacted = cleanTitle.redacted || cleanBody.redacted || cleanProv.redacted
-  const provenanceComment = renderProvenanceComment(cleanProv.input, params.extraFields)
+  const lines = renderProvenanceLines(cleanProv.input, params.extraFields)
+  const callerBody =
+    params.bodyHasSection === true ? removeProvenanceSection(cleanBody.text) : cleanBody.text
   const validation = validatePr({
     title: cleanTitle.text,
-    body: cleanBody.text,
-    provenanceComment,
+    body: callerBody,
+    provenanceSection: lines,
     extraFields: params.extraFields,
   })
   if (!validation.valid) {
     const details = validation.errors.map((e) => `- [${e.rule}] ${e.message}`).join('\n')
     throw new PrToolError('validation-failed', `PR validation failed:\n${details}`)
   }
-  const linkedIssue = params.issue ?? extractClosingIssue(cleanBody.text, params.repository)
+  const linkedIssue = params.issue ?? extractClosingIssue(callerBody, params.repository)
   const taxonomy: IssueTaxonomy =
     linkedIssue !== undefined
       ? await readIssueTaxonomy(runProcess, params.repository, linkedIssue)
       : { milestone: null, projects: [] }
+  const provenance = `${lines}\n${PROVENANCE_END_MARKER}`
   return {
     title: cleanTitle.text,
-    body: cleanBody.text,
-    provenanceComment,
+    body: applyProvenanceSection(cleanBody.text, provenance),
+    provenance,
     redacted,
     linkedIssue,
     taxonomy,
@@ -80,24 +87,14 @@ export async function finishPrWrite(
   repository: string,
   pull: PullRef,
   prepared: PreparedPrWrite,
-  createOnly: boolean,
   runProcess: RunProcess,
 ): Promise<PrWriteResult> {
-  const comment = await upsertProvenanceComment(
-    runProcess,
-    repository,
-    pull.number,
-    prepared.provenanceComment,
-    createOnly,
-  )
   await applyIssueTaxonomy(runProcess, repository, pull.number, pull.nodeId, prepared.taxonomy)
   return {
     repository,
     pr: pull.number,
     url: pull.url,
-    provenanceCommentId: comment.id,
-    provenanceCommentUrl: comment.url,
-    provenanceComment: prepared.provenanceComment,
+    provenance: prepared.provenance,
     redacted: prepared.redacted,
     inherited: {
       issue: prepared.linkedIssue ?? null,

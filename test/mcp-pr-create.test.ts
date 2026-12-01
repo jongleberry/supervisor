@@ -9,7 +9,8 @@ import {
   getFieldArg,
   okJson,
   VALID_BODY,
-  VALID_COMMENT,
+  VALID_BLOCK,
+  VALID_RENDERED,
   VALID_PROVENANCE,
   VALID_TITLE,
   writePrConfig,
@@ -30,7 +31,7 @@ afterAll(async () => {
 })
 
 describe('MCP pr_create', () => {
-  it('creates a PR, posts provenance, and inherits open milestone and open projects', async () => {
+  it('creates a PR, puts provenance in the body, and inherits open milestone and open projects', async () => {
     const gh = createFakeGh((args) => {
       if (args.includes('graphql') && getFieldArg(args, 'query')?.includes('issue(number:')) {
         return okJson({
@@ -62,9 +63,6 @@ describe('MCP pr_create', () => {
       if (args.includes(`repos/${REPO}/pulls`)) {
         return okJson({ number: 42, url: `https://github.com/${REPO}/pull/42`, nodeId: 'PR_42' })
       }
-      if (args.includes(`repos/${REPO}/issues/42/comments`)) {
-        return okJson({ id: 700, url: `https://github.com/${REPO}/pull/42#issuecomment-700` })
-      }
       return okJson({ milestone: 3 })
     })
 
@@ -87,9 +85,7 @@ describe('MCP pr_create', () => {
       repository: REPO,
       pr: 42,
       url: `https://github.com/${REPO}/pull/42`,
-      provenanceCommentId: 700,
-      provenanceCommentUrl: `https://github.com/${REPO}/pull/42#issuecomment-700`,
-      provenanceComment: VALID_COMMENT,
+      provenance: VALID_RENDERED,
       redacted: false,
       inherited: {
         issue: 17,
@@ -100,6 +96,8 @@ describe('MCP pr_create', () => {
     const createCall = gh.calls.find((c) => c.args.includes(`repos/${REPO}/pulls`))
     expect(getFieldArg(createCall!.args, 'base')).toBe('main')
     expect(getFieldArg(createCall!.args, 'draft')).toBe('true')
+    expect(getFieldArg(createCall!.args, 'body')).toBe(`${body}\n\n${VALID_BLOCK}`)
+    expect(gh.calls.some((c) => c.args.some((a) => a.includes('/comments')))).toBe(false)
     const projectAdds = gh.calls.filter((c) =>
       getFieldArg(c.args, 'query')?.includes('addProjectV2ItemById'),
     )

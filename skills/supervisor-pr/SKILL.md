@@ -1,6 +1,6 @@
 ---
 name: supervisor-pr
-description: Use when opening, updating, or validating a pull request through the supervisor MCP tools (`pr_validate`, `pr_create`, `pr_update`). Defines the PR description rules, fixed provenance comment format, credential stripping, and issue milestone and project inheritance.
+description: Use when opening, updating, or validating a pull request through the supervisor MCP tools (`pr_validate`, `pr_create`, `pr_update`). Defines the PR description rules, provenance section format, credential stripping, and issue milestone and project inheritance.
 ---
 
 # Supervisor: pull request descriptions and provenance
@@ -11,16 +11,18 @@ update pull requests. Read every applicable repository `AGENTS.md` first.
 ## Workflow
 
 1. **Validate before pushing.** Call `pr_validate` with `repository`, `title`, `body`, and either
-   structured `provenance` or a raw `provenanceComment`. Fix every reported rule error before
+   structured `provenance` or a raw `provenanceSection`. Fix every reported rule error before
    pushing.
 2. **Open with `pr_create`.** Pass `repository`, `head`, optional `base`, `title`, `body`, optional
    `draft`, optional `issue`, and `provenance`. The tool strips anything that looks like a
-   credential before writing, validates the result, creates the pull request, posts one provenance
-   comment, and applies the linked issue's open milestone and open projects.
+   credential before writing, validates the result, creates the pull request with one provenance
+   section in the description, and applies the linked issue's open milestone and open projects.
 3. **Update with `pr_update`.** Pass `repository`, `pr`, optional `title` and `body`, optional
    `issue`, and `provenance`. The tool strips credentials before writing, updates the pull request,
-   updates the existing provenance comment in place (or creates one if absent), and applies the
-   linked issue's open milestone and open projects.
+   replaces the provenance section in the description in place (or adds it if absent), and applies
+   the linked issue's open milestone and open projects. Without a `body`, it reads the current
+   description and replaces only the section, so a shepherd's `pr_update` makes the description
+   name the current owner. Never post a provenance comment yourself: supervisor posts none.
 
 ## Scope provenance configuration
 
@@ -30,11 +32,15 @@ resolves the matching scope for `repository`, and enforces `scope.provenance.fie
 to top-level `provenance.fields`) in addition to the five core claim fields. Provide values for
 configured extra fields in `provenance.fields`.
 
-## Provenance comment format
+## Provenance section format
 
-`pr_create` and `pr_update` render one comment in this fixed, parseable shape:
+`pr_create` and `pr_update` render one section in the description, collapsed in a `<details>`
+block, in this fixed, parseable shape:
 
 ```text
+<details>
+<summary>Provenance</summary>
+
 <!-- supervisor:provenance v1 -->
 - harness: claude-code
 - version: 2.1.0
@@ -42,9 +48,20 @@ configured extra fields in `provenance.fields`.
 - session: session-123
 - role: author
 - machine: workstation-1
+<!-- /supervisor:provenance -->
+
+</details>
 ```
 
-Lines after `role` appear in the order configured for the repository's scope.
+Lines after `role` appear in the order configured for the repository's scope. If your `body`
+already has a `<details>` block whose summary is `Provenance` (for example "Verified in", "Agent"
+and "Harness" lines), the section goes inside that block instead of a second one. Do not write the
+marker lines yourself: supervisor alone renders the section, and `pr_validate` rejects a `body`
+that contains the marker. The `role` is `author` or `shepherd`; a review claims nothing.
+
+Readers (`supervisor pr list` and `supervisor pr ownership`) take the claim from the description.
+For pull requests opened before provenance moved there, they fall back to the latest marker
+comment from the pull request's author.
 
 ## Issue milestone and project inheritance
 
@@ -89,8 +106,10 @@ Text in code fences, inline code and (for `Refs`) HTML comments does not count.
 - **`section-verification`**: Include a non-empty `## Verification` section explaining how the
   change was verified.
 - **`no-credentials`**: Never include credentials, API keys, bearer tokens, private keys, or URL
-  passwords in the title, description, or provenance comment.
-- **`provenance-marker`**: Begin the provenance comment with the exact marker line
+  passwords in the title or description (provenance section included).
+- **`provenance-in-body`**: Leave the supervisor provenance marker out of the `body` you pass;
+  `pr_create` and `pr_update` render the section.
+- **`provenance-marker`**: Begin the provenance section with the exact marker line
   `<!-- supervisor:provenance v1 -->`.
 - **`provenance-format`**: Format every line after the provenance marker as a unique
   `- <field>: <value>` bullet with no blank or malformed lines.
@@ -99,7 +118,7 @@ Text in code fences, inline code and (for `Refs`) HTML comments does not count.
 - **`provenance-models`**: Include a non-empty `models` field listing one or more comma-separated
   model names.
 - **`provenance-session`**: Include a non-empty `session` field identifying the agent session.
-- **`provenance-role`**: Set the `role` field to one of `author`, `shepherd`, or `reviewer`.
+- **`provenance-role`**: Set the `role` field to one of `author` or `shepherd`.
 - **`provenance-scope-fields`**: Include every extra field configured in the repository scope's
   `provenance.fields` (falling back to top-level `provenance.fields`) with a non-empty value, and
   include no unconfigured extra fields.

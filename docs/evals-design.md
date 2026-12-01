@@ -40,11 +40,11 @@ This is the regression test for every skill change in [loop 2](skill-feedback.md
 
 ## Skill and validator parity
 
-A deterministic contract test, with no model. A skill tells an agent what a valid PR description and provenance comment look like, and the MCP tool `pr_validate` enforces it. The two can drift apart.
+A deterministic contract test, with no model. A skill tells an agent what a valid PR description and provenance section look like, and the MCP tool `pr_validate` enforces it. The two can drift apart.
 
 The test is a table of description fixtures, each tagged with the skill rule it breaks, run through `pr_validate`. A skill rule with no fixture fails the test, and so does a validator rule with no sentence in the skill, unless the difference is listed as deliberate.
 
-The same test covers the provenance comment, which `pr_create` renders for every scope from the fields that scope's [config](config.md) lists.
+The same test covers the provenance section, which `pr_create` renders for every scope from the fields that scope's [config](config.md) lists.
 
 ## Taxonomy
 

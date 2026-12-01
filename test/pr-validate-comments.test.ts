@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { validatePr } from '../src/pr/validate.js'
-import { VALID_BODY, VALID_COMMENT, VALID_TITLE } from './helpers/pr.js'
+import { VALID_BODY, VALID_SECTION, VALID_TITLE } from './helpers/pr.js'
 
 function rules(body: string): string[] {
   const result = validatePr({
     title: VALID_TITLE,
     body,
-    provenanceComment: VALID_COMMENT,
+    provenanceSection: VALID_SECTION,
     extraFields: ['machine'],
   })
   return result.errors.map((e) => e.rule)

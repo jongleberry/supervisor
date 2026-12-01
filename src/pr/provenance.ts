@@ -3,7 +3,8 @@ import { stripCredentials } from './redact.js'
 import type { ValidationError } from './validate.js'
 
 export const PROVENANCE_MARKER = '<!-- supervisor:provenance v1 -->'
-export const PROVENANCE_ROLES = ['author', 'shepherd', 'reviewer'] as const
+export const PROVENANCE_END_MARKER = '<!-- /supervisor:provenance -->'
+export const PROVENANCE_ROLES = ['author', 'shepherd'] as const
 export type ProvenanceRole = (typeof PROVENANCE_ROLES)[number]
 
 const ROLE_SET = new Set<string>(PROVENANCE_ROLES)
@@ -58,10 +59,11 @@ export function sanitizeProvenanceInput(input: ProvenanceInput): {
 }
 
 /**
- * Renders one provenance comment in the fixed parseable shape. Extra fields appear in the order
- * configured for the scope, followed by any unexpected keys so validation can report them.
+ * Renders the fields of one provenance section in the fixed parseable shape (without the closing
+ * marker). Extra fields appear in the order configured for the scope, followed by any unexpected
+ * keys so validation can report them.
  */
-export function renderProvenanceComment(
+export function renderProvenanceLines(
   input: ProvenanceInput,
   extraFields: readonly string[],
 ): string {
@@ -95,17 +97,18 @@ function parseModels(raw: string | undefined): string[] | undefined {
   return parts.every((part) => part !== '') ? parts : undefined
 }
 
-export function validateProvenanceComment(
-  comment: string,
+export function validateProvenanceSection(
+  section: string,
   extraFields: readonly string[],
 ): { parsed?: ParsedProvenance; errors: ValidationError[] } {
   const errors: ValidationError[] = []
-  const lines = comment.replace(/\r\n/g, '\n').split('\n')
+  const lines = section.replace(/\r\n/g, '\n').split('\n')
+  if (lines.at(-1) === PROVENANCE_END_MARKER) lines.pop()
 
   if (lines[0] !== PROVENANCE_MARKER) {
     errors.push({
       rule: 'provenance-marker',
-      message: `Provenance comment must begin with '${PROVENANCE_MARKER}'.`,
+      message: `Provenance section must begin with '${PROVENANCE_MARKER}'.`,
     })
   }
 
@@ -153,9 +156,10 @@ export function validateProvenanceComment(
   }
   const role = values.get('role') ?? ''
   if (!ROLE_SET.has(role)) {
+    const note = role === 'reviewer' ? ' The reviewer role is no longer supported.' : ''
     errors.push({
       rule: 'provenance-role',
-      message: `Provenance \`role\` must be one of: ${PROVENANCE_ROLES.join(', ')}.`,
+      message: `Provenance \`role\` must be one of: ${PROVENANCE_ROLES.join(', ')}.${note}`,
     })
   }
 

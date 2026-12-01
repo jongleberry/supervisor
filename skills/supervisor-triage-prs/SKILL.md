@@ -20,9 +20,9 @@ value. The supervisor's configuration (see
 [supervisor-loop](../supervisor-loop/references/config.md)) supplies the merge policy and how a final
 review is requested.
 
-- **Default queue:** open PRs carrying a supervisor provenance comment (one whose body begins with
-  `<!-- supervisor:provenance v1 -->`), selected by `supervisor pr list <owner>/<repo> --json`. The
-  provenance comment only defines the default scope and grants no merge authority.
+- **Default queue:** open PRs carrying a supervisor provenance section in the description (opened by
+  `<!-- supervisor:provenance v1 -->`; older PRs carry a comment with it instead), selected by `supervisor pr list <owner>/<repo> --json`. The
+  provenance section only defines the default scope and grants no merge authority.
 - **Orphan-issue rules:** the labels or title prefix that identify automation-created issues, and
   the label that marks intentional PR-free backlog items.
 - **Prompt-source paths:** the exact paths that may be edited from PR-creation feedback, and the
@@ -62,9 +62,8 @@ review is requested.
 
 ## Step 1 - Resolve scope
 
-With no argument, target every open PR carrying a supervisor provenance comment posted by the PR's
-author (a comment whose first line is `<!-- supervisor:provenance v1 -->`), paginating both pull
-requests and comments:
+With no argument, target every open PR carrying a supervisor provenance section in the description (for
+older PRs, a marker comment from the PR's author):
 
 ```bash
 supervisor pr list <owner>/<repo> --json

@@ -10,8 +10,8 @@ import type { CliIo } from './run.js'
 export const OWNERSHIP_HELP = `Usage: supervisor pr ownership <owner>/<repo> --sessions <file> [--apply-taxonomy --pr <N>...] [--json]
 
 Reads every open pull request in <owner>/<repo> live and reports, without storing anything:
-  stale     its provenance comment names a session that is not in the live session list
-  unowned   it has no usable provenance comment from its author, so nobody is known to own it
+  stale     its provenance section names a session that is not in the live session list
+  unowned   it has no usable provenance section, so nobody is known to own it
             (no owner is guessed)
   drift     its milestone or open projects differ from those of the issues it closes
 Pull requests whose owner is live and that do not drift are not listed. Exits 0 with its
@@ -72,7 +72,7 @@ export function formatOwnership(findings: OwnershipFinding[], warnings: string[]
     const head = `#${f.number}  ${f.title.replace(/[\r\n]+/g, ' ')}`
     const claim =
       f.ownership === 'unowned'
-        ? 'unowned: no provenance comment'
+        ? 'unowned: no provenance section'
         : `stale: ${f.owner!.role} session ${f.owner!.session} is not live`
     return [
       head,

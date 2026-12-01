@@ -39,7 +39,7 @@ export interface EventWait {
 }
 
 export interface Labels {
-  /** @deprecated Ignored; Phase B and default PR triage select open PRs by their provenance comment. */
+  /** @deprecated Ignored; Phase B and default PR triage select open PRs by their provenance section. */
   automation?: string
   needsHuman?: string
   /** Label Phase F puts on the issues it files; defaults to `follow-up`. */

@@ -20,7 +20,7 @@ const PROVENANCE_SCHEMA = {
     role: {
       type: 'string',
       enum: [...PROVENANCE_ROLES],
-      description: 'Claim role: author, shepherd, or reviewer.',
+      description: 'Claim role: author or shepherd.',
     },
     fields: {
       type: 'object',
@@ -33,7 +33,7 @@ const PROVENANCE_SCHEMA = {
 export const PR_VALIDATE_TOOL: Tool = {
   name: 'pr_validate',
   description:
-    'Validate a pull request title, description, and provenance comment against the supervisor PR rules and the configured provenance fields for the repository scope before pushing.',
+    'Validate a pull request title, description, and provenance section against the supervisor PR rules and the configured provenance fields for the repository scope before pushing.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -49,10 +49,10 @@ export const PR_VALIDATE_TOOL: Tool = {
           'Existing pull request number. Also audits open issues its removals may supersede and the milestone it completes.',
       },
       provenance: PROVENANCE_SCHEMA,
-      provenanceComment: {
+      provenanceSection: {
         type: 'string',
         description:
-          'Raw provenance comment Markdown to validate instead of structured provenance.',
+          'Raw provenance section Markdown (opening marker and field lines) to validate instead of structured provenance.',
       },
     },
   },
@@ -67,7 +67,7 @@ export const PR_VALIDATE_TOOL: Tool = {
 export const PR_CREATE_TOOL: Tool = {
   name: 'pr_create',
   description:
-    'Validate and open a pull request on GitHub, strip any credentials before writing, post one fixed-format provenance comment using the scope provenance fields from supervisor config, and inherit the linked issue milestone and projects.',
+    'Validate and open a pull request on GitHub, strip any credentials before writing, add one fixed-format provenance section, collapsed in a details block, to the description using the scope provenance fields from supervisor config, and inherit the linked issue milestone and projects.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -98,7 +98,7 @@ export const PR_CREATE_TOOL: Tool = {
 export const PR_UPDATE_TOOL: Tool = {
   name: 'pr_update',
   description:
-    'Validate and update a pull request description on GitHub, strip any credentials before writing, create or update the single provenance comment using the scope provenance fields from supervisor config, and inherit the linked issue milestone and projects.',
+    'Validate and update a pull request description on GitHub, strip any credentials before writing, replace the single provenance section in the description (adding it when missing, and reading the current description when no body is given) using the scope provenance fields from supervisor config, and inherit the linked issue milestone and projects.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
