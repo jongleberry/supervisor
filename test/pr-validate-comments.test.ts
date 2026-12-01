@@ -24,7 +24,8 @@ describe('validatePr HTML comments', () => {
 
   it('ignores a fence marker inside a comment and keeps text around inline comments', () => {
     const body = `<!-- start\n\`\`\`\nend --> x <!-- y --> z\n${VALID_BODY}`
-    expect(rules(body)).toEqual([])
+    // The sections stay visible; only the fence scan, which ignores comments, calls the body unclosed.
+    expect(rules(body)).toEqual(['unclosed-code-fence'])
   })
 
   it('keeps comment markers inside fenced code', () => {

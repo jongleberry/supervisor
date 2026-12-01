@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util'
 import { resolvePrAudit } from '../config/pr-audit.js'
 import { REPOSITORY } from '../policy/facts-gh.js'
 import { readPull } from '../pr/github.js'
+import { removeProvenanceSection } from '../pr/provenance-section.js'
 import { auditPr, formatAudit } from '../pr/pr-audit.js'
 import { listProvenancePulls } from '../pr/list.js'
 import { runOwnership } from './pr-ownership-cmd.js'
@@ -109,7 +110,14 @@ async function runAudit(args: string[], io: CliIo): Promise<number> {
   try {
     const pull = await readPull(io.runProcess, repository, pr)
     const { route, limit } = await resolvePrAudit(io.env, process.cwd(), repository)
-    const audit = await auditPr(io.runProcess, repository, pr, pull.body, route, limit)
+    const audit = await auditPr(
+      io.runProcess,
+      repository,
+      pr,
+      removeProvenanceSection(pull.body),
+      route,
+      limit,
+    )
     if (json) {
       io.stdout(`${dumps({ ...audit })}\n`)
     } else {

@@ -57,4 +57,26 @@ describe('provenance section edge cases', () => {
     expect(applyProvenanceSection(VALID_BLOCK.trimEnd(), NEXT)).toContain(NEXT)
     expect(applyProvenanceSection(`Top\n${VALID_RENDERED}`, NEXT)).toBe(`Top\n${NEXT}`)
   })
+
+  it('removes only complete spans and keeps unmatched markers and the notes between them', () => {
+    const CLOSE = '<!-- /supervisor:provenance -->'
+    const body = [VALID_RENDERED, OPEN, 'notes A', VALID_RENDERED, 'notes B', CLOSE, 'tail'].join(
+      '\n',
+    )
+    const kept = [OPEN, 'notes A', 'notes B', CLOSE, 'tail'].join('\n')
+    expect(removeProvenanceSection(body)).toBe(kept)
+    expect(applyProvenanceSection(body, NEXT)).toBe(
+      [NEXT, OPEN, 'notes A', 'notes B', CLOSE, 'tail'].join('\n'),
+    )
+  })
+
+  it('flags an unclosed fence and a stray closing marker, and passes closed fences', () => {
+    const base = { title: VALID_TITLE, provenanceSection: VALID_SECTION, extraFields: ['machine'] }
+    const rules = (body: string) => validatePr({ ...base, body }).errors.map((e) => e.rule)
+    expect(rules(`${VALID_BODY}\n\n\`\`\`js\ncode`)).toEqual(['unclosed-code-fence'])
+    expect(rules(`${VALID_BODY}\n\n\`\`\`js\ncode\n\`\`\``)).toEqual([])
+    expect(rules(`${VALID_BODY}\n\n<!-- /supervisor:provenance -->`)).toEqual([
+      'provenance-in-body',
+    ])
+  })
 })

@@ -163,7 +163,7 @@ export async function handlePrUpdate(
       deps.runProcess,
       args.repository,
       args.pr,
-      prepared.body,
+      removeProvenanceSection(prepared.body),
       route,
       limit,
     )

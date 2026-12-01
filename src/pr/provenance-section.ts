@@ -7,25 +7,30 @@ const DETAILS_END_RE = /<\/details>/i
 const isLine = (line: string, marker: string): boolean => line.replace(/\r$/, '') === marker
 
 /**
- * The line span (markers included) of the first complete supervisor provenance section in `lines`,
- * if any. Lines in fenced code blocks never count. An opening marker followed by another opening
- * marker before a closing one stays unmatched: the later section is the one that closes.
+ * The line spans (markers included) of every complete supervisor provenance section in `lines`,
+ * found in one pass over the original markers. A closing marker pairs with the latest opening
+ * marker before it; an opening marker followed by another opening marker stays unmatched, and a
+ * closing marker with no opener is stray. Lines in fenced code blocks never count.
  */
-function findSection(lines: string[]): { start: number; end: number } | undefined {
+function findSections(lines: string[]): Array<{ start: number; end: number }> {
   const mask = fenceMask(lines)
+  const spans: Array<{ start: number; end: number }> = []
   let open = -1
   for (const [i, line] of lines.entries()) {
     if (mask[i]) continue
     if (isLine(line, PROVENANCE_MARKER)) open = i
-    else if (open !== -1 && isLine(line, PROVENANCE_END_MARKER)) return { start: open, end: i }
+    else if (open !== -1 && isLine(line, PROVENANCE_END_MARKER)) {
+      spans.push({ start: open, end: i })
+      open = -1
+    }
   }
-  return undefined
+  return spans
 }
 
 /** The section's text from the opening marker through its last field line, or undefined. */
 export function extractProvenanceSection(body: string): string | undefined {
   const lines = body.split('\n')
-  const span = findSection(lines)
+  const span = findSections(lines)[0]
   return span === undefined
     ? undefined
     : lines
@@ -40,11 +45,18 @@ export function extractProvenanceSection(body: string): string | undefined {
  * validation rejects it.
  */
 export function removeProvenanceSection(body: string): string {
-  const lines = body.split('\n')
-  for (let span = findSection(lines); span !== undefined; span = findSection(lines)) {
-    lines.splice(span.start, span.end - span.start + 1)
+  return replaceSections(body.split('\n'), []).join('\n')
+}
+
+/** `lines` with the first complete section replaced by `section` and the others dropped. */
+function replaceSections(lines: string[], section: string[]): string[] {
+  const out: string[] = []
+  let next = 0
+  for (const [n, span] of findSections(lines).entries()) {
+    out.push(...lines.slice(next, span.start), ...(n === 0 ? section : []))
+    next = span.end + 1
   }
-  return lines.join('\n')
+  return [...out, ...lines.slice(next)]
 }
 
 /**
@@ -54,15 +66,8 @@ export function removeProvenanceSection(body: string): string {
  */
 export function applyProvenanceSection(body: string, section: string): string {
   const lines = body.split('\n')
-  const span = findSection(lines)
   const sectionLines = section.split('\n')
-  if (span !== undefined) {
-    const kept = [...lines.slice(0, span.start), ...sectionLines]
-    if (span.end + 1 < lines.length) {
-      kept.push(removeProvenanceSection(lines.slice(span.end + 1).join('\n')))
-    }
-    return kept.join('\n')
-  }
+  if (findSections(lines).length > 0) return replaceSections(lines, sectionLines).join('\n')
   const mask = fenceMask(lines)
   const summary = lines.findIndex((line, i) => !mask[i] && SUMMARY_RE.test(line))
   const close =

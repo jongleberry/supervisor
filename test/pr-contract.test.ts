@@ -92,6 +92,7 @@ describe('PR description skill and pr_validate contract', () => {
         rule: 'no-credentials',
         body: `${VALID_BODY}\n\nDebug token: ghp_1234567890abcdefghijklmnop123456`,
       },
+      { rule: 'unclosed-code-fence', body: `${VALID_BODY}\n\n\`\`\`js\ncode` },
       { rule: 'provenance-in-body', body: `${VALID_BODY}\n\n<!-- supervisor:provenance v1 -->` },
       {
         rule: 'provenance-marker',

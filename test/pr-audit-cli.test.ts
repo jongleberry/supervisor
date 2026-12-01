@@ -26,6 +26,20 @@ describe('supervisor pr audit', () => {
     expect(JSON.parse(json.stdout)).toEqual({ errors: [], advisories: [], warnings: [] })
   })
 
+  it('ignores the provenance section when it looks for issue dispositions', async () => {
+    const section =
+      '<!-- supervisor:provenance v1 -->\n- machine: Closes #50\n<!-- /supervisor:provenance -->'
+    const body = `body\n${section}`
+    const gh = createFakeGh((args) => {
+      if (args[0] === 'issue') return okJson([{ number: 50, title: 'Add legacyWidget', url: 'u' }])
+      if (args.includes('Accept: application/vnd.github.diff'))
+        return { code: 0, stdout: DIFF, stderr: '' }
+      return okJson({ number: 5, url: 'u', nodeId: 'n', title: 't', body })
+    })
+    const res = await runPrCli(['pr', 'audit', REPO, '5'], gh.run)
+    expect(res.stdout).toContain('[issue-supersession] #50')
+  })
+
   it('shows help, rejects bad arguments, and exits 1 when GitHub cannot be read', async () => {
     expect((await runPrCli(['pr', 'audit', '--help'], run(''))).stdout).toContain(
       'supervisor pr audit',

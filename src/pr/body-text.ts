@@ -3,9 +3,18 @@ const CLOSING_ISSUE_RE =
 
 /** Per line, whether it opens, closes or sits inside a fenced code block (backtick or tilde). */
 export function fenceMask(lines: string[]): boolean[] {
+  return scanFences(lines).mask
+}
+
+/** Whether `markdown` ends inside a fenced code block that is never closed. */
+export function hasUnclosedFence(markdown: string): boolean {
+  return scanFences(markdown.replace(/\r\n/g, '\n').split('\n')).open
+}
+
+function scanFences(lines: string[]): { mask: boolean[]; open: boolean } {
   let fenceChar = ''
   let fenceLen = 0
-  return lines.map((line) => {
+  const mask = lines.map((line) => {
     const match = /^\s{0,3}(`{3,}|~{3,})/.exec(line)
     if (fenceChar === '') {
       if (!match) return false
@@ -24,6 +33,7 @@ export function fenceMask(lines: string[]): boolean[] {
     }
     return true
   })
+  return { mask, open: fenceChar !== '' }
 }
 
 /** Removes fenced code blocks (backtick or tilde) so headings or issue refs inside them are ignored. */

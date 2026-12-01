@@ -107,8 +107,10 @@ Text in code fences, inline code and (for `Refs`) HTML comments does not count.
   change was verified.
 - **`no-credentials`**: Never include credentials, API keys, bearer tokens, private keys, or URL
   passwords in the title or description (provenance section included).
-- **`provenance-in-body`**: Do not put a stray or hand-written supervisor provenance marker in the
-  `body` you pass; a complete section copied from the current description is replaced, because
+- **`unclosed-code-fence`**: Close every fenced code block in the `body`; the provenance section
+  would otherwise land inside the open fence and could not be read back.
+- **`provenance-in-body`**: Do not put a stray or hand-written supervisor provenance marker (opening
+  or closing) in the `body` you pass; a complete section copied from the current description is replaced, because
   `pr_create` and `pr_update` render the section.
 - **`provenance-marker`**: Begin the provenance section with the exact marker line
   `<!-- supervisor:provenance v1 -->`.

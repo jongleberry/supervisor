@@ -104,13 +104,15 @@ only through MCP tools, so this is a procedure and not a CLI command. It runs in
    cannot be made to cover the window, report `journal coverage: incomplete` for the repository
    instead of a ratio.
 3. Keep a PR only when its description holds a provenance section (the lines from
-   `<!-- supervisor:provenance v1 -->` to `<!-- /supervisor:provenance -->`) with `- role: author`;
-   its `- session: <id>` line is the session. A PR opened before provenance moved into the
-   description has a comment by the PR's own author (the comment node's `author.login`) that starts
-   with the marker line and has `- role: author` instead. The list call returns at most 100
-   comments per PR. Page through the rest whenever neither the description section nor the
-   comments fetched so far hold such an author claim (`role: author`, by the PR's author): a
-   shepherd section, a section with another role, or a comment by someone else does not stop
+   `<!-- supervisor:provenance v1 -->` to `<!-- /supervisor:provenance -->`) with `- role: author`
+   or `- role: shepherd`; its `- session: <id>` line is the session. A shepherd's `pr_update`
+   replaces the author's section, so a shepherded agent PR shows only `role: shepherd`: either
+   role counts as agent-worked, and the session is the latest owner's. A PR opened before
+   provenance moved into the description has a comment by the PR's own author (the comment node's
+   `author.login`) that starts with the marker line and has `- role: author` instead. The list
+   call returns at most 100 comments per PR. Page through the rest only when the description holds
+   no such section and the comments fetched so far hold no such author claim (`role: author`, by
+   the PR's author): a section with another role, or a comment by someone else, does not stop
    the paging. Read all of them with
    `gh api --paginate repos/<owner>/<repo>/issues/<N>/comments` before excluding the PR. On that REST call the author is `user.login`, not `author.login`. A PR with
    no such section or comment is human-authored and is excluded from numerator and denominator.

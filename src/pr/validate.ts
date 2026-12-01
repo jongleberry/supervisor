@@ -1,7 +1,11 @@
 import { CORE_PROVENANCE_FIELDS } from '../config/provenance.js'
-import { stripCodeFences } from './body-text.js'
+import { hasUnclosedFence, stripCodeFences } from './body-text.js'
 import { createCommentStripper } from './html-comments.js'
-import { PROVENANCE_MARKER, validateProvenanceSection } from './provenance.js'
+import {
+  PROVENANCE_END_MARKER,
+  PROVENANCE_MARKER,
+  validateProvenanceSection,
+} from './provenance.js'
 import { containsCredential } from './redact.js'
 
 export const VALIDATOR_RULE_IDS = [
@@ -13,6 +17,7 @@ export const VALIDATOR_RULE_IDS = [
   'section-verification',
   'no-credentials',
   'provenance-in-body',
+  'unclosed-code-fence',
   'provenance-marker',
   'provenance-format',
   'provenance-harness',
@@ -142,15 +147,23 @@ export function validatePr(input: {
     })
   }
 
+  if (hasUnclosedFence(input.body)) {
+    errors.push({
+      rule: 'unclosed-code-fence',
+      message:
+        'Description must not end inside an unclosed code fence; the provenance section would land inside it.',
+    })
+  }
+
   if (
     stripCodeFences(input.body)
       .split('\n')
-      .some((line) => line.trimEnd() === PROVENANCE_MARKER)
+      .some((line) => [PROVENANCE_MARKER, PROVENANCE_END_MARKER].includes(line.trimEnd()))
   ) {
     errors.push({
       rule: 'provenance-in-body',
       message:
-        'Description must not carry a stray or hand-written supervisor provenance marker; a complete section copied from the current description is replaced.',
+        'Description must not carry a stray or hand-written supervisor provenance marker (opening or closing); a complete section copied from the current description is replaced.',
     })
   }
 
