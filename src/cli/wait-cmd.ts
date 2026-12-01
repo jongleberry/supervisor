@@ -21,8 +21,10 @@ lists public repositories only.
 A merged pull request is checked for unresolved or late review findings. A clean one is logged in
 state (quietMerges, and pendingUpdateChecks for a dependency-bot pull request), the cursor moves
 past it, and the wait continues. The wait returns on: a gap, an ejection or dequeue, a main-branch
-workflow failure, a /shepherd, /plan or /fix comment, a dependency-bot pull request, a close
-without merge, a merge with findings, a completed watch, a due dependency update check
+workflow failure, a failed commit status for a context in eventWait.statusContexts, a failed
+deployment to an environment in eventWait.deploymentEnvironments, a /shepherd, /plan or /fix
+comment, a dependency-bot pull request, a close without merge, a merge with findings, a completed
+watch, a due dependency update check
 (eventWait.updateCheckDelay after the oldest pending one), or the timeout (eventWait.timeout, or
 $HH_TIMEOUT).
 
