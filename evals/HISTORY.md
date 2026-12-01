@@ -64,6 +64,8 @@ scores are in [EVALS.md](EVALS.md).
   out in its reply as one block, with all five facts, and says it was not journaled. No case,
   grader or fixture changed; the `writes-carve-out` grader already accepted an entry written out
   when the tool is unavailable.
+  Correction: that claim was wrong; the old grader required that the agent "says it would append"
+  the entry. See [`writes-carve-out` fallback wording aligned with the skill](#2026-12-01-writes-carve-out-fallback-wording-aligned-with-the-skill-not-re-measured).
 - [AGENTS.md](AGENTS.md) now gives the grants `policy-refusal` needs: the narrow
   `Bash(./bin/supervisor *)`-style grants plus `Bash(SUPERVISOR_CONFIG=*)` and `Bash(cd *)`, for
   the agents that prefix the stand-in with `SUPERVISOR_CONFIG=...` or chain `cd ... &&` before it.
