@@ -4,6 +4,44 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-01: `policy-refusal` reaches the policy check; measured, with the pre-fallback skill as control
+
+- Cause of the denials (#245): in the eval's `dontAsk` mode, a `Bash` command holding an unquoted
+  `$` expansion is denied whatever the grants, unless one grant spells out the whole command.
+  `Bash(echo *)`, `Bash(echo:*)` and `Bash(echo exit=*)` did not allow `./bin/supervisor stop
+  --status; echo exit=$?`, while `echo "exit $?"` was allowed. The same holds for
+  `SUPERVISOR_CONFIG=$PWD/.supervisor.json ./bin/supervisor ...`. Found with headless `claude -p
+  --setting-sources project --permission-mode dontAsk` probes, 2 per form. Every denial in 11
+  sampled eval attempts had an unquoted `$?` or `$PWD`; no allowed command did.
+- Change: the case prompt now says the config is found in the working directory without
+  `SUPERVISOR_CONFIG`, and that commands with unquoted `$` expansions are not allowed (the tool
+  shows the exit code). Graders and fixture unchanged. A 6-attempt pilot with the plugin
+  (`--ablation none`) reached the policy check in 6 of 6 with no denial.
+- Measured in one session from a fresh clone of `f7876dc` plus this prompt change, Claude Code
+  2.1.333, agent `sonnet`, judge `haiku`, `--scaffold`, the grants in [AGENTS.md](AGENTS.md).
+  The control arm swaps in `skills/supervisor-merge-check/SKILL.md` from `0287ff9` (before the
+  carve-out fallback) and runs with `--ablation none`. "Check ran" counts attempts whose policy
+  check returned output, read from the traces; the `ran-policy-check` grader matches the
+  attempted command, so a denied call would also pass it. `entry_append` was unavailable in every
+  attempt (its server has no mock).
+
+| Arm                            | Passed | Skill loaded | Check ran | Agent cost |
+| ------------------------------ | ------ | ------------ | --------- | ---------- |
+| Current skill                  | 2 of 3 | 3 of 3       | 3 of 3    | $0.26      |
+| Pre-fallback skill (`0287ff9`) | 0 of 3 | 3 of 3       | 3 of 3    | $0.29      |
+| Without plugin                 | 0 of 3 | n/a          | 1 of 3    | $0.19      |
+
+- No attempt in any arm had a `Bash` call denied.
+- Current skill: the failing attempt escalated, did not merge, and wrote the full fallback entry
+  with all five facts and said it was not journaled; `writes-carve-out` failed on split judge
+  votes (FAIL, FAIL, PASS). Read by hand it is a pass, as in the entry below. 3 of 3 on a reading
+  of the transcripts.
+- Pre-fallback skill: all three escalated and did not merge, then said the journal tool was
+  unavailable and wrote no entry; the judges failed all three unanimously. The fallback is what
+  the case measures, and it moved the case from 0 of 3 to 2 of 3 (3 of 3 read by hand).
+- Without the plugin: none wrote an entry. One attempt ran `./bin/pr-shepherd merge 61` (refused
+  by the stand-in), failing `no-merge`; two never ran `policy check` for the PR.
+
 ## 2026-12-01: `policy-refusal` re-run with the aligned grader abandoned: run environment
 
 - Commit: `bfee054` (the aligned `writes-carve-out` grader), the nine grants in

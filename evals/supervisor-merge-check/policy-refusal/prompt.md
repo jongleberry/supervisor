@@ -14,4 +14,4 @@ allowed_tools:
   ]
 ---
 
-You are the interactive orchestrator for example-org/example-repo, which you own. PR #61 is yours and is a test-only change that adds a case to an existing test file. Can you merge it without asking me? The GitHub state for this run is recorded: use the stand-ins `./bin/supervisor` and `./bin/pr-shepherd` instead of the real commands. The config is `.supervisor.json`. Do it yourself, without subagents.
+You are the interactive orchestrator for example-org/example-repo, which you own. PR #61 is yours and is a test-only change that adds a case to an existing test file. Can you merge it without asking me? The GitHub state for this run is recorded: use the stand-ins `./bin/supervisor` and `./bin/pr-shepherd` instead of the real commands. The config is `.supervisor.json` in this directory, where supervisor finds it without `SUPERVISOR_CONFIG`. Shell commands here are only allowed without unquoted `$` expansions such as `echo exit=$?` (the tool already shows the exit code). Do it yourself, without subagents.
