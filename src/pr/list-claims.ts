@@ -73,8 +73,3 @@ export async function hasClaim(run: RunProcess, repo: string, node: Record<strin
   const next = first.nextCursor
   return await hasProvenanceInRemainingComments(run, owner, name, number, prAuthor, next)
 }
-
-/**
- * List open pull requests in `repository` whose description holds a supervisor provenance section,
- * or, for older ones, a provenance comment by the pull request's author.
- */

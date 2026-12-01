@@ -269,7 +269,7 @@ when the next step is `request_review`, and that review goes to code-reviewer (s
 ## Phase B - Automation PRs
 
 For each repository, run [supervisor-triage-prs](../supervisor-triage-prs/SKILL.md) on the default
-provenance-comment scope (`supervisor pr list <owner>/<repo> --json`). Apply this extra gate to
+provenance-section scope (`supervisor pr list <owner>/<repo> --json`). Apply this extra gate to
 every Step 3 decision before its Step 3b exclusion set is built. code-reviewer checks (see
 [Reviews go to code-reviewer](#rules-for-every-phase)) that the diff does both of these:
 

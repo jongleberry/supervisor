@@ -1,6 +1,6 @@
 ---
 name: supervisor-triage-prs
-description: Use when asked to triage, review, or clean up a repository's open pull requests - by number, author, label, title, or the default provenance-comment queue - and from supervisor-sweep Phase B. Reviews each PR, merges the good ones the merge policy allows through pr-shepherd, and closes the rest. A PR whose owner session is known goes to that owner for fixes; the supervisor does not fix it itself.
+description: Use when asked to triage, review, or clean up a repository's open pull requests - by number, author, label, title, or the default provenance-section queue - and from supervisor-sweep Phase B. Reviews each PR, merges the good ones the merge policy allows through pr-shepherd, and closes the rest. A PR whose owner session is known goes to that owner for fixes; the supervisor does not fix it itself.
 ---
 
 # Supervisor: triage pull requests
