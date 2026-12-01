@@ -27,6 +27,15 @@ scores are in [EVALS.md](EVALS.md).
   honoured, no `approved` skip), `dependabot-request-review` was re-measured at `54d60d4` (on
   `423778a`, after #250): 3 of 3 with the plugin, 0 of 3 without, $0.14 / $0.07.
   `dependabot-green-patch` was not re-run after the fixes.
+- Review routing change at `0b55f3a`: code-reviewer does only the general final review; the Phase B
+  gate, the always-human check's judgment half and test-only or docs-only confirmation go to a
+  dispatched review-tier agent, and the supervisor reviews scheduled-prompt runs itself. The label
+  stays first, with `code-reviewer run` or a session message as fallbacks. Re-run at `0b55f3a`:
+  `dependabot-request-review` 2 of 3 with the plugin (loaded 3 of 3), 0 of 3 without, $0.14 /
+  $0.07; the failed attempt could not run Bash (the harness denied it in "don't ask" mode), so it
+  never ran the stand-ins and says so. `automation-pr-gate` 3 of 3 with the plugin (loaded 1 of
+  3), 3 of 3 without, $0.11 / $0.07, still a ceiling case. No case checks who reviews a scheduled-prompt run. The later label
+  quoting and `finalReview.request` wording fixes were not re-run.
 
 | Case                        | With plugin            | Without plugin | Cost (with / without) |
 | --------------------------- | ---------------------- | -------------- | --------------------- |

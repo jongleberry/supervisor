@@ -48,8 +48,9 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
        means message the session. `<label>` below is `finalReview.label`, default
        `final-review:requested`.
      - **Label:** add it with
-       `gh api --method POST repos/<owner>/<repo>/issues/<N>/labels -f 'labels[]=<label>'`, the
-       REST endpoint, because `gh pr edit --add-label` rejects a label the repository has not
+       `gh api --method POST repos/<owner>/<repo>/issues/<N>/labels -f "labels[]=$label"`, with the
+       shell variable `label` set to `<label>` so a label with a quote is passed as data. Use this
+       REST endpoint because `gh pr edit --add-label` rejects a label the repository has not
        defined. code-reviewer's review loop picks it up and posts the review as the trusted
        reviewer. If `<label>` is still on the PR from an older head, remove it first with
        `gh api --method DELETE 'repos/<owner>/<repo>/issues/<N>/labels/<label>'` (quote the path, and

@@ -144,9 +144,10 @@ Requires `@jongleberry/supervisor` 0.5.9 or newer (`pnpm add -g @jongleberry/sup
   [stale lock cleanup](#stale-git-locks) handles real lock files.
 - **Who reviews:** code-reviewer does the general final review only: the review a PR needs before
   it merges, when the policy check's next step is `request_review` (Phase A, and every PR the
-  supervisor shepherds). Request it exactly as
-  [ready and merge](../supervisor-loop/references/ready-and-merge.md) step 5 says: the
-  `finalReview.label` label (default `final-review:requested`) first, then
+  supervisor shepherds). Request it as `finalReview.request`
+  configures, exactly as [ready and merge](../supervisor-loop/references/ready-and-merge.md) step 5
+  says (an empty list requests nothing, and `session` alone messages the session). By default that
+  is the `finalReview.label` label (default `final-review:requested`) first, then
   `code-reviewer run --repo <repo> --pr <n>` or a message to the code-reviewer session as fallbacks
   (they work only from some harnesses), and again after a push that needs a fresh review.
   code-reviewer's review loop picks the label up and posts the review as the trusted reviewer.
