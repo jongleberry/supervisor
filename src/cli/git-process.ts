@@ -1,5 +1,5 @@
-import { readdir, readFile, readlink, realpath, stat } from 'node:fs/promises'
-import { join, sep } from 'node:path'
+import { lstat, readdir, readFile, readlink, realpath, stat } from 'node:fs/promises'
+import { dirname, join, sep } from 'node:path'
 import type { ProcessResult, RunProcess } from '../state/process.js'
 
 /** Answers whether git may be using the lock (a git process in the repository, or any holder of the file). */
@@ -7,6 +7,27 @@ export type GitProcessCheck = (repo: string, lockPath: string) => Promise<boolea
 
 function inside(cwd: string, repo: string): boolean {
   return cwd === repo || cwd.startsWith(repo + sep)
+}
+
+/**
+ * True when `cwd` is in a linked worktree nested in `repo`: a directory from `cwd` up to (not
+ * including) `repo` has a `.git` file. Fail-safe: when that cannot be read, it says false, so the
+ * process counts.
+ */
+async function inNestedWorktree(cwd: string, repo: string): Promise<boolean> {
+  for (let dir = cwd; dir !== repo && inside(dir, repo); dir = dirname(dir)) {
+    try {
+      if ((await lstat(join(dir, '.git'))).isFile()) return true
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'ENOENT') return false
+    }
+  }
+  return false
+}
+
+/** True when `cwd` is in the checkout itself, not in a worktree nested in it. */
+async function usesCheckout(cwd: string, repo: string): Promise<boolean> {
+  return inside(cwd, repo) && !(await inNestedWorktree(cwd, repo))
 }
 
 function isGitComm(comm: string): boolean {
@@ -36,7 +57,7 @@ export async function scanProc(repo: string, procRoot: string): Promise<boolean 
     }
     if (!isGitComm(comm)) continue
     try {
-      if (inside(await readlink(join(procRoot, pid, 'cwd')), repo)) return true
+      if (await usesCheckout(await readlink(join(procRoot, pid, 'cwd')), repo)) return true
     } catch {
       return true
     }
@@ -53,9 +74,10 @@ async function scanLsof(repo: string, run: RunProcess): Promise<boolean> {
   const result = await run('lsof', ['-a', '-c', 'git', '-d', 'cwd', '-Fn'])
   if (noMatch(result)) return false
   if (result.code !== 0) throw new Error(`lsof exited ${result.code}`)
-  return result.stdout
-    .split('\n')
-    .some((line) => line.startsWith('n') && inside(line.slice(1), repo))
+  for (const line of result.stdout.split('\n')) {
+    if (line.startsWith('n') && (await usesCheckout(line.slice(1), repo))) return true
+  }
+  return false
 }
 
 async function isGitProcess(procRoot: string, pid: string): Promise<boolean> {
@@ -101,7 +123,7 @@ async function lsofHoldsLock(lock: string, run: RunProcess): Promise<boolean> {
 }
 
 /**
- * True when a git process has its working directory in the repository or any process holds the lock
+ * True when a git process has its working directory in the checkout (not in a worktree nested in it) or any process holds the lock
  * file open. Uses `/proc` on Linux and `lsof` elsewhere; any error counts as "in use".
  */
 export function defaultGitProcessCheck(run: RunProcess, procRoot = '/proc'): GitProcessCheck {

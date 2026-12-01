@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, rm, symlink, utimes, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readdir, rm, symlink, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -45,6 +45,7 @@ describe('supervisor git-locks', () => {
     const young = await lock('a', 'shallow.lock', '', -30)
     const old = await lock('a', 'index.lock', 'x', 601)
     const fresh = await lock('a', 'HEAD.lock', 'x', 599)
+    await chmod(fresh, 0o444)
     await lock('a', 'notalock', 'x', 9999)
     await mkdir(join(root, 'a', '.git', 'dir.lock'))
     await lock('skip', 'config.lock', '', 9999)
@@ -68,6 +69,7 @@ describe('supervisor git-locks', () => {
         path: join(root, 'a', '.git', 'HEAD.lock'),
         size: 1,
         mtime: '2026-06-01T11:50:01.000Z',
+        mode: '0444',
         ageSeconds: 599,
         gitProcess: false,
         removable: false,

@@ -10,7 +10,7 @@ const GIT_LOCKS_HELP = `Usage: supervisor git-locks [--remove-safe] [--json]
 
 Lists the top-level .git/*.lock files of every configured checkout (each scope's
 <checkoutRoot>/<name>, limited to the scope's repos and excludedRepos). A lock is removable when
-no git process has its working directory in the repository, none of the current user's processes holds the lock file open
+no git process has its working directory in the checkout (a process in a worktree nested in it, such as .claude/worktrees/x, does not count), none of the current user's processes holds the lock file open
 (git does until it commits), AND the lock is old enough: a 0-byte lock at least
 ${EMPTY_STALE_SECONDS} seconds old, or a non-empty lock at least ${STALE_SECONDS / 60} minutes old.
 When processes cannot be inspected, the lock is treated as in use.
@@ -24,7 +24,7 @@ Run it as a whole command line so it sees the host filesystem: inside the Claude
 never reported here.
 
 Output is one line per lock, or with --json one object, {"locks": [{"repo", "path", "size",
-"mtime", "ageSeconds", "gitProcess", "removable", "removed"}]}. Exit 0 on success, 1 on an error, 2 on a bad option.
+"mtime", "mode", "ageSeconds", "gitProcess", "removable", "removed"}]}. Exit 0 on success, 1 on an error, 2 on a bad option.
 
 Options:
   --remove-safe            Delete the removable locks

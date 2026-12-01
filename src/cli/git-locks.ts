@@ -13,6 +13,7 @@ export interface LockReport {
   path: string
   size: number
   mtime: string
+  mode: string
   ageSeconds: number
   gitProcess: boolean
   removable: boolean
@@ -70,7 +71,7 @@ export async function checkGitLocks(
   const reports: LockReport[] = []
   for (const [dir, { repo, report }] of await findCheckouts(scopes)) {
     const gitDir = join(dir, '.git')
-    const locks: { path: string; size: number; mtimeMs: number }[] = []
+    const locks: { path: string; size: number; mtimeMs: number; mode: string }[] = []
     for (const name of (await listDir(gitDir)).filter((entry) => entry.endsWith('.lock')).sort()) {
       const path = join(gitDir, name)
       let info
@@ -80,7 +81,13 @@ export async function checkGitLocks(
         if ((error as { code?: string }).code === 'ENOENT') continue // git removed it meanwhile
         throw error
       }
-      if (info.isFile()) locks.push({ path, size: info.size, mtimeMs: info.mtimeMs })
+      if (info.isFile())
+        locks.push({
+          path,
+          size: info.size,
+          mtimeMs: info.mtimeMs,
+          mode: (info.mode & 0o7777).toString(8).padStart(4, '0'),
+        })
     }
     if (locks.length === 0) continue
     for (const lock of locks) {
@@ -95,6 +102,7 @@ export async function checkGitLocks(
         path: lock.path,
         size: lock.size,
         mtime: new Date(lock.mtimeMs).toISOString(),
+        mode: lock.mode,
         ageSeconds,
         gitProcess: active,
         removable,
