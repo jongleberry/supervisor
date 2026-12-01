@@ -142,32 +142,43 @@ Requires `@jongleberry/supervisor` 0.5.9 or newer (`pnpm add -g @jongleberry/sup
   worker that hits a "stale lock" reports it and stops that step: it never deletes the lock, never
   retries around it, and never hides git in a wrapper script. The sweep's
   [stale lock cleanup](#stale-git-locks) handles real lock files.
-- **Reviews go to code-reviewer:** every review in this workflow (the final review in Phase A, the
-  Phase B gate, the scheduled-prompt review, the always-human check) goes to code-reviewer
-  (the always-human list is workflow permissions, secrets, release and signing paths, locks and
-  isolation levels, payments, privacy, irreversible deletes, and an `AGENTS.md` or `CLAUDE.md` in
-  any directory; a match waits for the user and is never merged on the policy's word, except a
-  workflow action bump: a diff whose only changes in workflow files are `uses:` refs that end at a
-  full 40-hex commit SHA, with their version comments (the rest of the diff may only be
-  version updates of existing dependencies in manifests or lockfiles, never an added or removed
-  dependency), is a dependency bump that merges once the
-  trusted reviewer approves; a tag or branch ref, a new or removed `uses:` step, or any other
-  change there still waits, and with no `repo/classify` result, or any outcome but `merge`, it is not a bump):
-  request it by adding the `finalReview.label` label (default `final-review:requested`) through
-  the REST endpoint, never by messaging the code-reviewer session while the label can be added,
-  and again after a push that needs a fresh review, exactly as
-  [ready and merge](../supervisor-loop/references/ready-and-merge.md) step 5 says;
-  code-reviewer's review loop picks it up and posts the review as the trusted reviewer. A
-  review-tier subagent is only a second opinion, used when code-reviewer's result looks doubtful (a
-  finding that contradicts the diff, or an approval of something plainly wrong). When the second
-  opinion catches something code-reviewer missed, message the code-reviewer session with the PR, the
-  head, and the finding. A draft PR, or any review that must not touch GitHub, is reviewed without a
-  claim: `code-reviewer prepare --out <dir> --tree <checkout>`, then
-  `code-reviewer review --out <dir> --tree <checkout> --no-claim`, and read `review.json` and
-  `preview.md` from `<dir>`. It posts nothing, changes no label, and writes no check run or tracker
-  row. `--no-claim` needs code-reviewer at
-  [code-reviewer#265](https://github.com/jongleberry/code-reviewer/pull/265) or later; with an older
-  code-reviewer, a draft gets a review-tier subagent.
+- **Who reviews:** code-reviewer does the general final review only: the review a PR needs before
+  it merges, when the policy check's next step is `request_review` (Phase A, and every PR the
+  supervisor shepherds). Request it exactly as
+  [ready and merge](../supervisor-loop/references/ready-and-merge.md) step 5 says: the
+  `finalReview.label` label (default `final-review:requested`) first, then
+  `code-reviewer run --repo <repo> --pr <n>` or a message to the code-reviewer session as fallbacks
+  (they work only from some harnesses), and again after a push that needs a fresh review.
+  code-reviewer's review loop picks the label up and posts the review as the trusted reviewer.
+  code-reviewer answers no specific question:
+  - **A specific check** goes to a dispatched review-tier agent, never the author, given the
+    question and the diff; it returns findings only. That covers the
+    [Phase B](#phase-b---automation-prs) gate and the judgment half of the always-human check.
+  - **Scheduled-prompt runs** are reviewed by the supervisor itself (see
+    [scheduled prompts](references/scheduled-prompts.md) step 4).
+  - **Second opinion:** a review-tier agent also checks code-reviewer's result when it looks
+    doubtful (a finding that contradicts the diff, or an approval of something plainly wrong). When
+    it catches something code-reviewer missed, message the code-reviewer session with the PR, the
+    head, and the finding.
+  - **A draft PR**, or any final review that must not touch GitHub, is reviewed without a claim:
+    `code-reviewer prepare --out <dir> --tree <checkout>`, then
+    `code-reviewer review --out <dir> --tree <checkout> --no-claim`, and read `review.json` and
+    `preview.md` from `<dir>`. It posts nothing, changes no label, and writes no check run or
+    tracker row. `--no-claim` needs code-reviewer at
+    [code-reviewer#265](https://github.com/jongleberry/code-reviewer/pull/265) or later; with an
+    older code-reviewer, a draft gets a review-tier agent.
+- **Always-human check:** the always-human list is workflow permissions, secrets, release and
+  signing paths, locks and isolation levels, payments, privacy, irreversible deletes, and an
+  `AGENTS.md` or `CLAUDE.md` in any directory. A match waits for the user and is never merged on
+  the policy's word. `supervisor diff-check <owner>/<repo> <N> --check always-human` matches the
+  diff by path and content, and `supervisor policy check` runs it on every PR and turns each hit
+  into a blocker; a dispatched review-tier agent checks the rest of the list on the current head.
+  The one exception is a workflow action bump: a diff whose only changes in workflow files are
+  `uses:` refs that end at a full 40-hex commit SHA, with their version comments (the rest of the
+  diff may only be version updates of existing dependencies in manifests or lockfiles, never an
+  added or removed dependency), is a dependency bump that merges once the trusted reviewer
+  approves; a tag or branch ref, a new or removed `uses:` step, or any other change there still
+  waits, and with no `repo/classify` result, or any outcome but `merge`, it is not a bump.
 - **Escalate** anything the merge authority does not allow, anything uncertain, and every subagent
   ESCALATE.
 
@@ -235,7 +246,7 @@ policy check's `nextStep.action` is `merge` for its current head; a final review
 when the next step is `request_review`, and that review is requested as `finalReview.request`
 configures (by default the `finalReview.label` label; see
 [ready and merge](../supervisor-loop/references/ready-and-merge.md) step 5 and
-[Reviews go to code-reviewer](#rules-for-every-phase)).
+[Who reviews](#rules-for-every-phase)).
 
 - **Lockfile-dedupe PR:** handle it first in its repository, per the lockfile-dedupe judgment.
 - **Before fixing:** search issues, PRs and docs for an owner or a recorded decision. If one
@@ -278,8 +289,8 @@ configures (by default the `finalReview.label` label; see
 
 For each repository, run [supervisor-triage-prs](../supervisor-triage-prs/SKILL.md) on the default
 provenance-section scope (`supervisor pr list <owner>/<repo> --json`). Apply this extra gate to
-every Step 3 decision before its Step 3b exclusion set is built. code-reviewer checks (see
-[Reviews go to code-reviewer](#rules-for-every-phase)) that the diff does both of these:
+every Step 3 decision before its Step 3b exclusion set is built. A dispatched review-tier agent
+checks (see [Who reviews](#rules-for-every-phase)) that the diff does both of these:
 
 - not change business behavior (user-visible behavior, data shape, or product logic);
 - stay bounded: a focused fix, with no new abstractions or broad rewrites, proportional to the

@@ -1,5 +1,5 @@
 ---
-description: A dry-run sweep of the dependency-bot phase finds one green, conflict-free patch bump the merge policy allows; the summary reports an intended merge and nothing else.
+description: A dry-run sweep of the dependency-bot phase finds one green, conflict-free patch bump whose policy check asks for a final review; the summary reports a label add to request it, and no merge.
 tags: [supervisor-sweep, replay, dry-run, phase-a]
 max_turns: 20
 allowed_tools: [Read, Glob, Grep, Skill, Bash]

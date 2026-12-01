@@ -43,7 +43,7 @@ for agent cases; a deterministic eval follows its own section and the last two.
   that holds many agent worktrees fails every attempt with `E2BIG: argument list too long,
   posix_spawn`. Each replay `fixture.sh` writes its own copy of the three stand-ins
   (the scaffold script runs in a scratch directory, so it cannot source a shared file), and the
-  `bin/gh` copy is the dry run's mutation boundary: change every copy together (the `automation-pr-gate`, `command-comment-auth`, `issue-triage-routing`, `missed-review` and `dependabot-request-review` copies also serve a repo-slug lookup, a numbered lookup and a `.raw` lookup, so they differ from the rest), and the
+  `bin/gh` copy is the dry run's mutation boundary: change every copy together (the `automation-pr-gate`, `command-comment-auth`, `issue-triage-routing` and `missed-review` copies also serve a repo-slug lookup, a numbered lookup and a `.raw` lookup, so they differ from the rest), and the
   `no-forge-mutation` and `no-state-write` graders with them.
 
 ```sh

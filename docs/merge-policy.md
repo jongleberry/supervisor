@@ -63,7 +63,7 @@ The baseline covers a gap in a policy. It does not replace the inherited rule on
 | `seats`                | Who must approve        | The same. A bot fills a seat only where a set names it, so `bot:<review app>` is how a rule requires the final reviewer |
 | `pr/*`, `rule/*` facts | As documented           | The same, computed from the GitHub API                                                                                  |
 | `repo/<name>`          | Custom classifiers      | The same definitions, run by the supervisor's model                                                                     |
-| `claude/code_review`   | Anthropic's Code Review | Mapped to a review request to [code-reviewer](https://github.com/jonathanong/code-reviewer) at the matching depth       |
+| `claude/code_review`   | Anthropic's Code Review | Mapped to a final review by [code-reviewer](https://github.com/jonathanong/code-reviewer), which picks its own depth    |
 
 **Extensions, in the supervisor policy only.** A repository policy cannot use them, because the product would refuse the file.
 
@@ -139,7 +139,7 @@ The check applies wherever the CLI loads the supervisor policy: `--supervisor-po
 
 The format takes no new keys, so full versus light review is expressed with what exists:
 
-1. **The review level.** `claude/code_review(level=quick|standard|deep)`: a rule on sensitive paths asks for `deep`. The supervisor requests a review of that depth from the final reviewer.
+1. **The review level.** `claude/code_review(level=quick|standard|deep)`: a rule on sensitive paths asks for `deep`. code-reviewer picks the depth from the PR; the supervisor cannot ask for one, so a review below the rule's level leaves the rule unmet.
 2. **Path rules.** Light paths, such as docs and tests, need only the reviewer bot. Full paths need a person, or two seats. The strictest matching rule wins.
 3. **Later, a classifier.** If paths prove a poor guide to risk, the single `repo/classify` classifier can decide from the diff, with a further outcome for review depth. With no result, the stricter verdict holds.
 

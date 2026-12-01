@@ -43,7 +43,8 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
      - **How:** `finalReview.request` lists the ways, tried in this order: `label`, then `session`.
        An empty list requests nothing and writes no `escalations` record, so the PR stays
        `awaiting-final-review` until a person requests the review. With `label` listed, add the label and never message the
-       session unless the label cannot be added (for example, no permission). `session` alone
+       session unless the label cannot be added (for example, no permission). The fallbacks reach
+       code-reviewer only from some harnesses. `session` alone
        means message the session. `<label>` below is `finalReview.label`, default
        `final-review:requested`.
      - **Label:** add it with
@@ -62,7 +63,7 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
        session) with the PR, head and `nextStep.depth`, or run
        `code-reviewer run --repo <repo> --pr <n>`.
      - A draft, or any review that must not touch GitHub, uses the `--no-claim` path in the
-       sweep's [Reviews go to code-reviewer](../../supervisor-sweep/SKILL.md#rules-for-every-phase)
+       sweep's [Who reviews](../../supervisor-sweep/SKILL.md#rules-for-every-phase)
        rule instead. The label add and the session message are mutations: `--dry-run` reports them
        ("would add `<label>`") and runs neither.
      - Either way leave the PR ready and report `awaiting-final-review`. A later sweep reruns the
