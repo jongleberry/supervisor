@@ -60,7 +60,7 @@ describe('supervisor pr ownership with long comment histories', () => {
       },
     )
     expect(res.stdout).toBe(
-      '#2  PR 2\n  unowned: no provenance comment\n#4  PR 4\n  unowned: no provenance comment\n',
+      '#2  PR 2\n  unowned: no usable provenance\n#4  PR 4\n  unowned: no usable provenance\n',
     )
   })
 

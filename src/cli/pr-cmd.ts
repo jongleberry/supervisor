@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util'
 import { resolvePrAudit } from '../config/pr-audit.js'
 import { REPOSITORY } from '../policy/facts-gh.js'
 import { readPull } from '../pr/github.js'
+import { removeProvenanceSection } from '../pr/provenance-section.js'
 import { auditPr, formatAudit } from '../pr/pr-audit.js'
 import { listProvenancePulls } from '../pr/list.js'
 import { runOwnership } from './pr-ownership-cmd.js'
@@ -13,10 +14,10 @@ const PR_HELP = `Usage: supervisor pr list <owner>/<repo> [--json]
        supervisor pr audit <owner>/<repo> <pr> [--json]
        supervisor pr ownership <owner>/<repo> --sessions <file> [--apply-taxonomy --pr <N>...] [--json]
 
-Lists open pull requests in <owner>/<repo> that carry a supervisor provenance comment
-posted by the pull request's author (a comment whose first line is
-"<!-- supervisor:provenance v1 -->"). Paginates both pull requests and comments through
-the GitHub GraphQL API.
+Lists open pull requests in <owner>/<repo> whose description holds a supervisor
+provenance section (opened by "<!-- supervisor:provenance v1 -->"), or, for older pull
+requests, a provenance comment posted by the author (a comment whose first line is that
+marker). Paginates through the GitHub GraphQL API.
 
 Output is one line per pull request ("<owner>/<repo>#<N>  <title>", with "[draft] " for
 drafts) sorted by pull request number, or one JSON array with --json.
@@ -109,7 +110,14 @@ async function runAudit(args: string[], io: CliIo): Promise<number> {
   try {
     const pull = await readPull(io.runProcess, repository, pr)
     const { route, limit } = await resolvePrAudit(io.env, process.cwd(), repository)
-    const audit = await auditPr(io.runProcess, repository, pr, pull.body, route, limit)
+    const audit = await auditPr(
+      io.runProcess,
+      repository,
+      pr,
+      removeProvenanceSection(pull.body),
+      route,
+      limit,
+    )
     if (json) {
       io.stdout(`${dumps({ ...audit })}\n`)
     } else {

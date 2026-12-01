@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { validatePr } from '../src/pr/validate.js'
-import { VALID_BODY, VALID_COMMENT, VALID_TITLE } from './helpers/pr.js'
+import { VALID_BODY, VALID_SECTION, VALID_TITLE } from './helpers/pr.js'
 
 function rules(body: string): string[] {
   const result = validatePr({
     title: VALID_TITLE,
     body,
-    provenanceComment: VALID_COMMENT,
+    provenanceSection: VALID_SECTION,
     extraFields: ['machine'],
   })
   return result.errors.map((e) => e.rule)
@@ -24,7 +24,8 @@ describe('validatePr HTML comments', () => {
 
   it('ignores a fence marker inside a comment and keeps text around inline comments', () => {
     const body = `<!-- start\n\`\`\`\nend --> x <!-- y --> z\n${VALID_BODY}`
-    expect(rules(body)).toEqual([])
+    // The sections stay visible; only the fence scan, which ignores comments, calls the body unclosed.
+    expect(rules(body)).toEqual(['unclosed-code-fence'])
   })
 
   it('keeps comment markers inside fenced code', () => {

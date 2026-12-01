@@ -6,15 +6,15 @@ Agents leave GitHub saying who is working on what and where it fits. The supervi
 
 ## Claims
 
-A claim is a provenance comment an agent posts when it opens a PR or picks up an issue. It has one fixed shape, so a script can parse it:
+A claim is the provenance section in a PR description, which an agent adds when it opens a PR or takes one over. It sits in a collapsed `<details>` block with the summary `Provenance`, and supervisor posts no provenance comment. It has one fixed shape, so a script can parse it:
 
 - harness and harness version
 - model or models
 - session id
-- role: author, shepherd or reviewer
+- role: author or shepherd (a review never claims ownership)
 - any further fields a scope's config adds, such as the machine
 
-**One writer.** The MCP tools `pr_create` and `pr_update` render the comment, so its format cannot drift between repositories, and `pr_validate` checks descriptions and provenance comments before a push. The fixed comment format begins with `<!-- supervisor:provenance v1 -->` followed by `- <field>: <value>` lines for `harness`, `version`, `models`, `session`, `role`, and any extra fields configured for the repository scope in supervisor config. Credentials are stripped before writing, and `pr_create` and `pr_update` inherit the linked issue's open milestone and open projects. See [skills/supervisor-pr/SKILL.md](../skills/supervisor-pr/SKILL.md).
+**One writer.** The MCP tools `pr_create` and `pr_update` render the section, so its format cannot drift between repositories, and `pr_validate` checks descriptions and provenance sections before a push. The section begins with `<!-- supervisor:provenance v1 -->`, ends with `<!-- /supervisor:provenance -->`, and holds `- <field>: <value>` lines for `harness`, `version`, `models`, `session`, `role`, and any extra fields configured for the repository scope in supervisor config. `pr_update` replaces the section in place, so a shepherd's update makes the description name the current owner; a body that already has a `Provenance` details block gets the section inside it. Readers take the claim from the description and, for a PR opened before this change, fall back to the latest marker comment from the PR's author. Credentials are stripped before writing, and `pr_create` and `pr_update` inherit the linked issue's open milestone and open projects. See [skills/supervisor-pr/SKILL.md](../skills/supervisor-pr/SKILL.md).
 
 **Reconciliation.** Each sweep matches claims against the live agents:
 

@@ -269,7 +269,7 @@ when the next step is `request_review`, and that review goes to code-reviewer (s
 ## Phase B - Automation PRs
 
 For each repository, run [supervisor-triage-prs](../supervisor-triage-prs/SKILL.md) on the default
-provenance-comment scope (`supervisor pr list <owner>/<repo> --json`). Apply this extra gate to
+provenance-section scope (`supervisor pr list <owner>/<repo> --json`). Apply this extra gate to
 every Step 3 decision before its Step 3b exclusion set is built. code-reviewer checks (see
 [Reviews go to code-reviewer](#rules-for-every-phase)) that the diff does both of these:
 
@@ -281,7 +281,7 @@ A PR that fails the gate, or that the review is unsure about, joins the exclusio
 escalated. The merge policy covers merging, not closing. Every `CLOSE` decision also joins the
 exclusion set and is escalated with its reason, so `supervisor-triage-prs` closes nothing in this
 phase. Only PRs that pass the gate get `--merge`, and each still merges only when the merge authority
-allows its head. The provenance comment only selects this phase's queue. It grants no merge
+allows its head. The provenance section only selects this phase's queue. It grants no merge
 authority.
 
 ## Phase C - Intake queue
@@ -416,17 +416,18 @@ pass it in:
    machine, and take each worker's session id.
 2. Call `ListAgents` for the Claude sessions of this machine.
 3. Write the ids as one JSON array to a file in the scratchpad (strings, or objects with an
-   `id`). The ids must be in the form a provenance comment's `session` field records. If a source
+   `id`). The ids must be in the form a provenance section's `session` field records. If a source
    could not be read, stop here and report that: a list missing a machine would make its claims
    look stale. An empty list is refused. agent-blackboard records only friction, so it is never a
    session source.
 4. Run `supervisor pr ownership <owner>/<repo> --sessions <file> --json`.
 
-- `stale`: the PR's latest author or shepherd provenance comment names a session that is not live.
-  Before routing it, read the PR's latest provenance comment and the live session list again: a
-  session that started after the list was written may now own it. Only if no live session does,
+- `stale`: the PR's provenance section (for an older PR, its latest author or shepherd provenance comment)
+  names a session that is not live. Before routing it, reread the description's provenance section
+  and, when it has no usable section, the latest author or shepherd provenance comment too, then
+  the live session list: a session that started after the list was written may now own it. Only if no live session does,
   route it as unowned work, to the owner of its area if there is one.
-- `unowned`: no provenance comment from the PR's author, so no owner is known. Report it and never
+- `unowned`: no provenance section (or older author comment), so no owner is known. Report it and never
   guess one; pick it up only under the loop's rules for unowned work.
 - `drift`: the PR's milestone or open projects differ from those of the issues it closes. Add
   `--apply-taxonomy --pr <N>` (repeat `--pr`) to write the missing milestone (only when the PR

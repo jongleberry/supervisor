@@ -1,23 +1,24 @@
 import { PrToolError } from './gh-client.js'
-import { upsertProvenanceComment } from './comments.js'
-import type { PullRef } from './github.js'
+import { readPull, updatePull, type PullDetails, type PullRef } from './github.js'
 import {
-  renderProvenanceComment,
+  PROVENANCE_END_MARKER,
+  renderProvenanceLines,
   sanitizeProvenanceInput,
   type ProvenanceInput,
 } from './provenance.js'
+import { applyProvenanceSection, removeProvenanceSection } from './provenance-section.js'
 import { stripCredentials } from './redact.js'
 import { applyIssueTaxonomy, readIssueTaxonomy, type IssueTaxonomy } from './taxonomy.js'
-import { extractClosingIssue, validatePr } from './validate.js'
+import { extractClosingIssue } from './body-text.js'
+import { validatePr } from './validate.js'
 import type { RunProcess } from '../state/process.js'
 
 export interface PrWriteResult {
   repository: string
   pr: number
   url: string
-  provenanceCommentId: number
-  provenanceCommentUrl: string
-  provenanceComment: string
+  /** The provenance section as written in the description. */
+  provenance: string
   redacted: boolean
   inherited: {
     issue: number | null
@@ -28,8 +29,9 @@ export interface PrWriteResult {
 
 export interface PreparedPrWrite {
   title: string
+  /** The description to write, with the provenance section in it. */
   body: string
-  provenanceComment: string
+  provenance: string
   redacted: boolean
   linkedIssue: number | undefined
   taxonomy: IssueTaxonomy
@@ -50,26 +52,30 @@ export async function preparePrWrite(
   const cleanBody = stripCredentials(params.body)
   const cleanProv = sanitizeProvenanceInput(params.provenance)
   const redacted = cleanTitle.redacted || cleanBody.redacted || cleanProv.redacted
-  const provenanceComment = renderProvenanceComment(cleanProv.input, params.extraFields)
+  const lines = renderProvenanceLines(cleanProv.input, params.extraFields)
+  // Supervisor renders the section: a complete copy in the caller's body is replaced where it
+  // stands (validation sees the body without it), and a stray marker left behind fails validation.
+  const callerBody = removeProvenanceSection(cleanBody.text)
   const validation = validatePr({
     title: cleanTitle.text,
-    body: cleanBody.text,
-    provenanceComment,
+    body: callerBody,
+    provenanceSection: lines,
     extraFields: params.extraFields,
   })
   if (!validation.valid) {
     const details = validation.errors.map((e) => `- [${e.rule}] ${e.message}`).join('\n')
     throw new PrToolError('validation-failed', `PR validation failed:\n${details}`)
   }
-  const linkedIssue = params.issue ?? extractClosingIssue(cleanBody.text, params.repository)
+  const linkedIssue = params.issue ?? extractClosingIssue(callerBody, params.repository)
   const taxonomy: IssueTaxonomy =
     linkedIssue !== undefined
       ? await readIssueTaxonomy(runProcess, params.repository, linkedIssue)
       : { milestone: null, projects: [] }
+  const provenance = `${lines}\n${PROVENANCE_END_MARKER}`
   return {
     title: cleanTitle.text,
-    body: cleanBody.text,
-    provenanceComment,
+    body: applyProvenanceSection(cleanBody.text, provenance),
+    provenance,
     redacted,
     linkedIssue,
     taxonomy,
@@ -80,24 +86,14 @@ export async function finishPrWrite(
   repository: string,
   pull: PullRef,
   prepared: PreparedPrWrite,
-  createOnly: boolean,
   runProcess: RunProcess,
 ): Promise<PrWriteResult> {
-  const comment = await upsertProvenanceComment(
-    runProcess,
-    repository,
-    pull.number,
-    prepared.provenanceComment,
-    createOnly,
-  )
   await applyIssueTaxonomy(runProcess, repository, pull.number, pull.nodeId, prepared.taxonomy)
   return {
     repository,
     pr: pull.number,
     url: pull.url,
-    provenanceCommentId: comment.id,
-    provenanceCommentUrl: comment.url,
-    provenanceComment: prepared.provenanceComment,
+    provenance: prepared.provenance,
     redacted: prepared.redacted,
     inherited: {
       issue: prepared.linkedIssue ?? null,
@@ -105,4 +101,35 @@ export async function finishPrWrite(
       projects: prepared.taxonomy.projects,
     },
   }
+}
+
+/**
+ * Writes the prepared description of pull request `pr`, returning the pull request. With nothing
+ * to change it writes nothing. When `bodyRead` is true the body was read from GitHub rather than
+ * supplied, so the PATCH would overwrite whatever is saved now: re-read right before it and fail
+ * on a difference. GitHub REST has no conditional PATCH, so the window left is the gap between
+ * that re-read and the PATCH.
+ */
+export async function writeDescription(
+  run: RunProcess,
+  repository: string,
+  pr: number,
+  title: string | undefined,
+  prepared: PreparedPrWrite,
+  existing: PullDetails | undefined,
+  bodyRead: boolean,
+): Promise<PullRef> {
+  if (existing !== undefined && title === undefined && prepared.body === existing.body) {
+    return existing
+  }
+  if (bodyRead && (await readPull(run, repository, pr)).body !== existing!.body) {
+    throw new PrToolError(
+      'conflict',
+      `The description of ${repository}#${pr} changed since it was read; retry.`,
+    )
+  }
+  return await updatePull(run, repository, pr, {
+    ...(title !== undefined ? { title } : {}),
+    body: prepared.body,
+  })
 }

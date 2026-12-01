@@ -4,6 +4,7 @@ import { hasProvenanceMarker } from './comments.js'
 import { PrToolError } from './gh-client.js'
 import { parsePageInfo, runGraphql } from './list.js'
 import { readProjectPage } from './ownership-projects.js'
+import { bodyClaim, sectionField } from './provenance-section.js'
 
 const OPEN_PULLS_QUERY = [
   'query($owner: String!, $repo: String!, $cursor: String) {',
@@ -30,7 +31,7 @@ const OLDER_COMMENTS_QUERY = [
   '}',
 ].join('\n')
 
-/** The session a provenance comment names as holding the pull request. */
+/** The session a provenance section (or an older provenance comment) names as holding the pull request. */
 export interface PullOwner {
   session: string
   role: string
@@ -47,7 +48,7 @@ export interface OpenPull {
   milestone: { number: number; title: string } | null
   /** Null when the projects could not be read: project drift is then unknown. */
   projects: Array<{ id: string; title: string }> | null
-  /** Null when the pull request has no usable provenance comment: nobody is known to own it. */
+  /** Null when the pull request has no usable provenance claim: nobody is known to own it. */
   owner: PullOwner | null
 }
 
@@ -55,13 +56,10 @@ function bad(message: string): never {
   throw new PrToolError('gh-invalid-response', `gh api graphql returned ${message}`)
 }
 
-const field = (body: string, name: string): string =>
-  new RegExp(`^- ${name}:[ \\t]*(.*?)[ \\t]*$`, 'm').exec(body)?.[1] ?? ''
-
 /**
- * The owner a pull request's own provenance comments name: the latest one by its author whose
- * role is author or shepherd and that names a session. A reviewer's comment never claims the
- * pull request, and nothing is guessed when no comment qualifies.
+ * The owner a pull request's own provenance comments name (the fallback for pull requests opened
+ * before provenance moved into the description): the latest one by its author whose role is
+ * author or shepherd and that names a session. Nothing is guessed when no comment qualifies.
  */
 function ownerOf(comments: unknown[], prAuthor: string): PullOwner | null {
   for (const node of comments.toReversed()) {
@@ -69,8 +67,8 @@ function ownerOf(comments: unknown[], prAuthor: string): PullOwner | null {
     const login = isObject(node.author) ? node.author.login : undefined
     if (typeof login !== 'string' || login.toLowerCase() !== prAuthor) continue
     if (!hasProvenanceMarker(node.body)) continue
-    const role = field(node.body, 'role')
-    const session = field(node.body, 'session')
+    const role = sectionField(node.body, 'role')
+    const session = sectionField(node.body, 'session')
     if ((role === 'author' || role === 'shepherd') && session !== '') return { session, role }
   }
   return null
@@ -105,7 +103,8 @@ function parsePull(repository: string, node: unknown): ParsedPull {
   const info = node.comments.pageInfo
   const before = isObject(info) && info.hasPreviousPage === true ? info.startCursor : undefined
   const login = typeof author === 'string' ? author.toLowerCase() : undefined
-  const owner = login === undefined ? null : ownerOf(node.comments.nodes, login)
+  const owner =
+    bodyClaim(node.body) ?? (login === undefined ? null : ownerOf(node.comments.nodes, login))
   const pull = {
     repository,
     number: node.number,

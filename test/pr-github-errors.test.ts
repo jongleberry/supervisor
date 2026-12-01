@@ -28,7 +28,7 @@ afterAll(async () => {
 })
 
 describe('PR GitHub error and malformed payload handling', () => {
-  it('redacts tokens in gh stderr and handles malformed pull, comment, and issue payloads', async () => {
+  it('redacts tokens in gh stderr and handles malformed pull and issue payloads', async () => {
     const env = { SUPERVISOR_CONFIG: configPath }
     const secret = 'ghp_1234567890abcdefghijklmnop123456'
     const ghError = createFakeGh(() => ({ code: 1, stdout: '', stderr: `auth failed ${secret}` }))
@@ -125,50 +125,5 @@ describe('PR GitHub error and malformed payload handling', () => {
     expect(badBranch.isError).toBe(true)
     expect(badBranch.structuredContent).toEqual({ code: 'gh-invalid-response' })
     expect(textContent(badBranch)).toContain('no default branch')
-
-    for (const [label, commentStdout, expected] of [
-      ['non-object line', '"str"\n', 'returned a non-object item'],
-      ['invalid line JSON', '{bad\n', 'returned invalid JSON'],
-    ] as const) {
-      const gh = createFakeGh((args) =>
-        args.includes(`repos/${REPO}/pulls/1`)
-          ? okJson({ number: 1, url: 'u', nodeId: 'n' })
-          : { code: 0, stdout: commentStdout, stderr: '' },
-      )
-      const res = await callMcpTool(
-        'pr_update',
-        {
-          repository: REPO,
-          pr: 1,
-          title: VALID_TITLE,
-          body: VALID_BODY,
-          provenance: VALID_PROVENANCE,
-        },
-        { env, runProcess: gh.run },
-      )
-      expect(res.isError, label).toBe(true)
-      expect(res.structuredContent, label).toEqual({ code: 'gh-invalid-response' })
-      expect(textContent(res), label).toContain(expected)
-    }
-
-    const badCommentRef = createFakeGh((args) => {
-      if (args.includes(`repos/${REPO}/pulls/1`))
-        return okJson({ number: 1, url: 'u', nodeId: 'n' })
-      if (args.includes('--paginate')) return { code: 0, stdout: '', stderr: '' }
-      return okJson({ bad: true })
-    })
-    const bcrRes = await callMcpTool(
-      'pr_update',
-      {
-        repository: REPO,
-        pr: 1,
-        title: VALID_TITLE,
-        body: VALID_BODY,
-        provenance: VALID_PROVENANCE,
-      },
-      { env, runProcess: badCommentRef.run },
-    )
-    expect(bcrRes.isError).toBe(true)
-    expect(textContent(bcrRes)).toContain('unexpected comment payload')
   })
 })

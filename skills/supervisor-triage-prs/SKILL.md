@@ -1,6 +1,6 @@
 ---
 name: supervisor-triage-prs
-description: Use when asked to triage, review, or clean up a repository's open pull requests - by number, author, label, title, or the default provenance-comment queue - and from supervisor-sweep Phase B. Reviews each PR, merges the good ones the merge policy allows through pr-shepherd, and closes the rest. A PR whose owner session is known goes to that owner for fixes; the supervisor does not fix it itself.
+description: Use when asked to triage, review, or clean up a repository's open pull requests - by number, author, label, title, or the default provenance-section queue - and from supervisor-sweep Phase B. Reviews each PR, merges the good ones the merge policy allows through pr-shepherd, and closes the rest. A PR whose owner session is known goes to that owner for fixes; the supervisor does not fix it itself.
 ---
 
 # Supervisor: triage pull requests
@@ -20,9 +20,9 @@ value. The supervisor's configuration (see
 [supervisor-loop](../supervisor-loop/references/config.md)) supplies the merge policy and how a final
 review is requested.
 
-- **Default queue:** open PRs carrying a supervisor provenance comment (one whose body begins with
-  `<!-- supervisor:provenance v1 -->`), selected by `supervisor pr list <owner>/<repo> --json`. The
-  provenance comment only defines the default scope and grants no merge authority.
+- **Default queue:** open PRs carrying a supervisor provenance section in the description (opened by
+  `<!-- supervisor:provenance v1 -->`; older PRs carry a comment with it instead), selected by `supervisor pr list <owner>/<repo> --json`. The
+  provenance section only defines the default scope and grants no merge authority.
 - **Orphan-issue rules:** the labels or title prefix that identify automation-created issues, and
   the label that marks intentional PR-free backlog items.
 - **Prompt-source paths:** the exact paths that may be edited from PR-creation feedback, and the
@@ -62,9 +62,8 @@ review is requested.
 
 ## Step 1 - Resolve scope
 
-With no argument, target every open PR carrying a supervisor provenance comment posted by the PR's
-author (a comment whose first line is `<!-- supervisor:provenance v1 -->`), paginating both pull
-requests and comments:
+With no argument, target every open PR carrying a supervisor provenance section in the description (for
+older PRs, a marker comment from the PR's author):
 
 ```bash
 supervisor pr list <owner>/<repo> --json

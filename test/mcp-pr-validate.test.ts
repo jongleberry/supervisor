@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   callMcpTool,
   VALID_BODY,
-  VALID_COMMENT,
+  VALID_SECTION,
   VALID_PROVENANCE,
   VALID_TITLE,
   writePrConfig,
@@ -39,7 +39,7 @@ describe('MCP pr_validate behavior', () => {
       valid: true,
       errors: [],
       provenanceFields: ['harness', 'version', 'models', 'session', 'role', 'machine'],
-      provenanceComment: VALID_COMMENT,
+      provenance: VALID_SECTION,
     })
 
     const fencedBody = [
@@ -68,7 +68,7 @@ describe('MCP pr_validate behavior', () => {
         repository: REPO,
         title: 'Line1\nLine2',
         body: fencedBody,
-        provenanceComment: `${VALID_COMMENT.replace(/\n/g, '\r\n')}\r\n- harness: dup\r\n- extra: bad`,
+        provenanceSection: `${VALID_SECTION.replace(/\n/g, '\r\n')}\r\n- harness: dup\r\n- extra: bad`,
       },
       { env },
     )
@@ -87,7 +87,7 @@ describe('MCP pr_validate behavior', () => {
         repository: REPO,
         title: VALID_TITLE,
         body: VALID_BODY,
-        provenanceComment: '<!-- supervisor:provenance v1 -->\n- machine:',
+        provenanceSection: '<!-- supervisor:provenance v1 -->\n- machine:',
       },
       { env },
     )

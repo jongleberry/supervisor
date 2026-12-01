@@ -13,7 +13,7 @@ What may merge without a person is written in the format of Claude Approvals' `a
 
 They combine the way the format combines a root file and a directory's file. Where a repository has its own file, that file decides. Of the supervisor's rules, only those marked `nested: inherit` still hold there. So the always-human rules and the final-review seat are inherited rules. A repository file can add its own carve-outs or ask for more, and cannot remove them.
 
-**No label or provenance comment grants merge authority.** The policy alone decides what may merge. A supervisor provenance comment only selects a PR for the triage queue. Labels serve tracking and organization only: no label grants or withholds merge authority, and a policy cannot read one, because anyone with triage access can add a label. A condition that names `pr/labels` fails to load as an unknown fact.
+**No label or provenance section grants merge authority.** The policy alone decides what may merge. A supervisor provenance section only selects a PR for the triage queue. Labels serve tracking and organization only: no label grants or withholds merge authority, and a policy cannot read one, because anyone with triage access can add a label. A condition that names `pr/labels` fails to load as an unknown fact.
 
 A PR that changes a policy file is judged by the default branch's copy, and an inherited rule sends every change to a policy file to a person.
 

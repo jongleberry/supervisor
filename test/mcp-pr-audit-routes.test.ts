@@ -7,7 +7,7 @@ import {
   createFakeGh,
   okJson,
   VALID_BODY,
-  VALID_COMMENT,
+  VALID_SECTION,
   VALID_TITLE,
   writePrConfig,
 } from './helpers/pr.js'
@@ -55,7 +55,7 @@ describe('configured route patterns', () => {
         pr: 11,
         title: VALID_TITLE,
         body: VALID_BODY,
-        provenanceComment: VALID_COMMENT,
+        provenanceSection: VALID_SECTION,
       },
       { env: { SUPERVISOR_CONFIG: configPath }, runProcess: fake.run },
     )

@@ -97,18 +97,25 @@ only through MCP tools, so this is a procedure and not a CLI command. It runs in
    ratio for them can then miss PRs. The metric is read-only, so the effect is a misreported ratio,
    not lost data.
 2. List the window's PRs with `gh pr list --repo <owner>/<repo> --state merged --search
-   "merged:<start>..<T>" --limit 1000 --json number,author,comments`, as a whole result, before any
+   "merged:<start>..<T>" --limit 1000 --json number,author,body,comments`, as a whole result, before any
    `--jq` filter. A result of exactly 1000 PRs is capped: split the window at a timestamp into two
    parts that share no instant (`<start>..<mid>` and `<mid>..<T>`, with the shared bound assigned to
    one part), repeat on any part that is capped, and deduplicate by PR number. When the parts
    cannot be made to cover the window, report `journal coverage: incomplete` for the repository
    instead of a ratio.
-3. Keep a PR only when a comment by the PR's own author (the comment node's `author.login`) starts
-   with the line `<!-- supervisor:provenance v1 -->` and has `- role: author`; its
-   `- session: <id>` line is the session. The list call returns at most 100 comments per PR. When a
-   PR shows 100 comments and none is its provenance comment, read all of them with
+3. Keep a PR only when its description holds a provenance section (the lines from
+   `<!-- supervisor:provenance v1 -->` to `<!-- /supervisor:provenance -->`) with `- role: author`
+   or `- role: shepherd`; its `- session: <id>` line is the session. A shepherd's `pr_update`
+   replaces the author's section, so a shepherded agent PR shows only `role: shepherd`: either
+   role counts as agent-worked, and the session is the latest owner's. A PR opened before
+   provenance moved into the description has a comment by the PR's own author (the comment node's
+   `author.login`) that starts with the marker line and has `- role: author` instead. The list
+   call returns at most 100 comments per PR. Page through the rest only when the description holds
+   no such section and the comments fetched so far hold no such author claim (`role: author`, by
+   the PR's author): a section with another role, or a comment by someone else, does not stop
+   the paging. Read all of them with
    `gh api --paginate repos/<owner>/<repo>/issues/<N>/comments` before excluding the PR. On that REST call the author is `user.login`, not `author.login`. A PR with
-   no such comment is human-authored and is excluded from numerator and denominator.
+   no such section or comment is human-authored and is excluded from numerator and denominator.
 4. For each distinct session id, read the journal live with agent-blackboard's `entry_get`. The
    session is covered when it returns at least one entry. `session_search` with `sessionId` (and
    `archived: 1` for archived sessions) may locate a session, but a session that exists can hold no

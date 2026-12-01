@@ -3,10 +3,11 @@ import { resolvePrAudit, resolveRouteParser } from '../config/pr-audit.js'
 import { resolveProvenanceFields } from '../config/provenance.js'
 import { adviseSupersession, auditPr, type PrAudit } from '../pr/pr-audit.js'
 import { PrToolError } from '../pr/gh-client.js'
-import { createPull, readDefaultBranch, readPull, updatePull } from '../pr/github.js'
-import { renderProvenanceComment } from '../pr/provenance.js'
+import { createPull, readDefaultBranch, readPull } from '../pr/github.js'
+import { renderProvenanceLines } from '../pr/provenance.js'
+import { removeProvenanceSection } from '../pr/provenance-section.js'
 import { validatePr } from '../pr/validate.js'
-import { finishPrWrite, preparePrWrite } from '../pr/write.js'
+import { finishPrWrite, preparePrWrite, writeDescription } from '../pr/write.js'
 import type { RunProcess } from '../state/process.js'
 import { parsePrCreateArgs, parsePrUpdateArgs, parsePrValidateArgs } from './pr-args.js'
 
@@ -50,23 +51,24 @@ export async function handlePrValidate(
   try {
     const args = parsePrValidateArgs(rawArgs)
     const { extraFields } = await resolveProvenanceFields(deps.env, deps.cwd, args.repository)
-    const provenanceComment =
-      args.provenanceComment ?? renderProvenanceComment(args.provenance!, extraFields)
+    const provenanceSection =
+      args.provenanceSection ?? renderProvenanceLines(args.provenance!, extraFields)
+    const body = removeProvenanceSection(args.body)
     const result = validatePr({
       title: args.title,
-      body: args.body,
-      provenanceComment,
+      body,
+      provenanceSection,
       extraFields,
     })
     if (!result.valid || args.pr === undefined) return okResult(result)
     const { route, limit } = await resolvePrAudit(deps.env, deps.cwd, args.repository)
-    const audit = await auditPr(deps.runProcess, args.repository, args.pr, args.body, route, limit)
-    const { provenanceComment: kept, ...rest } = result
+    const audit = await auditPr(deps.runProcess, args.repository, args.pr, body, route, limit)
+    const { provenance: kept, ...rest } = result
     return okResult({
       ...rest,
       valid: audit.errors.length === 0,
       errors: [...result.errors, ...audit.errors],
-      ...(audit.errors.length === 0 ? { provenanceComment: kept } : {}),
+      ...(audit.errors.length === 0 ? { provenance: kept } : {}),
       ...auditNotes(audit),
     })
   } catch (err) {
@@ -101,7 +103,7 @@ export async function handlePrCreate(
       draft: args.draft,
     })
     try {
-      const written = await finishPrWrite(args.repository, pull, prepared, true, deps.runProcess)
+      const written = await finishPrWrite(args.repository, pull, prepared, deps.runProcess)
       // The advisory is best effort: the PR is written, so a failed setup is only a warning.
       let advisories: string[] = []
       let warnings: string[] = []
@@ -161,7 +163,7 @@ export async function handlePrUpdate(
       deps.runProcess,
       args.repository,
       args.pr,
-      prepared.body,
+      removeProvenanceSection(prepared.body),
       route,
       limit,
     )
@@ -178,14 +180,16 @@ export async function handlePrUpdate(
         { details: auditNotes(audit) },
       )
     }
-    const pull =
-      existing !== undefined && args.title === undefined && args.body === undefined
-        ? existing
-        : await updatePull(deps.runProcess, args.repository, args.pr, {
-            ...(args.title !== undefined ? { title: prepared.title } : {}),
-            ...(args.body !== undefined ? { body: prepared.body } : {}),
-          })
-    const written = await finishPrWrite(args.repository, pull, prepared, false, deps.runProcess)
+    const pull = await writeDescription(
+      deps.runProcess,
+      args.repository,
+      args.pr,
+      args.title === undefined ? undefined : prepared.title,
+      prepared,
+      existing,
+      args.body === undefined,
+    )
+    const written = await finishPrWrite(args.repository, pull, prepared, deps.runProcess)
     return okResult({ ...written, ...auditNotes(audit) })
   } catch (err) {
     return errorResult(err)

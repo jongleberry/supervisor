@@ -1,4 +1,4 @@
-import { stripCodeFences } from './validate.js'
+import { stripCodeFences } from './body-text.js'
 
 /** The one list of reasons a keep-open marker may give. */
 export const KEEP_OPEN_CLASSIFICATIONS = [

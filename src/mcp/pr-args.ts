@@ -8,7 +8,7 @@ const VALIDATE_ARGS = new Set([
   'title',
   'body',
   'provenance',
-  'provenanceComment',
+  'provenanceSection',
   'pr',
 ])
 const CREATE_ARGS = new Set([
@@ -95,7 +95,7 @@ export interface PrValidateArgs {
   title: string
   body: string
   provenance?: ProvenanceInput
-  provenanceComment?: string
+  provenanceSection?: string
   pr?: number
 }
 
@@ -106,19 +106,19 @@ export function parsePrValidateArgs(raw: Record<string, unknown>): PrValidateArg
   if (typeof raw.title !== 'string') throw invalid('title must be a string.')
   if (typeof raw.body !== 'string') throw invalid('body must be a string.')
   const hasStructured = raw.provenance !== undefined
-  const hasComment = raw.provenanceComment !== undefined
-  if (hasStructured === hasComment) {
-    throw invalid('Provide exactly one of provenance or provenanceComment.')
+  const hasSection = raw.provenanceSection !== undefined
+  if (hasStructured === hasSection) {
+    throw invalid('Provide exactly one of provenance or provenanceSection.')
   }
-  if (hasComment) {
-    if (typeof raw.provenanceComment !== 'string') {
-      throw invalid('provenanceComment must be a string.')
+  if (hasSection) {
+    if (typeof raw.provenanceSection !== 'string') {
+      throw invalid('provenanceSection must be a string.')
     }
     return {
       repository,
       title: raw.title,
       body: raw.body,
-      provenanceComment: raw.provenanceComment,
+      provenanceSection: raw.provenanceSection,
       ...(pr !== undefined ? { pr } : {}),
     }
   }

@@ -24,7 +24,7 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    [body-file rule](../../supervisor-sweep/SKILL.md#rules-for-every-phase). Reject an empty file.
 4. **Mark ready.** Run `gh pr ready <N> --repo <owner>/<repo>` for a draft (the supervisor
    does this itself: `pr-shepherd` marks ready only clean drafts with auto mark-ready on). Do not
-   apply any label here; Phase B selects open PRs by their supervisor provenance comment.
+   apply any label here; Phase B selects open PRs by their supervisor provenance section.
 5. **Check the merge authority (only with `--merge`).** Run every step of
    [before any merge](merge-authority.md#before-any-merge) for the current head, and again after new
    commits. A printed enqueue or requeue command counts as a merge. The policy check is

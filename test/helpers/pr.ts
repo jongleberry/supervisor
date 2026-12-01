@@ -11,7 +11,7 @@ const exampleConfigPath = fileURLToPath(
   new URL('../../examples/config.example.json', import.meta.url),
 )
 
-export const VALID_TITLE = 'Add MCP PR tools with provenance comments'
+export const VALID_TITLE = 'Add MCP PR tools with provenance sections'
 export const VALID_BODY = [
   '## Problem',
   '',
@@ -19,7 +19,7 @@ export const VALID_BODY = [
   '',
   '## Change',
   '',
-  'Add pr_create, pr_update, and pr_validate with fixed provenance comments.',
+  'Add pr_create, pr_update, and pr_validate with fixed provenance sections.',
   '',
   '## Verification',
   '',
@@ -35,7 +35,7 @@ export const VALID_PROVENANCE = {
   fields: { machine: 'workstation-1' },
 }
 
-export const VALID_COMMENT = [
+export const VALID_SECTION = [
   '<!-- supervisor:provenance v1 -->',
   '- harness: claude-code',
   '- version: 2.1.0',
@@ -44,6 +44,10 @@ export const VALID_COMMENT = [
   '- role: author',
   '- machine: workstation-1',
 ].join('\n')
+
+export const VALID_RENDERED = `${VALID_SECTION}\n<!-- /supervisor:provenance -->`
+
+export const VALID_BLOCK = `<details>\n<summary>Provenance</summary>\n\n${VALID_RENDERED}\n\n</details>\n`
 
 export async function writePrConfig(
   dir: string,

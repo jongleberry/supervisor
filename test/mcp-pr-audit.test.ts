@@ -9,7 +9,7 @@ import {
   getFieldArg,
   okJson,
   VALID_BODY,
-  VALID_COMMENT,
+  VALID_SECTION,
   VALID_PROVENANCE,
   VALID_TITLE,
   writePrConfig,
@@ -65,20 +65,20 @@ describe('pr audit through the MCP tools', () => {
       pr: 11,
       title: VALID_TITLE,
       body: VALID_BODY,
-      provenanceComment: VALID_COMMENT,
+      provenanceSection: VALID_SECTION,
     }
     const failing = await callMcpTool('pr_validate', args, { ...env(), runProcess: gh().run })
     const result = failing.structuredContent as { valid: boolean; errors: Array<{ rule: string }> }
     expect(result.valid).toBe(false)
     expect(result.errors.map((e) => e.rule)).toEqual(['issue-supersession'])
-    expect(result).not.toHaveProperty('provenanceComment')
+    expect(result).not.toHaveProperty('provenance')
     const passing = await callMcpTool(
       'pr_validate',
       { ...args, body: `${VALID_BODY}\n\n${MARKER}` },
       { ...env(), runProcess: gh().run },
     )
     expect(passing.structuredContent).toMatchObject({ valid: true, errors: [] })
-    expect(passing.structuredContent).toHaveProperty('provenanceComment')
+    expect(passing.structuredContent).toHaveProperty('provenance')
   })
 
   it('pr_validate accepts structured provenance with a pr', async () => {
@@ -98,7 +98,7 @@ describe('pr audit through the MCP tools', () => {
 
   it('pr_validate without a pr, or with an invalid description, makes no audit calls', async () => {
     const fake = gh()
-    const args = { repository: REPO, title: '', body: VALID_BODY, provenanceComment: VALID_COMMENT }
+    const args = { repository: REPO, title: '', body: VALID_BODY, provenanceSection: VALID_SECTION }
     await callMcpTool('pr_validate', args, { ...env(), runProcess: fake.run })
     await callMcpTool('pr_validate', { ...args, pr: 11 }, { ...env(), runProcess: fake.run })
     expect(fake.calls).toHaveLength(0)
@@ -118,7 +118,7 @@ describe('pr audit through the MCP tools', () => {
         pr: 11,
         title: VALID_TITLE,
         body: `${VALID_BODY}\nCloses #3`,
-        provenanceComment: VALID_COMMENT,
+        provenanceSection: VALID_SECTION,
       },
       { ...env(), runProcess: run },
     )

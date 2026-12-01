@@ -60,7 +60,7 @@ summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Reposit
    `LOOP_RUN_ID` set to the run id. When the wrapper needs a repository-bound tool the supervisor's
    launch directory cannot provide, prompt an idle workspace agent launched in that repository
    instead; otherwise the worker opens the draft PR through the `supervisor-pr` flow (`pr_create`
-   with `draft: true`, posting the provenance comment; any body file follows the
+   with `draft: true`, adding the provenance section; any body file follows the
    [body-file rule](../SKILL.md#rules-for-every-phase)) and notes the tool was unavailable. It opens
    at most one draft PR (with no label applied at creation), never shepherds, never merges, and
    reports one outcome: `draft PR`, `verified no-op`, or `incomplete`.

@@ -32,7 +32,14 @@ function singlePull(node: Record<string, unknown>) {
 
 describe('supervisor pr list errors', () => {
   it('exits 1 and reports gh and malformed GraphQL payloads cleanly', async () => {
-    const basePull = { number: 1, title: 't', url: 'u', isDraft: false, author: { login: 'a' } }
+    const basePull = {
+      number: 1,
+      title: 't',
+      url: 'u',
+      isDraft: false,
+      body: '',
+      author: { login: 'a' },
+    }
     const errorPayloads: Array<[string, ProcessResult, string]> = [
       ['gh exit', { code: 1, stdout: '', stderr: 'HTTP 403 rate limit' }, 'HTTP 403 rate limit'],
       ['non-object json', { code: 0, stdout: 'null', stderr: '' }, 'unexpected response'],
