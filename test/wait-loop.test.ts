@@ -69,6 +69,8 @@ describe('supervisor wait', () => {
     expect(filters.map((f: Record<string, unknown>) => f.command ?? f.event)).toEqual([
       'workflow_run',
       'pull_request',
+      'status',
+      'deployment_status',
       'pull_request',
       'pull_request',
       '/shepherd',
@@ -82,8 +84,19 @@ describe('supervisor wait', () => {
       branch: 'main',
     })
     expect(filters[1]).toEqual({ event: 'pull_request', action: 'closed' })
-    expect(filters[2]).toMatchObject({ event: 'pull_request', action: 'dequeued' })
+    expect(filters[2]).toEqual({
+      event: 'status',
+      conclusion: ['failure', 'error'],
+      context: ['ci/example: build'],
+    })
     expect(filters[3]).toEqual({
+      event: 'deployment_status',
+      conclusion: ['failure', 'error'],
+      branch: 'main',
+      environment: ['staging', 'production'],
+    })
+    expect(filters[4]).toMatchObject({ event: 'pull_request', action: 'dequeued' })
+    expect(filters[5]).toEqual({
       event: 'pull_request',
       action: ['opened', 'reopened'],
       sender: 'dependabot[bot]',

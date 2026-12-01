@@ -14,6 +14,8 @@ const FIELDS = [
   'command',
   'commentId',
   'headSha',
+  'context',
+  'environment',
 ]
 
 function isEmpty(value: Json | undefined): boolean {
@@ -50,11 +52,42 @@ export function compact(event: JsonObject): JsonObject {
   if (isDependencyUpdateRun(event)) {
     line.dependencyUpdate = true
   }
+  addOccurrenceIds(event, line)
   const pull = pullOf(event)
   if (event.event === 'pull_request' && pull !== undefined) {
     line.merged = pull.merged === true
   }
   return line
+}
+
+function payloadId(event: JsonObject, key: string | undefined): Json | undefined {
+  const payload = get(event, 'payload')
+  const source = key === undefined || !isObject(payload) ? payload : get(payload, key)
+  const id = isObject(source) ? get(source, 'id') : undefined
+  return typeof id === 'number' ? id : undefined
+}
+
+/**
+ * The ids that tell one status or deployment failure from another: a status's own id
+ * (`statusId`), and a deployment's id and its status's id (`deploymentId`, `deploymentStatusId`).
+ * The envelope's `id` is only the webhook delivery id. They come from the payload, so a line has
+ * none when the relay omitted it.
+ */
+function addOccurrenceIds(event: JsonObject, line: JsonObject): void {
+  const ids =
+    event.event === 'status'
+      ? { statusId: payloadId(event, undefined) }
+      : event.event === 'deployment_status'
+        ? {
+            deploymentId: payloadId(event, 'deployment'),
+            deploymentStatusId: payloadId(event, 'deployment_status'),
+          }
+        : {}
+  for (const [key, id] of Object.entries(ids)) {
+    if (id !== undefined) {
+      line[key] = id
+    }
+  }
 }
 
 export function isMerge(event: JsonObject): boolean {

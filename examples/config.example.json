@@ -85,7 +85,9 @@
   "eventWait": {
     "timeout": "2h",
     "advance": false,
-    "updateCheckDelay": "10m"
+    "updateCheckDelay": "10m",
+    "statusContexts": ["ci/example: build"],
+    "deploymentEnvironments": ["staging", "production"]
   },
   "distill": {
     "sessionDays": 7,

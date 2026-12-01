@@ -32,6 +32,10 @@ export interface EventWait {
   advance?: boolean
   updateCheckDelay?: string
   updateCheck?: 'on' | 'off'
+  /** Commit status contexts whose failures the wait reports; empty or absent watches none. */
+  statusContexts?: string[]
+  /** Deployment environments whose failures the wait reports; empty or absent watches none. */
+  deploymentEnvironments?: string[]
 }
 
 export interface Labels {

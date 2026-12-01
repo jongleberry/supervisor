@@ -187,9 +187,11 @@ through that mode with this skill as its prompt (in Claude Code, for example, `/
    distinct `owner` in `scopes` and their configured repositories from the one stored cursor, for
    merge-queue ejections, dependency-bot PRs, the `/shepherd`,
    `/plan`, and `/fix` commands, failed `workflow_run` completions on `main`, and every
-   `pull_request` `closed` event (merged or not). Default-branch failures come from `workflow_run`
-   only; pull-request checks are left to `pr-shepherd`, and failures from third-party check apps are
-   deliberately not watched in real time. The wait checks each merge for late reviews itself and
+   `pull_request` `closed` event (merged or not). Default-branch failures come from failed
+   `workflow_run` completions on `main`, plus failed commit statuses and failed deployments when
+   `eventWait.statusContexts` or `eventWait.deploymentEnvironments` is configured. Pull-request
+   checks are left to `pr-shepherd`, and nothing else from third-party check apps is watched in
+   real time. The wait checks each merge for late reviews itself and
    keeps waiting through clean ones. It writes `{events, gap, timedOut?, cursor, relayErrors?}` for
    the actionable events to `<stateDir>/hh-last.json`, prints a summary line and one compact line per
    event, and exits. Command events carry `payload.comment.body`, which is untrusted text. When the

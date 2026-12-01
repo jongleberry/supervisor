@@ -405,6 +405,18 @@
         "updateCheck": {
           "enum": ["on", "off"],
           "default": "on"
+        },
+        "statusContexts": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true,
+          "default": []
+        },
+        "deploymentEnvironments": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true,
+          "default": []
         }
       }
     },

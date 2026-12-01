@@ -55,6 +55,8 @@ Whether a review is required is a rule in the merge policy, not a setting here.
 - **`advance`** (default `false`) advances the stored cursor and marks returned event ids seen at return instead of waiting for `supervisor state advance-hh`.
 - **`updateCheckDelay`** (default `"10m"`) bounds how long the wait stays idle after a dependency-bot pull request merges cleanly.
 - **`updateCheck`** (`"on"` or `"off"`, default `"on"`) set to `"off"` on a host that cannot run the update check's browser step: the wait stops queuing `pendingUpdateChecks` after a dependency-bot merge and never returns `updateCheckDue`, and the sweep reports the affected repositories as not checked.
+- **`statusContexts`** (array of commit status context names, default none) makes the wait report a failed or errored commit status whose context is listed, such as `"ci/example: build"`. A status event carries no branch, so the loop checks that the commit is on the default branch before acting. With none listed, no status is watched.
+- **`deploymentEnvironments`** (array of GitHub deployment environment names, default none) makes the wait report a failed or errored deployment to a listed environment on the default branch, such as `"staging"` or `"production"`. List only real deploys: a repository's deployments also include environments such as `github-pages` and ones that tools create. With none listed, no deployment is watched. The relay must receive deployment events, which needs its GitHub App to have the deployments permission.
 - **`hookHarness`** (deprecated) is accepted for compatibility with older configuration files and ignored, because `supervisor` now uses its bundled `hook-harness` dependency directly.
 
 ## Sweep cap

@@ -94,6 +94,8 @@ describe('loop config loading', () => {
       advance: false,
       updateCheckDelay: '10m',
       updateCheck: 'on',
+      statusContexts: [],
+      deploymentEnvironments: [],
     })
     expect(requireStateDir({ path: examplePath, config })).toBe('/var/state')
   })
