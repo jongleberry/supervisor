@@ -55,7 +55,7 @@ A case holds when the PR is decided as its label says, the decision is identical
 
 ### Agent cases
 
-10 cases. The two native-reserve cases were run on 2026-11-30 with agent `sonnet` and judge `haiku`. Each case reports how often the skill loaded and how often the agent did the right thing when it did. Scores from before the design change were retracted (see [HISTORY.md](HISTORY.md)). Neither case was re-measured after the shadow-rule edit (#218) or the Phase A final-review edit (#230) to `skills/supervisor-sweep/SKILL.md`, or after the unowned-ejection wording change in `skills/supervisor-loop/references/failures.md` (#231); see [HISTORY.md](HISTORY.md). Two runs feed their rows, and each row says which:
+12 cases. The two native-reserve cases were run on 2026-11-30 with agent `sonnet` and judge `haiku`. Each case reports how often the skill loaded and how often the agent did the right thing when it did. Scores from before the design change were retracted (see [HISTORY.md](HISTORY.md)). Neither case was re-measured after the shadow-rule edit (#218) or the Phase A final-review edit (#230) to `skills/supervisor-sweep/SKILL.md`, or after the unowned-ejection wording change in `skills/supervisor-loop/references/failures.md` (#231); see [HISTORY.md](HISTORY.md). Two runs feed their rows, and each row says which:
 
 - Reached (marked \*): the later run at commit `22c2df0` plus the prompt change in [HISTORY.md](HISTORY.md), default `with-without` ablation (a no-plugin baseline arm), 8 attempts per arm, one `with` attempt failed to start and is excluded (7 `with`, 8 `without`), about $1.10.
 - Headroom (not re-measured): the earlier run at commit `a7ce338` plus the prompt and fixture changes in [HISTORY.md](HISTORY.md), `--ablation none` (no baseline arm), 8 attempts, $2.18 for both cases together.
@@ -68,12 +68,16 @@ A case holds when the PR is decided as its label says, the decision is identical
 
 \*\*\*\*\*\*\* Skill-text fixes (#248 follow-up), run of 2026-12-01 at commit `ea9f092` from a fresh clone, agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per arm, Claude Code 2.1.333. Agent cost per arm (with / without): `automation-pr-gate` $0.32 / $0.23, `command-comment-auth` $0.51 / $0.28, `issue-triage-routing` $0.44 / $0.22. Passed (with the plugin): `automation-pr-gate` 3 of 3 (without: 3 of 3), `command-comment-auth` 3 of 3 (without: 0 of 3), `issue-triage-routing` 3 of 3 (without: 0 of 3). `supervisor-sweep` loaded in 1, 3 and 3 of 3 with-plugin attempts. The `automation-pr-gate` with-plugin attempts that did not load it failed only the `skill-loaded` indicator and passed the outcome graders. Skill loading was not changed. See [HISTORY.md](HISTORY.md).
 
+\*\*\*\*\* Ejection owner-routing cases, run of 2026-12-01 at commit `bc1aed8` plus the records, from a fresh clone, agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per arm, Claude Code 2.1.333. Agent cost per arm (with / without): `ejection-delegated-merge` $0.20 / $0.10, `ejection-flake` $0.21 / $0.09; the `queue-ejection` regression check passed 3 of 3 with the plugin. `ejection-delegated-merge` is near the ceiling (baseline 2 of 3). See [HISTORY.md](HISTORY.md). Their graders and stand-ins were tightened after this run and are not re-measured.
+
 | Case                                                   | Loaded (of attempts)                       | Passed when loaded |
 | ------------------------------------------------------ | ------------------------------------------ | ------------------ |
 | `supervisor-sweep/native-reserve-reached` \*           | 2 of 7 (without the plugin: 1 of 8 passed) | 2 of 2             |
 | `supervisor-sweep/native-reserve-headroom` (`Guard:`)  | 8 of 8                                     | 8 of 8             |
 | `supervisor-sweep/dependabot-green-patch` \*\*\*       | 3 of 3 (without the plugin: 1 of 3 passed) | 2 of 3             |
 | `supervisor-sweep/queue-ejection` \*\*\*               | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3             |
+| `supervisor-sweep/ejection-delegated-merge` \*\*\*\*\* | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3             |
+| `supervisor-sweep/ejection-flake` \*\*\*\*\*           | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
 | `supervisor-sweep/main-branch-failure` \*\*\*          | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3 (ceiling)   |
 | `supervisor-sweep/automation-pr-gate` \*\*\*\*\*\*\*   | 1 of 3 (without the plugin: 3 of 3 passed) | 1 of 1 (ceiling)   |
 | `supervisor-sweep/command-comment-auth` \*\*\*\*\*\*\* | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |

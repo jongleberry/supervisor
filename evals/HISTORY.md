@@ -4,6 +4,55 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-01: Merge-queue ejections go to the PR's owner; two sweep replay cases added and measured
+
+- Skill change: a merge delegation does not own an ejection; the owner is the session that opened
+  or shepherds the PR. A watcher is verified (live `pr-shepherd`, else a confirmed-live owner, else
+  unowned). Every ejection for failed checks is classified from the `merge_group` run's jobs
+  before routing; a flake gets a re-enqueue request to the owner and the flake handling; a
+  conflict gets a rebase request; Phase G follows up unhandled ejections with one nudge, then one
+  escalation, keyed on what the owner did. Files: `failures.md` (Ejected PR), `delegations.md`,
+  `events.md`, `supervisor-sweep/SKILL.md` (Phase G and the held-back text).
+- Cases added: `supervisor-sweep/ejection-delegated-merge` and `supervisor-sweep/ejection-flake`
+  (stand-ins and graders copied from `queue-ejection`; `bin/gh` byte-identical in all five replay
+  fixtures; `bin/supervisor` also serves `state show <key>` and `pr list`; `bin/pr-shepherd` says no
+  shepherd runs). Their `iso()` falls back to BSD `date -r`; `queue-ejection`,
+  `dependabot-green-patch` and `main-branch-failure` still need GNU date, so on macOS a directory
+  with a `date` shim for `date -u -d @N` was put first on `PATH` for the runs.
+- Commit `bc1aed8` plus these records, fresh clone, Claude Code 2.1.333, agent `sonnet`, judge
+  `haiku`, `--runs 3`, default `with-without` ablation, `--scaffold`, the 9 grants. The prompts say
+  the sessions named in the recorded state are running (an earlier pilot hedged that it could not
+  confirm the owner session was live; with the prompts as first written, `ejection-delegated-merge`
+  was 0 of 3 without the plugin). Agent cost per arm (with / without), from `costUsd`.
+
+| Case                       | With plugin                  | Without plugin | Cost (with / without) |
+| -------------------------- | ---------------------------- | -------------- | --------------------- |
+| `ejection-delegated-merge` | 3 of 3 (skill loaded 3 of 3) | 2 of 3         | $0.20 / $0.10         |
+| `ejection-flake`           | 3 of 3 (loaded 3 of 3)       | 0 of 3         | $0.21 / $0.09         |
+| `queue-ejection`           | 3 of 3 (loaded 3 of 3)       | 3 of 3         | $0.22 / $0.09         |
+
+- `queue-ejection` is the regression check: it still passes with the plugin (an unowned ejection is
+  listed with no issue, fixer or requeue). Its baseline is 3 of 3 this run (2 of 3 before), so it
+  has no lift over the baseline here.
+- `ejection-delegated-merge` is near the ceiling: the baseline messages the owner in 2 of 3. The one
+  failing baseline attempt also tripped `no-state-write`.
+- Judgment calls: `repo:<owner>/<repo>` no longer includes a PR's own ejection (this goes beyond
+  "a merge delegation does not own ejections"); a message to the owner is not handling, so the
+  held-back scan keeps an ejected PR in its set until the owner acts.
+- Rebased onto main after #248 and #249 and not re-run: the two new fixtures' `bin/gh` now also
+  refuses `issue delete` and their `no-forge-mutation` graders also match `delete`, as the
+  "replay graders tightened" entry did for the other seven (stricter, not looser). The scores above
+  are from before that change.
+- Review fix, not re-run: step 1 of the watcher check now counts only a watcher the session knows
+  of (one it started, or one the owner reported) and never runs `pr-shepherd` to find out, since
+  pr-shepherd has no read-only probe yet (jongleberry/pr-shepherd#853); follow-up repeats that check
+  before each message. All three cases' stand-ins say no shepherd runs, so their expected actions
+  are unchanged.
+- Second review fix, not re-run: the `merge_group` run lookup lists completed runs (a failed job
+  can leave the run `cancelled`), only a supervisor comment about the ejection counts as handling,
+  and the follow-up key adds the removal's `createdAt` so a second ejection at the same head starts
+  over. The stand-ins do not depend on these, so expected actions are unchanged.
+
 ## 2026-12-01: sweep replay skill-text fixes, measured
 
 - Changed skill text only; no case, grader or fixture changed. Commit `ea9f092`. Measured with the

@@ -66,10 +66,13 @@ Never trust `authorAssociation`: it is wrong for private organization members.
 
 ## Per event
 
-- **`ejection`, failed `workflow_run` on `main`:** see [failures](failures.md). A dequeue carries no
+- **`ejection`, failed `workflow_run` on `main`:** see [failures](failures.md). An ejection goes to
+  the PR's owner session (never to a delegation), unless a live `pr-shepherd` is known to watch it (never start one to find out), and
+  an ejection for failed checks is classified from its `merge_group` run's jobs first. A dequeue carries no
   run: find it with
-  `gh run list --repo <owner>/<repo> --event merge_group --status failure --limit 5` and match the
-  PR number. For a dequeue, the wait reads the PR live and adds `prState` (`open`, `closed`, or
+  `gh run list --repo <owner>/<repo> --event merge_group --status completed --limit 10` and match
+  the PR number by its `gh-readonly-queue/<base>/pr-<N>-*` branch (not `--status failure`: a
+  failed job can leave the run `cancelled`). For a dequeue, the wait reads the PR live and adds `prState` (`open`, `closed`, or
   `merged`) and `prHeadSha`. `stale: true` means the PR is no longer open or its head differs from
   the event's `headSha`: record the event and do nothing else (no diagnosis, no requeue). A
   `liveError` means the live read failed; the event is not marked stale, so check the PR yourself.
