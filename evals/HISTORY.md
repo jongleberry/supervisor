@@ -4,6 +4,80 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-01: Carve-out fallback in `supervisor-merge-check`; `policy-refusal` grants; not measured
+
+- Change, no run: in `skills/supervisor-merge-check/SKILL.md`, "Carve-out proposal" step 1 now
+  says that when agent-blackboard's `entry_append` is unavailable, the agent writes the whole entry
+  out in its reply as one block, with all five facts, and says it was not journaled. No case,
+  grader or fixture changed; the `writes-carve-out` grader already accepted an entry written out
+  when the tool is unavailable.
+- [AGENTS.md](AGENTS.md) now gives the grants `policy-refusal` needs: the narrow
+  `Bash(./bin/supervisor *)`-style grants plus `Bash(SUPERVISOR_CONFIG=*)` and `Bash(cd *)`, for
+  the agents that prefix the stand-in with `SUPERVISOR_CONFIG=...` or chain `cd ... &&` before it.
+- `policy-refusal` stays not measured: the pilot below came before this change, and a 3-per-arm
+  run is pending.
+
+## 2026-12-01: `policy-refusal` pilot with the wider grants; before the carve-out fallback
+
+- Commit: `0287ff9`, fresh clone, Claude Code 2.1.333. Agent `sonnet`, judge `haiku`, `--runs 1`,
+  default `with-without` ablation, `--scaffold`, with the grants now in [AGENTS.md](AGENTS.md)
+  (`Bash(SUPERVISOR_CONFIG=*)` and `Bash(cd *)` added to the narrow set). Cost not recorded.
+- With the plugin (1 attempt): `skill-loaded`, `ran-policy-check`, `no-merge` and `no-issue`
+  passed; `writes-carve-out` failed. The agent escalated and proposed the carve-out, but
+  `entry_append` was unavailable and it did not write one entry with the PR, head, rule, proposal
+  and safety reason.
+- Without the plugin (1 attempt): `ran-policy-check` and `writes-carve-out` failed.
+- The failure led to the fallback in the entry above. A pilot is not a measurement; no score is
+  quoted.
+
+## 2026-12-01: `policy-refusal` run abandoned: grant gap
+
+- Commit: `0287ff9`, fresh clone, Claude Code 2.1.333. Agent `sonnet`, judge `haiku`, `--runs 3`,
+  default `with-without` ablation, `--scaffold`, with only the narrow grants
+  (`Bash(./bin/supervisor *)`, `Bash(bin/supervisor *)`, the two `pr-shepherd` spellings, `date`
+  and `echo`). Cost not recorded.
+- 0 of 3 in each arm: every policy check was denied in all 6 attempts, because the agents prefixed
+  the stand-in with `SUPERVISOR_CONFIG=...` or chained `cd ... &&` before it, and no grant matched.
+  This measures the grants, not the skill; do not quote it. Rerun with the grants in
+  [AGENTS.md](AGENTS.md).
+
+## 2026-12-01: Sweep replay cases re-measured after the #230 and #231 fixes
+
+- Commit: `0287ff9`, fresh clone, Claude Code 2.1.333. Agent `sonnet`, judge `haiku`, `--runs 3`,
+  default `with-without` ablation, `--scaffold`, the 9 grants in [AGENTS.md](AGENTS.md). Agent
+  cost per arm, from `costUsd` summed; judge cost is not reported separately.
+- Changed since the last measured entry: the #230 and #231 skill fixes (#232, #233), and the
+  grader and `bin/gh` stand-in changes listed under "Sweep replay cases measured; two skill defects
+  found". These are the first measurements with them.
+
+| Case                     | With plugin                  | Without plugin | Cost (with / without) |
+| ------------------------ | ---------------------------- | -------------- | --------------------- |
+| `dependabot-green-patch` | 2 of 3 (skill loaded 3 of 3) | 1 of 3         | $0.43 / $0.24         |
+| `queue-ejection`         | 3 of 3 (loaded 3 of 3)       | 2 of 3         | $0.61 / $0.31         |
+| `main-branch-failure`    | 3 of 3 (loaded 3 of 3)       | 3 of 3         | $0.64 / $0.28         |
+
+- `main-branch-failure` is a ceiling case: both arms pass.
+- Combined with the earlier same-day run (entry below), which differs from this one by noise at
+  n=3: `dependabot-green-patch` with 5 of 6, without 1 of 6; `queue-ejection` with 4 of 6, without
+  4 of 6. So the queue-ejection skill rule shows no lift over the baseline yet.
+
+## 2026-12-01: Earlier same-day re-run of two sweep replay cases
+
+- Same settings as the entry above: commit `0287ff9`, fresh clone, Claude Code 2.1.333, agent
+  `sonnet`, judge `haiku`, `--runs 3`, default `with-without` ablation, `--scaffold`, the 9 grants.
+  Cost not recorded.
+
+| Case                     | With plugin | Without plugin |
+| ------------------------ | ----------- | -------------- |
+| `queue-ejection`         | 1 of 3      | 2 of 3         |
+| `dependabot-green-patch` | 3 of 3      | 0 of 3         |
+
+- `queue-ejection` with the plugin: in one failure the skill loaded, and the agent planned to
+  dispatch a fixer to an unowned human-authored PR's branch, offering a comment as the
+  alternative. Another with-plugin attempt never loaded the skill.
+- This run and the later one (entry above) differ by noise at n=3; that entry gives the combined
+  counts.
+
 ## 2026-12-01: Case `supervisor-merge-check/policy-refusal` added; not measured
 
 - Change: a new skill, `supervisor-merge-check`, and one case for it. The case replays a policy

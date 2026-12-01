@@ -53,6 +53,21 @@ claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model haiku \
     "Bash(date)" "Bash(date *)" "Bash(echo *)"
 ```
 
+- `supervisor-merge-check/policy-refusal` needs wider grants. Agents prefix the stand-in with
+  `SUPERVISOR_CONFIG=...` or chain `cd ... &&` before it, and no `Bash(./bin/supervisor *)`-style
+  grant matches either: with only those grants every policy check was denied in all 6 attempts.
+  Grant these instead (no `bin/gh`); the eval sandbox's read-only file system is what contains
+  `SUPERVISOR_CONFIG=*` and `cd *`:
+
+```sh
+claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model haiku \
+  --case policy-refusal --scaffold \
+  --allow-tools "Bash(./bin/supervisor *)" "Bash(bin/supervisor *)" \
+    "Bash(./bin/pr-shepherd *)" "Bash(bin/pr-shepherd *)" \
+    "Bash(SUPERVISOR_CONFIG=*)" "Bash(cd *)" \
+    "Bash(date)" "Bash(date *)" "Bash(echo *)"
+```
+
 - The headroom case has no baseline arm. `claude plugin eval` gives both arms the same
   history, so a history that carries the skill text shows it to the baseline too. The cases carry
   no history, ask for a sweep step in the prompt, and run with `--ablation none`. They report two

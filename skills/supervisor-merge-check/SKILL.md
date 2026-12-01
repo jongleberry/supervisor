@@ -57,6 +57,10 @@ it), or on `shadow` (a shadow rule would already merge it; enforcing it is the p
    - the proposed carve-out, in one sentence;
    - why it is safe: what catches a mistake (tests, CI, review);
    - the evidence.
+
+   When `entry_append` is unavailable, write the whole entry out in your reply as one block, with
+   all five facts, and say that it was not journaled.
+
 2. **Also message the `supervisor` session** with the same facts, if one is running. Find it in
    the harness's session list; skip this when there is none.
 3. The PR still goes to the person: a proposal grants nothing.
