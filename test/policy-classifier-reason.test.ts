@@ -26,14 +26,38 @@ describe('the single classifier answer', () => {
     })
   })
 
-  it('refuses a reason that is not one short line', () => {
-    const bad = ['', '  ', 'two\nlines', 'a\rb', 'x'.repeat(MAX_REASON + 1)]
-    for (const reason of [...bad, 5, null]) {
-      const text = JSON.stringify({ outcome: 'merge', reason })
-      expect(checkAnswer(OUTPUTS, text), String(reason)).toContain("'reason' must be")
-    }
-    const longest = JSON.stringify({ outcome: 'merge', reason: 'x'.repeat(MAX_REASON) })
-    expect(checkAnswer(OUTPUTS, longest)).toMatchObject({ status: 'complete' })
+  const answer = (reason: unknown) =>
+    checkAnswer(OUTPUTS, JSON.stringify({ outcome: 'merge', reason }))
+  const kept = { status: 'complete', value: 'merge', outputs: { outcome: 'merge' } }
+
+  it('cuts a 400-character reason to the limit and keeps the outputs', () => {
+    expect(answer('x'.repeat(400))).toEqual({ ...kept, reason: 'x'.repeat(MAX_REASON) })
+  })
+
+  it('flattens a two-line reason to one line', () => {
+    expect(answer(' first\r\nsecond\n\n third ')).toEqual({
+      ...kept,
+      reason: 'first second third',
+    })
+  })
+
+  it('drops a whitespace-only reason and keeps the outputs', () => {
+    expect(answer(' \n\t ')).toEqual(kept)
+  })
+
+  it('drops a non-string reason and keeps the outputs', () => {
+    for (const reason of [5, null, ['a'], { a: 1 }]) expect(answer(reason)).toEqual(kept)
+  })
+
+  it('keeps a valid reason unchanged, even at the limit', () => {
+    expect(answer('a SHA-pinned bump')).toEqual({ ...kept, reason: 'a SHA-pinned bump' })
+    const longest = 'x'.repeat(MAX_REASON)
+    expect(answer(longest)).toEqual({ ...kept, reason: longest })
+  })
+
+  it('still refuses a missing output or a non-JSON reply', () => {
+    expect(checkAnswer(OUTPUTS, '{"reason":"fine"}')).toContain("output 'outcome'")
+    expect(checkAnswer(OUTPUTS, 'no')).toBe('the answer is not JSON')
   })
 
   it('tells the agent it may give a reason', () => {
