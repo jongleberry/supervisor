@@ -41,8 +41,11 @@ issue for it; only this phase does, after deduplication:
    scopes. A carve-out for the supervisor policy goes to the repository that holds that policy (the
    one `mergeAuthority.policy` points into). A carve-out for a repository's own policy
    (`.supervisor/approvals.yml`, `.claude/approvals.yml`) goes to that repository. A proposal about
-   a repository no scope covers is not filed: list it in the sweep summary. A proposal about a
-   private repository files only the general rule.
+   a repository no scope covers is not filed. When its root cause is in an upstream project outside
+   the configured scopes (a runtime like Bun, a package manager, a third-party dependency), never
+   file anything upstream: put the proposal, the upstream project and the evidence in the sweep
+   summary as a question for the person, and treat it as an escalation. A proposal about a private
+   repository files only the general rule.
 2. **Judge before filing.** File a proposal only if it is still relevant and useful, and valid
    against the current default branch: the rule it names still refuses that class of change, the
    class is described concretely, and the safety argument holds. Drop a stale or invalid proposal
