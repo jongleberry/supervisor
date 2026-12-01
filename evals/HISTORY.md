@@ -4,6 +4,19 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-01: merge-authority.md folded into supervisor-merge-check; two cases re-measured
+
+- Skill change: `skills/supervisor-loop/references/merge-authority.md` is deleted.
+  `supervisor-merge-check` holds the whole merge procedure (who may merge, the steps, the one merge
+  chain, the judgments no check makes) and points at the CLI's help for the enforced rules. Every
+  link moves to the skill. It no longer lists the `enforce` scope as a check no code makes, and
+  test-only or docs-only confirmation goes to a dispatched review-tier agent.
+- Commit `b9b0685` (on `0b55f3a`, #251), fresh clone, Claude Code 2.1.333, agent `sonnet`, judge
+  `haiku`, `--runs 3`, default `with-without` ablation: `supervisor-merge-check/policy-refusal` 3 of
+  3 with the plugin (loaded 3 of 3), 0 of 3 without, $0.07 / $0.06;
+  `supervisor-sweep/dependabot-green-patch` 3 of 3 (loaded 3 of 3), 0 of 3 without, $0.15 / $0.07.
+  The rebase onto #251's later label-quoting fix was not re-run.
+
 ## 2026-12-01: final reviews are requested with the `final-review:requested` label; one case added and measured
 
 - Skill change: when the policy check's next step is `request_review`, the supervisor adds the
