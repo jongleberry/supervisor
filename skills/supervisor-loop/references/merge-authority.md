@@ -19,8 +19,8 @@ All of these hold, or the PR is left ready and escalated:
 2. **The session may merge.** It is the supervisor session itself, or an orchestrator session that
    owns the repository's merges and follows [supervisor-merge-check](../../supervisor-merge-check/SKILL.md);
    both merge only through the [one merge chain](#one-merge-chain). Subagents and workers never
-   merge. It is attended (interactive, not a headless or print-mode run) when `mergeAuthority.attendedOnly` is
-   true. When `mergeAuthority.hosts` or `mergeAuthority.models` is a non-empty list, this host and
+   merge. It is attended (interactive, not a headless or print-mode run), always, whatever
+   `mergeAuthority.attendedOnly` says. When `mergeAuthority.hosts` or `mergeAuthority.models` is a non-empty list, this host and
    this model are in it.
 3. **The scope is in `enforce` mode.** Nothing merges in a `report` scope.
 4. **No [judgment below](#judgments-the-policy-cannot-express) sends it to a person.**

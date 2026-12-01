@@ -33,7 +33,7 @@ session, stop and hand the PR to the session that is.
    - `merge`: only with `authorOnlyWarnings` empty and every point of merge-authority's
      [Before any merge](../supervisor-loop/references/merge-authority.md#before-any-merge) holding,
      including the ones no code checks: the scope is in `enforce` mode,
-     `mergeAuthority.attendedOnly`, `hosts` and `models` allow this session, and
+     `mergeAuthority.hosts` and `models`, when set, include this host and model, and
      `finalReview.status`, when configured, exits 0 for the head. Run the one chain, never separate
      commands:
      `supervisor state merge-record --pr <owner>/<repo>#<N> --head <full sha> ... && supervisor stop --status && <the merge command pr-shepherd printed>`
@@ -45,8 +45,10 @@ session, stop and hand the PR to the session that is.
 
 ## Carve-out proposal
 
-When `policyNextStep` is not `merge` (the policy itself refused, not a blocker or a pending check)
-and you judge this class of change safe to merge without a person:
+When `policyNextStep.action` is `escalate` (the policy itself refused) and you judge this class of
+change safe to merge without a person. Never on `request_review` or `collect_classifiers` (the
+policy is still deciding), on a blocker or a `shepherd` step (`nextStep` only; the policy allowed
+it), or on `shadow` (a shadow rule would already merge it; enforcing it is the person's call):
 
 1. **Journal it, always.** Append one entry with agent-blackboard's MCP tools (`entry_append`).
    It states:
