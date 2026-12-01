@@ -42,8 +42,6 @@ export async function preparePrWrite(
     repository: string
     title: string
     body: string
-    /** True when `body` is the pull request's current description, which holds the section already. */
-    bodyHasSection?: boolean
     issue?: number
     provenance: ProvenanceInput
     extraFields: readonly string[]
@@ -55,8 +53,9 @@ export async function preparePrWrite(
   const cleanProv = sanitizeProvenanceInput(params.provenance)
   const redacted = cleanTitle.redacted || cleanBody.redacted || cleanProv.redacted
   const lines = renderProvenanceLines(cleanProv.input, params.extraFields)
-  const callerBody =
-    params.bodyHasSection === true ? removeProvenanceSection(cleanBody.text) : cleanBody.text
+  // Supervisor renders the section: a copy in the caller's body is dropped, and a stray marker
+  // left behind fails validation.
+  const callerBody = removeProvenanceSection(cleanBody.text)
   const validation = validatePr({
     title: cleanTitle.text,
     body: callerBody,
@@ -75,7 +74,7 @@ export async function preparePrWrite(
   const provenance = `${lines}\n${PROVENANCE_END_MARKER}`
   return {
     title: cleanTitle.text,
-    body: applyProvenanceSection(cleanBody.text, provenance),
+    body: applyProvenanceSection(callerBody, provenance),
     provenance,
     redacted,
     linkedIssue,

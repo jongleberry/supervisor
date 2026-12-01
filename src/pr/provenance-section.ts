@@ -25,11 +25,16 @@ export function extractProvenanceSection(body: string): string | undefined {
         .join('\n')
 }
 
-/** `body` without the supervisor provenance section, used to validate what a caller wrote. */
+/**
+ * `body` without any complete supervisor provenance section (opening marker through closing
+ * marker), however many there are. A stray marker with no closing marker is left in, so
+ * validation rejects it.
+ */
 export function removeProvenanceSection(body: string): string {
   const lines = body.split('\n')
-  const span = findSection(lines)
-  if (span !== undefined) lines.splice(span.start, span.end - span.start + 1)
+  for (let span = findSection(lines); span !== undefined; span = findSection(lines)) {
+    lines.splice(span.start, span.end - span.start + 1)
+  }
   return lines.join('\n')
 }
 
@@ -49,8 +54,9 @@ export function applyProvenanceSection(body: string, section: string): string {
   const close =
     summary === -1 ? -1 : lines.findIndex((line, i) => i > summary && DETAILS_END_RE.test(line))
   if (close !== -1) {
-    const gap = lines[close - 1]!.trim() === '' ? [] : ['']
-    lines.splice(close, 0, ...gap, ...sectionLines, '')
+    let end = close
+    while (lines[end - 1]!.trim() === '') end--
+    lines.splice(end, close - end, '', ...sectionLines, '')
     return lines.join('\n')
   }
   const block = `<details>\n<summary>Provenance</summary>\n\n${section}\n\n</details>\n`

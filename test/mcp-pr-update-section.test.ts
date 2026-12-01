@@ -122,18 +122,39 @@ describe('MCP pr_update provenance section', () => {
     expect(getFieldArg(bodyPatch!.args, 'body')).toContain('More.')
   })
 
-  it('rejects a caller body that already holds the supervisor marker', async () => {
-    const gh = createFakeGh(() => okJson({}))
+  const shepherd = { ...VALID_PROVENANCE, role: 'shepherd', session: 'session-456' }
+  const patchedBody = async (body: string) => {
+    const gh = createFakeGh(() =>
+      okJson({ number: 18, url: `https://github.com/${REPO}/pull/18`, nodeId: 'PR_18' }),
+    )
     const res = await callMcpTool(
       'pr_update',
-      {
-        repository: REPO,
-        pr: 18,
-        title: VALID_TITLE,
-        body: `${VALID_BODY}\n\n${VALID_BLOCK}`,
-        provenance: VALID_PROVENANCE,
-      },
+      { repository: REPO, pr: 18, title: VALID_TITLE, body, provenance: shepherd },
       { env: { SUPERVISOR_CONFIG: configPath }, runProcess: gh.run },
+    )
+    return { res, gh }
+  }
+
+  it('replaces a complete section copied back in the caller body', async () => {
+    const { res, gh } = await patchedBody(`${VALID_BODY}\n\n${VALID_BLOCK}\nTail.`)
+    expect(res.isError).toBeFalsy()
+    const written = getFieldArg(gh.calls.find((c) => c.args.includes('PATCH'))!.args, 'body')!
+    expect(written.match(/supervisor:provenance v1/g)).toHaveLength(1)
+    expect(written).toContain('- session: session-456')
+    expect(written).toContain('- role: shepherd')
+    expect(written).not.toContain('session-123')
+  })
+
+  it('collapses two complete sections into one', async () => {
+    const { res, gh } = await patchedBody(`${VALID_BODY}\n\n${VALID_BLOCK}\n${VALID_BLOCK}`)
+    expect(res.isError).toBeFalsy()
+    const written = getFieldArg(gh.calls.find((c) => c.args.includes('PATCH'))!.args, 'body')!
+    expect(written.match(/supervisor:provenance v1/g)).toHaveLength(1)
+  })
+
+  it('rejects an opening marker with no closing marker', async () => {
+    const { res, gh } = await patchedBody(
+      `${VALID_BODY}\n\n<!-- supervisor:provenance v1 -->\n- role: author`,
     )
     expect(res.isError).toBe(true)
     expect(textContent(res)).toContain('provenance-in-body')

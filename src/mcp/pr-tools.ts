@@ -150,7 +150,6 @@ export async function handlePrUpdate(
         repository: args.repository,
         title: args.title ?? existing!.title,
         body: args.body ?? existing!.body,
-        bodyHasSection: args.body === undefined,
         ...(args.issue !== undefined ? { issue: args.issue } : {}),
         provenance: args.provenance,
         extraFields,

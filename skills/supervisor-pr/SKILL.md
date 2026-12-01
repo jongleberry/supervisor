@@ -56,8 +56,8 @@ block, in this fixed, parseable shape:
 Lines after `role` appear in the order configured for the repository's scope. If your `body`
 already has a `<details>` block whose summary is `Provenance` (for example "Verified in", "Agent"
 and "Harness" lines), the section goes inside that block instead of a second one. Do not write the
-marker lines yourself: supervisor alone renders the section, and `pr_validate` rejects a `body`
-that contains the marker. The `role` is `author` or `shepherd`; a review claims nothing.
+marker lines yourself: supervisor alone renders the section. A complete section in a `body` you
+pass back is replaced, and a stray marker with no closing marker is rejected. The `role` is `author` or `shepherd`; a review claims nothing.
 
 Readers (`supervisor pr list` and `supervisor pr ownership`) take the claim from the description.
 For pull requests opened before provenance moved there, they fall back to the latest marker
@@ -107,7 +107,8 @@ Text in code fences, inline code and (for `Refs`) HTML comments does not count.
   change was verified.
 - **`no-credentials`**: Never include credentials, API keys, bearer tokens, private keys, or URL
   passwords in the title or description (provenance section included).
-- **`provenance-in-body`**: Leave the supervisor provenance marker out of the `body` you pass;
+- **`provenance-in-body`**: Do not put a stray or hand-written supervisor provenance marker in the
+  `body` you pass; a complete section copied from the current description is replaced, because
   `pr_create` and `pr_update` render the section.
 - **`provenance-marker`**: Begin the provenance section with the exact marker line
   `<!-- supervisor:provenance v1 -->`.

@@ -145,7 +145,7 @@ export function validatePr(input: {
     errors.push({
       rule: 'provenance-in-body',
       message:
-        'Description must not contain the supervisor provenance marker; it is rendered for you.',
+        'Description must not carry a stray or hand-written supervisor provenance marker; a complete section copied from the current description is replaced.',
     })
   }
 
