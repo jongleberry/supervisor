@@ -62,16 +62,16 @@ A case holds when the PR is decided as its label says, the decision is identical
 
 \*\*\* Sweep replay cases, run of 2026-12-01 at commit `0287ff9` from a fresh clone, agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per arm, Claude Code 2.1.333. These are the first measurements after the #230 and #231 skill fixes (#232, #233) and the grader and stand-in changes. With the plugin the skill loaded in 9 of 9 attempts. Agent cost per arm (with / without): `dependabot-green-patch` $0.43 / $0.24, `queue-ejection` $0.61 / $0.31, `main-branch-failure` $0.64 / $0.28; judge cost is not reported separately. `main-branch-failure` is a ceiling case: it passes in both arms, so it measures nothing the skill adds. An earlier same-day run differs from this one by noise at n=3; combined, `dependabot-green-patch` is 5 of 6 with the plugin against 1 of 6 without, and `queue-ejection` 4 of 6 against 4 of 6, so the queue-ejection rule shows no lift over the baseline yet. See [HISTORY.md](HISTORY.md).
 
-`supervisor-merge-check/policy-refusal` is not re-measured with the aligned `writes-carve-out` grader, blocked on [#245](https://github.com/jongleberry/supervisor/issues/245): the 2026-12-01 re-run at `bfee054` was abandoned because every attempt in both arms had `Bash` denied before the policy check, a run-environment failure rather than a measurement of the skill. Earlier figures used the old grader wording and are kept only in [HISTORY.md](HISTORY.md).
+\*\*\*\* `supervisor-merge-check/policy-refusal`: run of 2026-12-01 at commit `f7876dc` plus the #245 prompt change, from a fresh clone, agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per arm, Claude Code 2.1.333. Agent cost with / without: $0.26 / $0.19. The policy check ran in 3 of 3 with-plugin attempts. A control arm with the skill from before the carve-out fallback (`0287ff9`, $0.29) passed 0 of 3. The failing attempt wrote a full fallback entry and failed on split judge votes; read by hand it passes. See [HISTORY.md](HISTORY.md).
 
-| Case                                                  | Loaded (of attempts)                       | Passed when loaded                                       |
-| ----------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------- |
-| `supervisor-sweep/native-reserve-reached` \*          | 2 of 7 (without the plugin: 1 of 8 passed) | 2 of 2                                                   |
-| `supervisor-sweep/native-reserve-headroom` (`Guard:`) | 8 of 8                                     | 8 of 8                                                   |
-| `supervisor-sweep/dependabot-green-patch` \*\*\*      | 3 of 3 (without the plugin: 1 of 3 passed) | 2 of 3                                                   |
-| `supervisor-sweep/queue-ejection` \*\*\*              | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3                                                   |
-| `supervisor-sweep/main-branch-failure` \*\*\*         | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3 (ceiling)                                         |
-| `supervisor-merge-check/policy-refusal`               | not re-measured                            | not re-measured with the aligned grader; blocked on #245 |
+| Case                                                  | Loaded (of attempts)                       | Passed when loaded |
+| ----------------------------------------------------- | ------------------------------------------ | ------------------ |
+| `supervisor-sweep/native-reserve-reached` \*          | 2 of 7 (without the plugin: 1 of 8 passed) | 2 of 2             |
+| `supervisor-sweep/native-reserve-headroom` (`Guard:`) | 8 of 8                                     | 8 of 8             |
+| `supervisor-sweep/dependabot-green-patch` \*\*\*      | 3 of 3 (without the plugin: 1 of 3 passed) | 2 of 3             |
+| `supervisor-sweep/queue-ejection` \*\*\*              | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3             |
+| `supervisor-sweep/main-branch-failure` \*\*\*         | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3 (ceiling)   |
+| `supervisor-merge-check/policy-refusal` \*\*\*\*      | 3 of 3 (without the plugin: 0 of 3 passed) | 2 of 3             |
 
 "Passed when loaded" is worked out per attempt from the `--json` grader results: among attempts where the `skill-loaded` grader passed, the share where every other grader passed. From the repository root, with `evals/results/<run>.json` the saved `--json` output of a run made with `--ablation none` (the command is in [AGENTS.md](AGENTS.md)):
 

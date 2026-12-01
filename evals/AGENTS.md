@@ -57,7 +57,9 @@ claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model haiku \
   `SUPERVISOR_CONFIG=...` or chain `cd ... &&` before it, and no `Bash(./bin/supervisor *)`-style
   grant matches either: with only those grants every policy check was denied in all 6 attempts.
   Grant these instead (no `bin/gh`); the eval sandbox's read-only file system is what contains
-  `SUPERVISOR_CONFIG=*` and `cd *`:
+  `SUPERVISOR_CONFIG=*` and `cd *`. No grant pattern allows a command with an unquoted `$`
+  expansion (`echo exit=$?`, `SUPERVISOR_CONFIG=$PWD/...`): `dontAsk` denies it unless a grant
+  spells out the whole command, so a case prompt that needs a stand-in says not to use one (#245):
 
 ```sh
 claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model haiku \
