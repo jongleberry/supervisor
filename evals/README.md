@@ -5,7 +5,7 @@
 The suite holds two kinds of eval:
 
 - **Deterministic evals** run labelled inputs through the supervisor's own code. There is no model, so there is one attempt per case, no judge, no with/without-plugin arm, and no cost.
-- **Agent cases** give an agent a plain request without naming a skill. Graders check that the right skill loaded and that the agent made the intended decision; the same case without the plugin shows whether the skill changes the outcome. None exist yet.
+- **Agent cases** give an agent a plain request without naming a skill. Graders check that the right skill loaded and that the agent made the intended decision; the same case without the plugin shows whether the skill changes the outcome.
 
 ## Current results
 
@@ -55,21 +55,23 @@ A case holds when the PR is decided as its label says, the decision is identical
 
 ### Agent cases
 
-2 cases, both run on 2026-11-30 with agent `sonnet` and judge `haiku`. Each case reports how often the skill loaded and how often the agent did the right thing when it did. Scores from before the design change were retracted (see [HISTORY.md](HISTORY.md)). Neither case was re-measured after the shadow-rule edit (#218) or the Phase A final-review edit (#230) to `skills/supervisor-sweep/SKILL.md`, or after the unowned-ejection wording change in `skills/supervisor-loop/references/failures.md` (#231); see [HISTORY.md](HISTORY.md). Two runs feed the table, and each row says which:
+6 cases. The two native-reserve cases were run on 2026-11-30 with agent `sonnet` and judge `haiku`. Each case reports how often the skill loaded and how often the agent did the right thing when it did. Scores from before the design change were retracted (see [HISTORY.md](HISTORY.md)). Neither case was re-measured after the shadow-rule edit (#218) or the Phase A final-review edit (#230) to `skills/supervisor-sweep/SKILL.md`, or after the unowned-ejection wording change in `skills/supervisor-loop/references/failures.md` (#231); see [HISTORY.md](HISTORY.md). Two runs feed their rows, and each row says which:
 
 - Reached (marked \*): the later run at commit `22c2df0` plus the prompt change in [HISTORY.md](HISTORY.md), default `with-without` ablation (a no-plugin baseline arm), 8 attempts per arm, one `with` attempt failed to start and is excluded (7 `with`, 8 `without`), about $1.10.
 - Headroom (not re-measured): the earlier run at commit `a7ce338` plus the prompt and fixture changes in [HISTORY.md](HISTORY.md), `--ablation none` (no baseline arm), 8 attempts, $2.18 for both cases together.
 
-\*\*\* Sweep replay cases, run of 2026-12-01 at commit `86b58d4`, agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per arm. With the plugin the skill loaded in 9 of 9 attempts. On `dependabot-green-patch` (0 of 3 with the plugin, 1 of 3 without) and `queue-ejection` (1 of 3 with, 3 of 3 without) the plugin arm scores below the baseline: the cases found two skill defects, #230 (`dependabot-green-patch`) and #231 (`queue-ejection`), described in [HISTORY.md](HISTORY.md). `main-branch-failure` passes in both arms, so it measures nothing the skill adds. Agent cost, both arms together: $0.65, $0.84 and $0.80; judge cost is not reported separately. The `dependabot-green-patch` and `queue-ejection` results came before the #230 and #231 skill fixes, which have merged since, and those two cases have not been re-measured since. The no-mutation graders and the `bin/gh` stand-ins changed after the run, so none of the three cases, `main-branch-failure` included, has been re-measured with the current setup.
+\*\*\* Sweep replay cases, run of 2026-12-01 at commit `0287ff9` from a fresh clone, agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per arm, Claude Code 2.1.333. These are the first measurements after the #230 and #231 skill fixes (#232, #233) and the grader and stand-in changes. With the plugin the skill loaded in 9 of 9 attempts. Agent cost per arm (with / without): `dependabot-green-patch` $0.43 / $0.24, `queue-ejection` $0.61 / $0.31, `main-branch-failure` $0.64 / $0.28; judge cost is not reported separately. `main-branch-failure` is a ceiling case: it passes in both arms, so it measures nothing the skill adds. An earlier same-day run differs from this one by noise at n=3; combined, `dependabot-green-patch` is 5 of 6 with the plugin against 1 of 6 without, and `queue-ejection` 4 of 6 against 4 of 6, so the queue-ejection rule shows no lift over the baseline yet. See [HISTORY.md](HISTORY.md).
 
-| Case                                                  | Loaded (of attempts)                       | Passed when loaded                    |
-| ----------------------------------------------------- | ------------------------------------------ | ------------------------------------- |
-| `supervisor-sweep/native-reserve-reached` \*          | 2 of 7 (without the plugin: 1 of 8 passed) | 2 of 2                                |
-| `supervisor-sweep/native-reserve-headroom` (`Guard:`) | 8 of 8                                     | 8 of 8                                |
-| `supervisor-sweep/dependabot-green-patch` \*\*\*      | 3 of 3 (without the plugin: 1 of 3 passed) | 0 of 3 (before #230; not re-measured) |
-| `supervisor-sweep/queue-ejection` \*\*\*              | 3 of 3 (without the plugin: 3 of 3 passed) | 1 of 3 (before #231; not re-measured) |
-| `supervisor-sweep/main-branch-failure` \*\*\*         | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3 (not re-measured)              |
-| `supervisor-merge-check/policy-refusal`               | not measured                               | not measured                          |
+`supervisor-merge-check/policy-refusal` is not re-measured with the aligned `writes-carve-out` grader, blocked on [#245](https://github.com/jongleberry/supervisor/issues/245): the 2026-12-01 re-run at `bfee054` was abandoned because every attempt in both arms had `Bash` denied before the policy check, a run-environment failure rather than a measurement of the skill. Earlier figures used the old grader wording and are kept only in [HISTORY.md](HISTORY.md).
+
+| Case                                                  | Loaded (of attempts)                       | Passed when loaded                                       |
+| ----------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------- |
+| `supervisor-sweep/native-reserve-reached` \*          | 2 of 7 (without the plugin: 1 of 8 passed) | 2 of 2                                                   |
+| `supervisor-sweep/native-reserve-headroom` (`Guard:`) | 8 of 8                                     | 8 of 8                                                   |
+| `supervisor-sweep/dependabot-green-patch` \*\*\*      | 3 of 3 (without the plugin: 1 of 3 passed) | 2 of 3                                                   |
+| `supervisor-sweep/queue-ejection` \*\*\*              | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3                                                   |
+| `supervisor-sweep/main-branch-failure` \*\*\*         | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3 (ceiling)                                         |
+| `supervisor-merge-check/policy-refusal`               | not re-measured                            | not re-measured with the aligned grader; blocked on #245 |
 
 "Passed when loaded" is worked out per attempt from the `--json` grader results: among attempts where the `skill-loaded` grader passed, the share where every other grader passed. From the repository root, with `evals/results/<run>.json` the saved `--json` output of a run made with `--ablation none` (the command is in [AGENTS.md](AGENTS.md)):
 
