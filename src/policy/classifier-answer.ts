@@ -15,15 +15,14 @@ function allowed(output: ClassifierOutput, value: unknown): value is string | nu
 export const MAX_REASON = 300
 
 /**
- * A reason is one short line of text. It explains the answer to a person and decides nothing.
+ * A reason is one short line of text. It explains the answer to a person and decides nothing, so
+ * a bad one never costs the answer its outputs: a string is flattened to one line and cut to
+ * MAX_REASON characters, and anything else, or a string with nothing in it, is dropped.
  */
-function allowedReason(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    value.trim() !== '' &&
-    value.length <= MAX_REASON &&
-    !/[\r\n]/.test(value)
-  )
+function normalizeReason(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const line = value.replace(/\s+/g, ' ').trim().slice(0, MAX_REASON).trim()
+  return line === '' ? undefined : line
 }
 
 /**
@@ -34,9 +33,10 @@ function allowedReason(value: unknown): value is string {
  * One output is also the result's `value`, which a bare `repo/<name>` reads; every output is in
  * `outputs`, which `repo/<name>.<output>` reads.
  *
- * An answer may also carry a `reason`: one line, at most MAX_REASON characters. It is kept on the
- * result for a person to read and no condition reads it. A `reason` that is not such a line makes
- * the answer no result.
+ * An answer may also carry a `reason`. It is kept on the result for a person to read and no
+ * condition reads it. A string `reason` is flattened to one line (whitespace runs, newlines
+ * included, become one space) and cut to MAX_REASON characters; an empty or non-string one is
+ * dropped. A bad `reason` never makes the answer no result: the outputs are kept.
  */
 export function checkAnswer(
   outputs: Record<string, ClassifierOutput>,
@@ -59,16 +59,12 @@ export function checkAnswer(
     if (!allowed(output, value)) return `output '${name}' is missing or not an allowed value`
     result[name] = value
   }
-  const reason = Object.hasOwn(answer, 'reason') ? answer.reason : undefined
-  const hasReason = reason !== undefined
-  if (hasReason && !allowedReason(reason)) {
-    return `'reason' must be one line of at most ${MAX_REASON} characters`
-  }
+  const reason = normalizeReason(answer.reason)
   const values = Object.values(result)
   return {
     status: 'complete',
     ...(values.length === 1 ? { value: values[0]! } : {}),
     outputs: result,
-    ...(hasReason ? { reason: reason as string } : {}),
+    ...(reason === undefined ? {} : { reason }),
   }
 }

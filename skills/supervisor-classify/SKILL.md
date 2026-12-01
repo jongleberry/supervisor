@@ -7,7 +7,7 @@ description: Use when a merge policy names the repo/classify classifier or claud
 
 Get the `repo/classify` and `claude/code_review` classifier results for one PR head. There is one
 classifier per PR: `classify(PR)` judges the whole diff against every criterion and answers
-`merge`, `needs-human` or `needs-work`, with a one-line `reason`. If any criterion says the PR needs
+`merge`, `needs-human` or `needs-work`, with a one-line `reason` (a long or multi-line `reason` is flattened and cut, and an empty or non-string one is dropped; the outputs are kept). If any criterion says the PR needs
 a person it answers `needs-human`; the policy merges only on `merge`. The supervisor session never
 answers it itself: a fresh `supervisor-classifier` subagent answers it from one question and one
 diff alone, and `classify-collect` maps the
