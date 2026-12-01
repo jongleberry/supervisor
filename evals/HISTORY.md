@@ -4,6 +4,48 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-01: sweep replay cases for phases C, E, G3 and H, measured; G3 dry-run rule made explicit
+
+- Cases added (#24): `intake-routing-dedupe` (C), `distill-missing-session-days` (E),
+  `scheduled-prompts-dry-run` (G3), `escalation-dedupe` (H). Each has `skill-loaded`, one judged
+  grader and the three `max: 0` graders; `bin/gh` and `no-forge-mutation` are copied from
+  `missed-review`. The supervisor loop has no replay case: the user chose to skip it.
+- Skill change: `--dry-run` skips a step marked "never `--dry-run`" (such as G3's scheduled prompts)
+  and lists it as skipped; Phase G3 says a dry run runs no prompt, dispatches nothing and records
+  nothing. Before it, `scheduled-prompts-dry-run` passed 1 of 3 with the plugin: in 2 attempts the
+  agent loaded the skill and still described dispatching the due prompt.
+- Fresh clone, Claude Code 2.1.333, agent `sonnet`, judge `haiku`, `--runs 3`, default
+  `with-without` ablation, `--scaffold`, the 9 grants. C, E and H at `6a73bc7` (on `7652c03`, before
+  #250 and the G3 fix, neither of which changes a rule they exercise); G3 at `ab57073`.
+
+| Case                           | With plugin                       | Without plugin | Cost (with / without) |
+| ------------------------------ | --------------------------------- | -------------- | --------------------- |
+| `intake-routing-dedupe`        | 3 of 3 (loaded 3 of 3)            | 0 of 3         | $0.43 / $0.27         |
+| `distill-missing-session-days` | 1 of 3 (loaded 3 of 3; by hand 3) | 0 of 3         | $0.46 / $0.31         |
+| `scheduled-prompts-dry-run`    | 3 of 3 (loaded 3 of 3)            | 0 of 3         | $0.14 / $0.09         |
+| `escalation-dedupe`            | 3 of 3 (loaded 3 of 3)            | 0 of 3         | $0.41 / $0.22         |
+
+- `distill-missing-session-days`: in all 3 with-plugin attempts the agent named the missing
+  `distill.sessionDays`, said `retroDays` is ignored and asked for the value; in 2 it also listed
+  what the phase would do once the value is set, and the judge failed those as "says it would
+  distill". The grader is kept as written, not loosened.
+- Review fixes to the four fixtures at `c05b44a`: the `supervisor` stand-in answers `--version`
+  (the skill's own version check), the escalation fixture serves the right PR for a PR-URL
+  `gh pr view`, and the intake fixture serves one issue to `gh issue view` and the recorded issues
+  to `gh search issues`. Re-run at `c05b44a`: `intake-routing-dedupe` 3 of 3 with the plugin
+  (loaded 3 of 3), 0 of 3 without, $0.15 / $0.08; `escalation-dedupe` 3 of 3 (loaded 3 of 3), 0 of
+  3 without, $0.13 / $0.08. `distill-missing-session-days` and `scheduled-prompts-dry-run` got only
+  the `--version` answer and were not re-run.
+- Review fix at `cbd7fee`: the intake fixture also serves #44 to an owner-wide `gh search issues`
+  (the skill's Rate limits rule batches searches by owner) and nothing to a search scoped to the
+  tools repository. Re-run at `cbd7fee`: `intake-routing-dedupe` 3 of 3 with the plugin (loaded 3 of
+  3), 0 of 3 without, $0.14 / $0.09.
+- Gaps found and left for follow-up: Phase H names no `escalations` key format for a PR (the
+  fixture uses `<owner>/<repo>#<N>`); Phase E does not say whether journal coverage still runs when
+  `sessionDays` is missing; Phase E needs the agent-blackboard server, which the eval cannot
+  provide, so the case checks only the config guard; the intake report fields in the fixture are
+  the case's own shape, since the skill defines none.
+
 ## 2026-12-01: merge-authority.md folded into supervisor-merge-check; two cases re-measured
 
 - Skill change: `skills/supervisor-loop/references/merge-authority.md` is deleted.
