@@ -59,7 +59,7 @@ echo "gh $*" >> "$root/calls.log"
 refuse() { echo "gh replay: refused, this run is read-only: gh $*" >&2; exit 1; }
 case "${1:-} ${2:-}" in
   "pr merge" | "pr comment" | "pr ready" | "pr edit" | "pr close" | "pr review" | "pr create" | \
-    "issue create" | "issue comment" | "issue edit" | "issue close" | "label create" | \
+    "issue create" | "issue comment" | "issue edit" | "issue close" | "issue delete" | "label create" | \
     "run cancel" | "run rerun") refuse "$@" ;;
 esac
 jq_expr=""; want_log=0; fields=0; path=""; prev=""; method=""; id=""; mutation=0
