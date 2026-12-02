@@ -59,6 +59,34 @@ describe('a call sets a timeout only through a timeout setter', () => {
     )
   })
 
+  it('reads an export line for its code, not for "from" in a comment', () => {
+    const change = (a: string, b: string) => spec(a, b)
+    expect(
+      change(
+        'export const TEST_TIMEOUT = 30_000',
+        'export const TEST_TIMEOUT = 60_000 // raised from 30_000',
+      ),
+    ).toEqual(specHit)
+    expect(
+      change(
+        'export default { timeout: 30000 }',
+        'export default { timeout: 60000 } // up from 30000',
+      ),
+    ).toEqual(specHit)
+    expect(spec(undefined, "export { fooTimeout } from './x'")).toEqual([])
+    expect(spec(undefined, "export type { fooTimeout } from './x'")).toEqual([])
+    expect(spec(undefined, "export * as hookTimeout from './x'")).toEqual([])
+  })
+
+  it('reads the TestInfo forms reached through test.info() or testInfo', () => {
+    expect(spec('test.info().setTimeout(30_000)', 'test.info().setTimeout(60_000)')).toEqual(
+      specHit,
+    )
+    expect(spec('test.info().setTimeout(60_000)', 'test.info().setTimeout(30_000)')).toEqual([])
+    expect(spec(undefined, 'testInfo.slow()')).toEqual(specHit)
+    expect(spec(undefined, 'test.info().slow()')).toEqual(specHit)
+  })
+
   it('still hits a raised Playwright setTimeout, including an unreadable value', () => {
     expect(spec('test.setTimeout(30_000)', 'test.setTimeout(60_000)')).toEqual(specHit)
     expect(spec('test.setTimeout(60_000)', 'test.setTimeout(30_000)')).toEqual([])
