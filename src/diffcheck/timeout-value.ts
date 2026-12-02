@@ -108,10 +108,17 @@ function numericArgument(text: string, match: RegExpMatchArray) {
   let at = start
   let found: { key: string; value: number | null }[] = []
   // The call's own arguments end at its matching `)`: `withTimeout(fn, 60_000).then(() => run(1))` is 60_000.
+  // A parenthesis inside a string does not count: `withTimeout(() => run(")"), 60_000)`.
   let depth = 1
   let end = start
+  let quote = ''
   for (; end < text.length && depth > 0; end++) {
-    depth += text[end] === '(' ? 1 : text[end] === ')' ? -1 : 0
+    const char = text[end]!
+    if (quote) {
+      if (char === '\\') end++
+      else if (char === quote) quote = ''
+    } else if (char === "'" || char === '"' || char === '`') quote = char
+    else depth += char === '(' ? 1 : char === ')' ? -1 : 0
   }
   // The last number wins: `withTimeout(() => run(1), 60_000)` is 60_000, not the 1.
   for (const argument of text.slice(start, depth === 0 ? end - 1 : end).split(/[,()]/)) {

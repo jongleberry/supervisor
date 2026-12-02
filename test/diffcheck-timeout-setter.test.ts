@@ -27,6 +27,25 @@ describe('a call sets a timeout only through a timeout setter', () => {
     expect(spec(undefined, "const { a } = require('./timeout-helper')")).toEqual([])
   })
 
+  it('reads the code after an import statement on the same line', () => {
+    const line = (ms: string) => `import { helper } from './helper'; const timeout = ${ms}`
+    expect(spec(line('5_000'), line('60_000'))).toEqual(specHit)
+    expect(spec(line('60_000'), line('5_000'))).toEqual([])
+    expect(spec(undefined, "import { a } from './timeout'")).toEqual([])
+    expect(spec(undefined, "export * from './timeout'")).toEqual([])
+  })
+
+  it('does not count a parenthesis inside a string', () => {
+    for (const call of [
+      (ms: string) => `withTimeout(() => run(")"), ${ms})`,
+      (ms: string) => `withTimeout(() => page.getByText(')'), ${ms})`,
+      (ms: string) => `withTimeout(() => run('it\\'s )'), ${ms})`,
+    ]) {
+      expect(spec(call('5_000'), call('60_000'))).toEqual(specHit)
+      expect(spec(call('60_000'), call('5_000'))).toEqual([])
+    }
+  })
+
   it('reads a declarator after a destructured require', () => {
     const line = (ms: string) => `const { helper } = require('./helper'), timeout = ${ms}`
     expect(spec(line('5_000'), line('60_000'))).toEqual(specHit)

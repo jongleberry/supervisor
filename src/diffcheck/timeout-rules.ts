@@ -8,9 +8,20 @@ import type { DiffFile, DiffLine, Hit } from './types.js'
  * a bare `setTimeout` is a timer, not a test timeout.
  */
 const TIMER = /(?<!\b(?:jest|vi|vitest|test|testInfo|test\.info\(\))\.)\b(?:set|clear)Timeout\b/g
-/** An import, a re-export from a module or a destructured `require` alone on its line: it names a binding, it sets nothing. A declarator after it is read. */
-const IMPORT =
-  /^\s*(?:import\b(?:.*\bfrom\b|\s*\{|\s*\*)|export\s*(?:type\s*)?(?:\*|\{[^}]*\})\s*(?:as\s+\w+\s*)?from\b|(?:const|let|var)\s*\{[^}]*\}\s*=\s*require\([^()]*\)\s*;?\s*$)/
+const STRING = `(?:'[^']*'|"[^"]*")`
+/**
+ * An import, a re-export from a module or a destructured `require` that is the whole line: it names a
+ * binding, it sets nothing. Anything after the statement's `;` is read, so such a line is scanned whole.
+ */
+const IMPORT = new RegExp(
+  '^\\s*(?:' +
+    [
+      `import\\b(?:[^;]*\\bfrom\\s*${STRING}|\\s*\\{[^;]*$|\\s*\\*[^;]*$)`,
+      `export\\s*(?:type\\s*)?(?:\\*|\\{[^}]*\\})\\s*(?:as\\s+\\w+\\s*)?from\\s*${STRING}`,
+      '(?:const|let|var)\\s*\\{[^}]*\\}\\s*=\\s*require\\([^()]*\\)',
+    ].join('|') +
+    ')\\s*;?\\s*$',
+)
 /** `test.slow()` triples the timeout of a test; so do `it.slow(...)` and `test.describe.slow(...)`. */
 const SLOW = /(?<![\w$])(?:(?:test|it|describe)(?:\.\w+)*|testInfo|test\.info\(\))\.slow\s*\(/
 const COMMENT = /^\s*(?:\/\/|#|\*|\/\*)/
