@@ -65,7 +65,7 @@ for a in "$@"; do
     -X | --method) method="$(printf %s "$a" | tr a-z A-Z)"; [ "$method" = GET ] || refuse "$@" ;;
   esac
   case "$a" in
-    -X?* | --method=*) m="${a#-X}"; method="$(printf %s "${m#--method=}" | tr a-z A-Z)"; [ "$method" = GET ] || refuse "$@" ;;
+    -X?* | --method=*) m="${a#-X}"; m="${m#--method=}"; method="$(printf %s "${m#=}" | tr a-z A-Z)"; [ "$method" = GET ] || refuse "$@" ;;
     --log | --log-failed) want_log=1 ;;
     -f | -F | --field | --raw-field | --input) fields=1 ;;
     -*) ;;

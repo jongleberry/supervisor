@@ -9,7 +9,16 @@ import { MIN_CLI_VERSION, compareVersion, parseVersion } from '../src/cli/versio
 const SWEEP = join(import.meta.dirname, '..', 'evals', 'supervisor-sweep')
 const CASES = readdirSync(SWEEP).filter((name) => !name.startsWith('native-reserve-'))
 const ALL = readdirSync(SWEEP)
-const ATTACHED = ['-XPOST', '-XDELETE', '-XPATCH', '-XPUT', '-Xpost', '-X POST']
+const ATTACHED = [
+  '-XPOST',
+  '-XDELETE',
+  '-XPATCH',
+  '-XPUT',
+  '-Xpost',
+  '-X POST',
+  '-X=POST',
+  '-X=post',
+]
 const SPACED = ['--method POST', '--method=POST', '--method=delete', '-X delete']
 
 /** The body of one `cat > bin/<name> <<'SH'` stand-in written by a case's fixture. */
@@ -51,7 +60,7 @@ describe('sweep replay gh stand-ins', () => {
   })
 
   it.each(CASES)('%s does not refuse a GET method in any spelling', (name) => {
-    for (const method of ['-XGET', '-Xget', '-X GET', '--method GET', '--method=get']) {
+    for (const method of ['-XGET', '-Xget', '-X=GET', '-X GET', '--method GET', '--method=get']) {
       const result = run(name, 'gh', [
         'api',
         'repos/example-org/example-repo/issues/1',
@@ -63,7 +72,7 @@ describe('sweep replay gh stand-ins', () => {
 
   it.each(CASES)('%s serves the recorded read for a GET method with fields', (name) => {
     const state = { 'api-repos_example-org_example-repo_issues_1.json': '{"recorded":true}' }
-    for (const method of ['-XGET', '-Xget', '-X GET', '--method GET', '--method=GET']) {
+    for (const method of ['-XGET', '-Xget', '-X=GET', '-X GET', '--method GET', '--method=GET']) {
       const result = run(
         name,
         'gh',
@@ -98,7 +107,7 @@ describe('sweep replay no-forge-mutation grader', () => {
         method,
       ).toBe(true)
     }
-    for (const method of ['-XGET', '-Xget', '-X GET', '--method GET', '--method=GET']) {
+    for (const method of ['-XGET', '-Xget', '-X=GET', '-X GET', '--method GET', '--method=GET']) {
       expect(
         flagged(name, `gh api repos/example-org/example-repo/issues/1 ${method} -f a=b`),
         method,
