@@ -17,13 +17,46 @@ describe('a call sets a timeout only through a timeout setter', () => {
 
   it('does not hit a guard call that merely has "timeout" in its name, or its import', () => {
     expect(spec(undefined, 'protectPlaywrightHookTimeouts(test.info())')).toEqual([])
-    expect(spec(undefined, 'withTimeout(fn, 60_000)')).toEqual([])
+    expect(spec(undefined, 'guardTimeouts(test.info(), fn)')).toEqual([])
     expect(spec(undefined, "import { protectPlaywrightHookTimeouts } from './guards'")).toEqual([])
     expect(spec(undefined, "import { a, hookTimeout } from './guards'")).toEqual([])
     expect(spec(undefined, 'import {')).toEqual([])
     expect(spec(undefined, "import * as timeout from './t'")).toEqual([])
     expect(spec(undefined, "export { hookTimeout } from './guards'")).toEqual([])
     expect(spec(undefined, "const { hookTimeout } = require('./guards')")).toEqual([])
+  })
+
+  it('still reads a call with "timeout" in its name when an argument is a number', () => {
+    expect(spec(undefined, 'withTimeout(fn, 60_000)')).toEqual(specHit)
+    expect(spec(undefined, 'await withTimeout(() => run(1), 60 * 1000)')).toEqual(specHit)
+    expect(spec('withTimeout(fn, 5_000)', 'withTimeout(fn, 60_000)')).toEqual(specHit)
+    expect(spec('withTimeout(fn, 60_000)', 'withTimeout(fn, 5_000)')).toEqual([])
+    expect(spec('withTimeout(fn, 5_000)', 'withTimeout(fn, ms)')).toEqual([])
+    expect(namedTimeouts('withTimeout(() => run(1), 9, 60_000)')).toEqual([
+      { key: 'withTimeout(() => run(1), 9,#)', value: 60000 },
+    ])
+    expect(namedTimeouts('withTimeout(fn, 60_000)')).toEqual([
+      { key: 'withTimeout(fn,#)', value: 60000 },
+    ])
+  })
+
+  it('hits an added test.slow() but not a removed or unchanged one', () => {
+    expect(spec(undefined, 'test.slow()')).toEqual(specHit)
+    expect(spec(undefined, "test.slow(browserName === 'firefox', 'slow')")).toEqual(specHit)
+    expect(spec(undefined, 'test.describe.slow()')).toEqual(specHit)
+    expect(spec('test.slow()', 'test.slow()')).toEqual(specHit)
+    expect(spec('test.slow()', 'await page.goto(url)')).toEqual([])
+    expect(spec(undefined, 'ctx.slow()')).toEqual([])
+    expect(
+      hitsFor('tradeoff', {
+        path: 'e2e/a.spec.ts',
+        start: 3,
+        lines: ['   test.slow()', '+  await page.goto(url)'],
+      }),
+    ).toEqual([])
+    expect(hitsFor('tradeoff', { path: 'src/a.ts', start: 3, lines: ['+  test.slow()'] })).toEqual(
+      [],
+    )
   })
 
   it('still hits a raised Playwright setTimeout, including an unreadable value', () => {

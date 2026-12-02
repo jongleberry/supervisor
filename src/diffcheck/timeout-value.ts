@@ -99,6 +99,23 @@ function normalize(text: string): string {
     .replace(/[,;]$/, '')
 }
 
+/**
+ * A call that is not a setter but has "timeout" in its name, such as `withTimeout(fn, 60_000)`, sets one
+ * only when an argument on the line is a number or a product of numbers; `guard(test.info())` sets none.
+ */
+function numericArgument(text: string, match: RegExpMatchArray) {
+  const start = match.index! + match[0].indexOf('(', match[1]!.length) + 1
+  let at = start
+  let found: { key: string; value: number | null }[] = []
+  // The last number wins: `withTimeout(() => run(1), 60_000)` is 60_000, not the 1.
+  for (const argument of text.slice(start).split(/[,()]/)) {
+    at += argument.length + 1
+    if (numberOf(argument) !== null)
+      found = [{ key: blank(text, at - 1, argument), value: timeoutOf(argument) }]
+  }
+  return found
+}
+
 /** Every timeout setting on a line, by name, with its number or `null` when it is not a plain number. */
 export function namedTimeouts(text: string): { key: string; value: number | null }[] {
   // Each flag is its own entry, keyed by its name and the line with every flag's value blanked.
@@ -108,12 +125,11 @@ export function namedTimeouts(text: string): { key: string; value: number | null
     value: timeoutOf(expr!),
   }))
   const rest = text.replace(FLAG, (flag) => ' '.repeat(flag.length))
-  const keyed = [...rest.matchAll(KEYED)]
-    .filter(([, name, sep]) => !sep!.endsWith('(') || SETTER.test(name!))
-    .map((match) => {
-      const [whole, , , expr] = match
-      return { key: blank(text, match.index + whole.length, expr!), value: timeoutOf(expr!) }
-    })
+  const keyed = [...rest.matchAll(KEYED)].flatMap((match) => {
+    const [whole, name, sep, expr] = match
+    if (sep!.endsWith('(') && !SETTER.test(name!)) return numericArgument(text, match)
+    return [{ key: blank(text, match.index + whole.length, expr!), value: timeoutOf(expr!) }]
+  })
   const bare = [...text.matchAll(SHORTHAND)].map(([, name]) => ({
     key: `${name!.toLowerCase()}#shorthand`,
     value: null,

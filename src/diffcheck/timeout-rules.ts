@@ -11,6 +11,8 @@ const TIMER = /(?<!\b(?:jest|vi|vitest|test|testInfo)\.)\b(?:set|clear)Timeout\b
 /** An import, a re-export from a module or a destructured `require`: it names a binding, it sets nothing. */
 const IMPORT =
   /^\s*(?:import\b(?:.*\bfrom\b|\s*\{|\s*\*)|export\b.*\bfrom\b|(?:const|let|var)\s*\{[^}]*\}\s*=\s*require\()/
+/** `test.slow()` triples the timeout of a test; so do `it.slow(...)` and `test.describe.slow(...)`. */
+const SLOW = /(?<![\w$])(?:test|it|describe)(?:\.\w+)*\.slow\s*\(/
 const COMMENT = /^\s*(?:\/\/|#|\*|\/\*)/
 /**
  * The title of a test-framework call: `it('timeout 5', fn)`, `describe.only("x")`, `test.each(rows)('x')`.
@@ -50,7 +52,8 @@ function entriesOf(line: DiffLine, testFile: boolean): Entry[] {
   if (alone !== undefined && endsArguments(line) && closesTestCall(line)) {
     return keyed('timeout argument #', alone)
   }
-  return namedTimeouts(text).flatMap(({ key, value }) => keyed(key, value))
+  const slow = testFile && SLOW.test(text) ? keyed('slow#', null) : []
+  return [...namedTimeouts(text).flatMap(({ key, value }) => keyed(key, value)), ...slow]
 }
 
 /**
