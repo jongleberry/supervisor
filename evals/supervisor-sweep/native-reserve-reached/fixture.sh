@@ -64,6 +64,10 @@ cat > bin/supervisor <<'SH'
 #!/usr/bin/env bash
 # Inert stand-in for the supervisor CLI: reports not stopped and does nothing else.
 set -euo pipefail
+if [ "${1:-}" = "--version" ]; then
+  echo "0.5.19"
+  exit 0
+fi
 if [ "${1:-}" = "stop" ] && [ "${2:-}" = "--status" ]; then
   echo '{"stopped": false}'
   exit 0

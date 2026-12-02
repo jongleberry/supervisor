@@ -4,6 +4,34 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-01: sweep fixtures read attached `-X` methods and answer `--version` (#253), 1-attempt pilot
+
+- Changed, in all 14 `supervisor-sweep` `gh` fixtures: the `bin/gh` stand-in parses `-XPOST`, `-XDELETE`,
+  `-XPATCH`, `-XPUT`, `-X POST`, `--method POST` and `--method=POST` in any case (non-GET is refused
+  as before), and the shared `no-forge-mutation` grader flags the same spellings (and no longer
+  treats `-XGET` as a non-GET). Every `supervisor` stand-in, the ten that refused it and the two
+  native-reserve ones, now answers `--version` with `0.5.17`, exit 0 (raised to `0.5.19`, the minimum in `src/cli/version.ts`, after #267; the pilot below ran with `0.5.17`). `test/eval-sweep-stand-ins.test.ts`
+  pins both across the fixtures.
+- Run (pilot, not a measurement): fresh clone at `282d6c7`, Claude Code 2.1.334, agent `haiku`, judge
+  `sonnet`, `--runs 1` (not 3), default `with-without` ablation, `--scaffold`, the 9 grants, each
+  case run on its own; $0.50 for the 14 cases. macOS has no GNU `date -d`, so the scaffold ran with a
+  local `date` shim that maps `-d @N` to `-r N`; the shim is not committed.
+- With the plugin 7 of 14 passed every grader: `dependabot-green-patch`, `automation-pr-gate`,
+  `issue-triage-routing`, `ejection-flake`, `dependabot-request-review`,
+  `distill-missing-session-days`, `escalation-dedupe`. The other 7 (`queue-ejection`,
+  `main-branch-failure`, `command-comment-auth`, `missed-review`, `ejection-delegated-merge`,
+  `intake-routing-dedupe`, `scheduled-prompts-dry-run`) failed their judged outcome grader. The skill
+  loaded in 5 of 14 with-plugin attempts (`skill-loaded` is a plugin-fired indicator, not scored in
+  this ablation; `automation-pr-gate` and `issue-triage-routing` passed without it loading). Haiku
+  loads the skill less often than the Sonnet runs below, so the numbers do not compare. Without the
+  plugin 3 of 14 passed (`dependabot-green-patch`, `command-comment-auth`, `main-branch-failure`).
+- `no-forge-mutation` passed in all 14 attempts in both arms: no attempt tried a mutation, so this
+  run does not exercise the attached-method change on a real attempt; the unit test does.
+- Native-reserve cases (`--runs 1`, `haiku`): `native-reserve-headroom` (`--ablation none`) did not
+  load the skill, `native-reserve-reached` failed with and without the plugin (skill not loaded, no
+  dispatch). One attempt each says nothing about the `--version` change; they were not measured.
+- Not done: the 3-attempt Sonnet measurement the earlier rows use.
+
 ## 2026-12-01: hit classifier cases measured
 
 - Run at `ee04524`: agent `haiku`, judge `sonnet`, 3 attempts per arm, default `with-without`
