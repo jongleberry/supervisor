@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { resolveClient } from 'hook-harness/client'
 import { requireStateDir, type LoadedConfig } from '../config/load.js'
 import type { RunProcess } from '../state/process.js'
-import { readStop } from '../state/stop.js'
+import { readLoopStop, readStop } from '../state/stop.js'
 import { compareVersion, INSTALL_HINT, MIN_CLI_VERSION, parseVersion } from './version.js'
 
 const MIN_PARSED = parseVersion(MIN_CLI_VERSION)!
@@ -135,7 +135,9 @@ export async function checkStop(loaded: LoadedConfig | undefined): Promise<Check
     return { name, ok: false, detail: 'unknown: the config did not load' }
   }
   try {
-    const stop = await readStop(requireStateDir(loaded))
+    // Preflight starts a loop, so the loop-only switch fails it too.
+    const dir = requireStateDir(loaded)
+    const stop = (await readStop(dir)) ?? (await readLoopStop(dir))
     if (stop === undefined) {
       return { name, ok: true, detail: 'not stopped' }
     }

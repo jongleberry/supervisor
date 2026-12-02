@@ -60,7 +60,7 @@ export async function runWait(ctx: WaitContext, settings: WaitSettings): Promise
   const started = ctx.now().getTime()
   const idle = { events: [], gap: false }
   let repos: string[] | undefined
-  await refuseWhenStopped(ctx.dir, 'supervisor wait')
+  await refuseWhenStopped(ctx.dir, 'supervisor wait', true)
   const last = await readLastWait(ctx.dir)
   if (!advance) {
     await refuseUnadvanced(ctx, last)
@@ -68,7 +68,7 @@ export async function runWait(ctx: WaitContext, settings: WaitSettings): Promise
   const failures = priorRelayErrors(last, ctx.loaded)
   for (;;) {
     // Before the first round and between rounds: a stop ends the wait without acting.
-    await refuseWhenStopped(ctx.dir, 'supervisor wait')
+    await refuseWhenStopped(ctx.dir, 'supervisor wait', true)
     const remaining = total - (ctx.now().getTime() - started) / 1000
     const waiting = await watchTriggers(ctx.dir)
     if (remaining <= 0) {

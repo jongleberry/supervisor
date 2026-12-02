@@ -47,7 +47,7 @@ relay errors print one line and exit 1. Per-owner consecutive relay errors that 
 the limit are reported as relayErrors in the summary line and hh-last.json, carried across
 relaunched waits, and cleared as soon as a page for that owner succeeds.
 
-While the stop switch is set (see: supervisor stop --help) the wait does not start: it prints one
+While the stop switch or the loop-only switch is set (see: supervisor stop --help) the wait does not start: it prints one
 line and exits ${STOPPED_EXIT}. A wait in progress ends the same way when the switch appears between two
 hook-harness rounds; a round already running finishes first, and events it returns are still
 printed (exit 0).

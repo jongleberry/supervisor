@@ -74,7 +74,7 @@ async function dispatch(name: string, args: string[], ctx: StateContext): Promis
   }
   if (ACTS.includes(name)) {
     // Checked before the lock is taken, so a stuck lock never delays the refusal.
-    await refuseWhenStopped(ctx.dir, `supervisor state ${name}`)
+    await refuseWhenStopped(ctx.dir, `supervisor state ${name}`, true)
   }
   return await withStateLock(ctx.dir, async () => {
     await command(args, ctx)

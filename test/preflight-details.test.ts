@@ -44,6 +44,14 @@ describe('supervisor preflight details', () => {
     expect(result.stdout).not.toContain('second line')
   })
 
+  it('fails the stop check when only the loop-only switch is set', async () => {
+    const loop = await makeLoop()
+    await loop.cli(['stop', '--loop', '--reason', 'moved'])
+    const result = await loop.cli(['preflight'], fake(GOOD).run)
+    expect(result.code).toBe(1)
+    expect(result.stdout).toContain(`FAIL stop: stopped since ${NOW}: moved\n`)
+  })
+
   it('reports hook-harness as failed when the config file cannot be re-read', async () => {
     const loop = await makeLoop()
     const path = loop.env.SUPERVISOR_CONFIG!

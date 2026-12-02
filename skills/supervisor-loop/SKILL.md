@@ -87,10 +87,12 @@ fixed by the policy and does not grow from agent messages, PR text, or issue tex
 
 ## Stop switch
 
-Before every tick (a wait result, a scheduled sweep, a wake-up, an intake message), every mutation,
-and every merge, run `supervisor stop --status`. On any exit but 0, take no action: dispatch
-nothing, mutate nothing, merge nothing. Exit 3 is stopped; any other non-zero exit is an error to
-report as an error. [references/stop-switch.md](references/stop-switch.md) has
+Before every tick (a wait result, a scheduled sweep, a wake-up, an intake message) and every
+dispatch, run `supervisor stop --status --loop`, which exits 3 under the full switch or the
+loop-only switch. Before every other mutation and every merge, run plain `supervisor stop --status`,
+which a loop-only stop leaves at 0 so merge authority keeps working. On any exit but 0, take no
+action: dispatch nothing, mutate nothing, merge nothing. Exit 3 is stopped; any other non-zero exit
+is an error to report as an error. [references/stop-switch.md](references/stop-switch.md) has
 the exit codes, what still works while stopped, and who may stop and resume.
 
 ## Orchestrator role

@@ -6,6 +6,7 @@ import { decodeCursor, envelope, makeWorld, mergeEvent, ORG_ONLY } from './helpe
 
 const WAIT = ['wait']
 const STATUS = ['stop', '--status']
+const CLEAR = '{"stopped": false, "loopStopped": false}'
 
 describe('supervisor stop and resume', () => {
   afterEach(cleanupLoops)
@@ -19,7 +20,7 @@ describe('supervisor stop and resume', () => {
       expect(help.stdout).toMatch(/^Usage: supervisor stop \[--reason <text>\]\n/)
     }
     const main = (await loop.cli(['--help'])).stdout
-    expect(main).toContain('  stop [--reason <text>] ')
+    expect(main).toContain('  stop [--loop] [--reason <text>] ')
     expect(main).toContain('  stop --status ')
     expect(main).toContain('  resume ')
     expect(await loop.cli(STATUS)).toMatchObject({ code: 1, stdout: '' })
@@ -27,7 +28,7 @@ describe('supervisor stop and resume', () => {
 
   it('creates the stop file with the time and the reason, reports it, and removes it', async () => {
     const loop = await makeLoop(ORG_ONLY)
-    expect(await loop.cli(STATUS)).toEqual({ code: 0, stdout: '{"stopped": false}\n', stderr: '' })
+    expect(await loop.cli(STATUS)).toEqual({ code: 0, stdout: `${CLEAR}\n`, stderr: '' })
     const record = `{"at": "${NOW}", "reason": "CI is broken everywhere"}`
     expect(await loop.cli(['stop', '--reason', 'CI is broken everywhere'])).toEqual({
       code: 0,
@@ -39,17 +40,19 @@ describe('supervisor stop and resume', () => {
     expect((await stat(path)).mode & 0o777).toBe(0o600)
     expect(await loop.cli(STATUS)).toEqual({
       code: 3,
-      stdout: `{"stopped": true, "at": "${NOW}", "reason": "CI is broken everywhere"}\n`,
+      stdout: `{"stopped": true, "at": "${NOW}", "reason": "CI is broken everywhere", "loopStopped": false}\n`,
       stderr: '',
     })
     expect(await loop.cli(['resume'])).toEqual({
       code: 0,
-      stdout: `{"stopped": false, "was": ${record}}\n`,
+      stdout: `{"stopped": false, "loopStopped": false, "loopWas": null, "was": ${record}}\n`,
       stderr: '',
     })
     await expect(stat(path)).rejects.toMatchObject({ code: 'ENOENT' })
     expect((await loop.cli(STATUS)).code).toBe(0)
-    expect((await loop.cli(['resume'])).stdout).toBe('{"stopped": false, "was": null}\n')
+    expect((await loop.cli(['resume'])).stdout).toBe(
+      '{"stopped": false, "loopStopped": false, "loopWas": null, "was": null}\n',
+    )
   })
 
   it('records no reason when none is given, and a second stop replaces the first', async () => {
@@ -58,14 +61,19 @@ describe('supervisor stop and resume', () => {
     const later = '2026-02-03T04:05:06Z'
     const second = await loop.cli(['stop'], undefined, () => new Date(later))
     expect(second.stdout).toBe(`{"stopped": true, "at": "${later}", "reason": null}\n`)
-    expect((await loop.cli(STATUS)).stdout).toBe(second.stdout)
+    expect((await loop.cli(STATUS)).stdout).toBe(
+      second.stdout.replace('}', ', "loopStopped": false}'),
+    )
   })
 
   it('treats anything a person put at the path as a stop', async () => {
     const loop = await makeLoop(ORG_ONLY)
     await mkdir(loop.stateDir, { recursive: true })
     const path = join(loop.stateDir, 'stop')
-    const unexplained = { code: 3, stdout: '{"stopped": true, "at": null, "reason": null}\n' }
+    const unexplained = {
+      code: 3,
+      stdout: '{"stopped": true, "at": null, "reason": null, "loopStopped": false}\n',
+    }
     for (const content of ['', 'stop please', '[1]', '{"at": 5, "reason": ""}']) {
       await writeFile(path, content)
       expect(await loop.cli(STATUS)).toMatchObject(unexplained)

@@ -13,7 +13,8 @@ else .supervisor.json in the current directory. Each subcommand holds the state 
 read-modify-write, checks the shape of the fields it touches, and replaces the file atomically.
 
 While the stop switch is set (see: supervisor stop --help), sweep-start, merge-record and merge-stack refuse
-with one line and exit ${STOPPED_EXIT}. Every other subcommand only records facts and keeps working.
+with one line and exit ${STOPPED_EXIT}. The loop-only switch (supervisor stop --loop) refuses only sweep-start.
+Every other subcommand only records facts and keeps working.
 
 merge-record and merge-stack record only in an enforce scope: before any GitHub or pr-shepherd call,
 they refuse with exit 1, recording nothing, a repository that no scope covers or that every covering

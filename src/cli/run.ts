@@ -89,9 +89,9 @@ Commands:
   prepush install                      Install the git pre-push hook
   state <subcommand> [options]         Update the loop's state.json (see: supervisor state --help)
   wait [--advance]                     Wait for events of every owner that need action
-  stop [--reason <text>]               Set the stop switch: the supervisor takes no action
-  stop --status                        Report the stop switch (exit 3 when it is set)
-  resume                               Clear the stop switch
+  stop [--loop] [--reason <text>]      Set the stop switch; --loop stops only the loop, not merges
+  stop --status [--loop]               Report the switches (exit 3 for the stop file; --loop: either)
+  resume [--loop]                      Clear both switches, or with --loop only the loop-only one
   preflight [--json] [--enforce-scope <owner>...]
                                        Check supervisor, config, gh, pr-shepherd, hook-harness, stop, and labels
   repos [--owner <owner>] [--json]     List the repositories the config selects (archived ones dropped)

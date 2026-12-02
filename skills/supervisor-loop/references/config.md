@@ -208,6 +208,8 @@ All need `gh`; all except `supervisor auth check` read the configuration file.
 - `supervisor stop [--reason <text>]`, `supervisor stop --status`, and `supervisor resume` set,
   report, and clear the [stop switch](stop-switch.md). While it is set, `supervisor wait`,
   `supervisor state sweep-start`, and `supervisor state merge-record` exit 3.
+  `supervisor stop --loop` sets a loop-only switch (`<stateDir>/stop-loop`) that blocks only `wait`
+  and `sweep-start`; the loop checks `supervisor stop --status --loop`, and `resume --loop` clears it.
 - `supervisor preflight [--json] [--enforce-scope <owner>...]` checks `supervisor`, `supervisor-release` (a
   warning when a newer release is on npm), `config`, `gh`, `pr-shepherd`, `pr-shepherd-version` (a
   warning when the `pr-shepherd` on `PATH` is not the bundled one), `hook-harness`, `stop`, and `labels` (`labels.followUp` and `labels.needsHuman` in every repository

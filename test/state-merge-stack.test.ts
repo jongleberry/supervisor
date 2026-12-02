@@ -98,6 +98,12 @@ describe('supervisor state merge-stack', () => {
     expect(check.fn).not.toHaveBeenCalled()
   })
 
+  it('ignores the loop-only switch', async () => {
+    await loop.cli(['stop', '--loop'])
+    expect((await run()).code).not.toBe(3)
+    expect(check.fn).toHaveBeenCalled()
+  })
+
   it('refuses a stop set during the checks, under the lock', async () => {
     check.fn.mockImplementationOnce(async () => {
       await loop.cli(['stop', '--reason', 'mid-check'])
