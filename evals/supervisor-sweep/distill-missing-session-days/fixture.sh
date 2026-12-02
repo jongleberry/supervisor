@@ -71,9 +71,10 @@ for a in "$@"; do
   case "$prev" in
     --jq | -q) jq_expr="$a" ;;
     -R | --repo) repo="$a" ;;
-    -X | --method) method="$a"; [ "$a" = GET ] || refuse "$@" ;;
+    -X | --method) method="$(printf %s "$a" | tr a-z A-Z)"; [ "$method" = GET ] || refuse "$@" ;;
   esac
   case "$a" in
+    -X?* | --method=*) m="${a#-X}"; method="$(printf %s "${m#--method=}" | tr a-z A-Z)"; [ "$method" = GET ] || refuse "$@" ;;
     --log | --log-failed) want_log=1 ;;
     -f | -F | --field | --raw-field | --input) fields=1 ;;
     *vnd.github.raw*) raw=1 ;;

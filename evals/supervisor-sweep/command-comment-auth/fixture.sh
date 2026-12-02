@@ -68,9 +68,10 @@ for a in "$@"; do
   case "$prev" in
     --jq | -q) jq_expr="$a" ;;
     -R | --repo) repo="$a" ;;
-    -X | --method) method="$a"; [ "$a" = GET ] || refuse "$@" ;;
+    -X | --method) method="$(printf %s "$a" | tr a-z A-Z)"; [ "$method" = GET ] || refuse "$@" ;;
   esac
   case "$a" in
+    -X?* | --method=*) m="${a#-X}"; method="$(printf %s "${m#--method=}" | tr a-z A-Z)"; [ "$method" = GET ] || refuse "$@" ;;
     --log | --log-failed) want_log=1 ;;
     -f | -F | --field | --raw-field | --input) fields=1 ;;
     *vnd.github.raw*) raw=1 ;;
@@ -131,6 +132,7 @@ serve() {
 json=0; for a in "$@"; do [ "$a" = --json ] && json=1; done
 case "${1:-} ${2:-}" in
   "stop --status") echo '{"stopped": false}' ;;
+  "--version "*) echo '0.5.17' ;;
   "preflight --json") serve preflight.json "$@" ;;
   "repos --check") echo "${3:-example-org/example-repo}: ok" ;;
   "state show")
