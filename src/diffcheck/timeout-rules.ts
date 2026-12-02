@@ -3,8 +3,14 @@ import { closesTestCall } from './opener.js'
 import { bareTimeout, namedTimeouts, positional } from './timeout-value.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
 
-/** The runner's own timeout setters; a bare `setTimeout` is a timer, not a test timeout. */
-const TIMER = /(?<!\b(?:jest|vi|vitest)\.)\b(?:set|clear)Timeout\b/g
+/**
+ * The runner's own timeout setters (`jest.`, `vi.`, `vitest.`, Playwright's `test.` and `testInfo.`);
+ * a bare `setTimeout` is a timer, not a test timeout.
+ */
+const TIMER = /(?<!\b(?:jest|vi|vitest|test|testInfo)\.)\b(?:set|clear)Timeout\b/g
+/** An import, a re-export from a module or a destructured `require`: it names a binding, it sets nothing. */
+const IMPORT =
+  /^\s*(?:import\b(?:.*\bfrom\b|\s*\{|\s*\*)|export\b.*\bfrom\b|(?:const|let|var)\s*\{[^}]*\}\s*=\s*require\()/
 const COMMENT = /^\s*(?:\/\/|#|\*|\/\*)/
 /**
  * The title of a test-framework call: `it('timeout 5', fn)`, `describe.only("x")`, `test.each(rows)('x')`.
@@ -31,7 +37,7 @@ function endsArguments(line: DiffLine): boolean {
 
 /** The timeouts a line sets: a test call's last argument, else its named settings. */
 function entriesOf(line: DiffLine, testFile: boolean): Entry[] {
-  if (isComment(line.text)) return []
+  if (isComment(line.text) || IMPORT.test(line.text)) return []
   const text = code(line.text)
   // The titles stay in the pairing key: `it('fast', fn, 1000)` is not `it('slow', fn, 1000)`.
   const titles = [...line.text.matchAll(TITLE)].map(([title]) => title).join(' ')

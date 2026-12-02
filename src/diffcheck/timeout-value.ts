@@ -20,7 +20,13 @@ const OPTIONS_BEFORE = /\}\s*,[^,]*$/
 const INLINE_CALLBACK = /=>|\bfunction\b/
 /** A timeout key or setter and what follows it: `timeout: x`, `testTimeout = x`, `setTimeout(x)`. */
 const KEYED =
-  /([\w-]*timeout(?!\w*(?:error|exception))[\w-]*)['"]?(?:\s*[:=(]|\s+(?=\d))\s*([^,;})\]]*)/gi
+  /([\w-]*timeout(?!\w*(?:error|exception))[\w-]*)['"]?(\s*[:=(]|\s+(?=\d))\s*([^,;})\]]*)/gi
+/**
+ * The names a call sets a timeout through: `setTimeout`, `setDefaultNavigationTimeout`, mocha's
+ * `this.timeout(5000)`. Another call that merely has "timeout" in its name, such as a guard
+ * `protectPlaywrightHookTimeouts(...)` or `withTimeout(fn, ms)`, is not a setting.
+ */
+const SETTER = /^(?:set[\w-]*timeout|timeout)$/i
 /**
  * A timeout flag and its value, which ends at the next space: `--timeout 5000 --hookTimeout=1000`. A
  * `...Error` or `...Exception` name is a class, not a setting.
@@ -102,10 +108,12 @@ export function namedTimeouts(text: string): { key: string; value: number | null
     value: timeoutOf(expr!),
   }))
   const rest = text.replace(FLAG, (flag) => ' '.repeat(flag.length))
-  const keyed = [...rest.matchAll(KEYED)].map((match) => {
-    const [whole, , expr] = match
-    return { key: blank(text, match.index + whole.length, expr!), value: timeoutOf(expr!) }
-  })
+  const keyed = [...rest.matchAll(KEYED)]
+    .filter(([, name, sep]) => !sep!.endsWith('(') || SETTER.test(name!))
+    .map((match) => {
+      const [whole, , , expr] = match
+      return { key: blank(text, match.index + whole.length, expr!), value: timeoutOf(expr!) }
+    })
   const bare = [...text.matchAll(SHORTHAND)].map(([, name]) => ({
     key: `${name!.toLowerCase()}#shorthand`,
     value: null,
