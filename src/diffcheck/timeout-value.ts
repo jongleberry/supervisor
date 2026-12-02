@@ -112,13 +112,22 @@ function numericArgument(text: string, match: RegExpMatchArray) {
   let depth = 1
   let end = start
   let quote = ''
+  let regex = false
   for (; end < text.length && depth > 0; end++) {
     const char = text[end]!
     if (quote) {
       if (char === '\\') end++
       else if (char === quote) quote = ''
     } else if (char === "'" || char === '"' || char === '`') quote = char
-    else depth += char === '(' ? 1 : char === ')' ? -1 : 0
+    else {
+      // Any `/` could open a regex literal (also after `return` or `typeof`) and hide a parenthesis.
+      if (char === '/') regex = true
+      depth += char === '(' ? 1 : char === ')' ? -1 : 0
+    }
+  }
+  // Fail safe: an unreadable timeout (null) escalates, where a missed one would not.
+  if (regex && /\d/.test(text.slice(start))) {
+    return [{ key: blank(text, text.length, text.slice(start)), value: null }]
   }
   // The last number wins: `withTimeout(() => run(1), 60_000)` is 60_000, not the 1.
   for (const argument of text.slice(start, depth === 0 ? end - 1 : end).split(/[,()]/)) {
