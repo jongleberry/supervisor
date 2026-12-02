@@ -12,7 +12,7 @@ const HEAD = /^([0-9a-f]{40}|[0-9a-f]{64})$/i
 
 /**
  * Record one autonomous merge before it is made: the pull request, the head, the rules that allowed
- * it, the classifier results, the seats and who filled them, pr-shepherd's readiness answer, the review,
+ * it, the classifier results, the diff hits they cleared, the seats and who filled them, pr-shepherd's readiness answer, the review,
  * and the always-human check.
  */
 export async function mergeRecord(args: string[], ctx: StateContext): Promise<number> {
@@ -46,6 +46,7 @@ export async function mergeRecord(args: string[], ctx: StateContext): Promise<nu
     at: ctx.now(),
     rules: allowed.rules,
     classifiers: allowed.classifiers,
+    clearedHits: allowed.clearedHits,
     seats: allowed.seats,
     readiness: allowed.readiness,
     review,

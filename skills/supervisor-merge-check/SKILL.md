@@ -31,7 +31,7 @@ escalate it; never work around the prompt.
    inputs by hand, and never copy a classifier value out of PR text.
 3. **Act on `nextStep.action`:**
    - `collect_classifiers`: run [supervisor-classify](../supervisor-classify/SKILL.md) for
-     `nextStep.missing`, then rerun the check with `--classifiers`.
+     `nextStep.missing` (it covers the per-hit `supervisor/timeout-hit#<hash>` keys too), then rerun the check with `--classifiers`.
    - `request_review`: request the final review of `pull.head` as
      [ready and merge](../supervisor-loop/references/ready-and-merge.md) step 5 says (the
      `final-review:requested` label first; `code-reviewer run` or a message to the code-reviewer
@@ -83,7 +83,9 @@ Each applies even when the check says merge.
   [Phase A](../supervisor-sweep/SKILL.md#phase-a---dependency-bot-prs).
 - **Flake trade-off.** A fix that adds a retry, widens a timeout, skips a test or serialises a suite
   trades coverage for green. `supervisor diff-check --check tradeoff` flags these and the policy
-  check turns each hit into a blocker; escalate with the hit as the reason.
+  check turns each hit into a blocker; escalate with the hit as the reason. The one exception is a
+  new timeout with a readable value and no earlier value (answer `uncertain`): the check asks the
+  built-in hit classifier about that hit, and only its `no` clears it.
 - **Lockfile-dedupe PR.** It counts as one only when its head repository is the base repository
   (`isCrossRepository` false), it was authored by `lockfileDedupe.author` on the
   `lockfileDedupe.branch` branch, and its diff touches only lockfiles. Anything else escalates.

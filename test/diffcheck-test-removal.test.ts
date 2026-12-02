@@ -84,7 +84,7 @@ describe('tests deleted', () => {
       lines: ["-it('a', () => {})", "-it('b', () => {})"],
     })
     expect(scanDiff(diff, ['tradeoff'])).toEqual([
-      { check: 'tradeoff', rule: 'removes a test', file: 'test/a.test.ts' },
+      { check: 'tradeoff', rule: 'removes a test', file: 'test/a.test.ts', answer: 'escalate' },
     ])
     expect(hitsFor('tradeoff', { path: 'test/b.test.ts', status: 'deleted' })).toEqual([
       'removes a test test/b.test.ts',

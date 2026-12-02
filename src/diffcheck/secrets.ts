@@ -40,5 +40,12 @@ export const MAX_LINE = 10_000
 /** The hit for a line too long to scan. Its text is never copied, as a cut could leave half a secret. */
 export function longLineHit(check: CheckName, file: DiffFile, line: DiffLine): Hit {
   const text = `${line.kind === 'add' ? '+' : '-'}[line of ${line.text.length} characters]`
-  return { check, rule: 'unreadable line', file: file.path, line: line.line, text }
+  return {
+    check,
+    rule: 'unreadable line',
+    file: file.path,
+    answer: 'escalate',
+    line: line.line,
+    text,
+  }
 }

@@ -6,6 +6,7 @@ import { classifierRoot, findClassifiers, usesCodeReview } from '../policy/class
 import { readDiff, readHead } from '../policy/classify-gh.js'
 import { loadPolicySet } from '../policy/run-check.js'
 import { FactsError, PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
+import { hitEntries } from './policy-classify-hits.js'
 import { answerClassifier } from './policy-classify-answer.js'
 import { collectClassifiers } from './policy-classify-collect.js'
 import { fieldNames, jsonText, OptionError, unknownOption } from './policy-fields.js'
@@ -16,6 +17,8 @@ import type { CliIo } from './run.js'
 export type ManifestEntry =
   | {
       name: string
+      /** Where the result goes in the classifiers file; `repo/<name>` when not set. */
+      key?: string
       input: string
       answer: string
       model: string
@@ -109,7 +112,7 @@ async function prepare(args: ClassifyArgs, io: CliIo): Promise<number | string> 
 
   const pr = Number(number)
   const head = await readHead(io.runProcess, repository, pr)
-  const diff = found.length > 0 ? await readDiff(io.runProcess, repository, pr) : ''
+  const diff = await readDiff(io.runProcess, repository, pr)
   if ((await readHead(io.runProcess, repository, pr)) !== head) {
     throw new FactsError(`${repository}#${pr} got a new head while its diff was read`)
   }
@@ -130,6 +133,7 @@ async function prepare(args: ClassifyArgs, io: CliIo): Promise<number | string> 
     }
     classifiers.push(entry)
   }
+  classifiers.push(...(await hitEntries(diff, args.out)))
   const manifest: Manifest = {
     pull: { repository, number: pr, head },
     classifiers,

@@ -21,11 +21,20 @@ export interface DiffFile {
   lines: DiffLine[]
 }
 
+/**
+ * What a hit asks for. `escalate` is proved bad and goes to a person whatever a classifier says.
+ * `uncertain` matched but is neither proved nor ruled out: a classifier is asked about that one hit.
+ */
+export type HitAnswer = 'escalate' | 'uncertain'
+
 /** One reason a diff must go to a person. A path hit has no line. */
 export interface Hit {
   check: CheckName
   rule: string
   file: string
+  answer: HitAnswer
   line?: number
   text?: string
+  /** An uncertain hit's nearby lines, `+` before the hit line and a space before the rest, comments dropped. */
+  context?: string[]
 }

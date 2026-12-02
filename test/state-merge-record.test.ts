@@ -23,6 +23,7 @@ describe('supervisor state merge-record', () => {
           },
         ],
         classifiers: {},
+        clearedHits: [],
         seats: [
           { count: 1, from: ['bot:example-reviewer', '!pr/authors'], filledBy: expect.any(Array) },
         ],
@@ -32,7 +33,7 @@ describe('supervisor state merge-record', () => {
       },
     ])
     expect(Object.keys(stored[0])).toEqual(
-      'pr head at rules classifiers seats readiness review alwaysHuman'.split(' '),
+      'pr head at rules classifiers clearedHits seats readiness review alwaysHuman'.split(' '),
     )
     expect(JSON.parse(done.stdout)).toEqual(stored[0])
   })

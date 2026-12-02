@@ -1,7 +1,7 @@
-import { readFile, realpath, writeFile } from 'node:fs/promises'
+import { readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { checkAnswer } from '../policy/classifier-answer.js'
-import { readManifest } from './policy-classify-collect.js'
+import { readManifest, REFUSED, resultKey } from './policy-classify-collect.js'
 import type { ClassifyArgs } from './policy-classify.js'
 import type { CliIo } from './run.js'
 
@@ -35,18 +35,27 @@ export async function answerClassifier(args: ClassifyArgs, io: CliIo): Promise<n
     return 'classify-answer takes only --out, --name and --reply-file.'
   }
   if (name === undefined || replyFile === undefined) return '--name and --reply-file are required.'
+  let label = `repo/${name}`
   const refuse = (reason: string): number => {
-    io.stderr(`repo/${name}: reply refused, nothing written: ${reason}\n`)
+    io.stderr(`${label}: reply refused, nothing written: ${reason}\n`)
     return 1
   }
-  const entry = (await readManifest(args.out)).classifiers.find((c) => c.name === name)
+  const entry = (await readManifest(args.out)).classifiers.find(
+    (c) => c.name === name || resultKey(c) === name,
+  )
+  if (entry) label = resultKey(entry)
   if (!entry) return refuse('it is not a classifier in the manifest')
   if ('error' in entry) return refuse(`it has no input: ${entry.error}`)
+  const marker = `${entry.answer}${REFUSED}`
   const reply = await readReply(args.out, replyFile)
-  if ('error' in reply) return refuse(reply.error)
-  const checked = checkAnswer(entry.outputs, reply.text)
-  if (typeof checked === 'string') return refuse(checked)
-  await writeFile(entry.answer, reply.text)
+  const reason = 'error' in reply ? reply.error : checkAnswer(entry.outputs, reply.text)
+  if (typeof reason === 'string') {
+    // A hit answered badly is marked, so `classify-collect` escalates it instead of asking again.
+    if (entry.key) await writeFile(marker, `${reason}\n`)
+    return refuse(reason)
+  }
+  await rm(marker, { force: true })
+  await writeFile(entry.answer, (reply as { text: string }).text)
   io.stdout(`${entry.answer}\n`)
   return 0
 }

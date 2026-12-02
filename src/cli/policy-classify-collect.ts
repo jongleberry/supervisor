@@ -9,6 +9,9 @@ import type { ClassifyArgs, Manifest, ManifestEntry } from './policy-classify.js
 import { reviewerFromConfig } from '../config/policy.js'
 import type { CliIo } from './run.js'
 
+/** Written beside a hit's answer path when its reply was refused; a later allowed reply removes it. */
+export const REFUSED = '.refused'
+
 export async function readManifest(out: string): Promise<Manifest> {
   const raw = JSON.parse(await readFile(join(out, 'manifest.json'), 'utf8')) as unknown
   if (!isObject(raw) || !isObject(raw.pull) || !Array.isArray(raw.classifiers)) {
@@ -26,12 +29,33 @@ async function headMoved(pull: Manifest['pull'], io: CliIo): Promise<boolean> {
   return true
 }
 
-/** Adds the entry's result, or returns why it has none. */
+/** Where the entry's result goes: its own key, else `repo/<name>`. */
+export const resultKey = (entry: ManifestEntry): string =>
+  ('key' in entry && entry.key) || `repo/${entry.name}`
+
+/** Whether a refused reply left its marker: the answer was attempted and was not allowed. */
+const wasRefused = (entry: { answer: string }): Promise<boolean> =>
+  readFile(`${entry.answer}${REFUSED}`, 'utf8').then(
+    () => true,
+    () => false,
+  )
+
+/**
+ * Adds the entry's result, or returns why it has none. A hit whose answer was attempted and is not
+ * allowed (a refused reply, or an answer file that does not check) gets an `error` result, which
+ * escalates it; a hit never attempted has no result and is asked for again.
+ */
 async function collectOne(
   entry: ManifestEntry,
   results: Record<string, ClassifierResult>,
 ): Promise<string | undefined> {
   if ('error' in entry) return entry.error
+  const unusable = (reason: string): string => {
+    if (entry.key) results[entry.key] = { status: 'error', reason }
+    return reason
+  }
+  // The marker wins over an answer file: a refused reply after an accepted one escalates.
+  if (await wasRefused(entry)) return unusable('its reply was refused')
   let text: string
   try {
     text = await readFile(entry.answer, 'utf8')
@@ -39,8 +63,8 @@ async function collectOne(
     return 'there is no answer file'
   }
   const result = checkAnswer(entry.outputs, text)
-  if (typeof result === 'string') return result
-  results[`repo/${entry.name}`] = result
+  if (typeof result === 'string') return unusable(result)
+  results[resultKey(entry)] = result
   return undefined
 }
 
@@ -76,7 +100,7 @@ export async function collectClassifiers(args: ClassifyArgs, io: CliIo): Promise
   const results: Record<string, ClassifierResult> = {}
   for (const entry of manifest.classifiers) {
     const reason = await collectOne(entry, results)
-    if (reason) io.stderr(`repo/${entry.name}: no result: ${reason}\n`)
+    if (reason) io.stderr(`${resultKey(entry)}: no result: ${reason}\n`)
   }
   const reviewer = args.values.get('--reviewer')
   if (

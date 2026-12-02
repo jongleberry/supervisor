@@ -1,4 +1,5 @@
-import { changeHits, type Entry } from './compare.js'
+import { changeHits, isComment, type Entry } from './compare.js'
+import { isProtectedPath } from '../policy/protected.js'
 import { closesTestCall } from './opener.js'
 import { bareTimeout, namedTimeouts, positional } from './timeout-value.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
@@ -24,7 +25,6 @@ const IMPORT = new RegExp(
 )
 /** `test.slow()` triples the timeout of a test; so do `it.slow(...)` and `test.describe.slow(...)`. */
 const SLOW = /(?<![\w$])(?:(?:test|it|describe)(?:\.\w+)*|testInfo|test\.info\(\))\.slow\s*\(/
-const COMMENT = /^\s*(?:\/\/|#|\*|\/\*)/
 /**
  * The title of a test-framework call: `it('timeout 5', fn)`, `describe.only("x")`, `test.each(rows)('x')`.
  * A string passed to any other call, such as a command run by `execSync`, is read.
@@ -40,7 +40,7 @@ export function code(text: string): string {
     .replace(TIMER, '')
 }
 
-export const isComment = (text: string) => COMMENT.test(text)
+export { isComment }
 
 /** Whether a line is the last of its call's arguments: the next line on its side closes the call. */
 function endsArguments(line: DiffLine): boolean {
@@ -70,8 +70,11 @@ function entriesOf(line: DiffLine, testFile: boolean): Entry[] {
 
 /**
  * Fails safe: every changed timeout is a hit unless a removed timeout of the same kind proves it stayed
- * the same or went down. An unreadable value, a new timeout and an unpaired one are all hits.
+ * the same or went down. An unreadable value, a new timeout and an unpaired one are all hits. A new
+ * timeout with a readable value and nothing removed to compare is `uncertain`; every other hit escalates.
  */
 export function timeoutHits(file: DiffFile, testFile: boolean): Hit[] {
-  return changeHits(file, 'raises a timeout', (line) => entriesOf(line, testFile), 'was: none')
+  // A policy file is never asked about: a classifier cannot clear a change to what decides a merge.
+  const ask = !isProtectedPath(file.path)
+  return changeHits(file, 'raises a timeout', (line) => entriesOf(line, testFile), 'was: none', ask)
 }

@@ -124,7 +124,9 @@ describe('always-human secrets are masked in the hit', () => {
     ['secret literal', "+const apiKey = 'abcdefghijklmnop'", '+const [redacted]'],
   ])('masks the secret of a %s', (rule, line, text) => {
     const found = scanDiff(diffOf({ path: 'src/k.ts', lines: [line] }), ['always-human'])
-    expect(found).toEqual([{ check: 'always-human', rule, file: 'src/k.ts', line: 1, text }])
+    expect(found).toEqual([
+      { check: 'always-human', rule, file: 'src/k.ts', answer: 'escalate', line: 1, text },
+    ])
   })
 })
 

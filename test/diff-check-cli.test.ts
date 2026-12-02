@@ -46,9 +46,9 @@ describe('supervisor diff-check', () => {
     const result = await run(['--diff', await diffFile(FLAKY)])
     expect(result.code).toBe(1)
     expect(result.stdout.split('\n').filter(Boolean)).toEqual([
-      'always-human: migration: db/migrations/1.sql',
-      'always-human: irreversible delete: db/migrations/1.sql:1: +DROP TABLE t',
-      'flake-fix trade-off: adds a skip: test/a.test.ts:4: +it.skip("x", () => {})',
+      'always-human: migration: db/migrations/1.sql [escalate]',
+      'always-human: irreversible delete: db/migrations/1.sql:1: +DROP TABLE t [escalate]',
+      'flake-fix trade-off: adds a skip: test/a.test.ts:4: +it.skip("x", () => {}) [escalate]',
     ])
   })
 
@@ -61,10 +61,36 @@ describe('supervisor diff-check', () => {
         check: 'tradeoff',
         rule: 'adds a skip',
         file: 'test/a.test.ts',
+        answer: 'escalate',
         line: 4,
         text: '+it.skip("x", () => {})',
       },
     ])
+  })
+
+  it('prints the answer of an uncertain hit, in text and JSON, and still exits 1', async () => {
+    const diff = diffOf({ path: 'vitest.config.ts', lines: ['+  testTimeout: 5000,'], start: 2 })
+    const path = await diffFile(diff)
+    const text = await run(['--diff', path])
+    expect(text.code).toBe(1)
+    expect(text.stdout).toBe(
+      'flake-fix trade-off: raises a timeout: vitest.config.ts:2: +testTimeout: 5000, (was: none) [uncertain]\n',
+    )
+    const json = await run(['--diff', path, '--json'])
+    expect(json.code).toBe(1)
+    expect(JSON.parse(json.stdout).hits).toEqual([
+      expect.objectContaining({
+        rule: 'raises a timeout',
+        answer: 'uncertain',
+        context: ['+  testTimeout: 5000,'],
+      }),
+    ])
+  })
+
+  it('says in its help what escalate and uncertain mean', async () => {
+    const result = await run(['--bogus'])
+    expect(result.stderr).toContain('"uncertain" matched but is not')
+    expect(result.stderr).not.toContain('A hit escalates whatever the policy says')
   })
 
   it('exits 0 when nothing hits', async () => {

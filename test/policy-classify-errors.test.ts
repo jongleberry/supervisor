@@ -7,17 +7,16 @@ const DIR = policyDir('classify-single')
 const PREPARE = (out: string) => ['classify-prepare', ...PR, '--dir', DIR, '--out', out]
 
 describe('supervisor policy classify-prepare, when it cannot go on', () => {
-  it('writes no input and reads no diff when no policy names a repo classifier', async () => {
+  it('writes no input for a repo classifier when no policy names one', async () => {
     const out = await tempDir()
-    const gh = classifyGh({ diffCode: 1 })
+    const gh = classifyGh()
     const result = await policy(
       ['classify-prepare', ...PR, '--dir', policyDir('pull-facts'), '--out', out],
       gh.run,
     )
     expect(JSON.parse(result.stdout).classifiers).toEqual([])
-    expect(gh.calls.some((args) => args.includes('Accept: application/vnd.github.diff'))).toBe(
-      false,
-    )
+    // The diff is still read, for the uncertain hits that a classifier is asked about.
+    expect(gh.calls.some((args) => args.includes('Accept: application/vnd.github.diff'))).toBe(true)
   })
 
   it('fails when the diff is too large, empty, or the head moves while it is read', async () => {

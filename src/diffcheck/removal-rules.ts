@@ -17,7 +17,7 @@ const keyOf = (text: string) => TITLED.exec(text)?.[0].trim() ?? text.trim()
 
 function removed(rule: string, file: DiffFile, line?: { line: number; text: string }): Hit {
   const where = line ? { line: line.line, text: `-${hitLine(line.text, 120)}` } : {}
-  return { check: 'tradeoff', rule, file: file.path, ...where }
+  return { check: 'tradeoff', rule, file: file.path, answer: 'escalate', ...where }
 }
 
 /**

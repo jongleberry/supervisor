@@ -36,9 +36,9 @@ const prepareArgs = (dir: string, out: string, extra: string[] = []) => [
 ]
 
 describe('classify-prepare and classify-collect for claude/code_review', () => {
-  it('prepares without reading the diff, collects claude/code_review, and merges docs-light', async () => {
+  it('prepares with no repo classifier, collects claude/code_review, and merges docs-light', async () => {
     const out = await tempDir()
-    const prepGh = classifyGh({ diffCode: 1 })
+    const prepGh = classifyGh()
     const prep = await policy(prepareArgs(DOCS_DIR, out), prepGh.run)
     expect(prep.code).toBe(0)
     expect(prep.stderr).toBe('')
@@ -47,9 +47,6 @@ describe('classify-prepare and classify-collect for claude/code_review', () => {
       classifiers: [],
       codeReview: true,
     })
-    expect(prepGh.calls.some((args) => args.includes('Accept: application/vnd.github.diff'))).toBe(
-      false,
-    )
 
     const collectGh = classifyGh({
       reviews: [
