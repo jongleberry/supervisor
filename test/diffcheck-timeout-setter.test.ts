@@ -46,6 +46,22 @@ describe('a call sets a timeout only through a timeout setter', () => {
     }
   })
 
+  it('reads a destructured require with a default', () => {
+    const line = (ms: string) => `const { timeout = ${ms} } = require('./config')`
+    expect(spec(line('5_000'), line('60_000'))).toEqual(specHit)
+    expect(spec(line('60_000'), line('5_000'))).toEqual([])
+    expect(spec(undefined, "const { a, b } = require('./x')")).toEqual([])
+  })
+
+  it('fails safe when a regex literal may hide a parenthesis', () => {
+    const call = (ms: string) => `withTimeout(() => /[)]/.test(value), ${ms})`
+    expect(spec(call('5_000'), call('60_000'))).toEqual(specHit)
+    expect(namedTimeouts(call('60_000'))).toEqual([{ key: 'withTimeout(#', value: null }])
+    expect(namedTimeouts('withTimeout(() => /[)]/.test(value))')).toEqual([])
+    expect(namedTimeouts('withTimeout(fn, 120 / 2)')).toEqual([])
+    expect(spec('withTimeout(fn, 5_000)', 'withTimeout(fn, 5_000)')).toEqual([])
+  })
+
   it('reads a declarator after a destructured require', () => {
     const line = (ms: string) => `const { helper } = require('./helper'), timeout = ${ms}`
     expect(spec(line('5_000'), line('60_000'))).toEqual(specHit)

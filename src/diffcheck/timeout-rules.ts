@@ -10,15 +10,15 @@ import type { DiffFile, DiffLine, Hit } from './types.js'
 const TIMER = /(?<!\b(?:jest|vi|vitest|test|testInfo|test\.info\(\))\.)\b(?:set|clear)Timeout\b/g
 const STRING = `(?:'[^']*'|"[^"]*")`
 /**
- * An import, a re-export from a module or a destructured `require` that is the whole line: it names a
- * binding, it sets nothing. Anything after the statement's `;` is read, so such a line is scanned whole.
+ * An import, a re-export from a module or a destructured `require` without defaults that is the whole line: it
+ * names a binding, it sets nothing. Anything after the statement's `;` is read, so such a line is scanned whole.
  */
 const IMPORT = new RegExp(
   '^\\s*(?:' +
     [
       `import\\b(?:[^;]*\\bfrom\\s*${STRING}|\\s*\\{[^;]*$|\\s*\\*[^;]*$)`,
       `export\\s*(?:type\\s*)?(?:\\*|\\{[^}]*\\})\\s*(?:as\\s+\\w+\\s*)?from\\s*${STRING}`,
-      '(?:const|let|var)\\s*\\{[^}]*\\}\\s*=\\s*require\\([^()]*\\)',
+      '(?:const|let|var)\\s*\\{[^}=]*\\}\\s*=\\s*require\\([^()]*\\)',
     ].join('|') +
     ')\\s*;?\\s*$',
 )
