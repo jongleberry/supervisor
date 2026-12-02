@@ -65,10 +65,12 @@ describe('CLI semver helpers', () => {
 describe('minimum CLI version consistency', () => {
   afterEach(cleanupLoops)
 
-  it('uses a valid semver minimum that the package version has reached', () => {
-    // The release workflow bumps package.json alone; the minimum is raised by hand in a PR.
+  it('uses a valid semver minimum that the package version has reached, or the next patch', () => {
+    // The release workflow bumps package.json alone; the minimum is raised by hand in a PR, and
+    // may name the release that PR ships in (the next patch) before it is cut.
     expect(parseVersion(MIN_CLI_VERSION)).toBeDefined()
-    expect(cmp(MIN_CLI_VERSION, getVersion())).toBeLessThanOrEqual(0)
+    const [major, minor, patch] = getVersion().split('.')
+    expect(cmp(MIN_CLI_VERSION, `${major}.${minor}.${Number(patch) + 1}`)).toBeLessThanOrEqual(0)
   })
 
   it('keeps supervisor-loop and supervisor-sweep skills in sync with preflight', () => {

@@ -134,4 +134,11 @@ describe('supervisor state merge-record', () => {
     await loop.cli(['resume'])
     expect((await record(loop, fixture())).code).toBe(0)
   })
+
+  it('records under the loop-only switch', async () => {
+    const loop = await policyLoop()
+    await loop.cli(['stop', '--loop', '--reason', 'loop moved'])
+    expect((await record(loop, fixture())).code).toBe(0)
+    expect((await loop.state()).mergeRecords).toHaveLength(1)
+  })
 })

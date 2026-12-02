@@ -23,7 +23,8 @@ escalate it; never work around the prompt.
 
 ## Steps
 
-1. **Stop check.** `supervisor stop --status` exits 0. Exit 3 means stopped: do not merge.
+1. **Stop check.** `supervisor stop --status` exits 0. Exit 3 means stopped: do not merge. A loop-only stop (`supervisor stop --loop`) does not
+   change this exit code, so it never blocks a merge.
 2. **Check.** `supervisor policy check <owner>/<repo> <N> --json`. The config comes from
    `SUPERVISOR_CONFIG`, or pass `--dir`. Keep every policy checkout on the default branch, never the
    PR's head, or the PR could loosen the rules that judge it. Exit 2 or output that is not JSON

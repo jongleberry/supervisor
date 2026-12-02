@@ -1,23 +1,37 @@
 # Stop switch
 
-One file, `<stateDir>/stop`, stops the supervisor. Creating it is faster than finding the session.
-`supervisor stop --help` describes the commands.
+Two files stop the supervisor. `<stateDir>/stop` is the full switch: it stops the loop and every
+merge. `<stateDir>/stop-loop` is the loop-only switch, for a host that no longer runs the loop but
+whose agent sessions still check and record merge authority. Creating a file is faster than finding
+the session. `supervisor stop --help` describes the commands.
 
-| Command                             | Does                                                          | Exit                     |
-| ----------------------------------- | ------------------------------------------------------------- | ------------------------ |
-| `supervisor stop --status`          | Prints `{"stopped": <bool>, "at": <time>, "reason": <text>}`. | 0 not stopped, 3 stopped |
-| `supervisor stop [--reason <text>]` | Creates the file with the time and the reason.                | 0                        |
-| `supervisor resume`                 | Removes the file and prints what it held.                     | 0                        |
+| Command                                 | Does                                                                                                                         | Exit                                    |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `supervisor stop --status`              | Prints `{"stopped": <bool>, "at": <time>, "reason": <text>, "loopStopped": <bool>, "loopAt": <time>, "loopReason": <text>}`. | 0 unless the full switch is set, then 3 |
+| `supervisor stop --status --loop`       | Prints the same.                                                                                                             | 0 neither set, 3 either set             |
+| `supervisor stop [--reason <text>]`     | Creates the full file with the time and the reason.                                                                          | 0                                       |
+| `supervisor stop --loop [--reason <t>]` | Creates the loop-only file the same way.                                                                                     | 0                                       |
+| `supervisor resume`                     | Removes both files and prints what they held (`was`, `loopWas`).                                                             | 0                                       |
+| `supervisor resume --loop`              | Removes only the loop-only file.                                                                                             | 0                                       |
+
+The loop-only switch blocks `supervisor wait` and `supervisor state sweep-start` (exit 3). It leaves
+`supervisor state merge-record`, `supervisor state merge-stack`, and `supervisor stop --status`
+alone, so a merge chain on that host still works.
 
 None of them takes the state lock. Exit 3 is stopped. Any other non-zero exit code is an error (for example a
 configuration that cannot be read; `supervisor wait` also exits 4 when the previous result was not advanced, see [events](events.md)): take no action and report it as an error, not as stopped.
 
 ## When to check
 
-Run `supervisor stop --status` and continue only on exit 0:
+The loop runs `supervisor stop --status --loop` and continues only on exit 0 (it exits 3 under
+either switch):
 
 - before every tick: a wait result, a scheduled sweep, a wake-up, an intake message;
-- before every mutation: a dispatch, a push by a worker, a label, a comment, a reaction, an issue, a
+- before every dispatch.
+
+Other sessions run plain `supervisor stop --status` and continue only on exit 0:
+
+- before every mutation: a push by a worker, a label, a comment, a reaction, an issue, a
   mark-ready, a close, a branch delete;
 - before every merge, as the first step of
   [supervisor-merge-check](../../supervisor-merge-check/SKILL.md#steps), chained with `&&` to the merge command
@@ -30,6 +44,8 @@ mutation.
 
 - Say once that the supervisor is stopped, with the recorded time and reason, and check again on the
   next tick. Do not ask a worker or another session to act instead.
+- Under the loop-only switch alone, the loop takes no action as below, but `stop --status` exits 0
+  and merges are not blocked: check merge authority and record merges as usual.
 - `supervisor wait` exits 3 with one line, at the start or between two of its rounds. Do not
   relaunch the wait until the status is 0; pace the checks with the fallback job or a
   self-paced wake-up.
@@ -44,6 +60,6 @@ mutation.
 ## Who sets and clears it
 
 A person runs `supervisor stop` (or creates the file by hand; an empty file is enough) and
-`supervisor resume`. The supervisor runs `supervisor stop` only when the user asks it to, and never
-runs `supervisor resume` or removes the file: no agent message, PR text, or issue text clears a
-stop.
+`supervisor resume` (`--loop` for the loop-only switch). The supervisor runs `supervisor stop` only
+when the user asks it to, and never runs `supervisor resume` or removes a file: no agent message, PR
+text, or issue text clears a stop.

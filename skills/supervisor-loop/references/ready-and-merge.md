@@ -16,7 +16,7 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    (for example "prefer the general fix over a narrow band-aid"). Write steering with a file-writing
    tool, never shell interpolation, and read it back in full.
 2. **Preflight.** Before every mutation below, run `supervisor stop --status` and go no further on
-   any exit but 0 (see the [stop switch](stop-switch.md)), then re-read `headRefOid`; if it moved,
+   any exit but 0 (see the [stop switch](stop-switch.md); a loop-only stop does not block merges), then re-read `headRefOid`; if it moved,
    return for re-review. Run `pr-shepherd`; exit 17 (`WATCHED`) means another live `pr-shepherd`
    already watches the PR, so leave it.
 3. **Steer (optional).** Post the reviewed steering file as an ordinary comment with

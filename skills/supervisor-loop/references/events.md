@@ -7,7 +7,7 @@ carries its repository as `owner/repo`; act on it under that owner's scope.
 ## Order
 
 A wait that exits 3 printed no events: the [stop switch](stop-switch.md) is set. Do not relaunch it
-until `supervisor stop --status` exits 0. Before handling any other result, run that check too; on
+until `supervisor stop --status --loop` exits 0. Before handling any other result, run that check too; on
 any exit but 0, act on nothing yet: keep the result (it is also in `hh-last.json`) and
 handle it in the order below once the status is 0 again, before relaunching the wait.
 
