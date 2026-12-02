@@ -3,7 +3,8 @@ import { parseDiff } from './parse.js'
 import { tradeoffHits } from './tradeoff-rules.js'
 import { CHECKS, type CheckName, type Hit } from './types.js'
 
-export { CHECKS, type CheckName, type Hit } from './types.js'
+export { CHECKS, type CheckName, type Hit, type HitAnswer } from './types.js'
+export { HIT_PREFIX, hitHash, hitInputText, hitKey, uncertainOf } from './hit-input.js'
 
 /** Runs the named checks (all by default) over a unified diff. */
 export function scanDiff(diff: string, checks: readonly CheckName[] = CHECKS): Hit[] {
@@ -27,9 +28,18 @@ export function formatHit(hit: Hit): string {
 
 const MAX_BLOCKERS = 10
 
-/** The hits as pull request blockers, which escalate whatever the policy says; extra hits are counted. */
+/** One hit with its answer, as `supervisor diff-check` prints it. */
+export const formatAnswered = (hit: Hit): string => `${formatHit(hit)} [${hit.answer}]`
+
+/**
+ * The escalating hits as pull request blockers, which escalate whatever the policy says; extra hits
+ * are counted. An uncertain hit is no blocker: a classifier is asked about it.
+ */
 export function hitBlockers(hits: readonly Hit[]): string[] {
-  const blockers = hits.slice(0, MAX_BLOCKERS).map(formatHit)
-  if (hits.length > MAX_BLOCKERS) blockers.push(`and ${hits.length - MAX_BLOCKERS} more diff hits`)
+  const proved = hits.filter((hit) => hit.answer === 'escalate')
+  const blockers = proved.slice(0, MAX_BLOCKERS).map(formatHit)
+  if (proved.length > MAX_BLOCKERS) {
+    blockers.push(`and ${proved.length - MAX_BLOCKERS} more diff hits`)
+  }
   return blockers
 }

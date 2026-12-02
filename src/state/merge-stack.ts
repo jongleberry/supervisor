@@ -154,7 +154,7 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
     const head = layer.headRefOid.toLowerCase()
     const file = await classifierFile(values.classifiers, layer.pr)
     try {
-      const { rules, classifiers, seats, readiness } = await checkedForRecord(
+      const { rules, classifiers, clearedHits, seats, readiness } = await checkedForRecord(
         ref,
         head,
         file,
@@ -163,7 +163,18 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
       )
       const at = ctx.now()
       const review = reviews.get(layer.pr)!
-      records.push({ pr: ref, head, at, rules, classifiers, seats, readiness, review, alwaysHuman })
+      records.push({
+        pr: ref,
+        head,
+        at,
+        rules,
+        classifiers,
+        clearedHits,
+        seats,
+        readiness,
+        review,
+        alwaysHuman,
+      })
     } catch (error) {
       refuse(`${ref} is refused, so no layer is recorded: ${(error as Error).message}`, error)
     }

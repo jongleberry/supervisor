@@ -21,6 +21,7 @@ export const STACK = () => [layer(7, 1), layer(8, 2), layer(9, 3)]
 export const ALLOWED = {
   rules: [{ purpose: 'p', sourceFile: 'f' }],
   classifiers: {},
+  clearedHits: [],
   seats: [],
   readiness: { ready: true, action: 'merge' },
 }

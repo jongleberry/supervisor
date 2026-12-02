@@ -104,7 +104,7 @@ export function isPinnedActionBump(file: DiffFile): boolean {
 }
 
 function pathHit(rule: string, file: string): Hit {
-  return { check: 'always-human', rule, file }
+  return { check: 'always-human', rule, file, answer: 'escalate' }
 }
 
 function pathHits(file: DiffFile): Hit[] {
@@ -139,6 +139,7 @@ function contentHits(file: DiffFile): Hit[] {
         check: 'always-human',
         rule,
         file: file.path,
+        answer: 'escalate',
         line: entry.line,
         text: `${sign}${hitLine(entry.text, 120)}`,
       })

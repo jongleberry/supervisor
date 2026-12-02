@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { CHECKS, formatHit, scanDiff, type CheckName, type Hit } from '../diffcheck/index.js'
+import { CHECKS, formatAnswered, scanDiff, type CheckName, type Hit } from '../diffcheck/index.js'
 import { PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
 import { readDiff } from '../policy/classify-gh.js'
 import type { CliIo } from './run.js'
@@ -23,8 +23,11 @@ tradeoff      A flake fix that trades coverage for green, in test, test-runner, 
               raised or added timeout (a changed line whose numbers only went up,
               a raised last argument of a test call such as "}, 2000)", or a new timeout).
 
-A hit escalates whatever the policy says; \`supervisor policy check\` runs both checks and turns
-each hit into a blocker. A diff GitHub will not return whole fails here.
+Each hit has an answer, shown after it and as "answer" in --json. "escalate" is proved bad: the
+policy check makes it a blocker and no classifier can overrule it. "uncertain" matched but is not
+proved: a new timeout with a readable value and no earlier one to compare; the policy check asks
+one classifier about that hit, and only a "no" clears it. A diff GitHub will not return whole
+fails here.
 
 Exit codes: 0 no hits, 1 at least one hit, 2 the diff could not be read.
 `
@@ -93,6 +96,6 @@ export async function runDiffCheck(argv: string[], io: CliIo): Promise<number> {
     return 2
   }
   if (args.json) io.stdout(`${JSON.stringify({ hits }, null, 2)}\n`)
-  else io.stdout(hits.length === 0 ? 'No hits.\n' : `${hits.map(formatHit).join('\n')}\n`)
+  else io.stdout(hits.length === 0 ? 'No hits.\n' : `${hits.map(formatAnswered).join('\n')}\n`)
   return hits.length === 0 ? 0 : 1
 }

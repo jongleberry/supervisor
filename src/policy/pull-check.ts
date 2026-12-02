@@ -1,6 +1,7 @@
 import { evaluatePolicies } from './evaluate.js'
 import type { Readiness } from './facts-readiness.js'
 import type { PullFacts } from './facts.js'
+import { hitStep, judgeHits, type ClearedHit, type UncertainHit } from './hit-classifier.js'
 import { appliedShadowRules, markShadowRules } from './shadow.js'
 import type { ClassifierResult, EvaluationResult, NextStep, PolicyFile } from './types.js'
 
@@ -11,6 +12,9 @@ export interface PullCheckResult extends EvaluationResult {
   blockers: string[]
   /** The classifier results the evaluation was given; empty when it was given none. */
   classifiers: Record<string, ClassifierResult>
+  /** Diff hits a classifier was asked about, and the ones its answers cleared. */
+  uncertainHits: UncertainHit[]
+  clearedHits: ClearedHit[]
   /** What the policy alone says, before pr-shepherd's answer and the blockers. */
   policyNextStep: NextStep
 }
@@ -20,7 +24,12 @@ function shepherdReason(readiness: Readiness): string {
   return `pr-shepherd says "${readiness.action}", so the head is not ready to merge${why}`
 }
 
-function resultOf(result: EvaluationResult, nextStep: NextStep, facts: PullFacts): PullCheckResult {
+function resultOf(
+  result: EvaluationResult,
+  nextStep: NextStep,
+  facts: PullFacts,
+  cleared: ClearedHit[],
+): PullCheckResult {
   return {
     ...result,
     nextStep,
@@ -28,22 +37,29 @@ function resultOf(result: EvaluationResult, nextStep: NextStep, facts: PullFacts
     readiness: facts.readiness,
     blockers: facts.blockers,
     classifiers: facts.classifiers ?? {},
+    uncertainHits: facts.uncertainHits ?? [],
+    clearedHits: cleared,
     policyNextStep: result.nextStep,
   }
 }
 
 function settle(result: EvaluationResult, facts: PullFacts): PullCheckResult {
   let nextStep = result.nextStep
+  const judged = judgeHits(facts.uncertainHits ?? [], facts.classifiers ?? {})
+  const forced = hitStep(nextStep, judged)
   if (facts.blockers.length > 0) {
     nextStep = { action: 'escalate', reason: facts.blockers.join('; ') }
+  } else if (forced) {
+    nextStep = forced
   } else if (nextStep.action === 'merge' && !facts.readiness.ready) {
     nextStep = { action: 'shepherd', reason: shepherdReason(facts.readiness) }
   }
-  return resultOf(result, nextStep, facts)
+  return resultOf(result, nextStep, facts, judged.cleared)
 }
 
 /**
- * Evaluate collected facts. A blocker always escalates. A merge the policy allows waits for
+ * Evaluate collected facts. A blocker always escalates. An uncertain diff hit waits for its classifier
+ * answer: only `no` clears it, and any other answer escalates. A merge the policy allows waits for
  * pr-shepherd: unless it would merge the head, the next step is to run it. CI stays outside the
  * policy itself, and a pending check needs no person.
  *

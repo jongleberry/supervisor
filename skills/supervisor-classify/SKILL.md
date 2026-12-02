@@ -14,6 +14,12 @@ diff alone, and `classify-collect` maps the
 final review of that head to `claude/code_review`. `classify-answer` refuses a reply that is not
 allowed when it is written; `classify-collect` still checks every answer again.
 
+`classify-prepare` also writes one input per uncertain diff hit (a new timeout with nothing earlier
+to compare), for the built-in hit classifier `supervisor/timeout-hit`, model `haiku`. Its manifest
+entry has a `key` (`supervisor/timeout-hit#<hash>`) and a `name`; treat it like any other entry:
+one fresh subagent per input, `classify-answer --name <name>`, then `classify-collect`. Only a `no`
+clears the hit; the definition is built into supervisor, never read from the repository.
+
 1. **Prepare.** Run
    `supervisor policy classify-prepare <owner>/<repo> <N> [--dir <policy dir>] --out <out dir>` with
    the same `--dir`, `--supervisor-policy` and `--repo-dir` the policy check will use. With no

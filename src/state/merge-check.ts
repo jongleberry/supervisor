@@ -104,8 +104,12 @@ export async function checkedForRecord(
   }
   const seats = check.seats.map(({ count, from, filledBy }) => ({ count, from, filledBy }))
   const readiness = { ready: true, action: check.readiness.action }
-  return { rules, classifiers: check.classifiers, seats, readiness } as unknown as Record<
-    'rules' | 'classifiers' | 'seats' | 'readiness',
-    Json
-  >
+  const clearedHits = check.clearedHits
+  return {
+    rules,
+    classifiers: check.classifiers,
+    clearedHits,
+    seats,
+    readiness,
+  } as unknown as Record<'rules' | 'classifiers' | 'clearedHits' | 'seats' | 'readiness', Json>
 }

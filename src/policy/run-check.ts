@@ -6,6 +6,7 @@ import {
 import { isObject } from '../state/json.js'
 import type { RunProcess } from '../state/process.js'
 import type { AlwaysHumanRequirement } from './always-human.js'
+import { HIT_PREFIX } from '../diffcheck/index.js'
 import { classifierRoot } from './classify-find.js'
 import { validateClassifiers } from './classifier-validate.js'
 import { discoverPolicies } from './discover.js'
@@ -66,6 +67,12 @@ export function parseClassifiersData(raw: unknown): ClassifiersInput {
     ) {
       throw new FactsError(`Classifier '${key}' outputs must map names to strings or numbers`)
     }
+  }
+  // An answer about one diff hit is meaningless without the head it was given for.
+  if (!pull && Object.keys(results).some((key) => key.startsWith(HIT_PREFIX))) {
+    throw new FactsError(
+      "Classifier results for diff hits need 'pull', the head they were collected for",
+    )
   }
   return {
     results: results as unknown as Record<string, ClassifierResult>,

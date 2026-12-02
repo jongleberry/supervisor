@@ -2,10 +2,11 @@ import type { RunProcess } from '../state/process.js'
 import { pullReviews } from './classify-gh.js'
 import { mapFinalReview } from './code-review.js'
 import { accountName, commitSha, count, FactsError, ghObjects, text } from './facts-gh.js'
-import { diffBlockers } from './facts-diff.js'
+import { readDiffFindings } from './facts-diff.js'
 import { collectReadiness, type Readiness, type ShepherdStatus } from './facts-readiness.js'
 import { collectTeams } from './facts-teams.js'
 import { collectWriters } from './facts-writers.js'
+import { summarizeHit, type UncertainHit } from './hit-classifier.js'
 import type { ClassifierResult, EvaluationFacts, EvaluationInput } from './types.js'
 
 /** The files endpoint lists at most this many files, and says nothing when it stops. */
@@ -34,6 +35,8 @@ export interface PullFacts extends EvaluationInput {
   pull: { repository: string; number: number; head: string }
   readiness: Readiness
   blockers: string[]
+  /** Diff hits a classifier is asked about; none when the diff has a blocker. */
+  uncertainHits?: UncertainHit[]
 }
 
 export interface CollectOptions {
@@ -113,7 +116,8 @@ export async function collectPullFacts(
   if (files.length !== fileCount) {
     throw new FactsError(`GitHub listed ${files.length} of ${fileCount} changed files`)
   }
-  blockers.push(...(await diffBlockers(run, repository, number)))
+  const found = await readDiffFindings(run, repository, number)
+  blockers.push(...found.blockers)
   const commitCount = count(pull.commits, 'commit count')
   const commits = await ghObjects(run, `${endpoint}/commits?per_page=100`, COMMITS_JQ, true)
   if (commits.length !== commitCount) {
@@ -170,5 +174,6 @@ export async function collectPullFacts(
     pull: { repository, number, head },
     readiness,
     blockers,
+    ...(found.uncertain.length > 0 ? { uncertainHits: found.uncertain.map(summarizeHit) } : {}),
   }
 }
