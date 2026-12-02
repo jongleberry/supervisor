@@ -20,7 +20,13 @@ const OPTIONS_BEFORE = /\}\s*,[^,]*$/
 const INLINE_CALLBACK = /=>|\bfunction\b/
 /** A timeout key or setter and what follows it: `timeout: x`, `testTimeout = x`, `setTimeout(x)`. */
 const KEYED =
-  /([\w-]*timeout(?!\w*(?:error|exception))[\w-]*)['"]?(?:\s*[:=(]|\s+(?=\d))\s*([^,;})\]]*)/gi
+  /([\w-]*timeout(?!\w*(?:error|exception))[\w-]*)['"]?(\s*[:=(]|\s+(?=\d))\s*([^,;})\]]*)/gi
+/**
+ * The names a call sets a timeout through: `setTimeout`, `setDefaultNavigationTimeout`, mocha's
+ * `this.timeout(5000)`. Another call that merely has "timeout" in its name, such as a guard
+ * `protectPlaywrightHookTimeouts(...)` or `withTimeout(fn, ms)`, is not a setting.
+ */
+const SETTER = /^(?:set[\w-]*timeout|timeout)$/i
 /**
  * A timeout flag and its value, which ends at the next space: `--timeout 5000 --hookTimeout=1000`. A
  * `...Error` or `...Exception` name is a class, not a setting.
@@ -93,6 +99,36 @@ function normalize(text: string): string {
     .replace(/[,;]$/, '')
 }
 
+/**
+ * A call that is not a setter but has "timeout" in its name, such as `withTimeout(fn, 60_000)`, sets one
+ * only when an argument on the line is a number or a product of numbers; `guard(test.info())` sets none.
+ */
+function numericArgument(text: string, match: RegExpMatchArray) {
+  const start = match.index! + match[0].indexOf('(', match[1]!.length) + 1
+  let at = start
+  let found: { key: string; value: number | null }[] = []
+  // The call's own arguments end at its matching `)`: `withTimeout(fn, 60_000).then(() => run(1))` is 60_000.
+  // A parenthesis inside a string does not count: `withTimeout(() => run(")"), 60_000)`.
+  let depth = 1
+  let end = start
+  let quote = ''
+  for (; end < text.length && depth > 0; end++) {
+    const char = text[end]!
+    if (quote) {
+      if (char === '\\') end++
+      else if (char === quote) quote = ''
+    } else if (char === "'" || char === '"' || char === '`') quote = char
+    else depth += char === '(' ? 1 : char === ')' ? -1 : 0
+  }
+  // The last number wins: `withTimeout(() => run(1), 60_000)` is 60_000, not the 1.
+  for (const argument of text.slice(start, depth === 0 ? end - 1 : end).split(/[,()]/)) {
+    at += argument.length + 1
+    if (numberOf(argument) !== null)
+      found = [{ key: blank(text, at - 1, argument), value: timeoutOf(argument) }]
+  }
+  return found
+}
+
 /** Every timeout setting on a line, by name, with its number or `null` when it is not a plain number. */
 export function namedTimeouts(text: string): { key: string; value: number | null }[] {
   // Each flag is its own entry, keyed by its name and the line with every flag's value blanked.
@@ -102,9 +138,10 @@ export function namedTimeouts(text: string): { key: string; value: number | null
     value: timeoutOf(expr!),
   }))
   const rest = text.replace(FLAG, (flag) => ' '.repeat(flag.length))
-  const keyed = [...rest.matchAll(KEYED)].map((match) => {
-    const [whole, , expr] = match
-    return { key: blank(text, match.index + whole.length, expr!), value: timeoutOf(expr!) }
+  const keyed = [...rest.matchAll(KEYED)].flatMap((match) => {
+    const [whole, name, sep, expr] = match
+    if (sep!.endsWith('(') && !SETTER.test(name!)) return numericArgument(text, match)
+    return [{ key: blank(text, match.index + whole.length, expr!), value: timeoutOf(expr!) }]
   })
   const bare = [...text.matchAll(SHORTHAND)].map(([, name]) => ({
     key: `${name!.toLowerCase()}#shorthand`,

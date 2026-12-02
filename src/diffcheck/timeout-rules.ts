@@ -3,8 +3,27 @@ import { closesTestCall } from './opener.js'
 import { bareTimeout, namedTimeouts, positional } from './timeout-value.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
 
-/** The runner's own timeout setters; a bare `setTimeout` is a timer, not a test timeout. */
-const TIMER = /(?<!\b(?:jest|vi|vitest)\.)\b(?:set|clear)Timeout\b/g
+/**
+ * The runner's own timeout setters (`jest.`, `vi.`, `vitest.`, Playwright's `test.` and `testInfo.`);
+ * a bare `setTimeout` is a timer, not a test timeout.
+ */
+const TIMER = /(?<!\b(?:jest|vi|vitest|test|testInfo|test\.info\(\))\.)\b(?:set|clear)Timeout\b/g
+const STRING = `(?:'[^']*'|"[^"]*")`
+/**
+ * An import, a re-export from a module or a destructured `require` that is the whole line: it names a
+ * binding, it sets nothing. Anything after the statement's `;` is read, so such a line is scanned whole.
+ */
+const IMPORT = new RegExp(
+  '^\\s*(?:' +
+    [
+      `import\\b(?:[^;]*\\bfrom\\s*${STRING}|\\s*\\{[^;]*$|\\s*\\*[^;]*$)`,
+      `export\\s*(?:type\\s*)?(?:\\*|\\{[^}]*\\})\\s*(?:as\\s+\\w+\\s*)?from\\s*${STRING}`,
+      '(?:const|let|var)\\s*\\{[^}]*\\}\\s*=\\s*require\\([^()]*\\)',
+    ].join('|') +
+    ')\\s*;?\\s*$',
+)
+/** `test.slow()` triples the timeout of a test; so do `it.slow(...)` and `test.describe.slow(...)`. */
+const SLOW = /(?<![\w$])(?:(?:test|it|describe)(?:\.\w+)*|testInfo|test\.info\(\))\.slow\s*\(/
 const COMMENT = /^\s*(?:\/\/|#|\*|\/\*)/
 /**
  * The title of a test-framework call: `it('timeout 5', fn)`, `describe.only("x")`, `test.each(rows)('x')`.
@@ -33,6 +52,7 @@ function endsArguments(line: DiffLine): boolean {
 function entriesOf(line: DiffLine, testFile: boolean): Entry[] {
   if (isComment(line.text)) return []
   const text = code(line.text)
+  if (IMPORT.test(text)) return []
   // The titles stay in the pairing key: `it('fast', fn, 1000)` is not `it('slow', fn, 1000)`.
   const titles = [...line.text.matchAll(TITLE)].map(([title]) => title).join(' ')
   const keyed = (key: string, value: number | null): Entry[] => [
@@ -44,7 +64,8 @@ function entriesOf(line: DiffLine, testFile: boolean): Entry[] {
   if (alone !== undefined && endsArguments(line) && closesTestCall(line)) {
     return keyed('timeout argument #', alone)
   }
-  return namedTimeouts(text).flatMap(({ key, value }) => keyed(key, value))
+  const slow = testFile && SLOW.test(text) ? keyed('slow#', null) : []
+  return [...namedTimeouts(text).flatMap(({ key, value }) => keyed(key, value)), ...slow]
 }
 
 /**
