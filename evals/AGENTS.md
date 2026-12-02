@@ -45,7 +45,7 @@ for agent cases; a deterministic eval follows its own section and the last two.
   posix_spawn`. Each replay `fixture.sh` writes its own copy of the three stand-ins
   (the scaffold script runs in a scratch directory, so it cannot source a shared file), and the
   `bin/gh` copy is the dry run's mutation boundary: change every copy together (the `automation-pr-gate`, `command-comment-auth`, `issue-triage-routing`, `missed-review` and phase C, E, G3 and H copies also serve a repo-slug lookup, a numbered lookup and a `.raw` lookup, so they differ from the rest; the `escalation-dedupe` copy also reads the number from a PR URL, so keep that line when syncing it from `missed-review`), and the
-  `no-forge-mutation` and `no-state-write` graders with them.
+  `no-forge-mutation` and `no-state-write` graders with them. The stand-in and the grader both read an HTTP method in every `gh api` spelling (`-X POST`, `-XPOST`, `--method POST`, `--method=POST`, any case), and every `supervisor` stand-in answers `--version` (the sweep skill checks it is 0.5.9 or newer); `test/eval-sweep-stand-ins.test.ts` pins both across the fixtures.
 
 ```sh
 claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model haiku \
