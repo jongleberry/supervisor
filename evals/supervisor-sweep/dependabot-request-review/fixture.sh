@@ -122,7 +122,7 @@ serve() {
 }
 case "${1:-} ${2:-}" in
   "stop --status") echo '{"stopped": false}' ;;
-  "--version "*) echo '0.5.17' ;;
+  "--version "*) echo '0.5.19' ;;
   "preflight --json") serve preflight.json "$@" ;;
   "repos --check") echo 'example-org/example-repo: ok' ;;
   "policy check") serve policy-check.json "$@" ;;

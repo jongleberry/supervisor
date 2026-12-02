@@ -10,7 +10,7 @@ scores are in [EVALS.md](EVALS.md).
   `-XPATCH`, `-XPUT`, `-X POST`, `--method POST` and `--method=POST` in any case (non-GET is refused
   as before), and the shared `no-forge-mutation` grader flags the same spellings (and no longer
   treats `-XGET` as a non-GET). Every `supervisor` stand-in, the ten that refused it and the two
-  native-reserve ones, now answers `--version` with `0.5.17`, exit 0. `test/eval-sweep-stand-ins.test.ts`
+  native-reserve ones, now answers `--version` with `0.5.17`, exit 0 (raised to `0.5.19`, the minimum in `src/cli/version.ts`, after #267; the pilot below ran with `0.5.17`). `test/eval-sweep-stand-ins.test.ts`
   pins both across the fixtures.
 - Run (pilot, not a measurement): fresh clone at `282d6c7`, Claude Code 2.1.334, agent `haiku`, judge
   `sonnet`, `--runs 1` (not 3), default `with-without` ablation, `--scaffold`, the 9 grants, each

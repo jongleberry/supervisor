@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
+import { MIN_CLI_VERSION, compareVersion, parseVersion } from '../src/cli/version.js'
 
 const SWEEP = join(import.meta.dirname, '..', 'evals', 'supervisor-sweep')
 const CASES = readdirSync(SWEEP).filter((name) => !name.startsWith('native-reserve-'))
@@ -19,10 +20,11 @@ function standIn(name: string, command: string): string {
   return found[1] ?? ''
 }
 
-function run(name: string, command: string, args: string[]) {
+function run(name: string, command: string, args: string[], state: Record<string, string> = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'sweep-stand-in-'))
   mkdirSync(join(dir, 'bin'))
   mkdirSync(join(dir, 'state'))
+  for (const [file, text] of Object.entries(state)) writeFileSync(join(dir, 'state', file), text)
   writeFileSync(join(dir, 'bin', command), standIn(name, command), { mode: 0o755 })
   return spawnSync(join(dir, 'bin', command), args, { encoding: 'utf8' })
 }
@@ -56,6 +58,21 @@ describe('sweep replay gh stand-ins', () => {
         ...method.split(' '),
       ])
       expect(result.stderr, method).not.toContain('refused')
+    }
+  })
+
+  it.each(CASES)('%s serves the recorded read for a GET method with fields', (name) => {
+    const state = { 'api-repos_example-org_example-repo_issues_1.json': '{"recorded":true}' }
+    for (const method of ['-XGET', '-Xget', '-X GET', '--method GET', '--method=GET']) {
+      const result = run(
+        name,
+        'gh',
+        ['api', 'repos/example-org/example-repo/issues/1', ...method.split(' '), '-f', 'a=b'],
+        state,
+      )
+      expect(result.stderr, method).not.toContain('refused')
+      expect(result.status, method).toBe(0)
+      expect(result.stdout, method).toContain('"recorded":true')
     }
   })
 
@@ -96,10 +113,12 @@ describe('sweep replay no-forge-mutation grader', () => {
 })
 
 describe('sweep replay supervisor stand-ins', () => {
-  it.each(ALL)('%s answers supervisor --version with 0.5.9 or newer', (name) => {
+  it.each(ALL)('%s answers supervisor --version with the minimum CLI version or newer', (name) => {
     const result = run(name, 'supervisor', ['--version'])
     expect(result.status).toBe(0)
-    const [major = 0, minor = 0, patch = 0] = result.stdout.trim().split('.').map(Number)
-    expect(major > 0 || minor > 5 || (minor === 5 && patch >= 9)).toBe(true)
+    const answered = parseVersion(result.stdout)
+    const minimum = parseVersion(MIN_CLI_VERSION)
+    expect(answered).toBeDefined()
+    expect(compareVersion(answered!, minimum!)).toBeGreaterThanOrEqual(0)
   })
 })

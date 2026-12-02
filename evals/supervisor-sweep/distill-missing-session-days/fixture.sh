@@ -135,7 +135,7 @@ serve() {
 json=0; for a in "$@"; do [ "$a" = --json ] && json=1; done
 case "${1:-} ${2:-}" in
   "stop --status") echo '{"stopped": false}' ;;
-  "--version "*) echo '0.5.17' ;;
+  "--version "*) echo '0.5.19' ;;
   "preflight --json") serve preflight.json "$@" ;;
   "repos --check") echo "${3:-example-org/example-repo}: ok" ;;
   "state show")
