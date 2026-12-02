@@ -24,6 +24,25 @@ describe('a call sets a timeout only through a timeout setter', () => {
     expect(spec(undefined, "import * as timeout from './t'")).toEqual([])
     expect(spec(undefined, "export { hookTimeout } from './guards'")).toEqual([])
     expect(spec(undefined, "const { hookTimeout } = require('./guards')")).toEqual([])
+    expect(spec(undefined, "const { a } = require('./timeout-helper')")).toEqual([])
+  })
+
+  it('reads a declarator after a destructured require', () => {
+    const line = (ms: string) => `const { helper } = require('./helper'), timeout = ${ms}`
+    expect(spec(line('5_000'), line('60_000'))).toEqual(specHit)
+    expect(spec(line('60_000'), line('5_000'))).toEqual([])
+  })
+
+  it('reads only the arguments of the timeout call', () => {
+    const call = (ms: string) => `withTimeout(fn, ${ms}).then(() => run(1))`
+    expect(namedTimeouts(call('60_000'))).toEqual([
+      { key: 'withTimeout(fn,#).then(() => run(1))', value: 60000 },
+    ])
+    expect(spec(call('60_000'), call('5_000'))).toEqual([])
+    expect(spec(call('5_000'), call('60_000'))).toEqual(specHit)
+    expect(namedTimeouts('withTimeout(fn, 60_000')).toEqual([
+      { key: 'withTimeout(fn,#', value: 60000 },
+    ])
   })
 
   it('still reads a call with "timeout" in its name when an argument is a number', () => {

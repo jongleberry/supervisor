@@ -107,8 +107,14 @@ function numericArgument(text: string, match: RegExpMatchArray) {
   const start = match.index! + match[0].indexOf('(', match[1]!.length) + 1
   let at = start
   let found: { key: string; value: number | null }[] = []
+  // The call's own arguments end at its matching `)`: `withTimeout(fn, 60_000).then(() => run(1))` is 60_000.
+  let depth = 1
+  let end = start
+  for (; end < text.length && depth > 0; end++) {
+    depth += text[end] === '(' ? 1 : text[end] === ')' ? -1 : 0
+  }
   // The last number wins: `withTimeout(() => run(1), 60_000)` is 60_000, not the 1.
-  for (const argument of text.slice(start).split(/[,()]/)) {
+  for (const argument of text.slice(start, depth === 0 ? end - 1 : end).split(/[,()]/)) {
     at += argument.length + 1
     if (numberOf(argument) !== null)
       found = [{ key: blank(text, at - 1, argument), value: timeoutOf(argument) }]
