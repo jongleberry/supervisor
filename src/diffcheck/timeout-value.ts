@@ -112,7 +112,6 @@ function numericArgument(text: string, match: RegExpMatchArray) {
   let depth = 1
   let end = start
   let quote = ''
-  let before = '('
   let regex = false
   for (; end < text.length && depth > 0; end++) {
     const char = text[end]!
@@ -121,11 +120,10 @@ function numericArgument(text: string, match: RegExpMatchArray) {
       else if (char === quote) quote = ''
     } else if (char === "'" || char === '"' || char === '`') quote = char
     else {
-      // A `/` that could open a regex literal may hide a parenthesis, so the boundary is not clean.
-      if (char === '/' && !/[\w$)\]]/.test(before)) regex = true
+      // Any `/` could open a regex literal (also after `return` or `typeof`) and hide a parenthesis.
+      if (char === '/') regex = true
       depth += char === '(' ? 1 : char === ')' ? -1 : 0
     }
-    if (!quote && char.trim()) before = char
   }
   // Fail safe: an unreadable timeout (null) escalates, where a missed one would not.
   if (regex && /\d/.test(text.slice(start))) {

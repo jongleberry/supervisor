@@ -58,7 +58,12 @@ describe('a call sets a timeout only through a timeout setter', () => {
     expect(spec(call('5_000'), call('60_000'))).toEqual(specHit)
     expect(namedTimeouts(call('60_000'))).toEqual([{ key: 'withTimeout(#', value: null }])
     expect(namedTimeouts('withTimeout(() => /[)]/.test(value))')).toEqual([])
-    expect(namedTimeouts('withTimeout(fn, 120 / 2)')).toEqual([])
+    // Any `/` is a possible regex, so a division in the call is unreadable too: it can only over-escalate.
+    expect(namedTimeouts('withTimeout(fn, 120 / 2)')).toEqual([
+      { key: 'withTimeout(#', value: null },
+    ])
+    const returned = (ms: string) => `withTimeout(() => { return /[)]/.test(v) }, ${ms})`
+    expect(spec(returned('5_000'), returned('60_000'))).toEqual(specHit)
     expect(spec('withTimeout(fn, 5_000)', 'withTimeout(fn, 5_000)')).toEqual([])
   })
 
