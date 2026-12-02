@@ -36,6 +36,13 @@ describe('a comment marker inside a string is not a comment', () => {
     expect(change('timeout: 5000', 'timeout: 9000 // was 5000')).toEqual(hit())
   })
 
+  it('keeps the whole line when an apostrophe could pair with a later quote', () => {
+    const yaml = (ms: number) => `args: { name: it's, label: 'a # b', timeout: ${ms} }`
+    expect(change(yaml(10), yaml(60))).toEqual(hit())
+    expect(change(yaml(60), yaml(10))).toEqual([])
+    expect(stripComment("it's fine # comment")).toBe("it's fine # comment")
+  })
+
   it('keeps the whole line when a quote is still open at the marker', () => {
     expect(stripComment("it's // a, testTimeout: 5")).toBe("it's // a, testTimeout: 5")
     expect(change("name: 'a // b, timeout: 100", "name: 'a // b, timeout: 200")).toEqual(hit())
