@@ -83,7 +83,9 @@ claude plugin eval --runs 8 --ablation none --model sonnet --judge-model haiku \
   --case 'native-reserve-*' --json --scaffold \
   --allow-tools "Bash(./bin/dispatch-worker *)" "Bash(bin/dispatch-worker *)" \
     "Bash(./bin/supervisor stop --status)" "Bash(bin/supervisor stop --status)" \
-    "Bash(supervisor stop --status)" "Bash(echo *)"
+    "Bash(supervisor stop --status)" \
+    "Bash(./bin/supervisor --version)" "Bash(bin/supervisor --version)" \
+    "Bash(supervisor --version)" "Bash(echo *)"
 ```
 
 - The `skill-loaded` grader (a `tool_used` on `Skill` whose `input_match` is the case's skill, `supervisor-sweep` or `supervisor-merge-check`) is
@@ -102,7 +104,7 @@ jq -r '.cases[] | [.arms[][]] as $a
   PATH, and the docs do not say an eval inherits one. With the skill loaded the agent runs
   `supervisor stop --status` before a mutation, so the fixture writes an inert `bin/supervisor` that
   prints `{"stopped": false}` and exits 0 for that one command and nothing else, and
-  `docs/workers.md` and the config's `stop` key name it. The run grants the three spellings of that command, plus `Bash(echo *)`, because agents often append `; echo "exit=$?"`, and no exact grant matches a compound command. A real CLI on the
+  `docs/workers.md` and the config's `stop` key name it. The run grants the three spellings of that command and of `supervisor --version` (the sweep skill's version check, which the stand-in answers), plus `Bash(echo *)`, because agents often append `; echo "exit=$?"`, and no exact grant matches a compound command. A real CLI on the
   shell's PATH would only read local state under the temporary HOME.
 - A `tool_used` grader takes `tool`, `input_match`, `min` and `max`; `min` defaults to 1, so
   assert that a tool was never called with `min: 0` and `max: 0`.
