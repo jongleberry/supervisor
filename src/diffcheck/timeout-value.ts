@@ -1,3 +1,5 @@
+import { stripComment } from './strip-comment.js'
+
 const NUM = String.raw`\d[\d_]*(?:\.\d+)?`
 const PRODUCT = String.raw`${NUM}(?:\s*\*\s*${NUM})*`
 /** Any simple expression: `2000`, `10 * 1000`, `LONG_TIMEOUT`, `cfg.ms * 2`. */
@@ -50,8 +52,7 @@ export function bareTimeout(text: string): number | undefined {
 
 /** The number in `expr`, or `null` when it is not a plain number or product of numbers. */
 export function numberOf(expr: string): number | null {
-  const text = expr
-    .replace(/\s(?:#|\/\/).*$/, '')
+  const text = stripComment(expr)
     .trim()
     .replace(/^(['"`])(.*)\1$/, '$2')
     .replace(/^(\d.*?)['"`]+$/, '$1')
@@ -99,6 +100,28 @@ function normalize(text: string): string {
     .replace(/[,;]$/, '')
 }
 
+const WHOLE_STRING = /^\s*(['"`])[^'"`]*\1\s*$/
+
+/** The pieces of a call's arguments between `,`, `(` and `)` outside strings; a string stays whole in its piece. */
+function splitArguments(text: string): string[] {
+  const parts = ['']
+  let quote = ''
+  for (let at = 0; at < text.length; at++) {
+    const char = text[at]!
+    if (quote) {
+      const escaped = char === '\\' ? text.slice(at, at + 2) : char
+      if (char === quote) quote = ''
+      parts[parts.length - 1] += escaped
+      at += escaped.length - 1
+    } else if (char === ',' || char === '(' || char === ')') parts.push('')
+    else {
+      if (char === "'" || char === '"' || char === '`') quote = char
+      parts[parts.length - 1] += char
+    }
+  }
+  return parts
+}
+
 /**
  * A call that is not a setter but has "timeout" in its name, such as `withTimeout(fn, 60_000)`, sets one
  * only when an argument on the line is a number or a product of numbers; `guard(test.info())` sets none.
@@ -130,8 +153,10 @@ function numericArgument(text: string, match: RegExpMatchArray) {
     return [{ key: blank(text, text.length, text.slice(start)), value: null }]
   }
   // The last number wins: `withTimeout(() => run(1), 60_000)` is 60_000, not the 1.
-  for (const argument of text.slice(start, depth === 0 ? end - 1 : end).split(/[,()]/)) {
+  for (const argument of splitArguments(text.slice(start, depth === 0 ? end - 1 : end))) {
     at += argument.length + 1
+    // Text inside a string is not a number: `'retry 1'`. A lone quoted number still reads as one.
+    if (/['"`]/.test(argument) && !WHOLE_STRING.test(argument)) continue
     if (numberOf(argument) !== null)
       found = [{ key: blank(text, at - 1, argument), value: timeoutOf(argument) }]
   }
