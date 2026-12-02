@@ -1,4 +1,5 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { dumps, isObject } from './json.js'
 
@@ -63,8 +64,20 @@ async function readSwitch(path: string): Promise<Stop | undefined> {
 
 async function writeSwitch(dir: string, path: string, stop: Stop): Promise<Stop> {
   await mkdir(dir, { recursive: true })
-  await rm(path, { recursive: true, force: true })
-  await writeFile(path, `${dumps({ ...stop })}\n`, { mode: 0o600 })
+  // A directory at the path counts as stopped; rename cannot replace it, so remove it first.
+  if ((await lstat(path).catch(() => undefined))?.isDirectory() === true) {
+    await rm(path, { recursive: true, force: true })
+  }
+  // Write beside the switch and rename over it, so a check never sees it missing and a failed
+  // write leaves the earlier switch in place.
+  const temp = `${path}.${process.pid}.${randomUUID()}.tmp`
+  try {
+    await writeFile(temp, `${dumps({ ...stop })}\n`, { mode: 0o600 })
+    await rename(temp, path)
+  } catch (error) {
+    await rm(temp, { force: true })
+    throw error
+  }
   return stop
 }
 

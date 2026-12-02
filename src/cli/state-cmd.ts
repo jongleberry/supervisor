@@ -77,6 +77,10 @@ async function dispatch(name: string, args: string[], ctx: StateContext): Promis
     await refuseWhenStopped(ctx.dir, `supervisor state ${name}`, true)
   }
   return await withStateLock(ctx.dir, async () => {
+    if (ACTS.includes(name)) {
+      // Checked again under the lock: a stop set while this waited for the lock must still refuse.
+      await refuseWhenStopped(ctx.dir, `supervisor state ${name}`, true)
+    }
     await command(args, ctx)
     return 0
   })
