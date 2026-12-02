@@ -1,6 +1,7 @@
 import { changeHits, isComment, type Entry } from './compare.js'
 import { isProtectedPath } from '../policy/protected.js'
 import { closesTestCall } from './opener.js'
+import { stripComment } from './strip-comment.js'
 import { bareTimeout, namedTimeouts, positional } from './timeout-value.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
 
@@ -34,10 +35,9 @@ const TITLE =
 
 /** A line without its test titles, trailing comment and timers: what is left can set a timeout. */
 export function code(text: string): string {
-  return text
-    .replace(TITLE, (_, head: string, quote: string) => `${head}(${quote}${quote}`)
-    .replace(/\s(?:#|\/\/).*$/, '')
-    .replace(TIMER, '')
+  return stripComment(
+    text.replace(TITLE, (_, head: string, quote: string) => `${head}(${quote}${quote}`),
+  ).replace(TIMER, '')
 }
 
 export { isComment }
