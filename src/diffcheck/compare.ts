@@ -95,15 +95,25 @@ export function changeHits(
   ask = false,
 ): Hit[] {
   const hits: Hit[] = []
+  // A setting removed anywhere in the file had an earlier value, even when it moved past an unchanged
+  // line or into another hunk: its raise is never new.
+  const removedKeys = new Set(
+    file.lines
+      .filter((line) => line.kind === 'remove')
+      .flatMap((line) => entriesOf(line).map((e) => e.key)),
+  )
   for (const lines of Map.groupBy(file.lines, (line) => line.block).values()) {
     const removed = lines.filter((line) => line.kind === 'remove').flatMap(entriesOf)
     const added = lines.filter((line) => line.kind === 'add').flatMap(entriesOf)
-    // A line is uncertain only when every unproved entry on it is new and a finite number (0 means off, the largest): one entry that
-    // must escalate makes the whole line escalate, whatever order the entries come in.
+    // A line is uncertain only when every unproved entry on it is new and a finite number (0 means off,
+    // the largest): one entry that must escalate makes the whole line escalate, whatever order they come in.
     for (const found of Map.groupBy(unproved(added, removed), ({ add }) => add.line).values()) {
       const { add, old } = found[0]!
       const note = old ? `was: ${hitLine(old.line.text, 80)}` : unpaired
-      const readable = found.every((entry) => !entry.old && Number.isFinite(entry.add.value))
+      const readable = found.every(
+        (entry) =>
+          !entry.old && !removedKeys.has(entry.add.key) && Number.isFinite(entry.add.value),
+      )
       hits.push(
         ask && readable ? asked(rule, file, add.line, note) : hit(rule, file, add.line, note),
       )
