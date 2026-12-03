@@ -10,7 +10,8 @@ moving, and does not do the agent's work.
 - **Agents' messages:** a session says it is waiting on another repository, a tool, a permission,
   or an answer.
 - **Stalled items in `routed`:** a routed item with no PR, no reply, and no claim after one full
-  sweep. Check GitHub and the live sessions each sweep; store nothing new.
+  sweep. Check GitHub and the live sessions each sweep; store nothing new. A routed item that carries an issue is also re-checked until the
+  issue has an owner (see [when the owner answers with an issue](delegations.md#when-the-owner-answers-with-an-issue)).
 
 ## Clearing
 

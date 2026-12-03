@@ -17,6 +17,18 @@ No run.
   (`queue-ejection`, `ejection-flake`, `ejection-delegated-merge`) read `failures.md` and are not
   re-measured.
 
+## 2026-12-02: owner-answers-with-an-issue rule added to the supervisor skills; not re-measured
+
+No run.
+
+- Changed: `delegations.md` gains "When the owner answers with an issue" (record the issue on the
+  route with `annotate-route`, re-check it on later ticks until it has an assignee, a linked or
+  closing PR, or a stated hold, ask the owner once, then treat it as unowned work); `SKILL.md` of
+  the loop and the sweep, `failures.md` and `unblocking.md` link to it. No case, grader or fixture
+  changed and no case was added: the rule spans several ticks and the replay stand-ins serve one
+  recorded state, so it is untested. The `supervisor-sweep` ejection cases read `failures.md` and
+  are not re-measured.
+
 ## 2026-12-01: sweep fixtures read attached `-X` methods and answer `--version` (#253), 1-attempt pilot
 
 - Changed, in all 14 `supervisor-sweep` `gh` fixtures: the `bin/gh` stand-in parses `-XPOST`, `-XDELETE`,

@@ -119,8 +119,9 @@ Requires `@jongleberry/supervisor` 0.5.19 or newer (`pnpm add -g @jongleberry/su
   merge step 6 for the fixer's `apply` commands). The supervisor session makes those calls.
 - **Orchestrator role:** the supervisor is a facilitator and unblocker. Check
   [delegations](../supervisor-loop/references/delegations.md) first in every phase that handles
-  work: for owned work, one routed message plus a `routed` record is the whole handling, with no
-  re-diagnosis and no parallel workers. Diagnosis by the supervisor's own subagents is the fallback
+  work: for owned work, one routed message plus a `routed` record is the whole handling (an owner's answer of an issue is
+  [re-checked until it has an owner](../supervisor-loop/references/delegations.md#when-the-owner-answers-with-an-issue)),
+  with no re-diagnosis and no parallel workers. Diagnosis by the supervisor's own subagents is the fallback
   for unowned work only. The supervisor never authors PRs; every PR is opened by a worker or
   dispatch target (see supervisor-loop
   [Orchestrator role](../supervisor-loop/SKILL.md#orchestrator-role)).
@@ -372,7 +373,8 @@ dependency bot's own update job are not ordinary failures: handle them as
 [Dependency-bot update job failed](../supervisor-loop/references/failures.md#dependency-bot-update-job-failed)
 describes. Handle each other failure as failures
 describes, checking delegations first: a default-branch failure or flake in an owned area is one
-routed message plus a `routed` record. A merge-queue ejection is never owned by a delegation: it
+routed message plus a `routed` record (re-checked if the owner answers with an issue, as in
+[delegations](../supervisor-loop/references/delegations.md#when-the-owner-answers-with-an-issue)). A merge-queue ejection is never owned by a delegation: it
 goes to the PR's owner session, after checking for a known live watcher, never by starting `pr-shepherd` (none known: message the owner if it
 is confirmed live, else list it as unowned) and classifying a failed-checks ejection from the jobs
 of its `merge_group` run (see Ejected PR in failures). Only for unowned failures: group, dedupe against fixes in flight, diagnose, and
