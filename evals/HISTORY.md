@@ -10,7 +10,8 @@ No run.
 
 - Changed: `ready-and-merge.md` gains "Merge queue order" (agents dequeue only their own conflicting
   PR; the supervisor alone jumps or reorders, and a reorder is a dequeue plus an immediate
-  re-enqueue); `failures.md` and `commands.md` point to it. No case, grader or fixture changed and
+  re-enqueue, with a stop check before the dequeue and, when the re-enqueue fails, one retry, then
+  a report to the owner and the user); `failures.md` and `commands.md` point to it. No case, grader or fixture changed and
   no case was added: the rule is untested. The `supervisor-sweep` ejection cases
   (`queue-ejection`, `ejection-flake`, `ejection-delegated-merge`) read `failures.md` and are not
   re-measured.

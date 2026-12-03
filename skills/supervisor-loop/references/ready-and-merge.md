@@ -122,9 +122,18 @@ Who may change the GitHub merge queue:
 - **Everything else on the queue is the supervisor's.** Only one supervisor runs per org at a time,
   and it alone may reorder the queue: jump a PR to the front (GitHub's enqueue with jump, for
   example GraphQL `enqueuePullRequest(jump: true)`), or reorder by dequeuing a PR and re-enqueuing
-  it at once at its new position. The supervisor never dequeues a PR just to remove it, and never
-  leaves a PR it moved out of the queue, so other agents do not find it missing. Another agent
-  that wants the queue reordered asks the supervisor and does not do it itself.
+  it at once at its new position. The supervisor never dequeues a PR just to remove it, so other
+  agents do not find one missing, bar the failure under Recovery. Another agent that wants the
+  queue reordered asks the supervisor and does not do it itself.
+  - **Jump on a queued PR:** GitHub refuses `enqueuePullRequest(jump: true)` on a PR already in the
+    queue ("Pull request is already in the queue"), so the jump is a dequeue plus an immediate
+    re-enqueue with `jump: true` and `expectedHeadOid`.
+  - **Precondition:** run `supervisor stop --status` once, before the dequeue. The re-enqueue
+    follows at once as part of the same move, not as a separate merge-gated step; re-enqueuing a PR
+    that was queued restores its prior state and grants no merge.
+  - **Recovery:** the PR is the supervisor's to restore, not the ejection procedure's or a
+    watcher's. When the re-enqueue fails after the dequeue, retry it once. When the retry fails
+    too, tell the PR's owner and the user right away.
 - **Example:** when a flaky test keeps ejecting merge groups, the supervisor may jump that
   flake's fix PR to the front, so the PRs behind it pass once the fix lands.
 - **Limits are unchanged.** A jump or a reorder is not a merge and grants none: merge authority,
