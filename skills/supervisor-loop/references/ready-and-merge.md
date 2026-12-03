@@ -128,16 +128,20 @@ Who may change the GitHub merge queue:
   - **Jump on a queued PR:** GitHub refuses `enqueuePullRequest(jump: true)` on a PR already in the
     queue ("Pull request is already in the queue"), so the jump is a dequeue plus an immediate
     re-enqueue with `jump: true` and `expectedHeadOid`.
-  - **Precondition:** run `supervisor stop --status` once, before the dequeue. The re-enqueue
-    follows at once as part of the same move, not as a separate merge-gated step; re-enqueuing a PR
-    that was queued restores its prior state and grants no merge.
+  - **Only a queued PR, at the same head.** The supervisor re-enqueues only a PR that was already
+    queued, with `expectedHeadOid` set to its head, so the move restores an enqueue that was
+    already authorized. It never uses a move to enqueue a PR that was not queued.
+  - **Stop checks:** run `supervisor stop --status` before the dequeue and again before every
+    re-enqueue attempt, the one retry included. When a check exits non-zero, make no re-enqueue
+    attempt.
   - **Recovery:** the PR is the supervisor's to restore, not the ejection procedure's or a
-    watcher's. When the re-enqueue fails after the dequeue, retry it once. When the retry fails
-    too, tell the PR's owner and the user right away.
+    watcher's. When the re-enqueue fails after the dequeue, retry it once. When the retry fails, or
+    a stop check blocked it, tell the PR's owner and the user right away that the PR is out of the
+    queue and why.
 - **Example:** when a flaky test keeps ejecting merge groups, the supervisor may jump that
   flake's fix PR to the front, so the PRs behind it pass once the fix lands.
-- **Limits are unchanged.** A jump or a reorder is not a merge and grants none: merge authority,
-  the bot review and the two-ejection requeue limit still apply.
+- **Limits are unchanged.** Merge authority, the bot review and the two-ejection requeue limit
+  still apply.
 
 ## Stacks
 
