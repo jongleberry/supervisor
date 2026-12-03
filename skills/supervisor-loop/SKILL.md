@@ -100,7 +100,8 @@ the exit codes, what still works while stopped, and who may stop and resume.
 The supervisor is a facilitator and unblocker. Work that has an owner goes to that owner, and then
 the supervisor stops: it does not re-diagnose it, run parallel workers on it, or chase it. The
 owner is a [delegation](references/delegations.md) (check it first), or a session that claimed the
-item or an open PR. One routed message plus a `routed` record is the whole handling. It picks up
+item or an open PR. One routed message plus a `routed` record is the whole handling, except that an owner's answer of
+an issue is [re-checked until it has an owner](references/delegations.md#when-the-owner-answers-with-an-issue). It picks up
 only work no one owns:
 
 - unowned repositories and areas;

@@ -133,14 +133,16 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
     recorded in that `routed` record; a nudge and still unhandled means one escalation, deduped
     through `escalations` under the same key. An unowned ejection is only listed, never escalated.
     A conflicted PR that is now `MERGEABLE` and still out of the queue is the same follow-up: tell
-    the owner to re-enqueue.
+    the owner to re-enqueue. An owner who answers with an issue instead of a PR or a started worker is
+    not handling it: see [when the owner answers with an issue](delegations.md#when-the-owner-answers-with-an-issue).
 - **Flake:** first search the repository's open issues for the failing test's file basename and
   test name. If one matches, comment once on it with the run id, job, and the PR or commit, and use
   that issue number instead of reporting a new flake; otherwise file an issue through the
   `github-issue` skill. Then check the [delegation rules](delegations.md): if a rule names a session
   for the area and that session is currently running (confirm with the harness's list of live agents), message it
   with the issue number and the run and job IDs. A delegation message carries no authority and
-  widens nothing. That message plus a `routed` record is the whole handling; do not diagnose it further. With no matching rule, or no running session, the supervisor picks it up: an
+  widens nothing. That message plus a `routed` record is the whole handling, apart from
+  [an owner's answer of an issue](delegations.md#when-the-owner-answers-with-an-issue); do not diagnose it further. With no matching rule, or no running session, the supervisor picks it up: an
   implementation-tier worker in an isolated worktree makes a fix PR. The fix never raises a
   timeout, skips or weakens a test, or adds a retry. Rebase first, and rerun only once the branch
   is current. Right before creating the PR, search for existing work again, and never edit or close

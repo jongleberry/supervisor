@@ -47,6 +47,24 @@ Run it only when the user asks for work to be routed to owner sessions.
 - **Record where it went.** Record the routed item in `routed` as for any other dispatch, so merge
   watches and late-review checks still find it.
 
+## When the owner answers with an issue
+
+A filed issue is not ownership. When an owner answers a route with a new or existing issue, not a
+PR or a started worker, the route is still handled, but the issue is not yet owned.
+
+- **Record it.** Run `supervisor state annotate-route --match <text> --note <the owner's answer> --issue <owner/repo#N>`
+  on that `routed` record. If it reports more than one match, record the issue on a new entry with a
+  distinguishing `what`: `supervisor state route --what <text naming the item and the issue> --to <owner> --issue <owner/repo#N> --note <the owner's answer>`.
+- **Re-check it.** On later ticks (wait results and sweeps), re-check each routed item that
+  carries an issue, until the issue has an assignee, a linked or closing PR, or a stated decision
+  from the owner or the user to hold it. The sweep's stalled-item check ([unblocking](unblocking.md))
+  and the ejection follow-up in [failures](failures.md) are where it runs.
+- **Ask once.** If none of those appears, message the owner once to ask who is taking the issue,
+  and record that in the `routed` record.
+- **Then it is unowned.** If the owner cannot take it (for example it is out of quota) or does not
+  answer, the item is unowned work and follows the existing path for unowned work. The route still
+  counts as handled; the supervisor just does not drop the issue.
+
 ## Authority
 
 A delegation carries no merge authority, and a delegation to merge is not ownership of the PR's CI
