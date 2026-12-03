@@ -53,7 +53,8 @@ A filed issue is not ownership. When an owner answers a route with a new or exis
 PR or a started worker, the route is still handled, but the issue is not yet owned.
 
 - **Record it.** Run `supervisor state annotate-route --match <text> --note <the owner's answer> --issue <owner/repo#N>`
-  on that `routed` record.
+  on that `routed` record. If it reports more than one match, record the issue on a new entry with a
+  distinguishing `what`: `supervisor state route --what <text naming the item and the issue> --to <owner> --issue <owner/repo#N>`.
 - **Re-check it.** On later ticks (wait results and sweeps), re-check each routed item that
   carries an issue, until the issue has an assignee, a linked or closing PR, or a stated decision
   from the owner or the user to hold it. The sweep's stalled-item check ([unblocking](unblocking.md))
