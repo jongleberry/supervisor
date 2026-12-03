@@ -113,6 +113,9 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
     that head. A failure the diff does not explain, with the PR's own checks green, is a flake. A
     failure the diff explains is change-caused: tell the owner the cause and that the fix comes
     before a re-enqueue.
+  - **Queue order:** an owner dequeues only its own conflicting PR; the supervisor alone reorders the
+    queue, for example jumping a flake's fix PR to the front (see
+    [Merge queue order](ready-and-merge.md#merge-queue-order)).
   - **Flake ejection:** tell the owner to re-enqueue, with the run id and failing job. File or find
     the flake issue (deduped, as [Flake](#handling-a-failure) below), and route the fix to the
     tests owner when a delegation names one, else dispatch a worker. The supervisor itself does not

@@ -112,6 +112,24 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
 The supervisor never posts `/shepherd` to itself: `/shepherd` is how another agent delegates a PR to
 it.
 
+## Merge queue order
+
+Who may change the GitHub merge queue:
+
+- **An agent dequeues only its own conflicting PR.** An agent shepherding its own PR, through
+  `pr-shepherd`, may take that PR out of the queue when it has a merge conflict. The PR cannot
+  merge anyway, so removing it disturbs nothing.
+- **Everything else on the queue is the supervisor's.** Only one supervisor runs per org at a time,
+  and it alone may reorder the queue: jump a PR to the front (GitHub's enqueue with jump, for
+  example GraphQL `enqueuePullRequest(jump: true)`), or reorder by dequeuing a PR and re-enqueuing
+  it at once at its new position. The supervisor never dequeues a PR just to remove it, and never
+  leaves a PR it moved out of the queue, so other agents do not find it missing. Another agent
+  that wants the queue reordered asks the supervisor and does not do it itself.
+- **Example:** when a flaky test keeps ejecting merge groups, the supervisor may jump that
+  flake's fix PR to the front, so the PRs behind it pass once the fix lands.
+- **Limits are unchanged.** A jump or a reorder is not a merge and grants none: merge authority,
+  the bot review and the two-ejection requeue limit still apply.
+
 ## Stacks
 
 The `pr-shepherd` skill owns stack mechanics, ordering, and the merge commands. These rules are the

@@ -100,6 +100,10 @@ values:
   [comment commands](#comment-commands)). An absent `eyes` on draft-handoff step 6's single read is
   not a failure; Phase G2 picks up missed commands.
 
+An agent that wants the merge queue reordered, such as a PR jumped to the front, asks the supervisor
+and does not do it itself; it may dequeue only its own conflicting PR (see
+[Merge queue order](ready-and-merge.md#merge-queue-order)).
+
 From then on the supervisor owns the PR and only the supervisor merges, within the merge policy. The
 supervisor never arms auto-merge (skip draft-handoff step 5). For a stack, the agent posts one
 `/shepherd` on the top PR, never on a lower layer. This overrides draft-handoff step 6, which
