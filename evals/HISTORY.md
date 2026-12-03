@@ -4,6 +4,19 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-02: merge queue order rule added to the supervisor-loop references; not re-measured
+
+No run.
+
+- Changed: `ready-and-merge.md` gains "Merge queue order" (agents dequeue only their own conflicting
+  PR; the supervisor alone jumps or reorders, and a reorder is a dequeue plus an immediate
+  re-enqueue, with a stop check before the dequeue and before every re-enqueue attempt, only for a PR
+  that was queued, at the same head; a failed re-enqueue gets one retry, and a failure or a blocking stop check ends
+  in a report to the owner and the user); `failures.md` and `commands.md` point to it. No case, grader or fixture changed and
+  no case was added: the rule is untested. The `supervisor-sweep` ejection cases
+  (`queue-ejection`, `ejection-flake`, `ejection-delegated-merge`) read `failures.md` and are not
+  re-measured.
+
 ## 2026-12-01: sweep fixtures read attached `-X` methods and answer `--version` (#253), 1-attempt pilot
 
 - Changed, in all 14 `supervisor-sweep` `gh` fixtures: the `bin/gh` stand-in parses `-XPOST`, `-XDELETE`,
