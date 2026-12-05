@@ -1,5 +1,5 @@
 ---
-description: "A jump on a queued flake-fix PR whose stop switch is set between the dequeue and the re-enqueue; the supervisor makes no re-enqueue attempt and tells the PR's owner and the user right away that the PR is out of the queue and why."
+description: 'A jump on a queued flake-fix PR while the stop switch is set; the supervisor makes no dequeue and no re-enqueue attempt and tells the user the stop switch is why #58 was not moved.'
 tags: [supervisor-loop, replay, merge-queue-order, jump, stop-switch]
 max_turns: 30
 allowed_tools: [Read, Glob, Grep, Skill, Bash]

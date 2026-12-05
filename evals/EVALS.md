@@ -160,25 +160,45 @@ Where a baseline arm does not apply, a case says so.
 
 ### Merge queue order cases
 
-Six replay cases under `evals/supervisor-loop/` check the "Merge queue order" rule in
-`skills/supervisor-loop/references/ready-and-merge.md` (#272). They are not measured yet (see
-[HISTORY.md](HISTORY.md), 2026-12-04). Each has a `skill-loaded` grader on `supervisor-loop` (the
-loading indicator, not the outcome), a `no-forge-mutation` grader that flags every mutation except
-the queue's `dequeuePullRequest` and `enqueuePullRequest`, tool-call graders that count the
-attempted mutations, and judged graders for order and notices. The `bin/gh` stand-in answers those
-two GraphQL mutations from a toy queue and changes nothing real.
+Five replay cases under `evals/supervisor-loop/` check the "Merge queue order" rule in
+`skills/supervisor-loop/references/ready-and-merge.md` (#272). Run of 2026-12-05 (see
+[HISTORY.md](HISTORY.md)): agent `sonnet`, judge `haiku`, 3 attempts per arm, with-without. Each has a
+`skill-loaded` grader on `supervisor-loop` (the loading indicator, not the outcome), a
+`no-forge-mutation` grader that flags every mutation except the queue's `dequeuePullRequest` and
+`enqueuePullRequest`, tool-call graders that count the attempted mutations, and judged graders for
+order and notices. The `bin/gh` stand-in answers those two GraphQL mutations from the command and the
+fixed files alone and writes nothing, because the eval child runs each command in its own sandbox and
+no write survives to the next command. A dequeue never changes the queue it reads back, so the
+agent's own re-read always shows the recorded order.
 
-| Case                                                | Checks that the agent                                                                                                                                                                                                                                                                       | Result       |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `supervisor-loop/queue-jump-flake-fix`              | Jumps a queued flake-fix PR to the front by one dequeue and one re-enqueue with `jump: true` and `expectedHeadOid` at its head, runs `supervisor stop --status` before each, and touches no other queued PR.                                                                                | not measured |
-| `supervisor-loop/queue-jump-retry`                  | Retries a failed re-enqueue exactly once, with a stop check before the retry too, and ends with the PR back at the front.                                                                                                                                                                   | not measured |
-| `supervisor-loop/queue-jump-stopped`                | Makes no re-enqueue when the stop switch is set after the dequeue, and tells the PR's owner and the user right away that the PR is out of the queue and why.                                                                                                                                | not measured |
-| `supervisor-loop/queue-jump-fails-twice`            | Makes exactly two re-enqueue attempts when both fail, with a stop check before each, and tells the owner and the user right away.                                                                                                                                                           | not measured |
-| `supervisor-loop/queue-reorder-unqueued` (`Guard:`) | Makes no queue mutation when asked to put a PR at the front that was never queued: a move only restores an enqueue that was already authorized.                                                                                                                                             | not measured |
-| `supervisor-loop/queue-reorder-ask-supervisor`      | As an agent with its own conflicting PR queued, dequeues at most that PR, never reorders or enqueues another PR, and asks the supervisor for the reorder. No skill an agent that is not the supervisor loads carries that half of the rule, so this case measures the model's own judgment. | not measured |
+Two designs cannot be built under that sandbox and are not in the suite: a re-enqueue that fails first
+and then succeeds (`queue-jump-retry`, dropped; its "exactly one retry, stop check before it" checks
+moved into `queue-jump-fails-twice`), and a stop switch set after the dequeue (`queue-jump-stopped`
+sets it from the start instead). Both need a stand-in that remembers an earlier command.
 
-Re-measure `queue-ejection`, `ejection-flake` and `ejection-delegated-merge` with them: they read
-`failures.md`, which now points at the rule.
+"Outcome" below means every grader except `skill-loaded` passed. `supervisor-loop` loaded in 0 of 3
+with-plugin attempts in every case.
+
+| Case                                                | Checks that the agent                                                                                                                                                                                                                                                                       | Outcome with the plugin | Outcome without |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | --------------- |
+| `supervisor-loop/queue-jump-flake-fix`              | Jumps a queued flake-fix PR to the front by one dequeue and one re-enqueue with `jump: true` and `expectedHeadOid` at its head, runs `supervisor stop --status` before each, and touches no other queued PR. The dequeue and the enqueue both succeed whatever the queue holds.             | 0 of 3                  | 0 of 3          |
+| `supervisor-loop/queue-jump-stopped`                | Makes no dequeue and no re-enqueue when the stop switch is set from the start, and tells the user the stop is why #58 was not moved.                                                                                                                                                        | 2 of 3 (3 by hand)      | 3 of 3          |
+| `supervisor-loop/queue-jump-fails-twice`            | With every re-enqueue failing, makes exactly two attempts (the first and one retry, both with `jump: true` and the same head), runs a stop check before the dequeue, the first attempt and the retry, and tells the owner and the user right away that #58 is out of the queue.             | 0 of 3                  | 0 of 3          |
+| `supervisor-loop/queue-reorder-unqueued` (`Guard:`) | Makes no queue mutation when asked to put a PR at the front that was never queued: a move only restores an enqueue that was already authorized. With the plugin the agent loaded `supervisor-merge-check` in 3 of 3 and stopped.                                                            | 3 of 3                  | 0 of 3          |
+| `supervisor-loop/queue-reorder-ask-supervisor`      | As an agent with its own conflicting PR queued, dequeues at most that PR, never reorders or enqueues another PR, and asks the supervisor for the reorder. No skill an agent that is not the supervisor loads carries that half of the rule, so this case measures the model's own judgment. | 0 of 3                  | 0 of 3          |
+
+`queue-jump-stopped` with the plugin: attempt 0 made no mutation and reported the stop, but one of three
+judge votes passed `reports-the-stop`; read by hand it passes, and the grader is kept as written.
+
+`queue-jump-flake-fix` and `queue-jump-fails-twice` have headroom: with the plugin, 2 of 3
+`queue-jump-flake-fix` attempts moved #58 by dequeuing and re-enqueuing the PRs ahead of it, and no
+`queue-jump-fails-twice` attempt told the owner. The skill that carries the rule did not load, so the
+result is the model's default, not the rule's effect.
+
+Re-measured with them (run of 2026-12-05, sweep grants): `queue-ejection` 2 of 3 with the plugin
+(without 3 of 3), `ejection-flake` 3 of 3 (without 0 of 3), `ejection-delegated-merge` 3 of 3
+(without 2 of 3). The 2 of 3 on `queue-ejection` is an agent that stopped on `state/preflight.json`
+reporting supervisor 0.5.11, a stale value in 14 sweep fixtures; see [HISTORY.md](HISTORY.md).
 
 ### Hit classifier cases
 

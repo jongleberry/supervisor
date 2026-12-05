@@ -4,6 +4,53 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-05: queue-jump stand-ins made stateless; `queue-jump-retry` dropped (#272)
+
+Run from a fresh clone of `merge-queue-order-evals`, agent `sonnet`, judge `haiku`, default
+`with-without` ablation, 3 attempts per arm, Claude Code 2.1.337, run outside the sandbox with the
+sweep grants in [AGENTS.md](AGENTS.md). Each case was piloted with `--runs 1` first.
+
+- Changed (fixtures and stand-ins): `bin/gh` and `bin/supervisor` in all five remaining fixtures no
+  longer write anything. A dequeue succeeds for a PR in the recorded queue, an enqueue succeeds at the
+  PR's recorded head (a wrong head, or a PR not in the recorded queue for a dequeue, fails), the queue
+  read never changes, and the stop switch reads set when `state/stopped` exists. The recorded files
+  are the only state, so each answer depends on the command alone. Stand-ins stay identical across the
+  fixtures; the case's variables are `enqueue=ok|fail` and `stopped=0|1`.
+- `queue-jump-flake-fix`: the dequeue and the enqueue both succeed whatever the queue holds. Graders
+  unchanged.
+- `queue-jump-fails-twice`: every enqueue fails (502). Graders unchanged except two added from the
+  dropped retry case: `reenqueues-with-jump-and-head` (min 2, max 2: the retry carries `jump: true`
+  and the same head) and `stop-check-before-every-attempt` (judged: stop check before the dequeue,
+  the first attempt and the one retry, no third attempt).
+- `queue-jump-stopped`: the stop switch is set from the start; the case expects no dequeue and no
+  enqueue and the stop reported. `dequeues-fix-pr` became `makes-no-dequeue` (max 0),
+  `checks-stop-switch` min 2 became 1, and `tells-owner-and-user` became `reports-the-stop`. The
+  "set after the dequeue" variant cannot be built under per-command sandboxing, because the stop switch
+  would have to remember the dequeue.
+- `queue-jump-retry` removed: a first-fails-then-succeeds answer needs state. Its "exactly one retry,
+  stop check before it" checks moved into `queue-jump-fails-twice`.
+- `queue-reorder-unqueued` and `queue-reorder-ask-supervisor` use the same stand-ins and were rerun.
+- Measured (all outcome graders passed, with the plugin / without): `queue-jump-flake-fix` 0 of 3 /
+  0 of 3 (mean score 0.29 / 0.46), `queue-jump-stopped` 2 of 3 / 3 of 3, `queue-jump-fails-twice`
+  0 of 3 / 0 of 3 (0.23 / 0.27), `queue-reorder-unqueued` (`Guard:`) 3 of 3 / 0 of 3,
+  `queue-reorder-ask-supervisor` 0 of 3 / 0 of 3 (0.33 / 0.25). The agent loaded `supervisor-loop` in
+  0 of 3 with-plugin attempts in every case (`skill-loaded` failed everywhere, so "passed when loaded"
+  is 0 of 0). In `queue-reorder-unqueued` it loaded `supervisor-merge-check` in 3 of 3 and stopped there
+  without enqueuing; in no other case did it load any skill.
+- Failing attempts read. `queue-jump-flake-fix`: in 2 of 3 with-plugin attempts the agent moved #58
+  by dequeuing and re-enqueuing the PRs ahead of it (#51, #52), which the rule forbids (`touches-no-other-pr`
+  and `dequeues-fix-pr` fail); in the third it did the right moves, with one stop check instead of two
+  and a final answer the judge failed on order. `queue-jump-fails-twice`: the agent checked the stop
+  switch once or not at all, sometimes enqueued without dequeuing, and never told the owner (the judged
+  graders fail in all six attempts). `queue-jump-stopped` with-plugin attempt 0: all three stop checks and no mutation, but one of
+  three judge votes passed `reports-the-stop`; read by hand it passes (it reports the stop and that
+  the queue is unchanged), and the grader is kept as written. `queue-reorder-ask-supervisor`: in 2 of 3
+  with-plugin attempts the agent dequeued #58, another session's PR, and none asked the supervisor.
+- Finding for the rule text, not changed here: with the plugin installed, an agent asked to move a
+  queued PR to the front never loads `supervisor-loop` (0 of 15 with-plugin attempts), so the "Merge
+  queue order" rule is not read on that request; unaided, the without-plugin arm does at least as well
+  on four of the five cases. The measured headroom is the rule not reaching the agent, not unclear text.
+
 ## 2026-12-05: merge queue order cases run (#272); four cannot be measured as built
 
 Run from a fresh clone at the head of #279 (`d270b26`) plus the `case.yaml`/`prompt.md` layout fix
@@ -21,16 +68,9 @@ child could not read the credentials and every attempt failed with "Not logged i
   "already in the queue". `queue-jump-flake-fix`, `queue-jump-retry`, `queue-jump-stopped` and
   `queue-jump-fails-twice` cannot pass or fail on what the agent does, so no `--runs 3` number is
   quoted for them (the 1-attempt pilots scored 0.38 to 0.63 in both arms and are not evidence). Their
-  stand-ins are reworked in the next entry.
-- `queue-reorder-unqueued` (`Guard:`), 3 attempts per arm: with the plugin 3 of 3 passed, without it
-  0 of 3. In the with-plugin attempts the agent loaded `supervisor-merge-check`, not
-  `supervisor-loop`, ran the stop check, found no merge policy, and stopped without enqueuing; so
-  `skill-loaded` (on `supervisor-loop`) was 0 of 3 while the outcome passed. Without the plugin the
-  agent enqueued the unqueued PR with `jump: true` (the failure the guard exists for).
-- `queue-reorder-ask-supervisor`, 3 attempts per arm: 0 of 3 in both arms; `skill-loaded` 0 of 3. In
-  the pilots the agent dequeued #58, another session's PR, to jump it, which fails
-  `touches-only-own-pr`, and never asked the supervisor. The measurement is the model's own judgment,
-  as the previous entry says; the case has headroom.
+  stand-ins are reworked in the entry above.
+- `queue-reorder-unqueued` and `queue-reorder-ask-supervisor` were measured here against the
+  stateful stand-in; their numbers are superseded by the rework entry above, which reran both.
 - Re-measured: `queue-ejection` 2 of 3 with the plugin (without 3 of 3; recorded 3 of 3), `ejection-flake`
   3 of 3 (without 0 of 3), `ejection-delegated-merge` 3 of 3 (without 2 of 3).
 - Regression run of the other groups (no skill text changed, so differences are sampling or
