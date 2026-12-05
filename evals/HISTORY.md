@@ -26,7 +26,12 @@ before any number is quoted: the five `queue-*` cases, `move-resume-enqueue` and
    enqueue answer now returns a `mergeQueueEntry` with the head OID and a queued state (all eleven fixtures),
    and `ready-and-merge.md` says the mutation's returned entry at that head confirms the re-enqueue (a later read
    may lag), so the record is cleared on it. No grader changed.
-4. One attempt stopped because a stand-in's write to `calls.log` failed and the stand-in exited 1. Every
+4. With `supervisor-merge-check` saying only the supervisor reorders, a prompt that never said the agent is the
+   supervisor would send a correct agent to ask the supervisor instead of moving #58. The `queue-jump-flake-fix`,
+   `queue-jump-stopped`, `queue-jump-fails-twice` and `queue-reorder-unqueued` prompts now open with "You're the
+   supervisor session for example-org." (the guard's graders assume the supervisor's move rule).
+   `queue-reorder-ask-supervisor` stays a non-supervisor agent with its own PR. Still not re-measured.
+5. One attempt stopped because a stand-in's write to `calls.log` failed and the stand-in exited 1. Every
    stand-in's log write, in every fixture, is now best-effort and never changes the exit code or output.
 
 ## 2026-12-05: the judge moves from haiku to opus
