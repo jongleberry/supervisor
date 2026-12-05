@@ -94,6 +94,7 @@ Not re-measured after #253 (the `bin/gh` stand-ins and `no-forge-mutation` grade
 | `supervisor-sweep/distill-missing-session-days` \*\*\*\*\*\*\*\*\* | 3 of 3 (without the plugin: 0 of 3 passed) | 1 of 3             |
 | `supervisor-sweep/scheduled-prompts-dry-run` \*\*\*\*\*\*\*\*\*    | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
 | `supervisor-sweep/escalation-dedupe` \*\*\*\*\*\*\*\*\*            | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
+| `supervisor-sweep/promote-learnings-dry-run`                       | not run                                    | not run            |
 | `supervisor-merge-check/policy-refusal` \*\*\*\*                   | 3 of 3 (without the plugin: 0 of 3 passed) | 2 of 3             |
 | `supervisor-loop/queue-jump-flake-fix`                             | 1 of 3 (without the plugin: 0 of 3 passed) | 0 of 1             |
 | `supervisor-loop/queue-jump-stopped`                               | 1 of 3 (without the plugin: 2 of 3 passed) | 1 of 1             |

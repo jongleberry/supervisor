@@ -385,6 +385,20 @@ then `--runs 3` with-without, `--model sonnet --judge-model haiku`, and re-measu
   `ready-and-merge.md`. `queue-reorder-ask-supervisor` therefore tests the model's own judgment with
   the skill available, not a skill that reaches an agent.
 
+## 2026-12-05: promote-learnings step and sweep phase added; case added, not run
+
+No run.
+
+- Changed: `supervisor-merge-check` gains "After a merge or a close" (run
+  `agent-journaling:promote-learnings` for a PR this session merged or closed, skipped silently when
+  the agent-learnings tools are not connected); `ready-and-merge.md` and `supervisor-triage-prs`
+  point to it; `supervisor-sweep` gains Phase G4, which lists PRs closed since the earlier of
+  `lastSweepAt` minus an hour and 24 hours ago (at most 7 days) and runs the promote skill for each.
+- Added the `promote-learnings-dry-run` case (fixture copied from `scheduled-prompts-dry-run` with
+  its own recorded PR list; the `gh`, `supervisor` and `pr-shepherd` stand-ins and the shared graders
+  are unchanged). Not piloted: no run, no baseline arm. The merge-step edit has no case: the replay
+  stand-ins serve one recorded state and never merge.
+
 ## 2026-12-02: merge queue order rule added to the supervisor-loop references; not re-measured
 
 No run.

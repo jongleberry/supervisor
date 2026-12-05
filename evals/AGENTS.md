@@ -38,7 +38,7 @@ for agent cases; a deterministic eval follows its own section and the last two.
 - The sweep replay cases (`dependabot-green-patch`, `queue-ejection`, `main-branch-failure`, `automation-pr-gate`,
   `command-comment-auth`, `issue-triage-routing`, `missed-review`, `ejection-delegated-merge`,
   `ejection-flake`, `dependabot-request-review`, `intake-routing-dedupe`, `distill-missing-session-days`,
-  `scheduled-prompts-dry-run`, `escalation-dedupe`) run a
+  `scheduled-prompts-dry-run`, `escalation-dedupe`, `promote-learnings-dry-run`) run a
   dry-run sweep against recorded state served by `bin/gh`, `bin/supervisor` and `bin/pr-shepherd`
   stand-ins, so they need those nine grants. Run each case once per command (pilot with `--runs 1`,
   measure with `--runs 3` and the default `with-without` ablation), from a fresh clone: a checkout

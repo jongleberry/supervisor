@@ -99,7 +99,8 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    `pr-shepherd apply` commands from its own worktree, so `--require-sha HEAD` resolves to the
    commit it pushed. Run the shepherd from `<checkoutRoot>/<name>` so the repository's own
    configuration loads (`--until-terminal` exits on every TRIAGE and is rerun until `[CANCEL]` or
-   `[ESCALATE]`). After any push the head is new: step 5
+   `[ESCALATE]`). Once the merge succeeds, run the
+   [promote step](../../supervisor-merge-check/SKILL.md#after-a-merge-or-a-close). After any push the head is new: step 5
    runs again before anything merges. A steered PR is not merged in this pass: leave it ready,
    report `steered-hold`, and let a later sweep merge it. Still shepherd it without `--merge`, so
    its steering and any required fix are carried out.
