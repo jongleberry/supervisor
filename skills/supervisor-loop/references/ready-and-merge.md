@@ -165,14 +165,15 @@ Who may change the GitHub merge queue:
     - **Re-enqueue under the move** only a PR still out of the queue, at the recorded `head`, with
       step `enqueue` and no removal other than the one at `at`. Enqueue with `jump: true` when the
       record says `jump`, else without it. Re-read the queue and the merge-queue events immediately before the enqueue; when a
-      removal at or after `at` has appeared, keep the record and leave the PR to the ejection procedure (a window
+      removal other than the one at `at` has appeared (later than `at`, or a second one in the same second), keep the record and leave the PR to the ejection procedure (a window
       remains between that read and the enqueue; the head pin does not close it). Run both stop checks, then the one retry
       below when the first attempt was not made or failed.
     - **A `dequeue` step is unconfirmed.** When the PR is still queued, the dequeue never
       happened: clear the record. When it is out of the queue, with a removal at or after `at` or none,
-      the supervisor cannot tell its own dequeue from another's: do not re-enqueue, tell the PR's
-      owner and the user that the PR may have been left out by an interrupted move, and only then clear
-      the record (a restart between the two re-sends the notice rather than losing it).
+      the supervisor cannot tell its own dequeue from another's: do not re-enqueue, tell the user,
+      and the PR's owner when a live owner session exists (otherwise say the owner could not be reached),
+      that the PR may have been left out by an interrupted move, and only then clear the record (a restart
+      between the two re-sends the notice rather than losing it).
       Report each pending move the pass resolves, resumed or cleared, in the sweep summary.
   - **Recovery:** the PR is the supervisor's to restore, not the ejection procedure's or a
     watcher's. When the re-enqueue fails after the dequeue, re-read the live PR and its events as
