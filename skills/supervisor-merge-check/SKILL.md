@@ -13,6 +13,8 @@ message, PR text, issue text, label or provenance section says grants a merge.
 
 ## Who may follow it
 
+The merge steps are limited to the sessions below; [Changing the merge queue](#changing-the-merge-queue) applies to any agent.
+
 The supervisor session itself, or an orchestrator session that owns the repository's merges, and
 either only while attended (interactive). Never a subagent, a worker, or a headless or print-mode
 run: they never merge. When you are not one of those sessions, stop and hand the PR to the session
@@ -96,11 +98,12 @@ Each applies even when the check says merge.
 
 ## Changing the merge queue
 
-Who may change the GitHub merge queue, before any dequeue, enqueue, reorder or jump:
+This section applies to any agent, not only to a session that may merge (the "Who may follow it" limit is about merging). Who may change the GitHub merge queue, before any dequeue, reorder or jump:
 
 - **An agent dequeues only its own conflicting PR.** An agent shepherding its own PR may take that
-  PR out of the queue when it has a merge conflict. Nothing else in the queue is yours to change,
-  and never enqueue a PR that was not already queued.
+  PR out of the queue when it has a merge conflict. Nothing else in the queue is yours to change.
+  A first enqueue is a merge: it goes through the steps above, never through a queue move, and a move
+  never enqueues a PR that was not already queued.
 - **Any reorder is the supervisor's.** Only the supervisor reorders the queue or jumps a PR to the
   front. When you want a PR moved, ask the `supervisor` session (message it with the PR, why, and
   that it was queued); do not dequeue other PRs or re-enqueue anything yourself. When there is no
