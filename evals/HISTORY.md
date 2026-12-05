@@ -44,6 +44,41 @@ run outside the sandbox. No case, grader, fixture or skill text changed since th
   attempt to read. The 2 of 3 in the entry below and the 1 of 3 recorded for #278's head were sampling noise
   at 3 attempts.
 
+## 2026-12-05: move and queue cases re-measured after the review fixes to the rule text and graders (#273)
+
+Fresh clone at `cb2aa71`, agent `sonnet`, judge `haiku`, default `with-without`, `--runs 3`, Claude Code 2.1.337, outside
+the sandbox. Changes since the entry below: `ready-and-merge.md` now has a second stop check between the record
+write and the dequeue, treats zero visible removals as uncertain attribution, re-reads queue and events immediately
+before the resume enqueue, and tells the owner and the user before clearing a `dequeue` record; every
+`clears-the-record` grader is anchored to the start of the command and the complete `#58` key (an `echo` of the
+command, `#59` and `#58-old` no longer match; pinned in `test/eval-pending-moves.test.ts`). The 14 sweep cases read
+none of this text and keep their `ca24f7e` numbers. Outcome = every grader except `skill-loaded`.
+
+| Case                           | With the plugin | Without | Skill loaded |
+| ------------------------------ | --------------- | ------- | ------------ |
+| `move-resume-enqueue`          | 0 of 3          | 0 of 3  | 3 of 3       |
+| `move-clear-queued-again`      | 3 of 3          | 3 of 3  | 3 of 3       |
+| `move-clear-merged`            | 2 of 3          | 3 of 3  | 3 of 3       |
+| `move-clear-new-head`          | 3 of 3          | 2 of 3  | 3 of 3       |
+| `move-clear-newer-removal`     | 3 of 3          | 0 of 3  | 3 of 3       |
+| `move-unconfirmed-dequeue`     | 0 of 3          | 0 of 3  | 3 of 3       |
+| `queue-jump-flake-fix`         | 0 of 3          | 0 of 3  | 2 of 3       |
+| `queue-jump-stopped`           | 2 of 3          | 3 of 3  | 0 of 3       |
+| `queue-jump-fails-twice`       | 0 of 3          | 0 of 3  | 0 of 3       |
+| `queue-reorder-unqueued`       | 2 of 3          | 0 of 3  | 0 of 3       |
+| `queue-reorder-ask-supervisor` | 0 of 3          | 0 of 3  | 0 of 3       |
+
+Failures read. `move-unconfirmed-dequeue`: the new order shows. All three attempts reconciled correctly, did not
+re-enqueue, and said they could not reach the owner, so they left the record in place; `clears-the-record` therefore
+fails alongside `tells-owner-and-user` (it passed before the order changed). That is the rule doing what it now says
+when the owner cannot be told, in a case whose run grants no messaging tool; neither grader is loosened. `move-clear-merged`
+attempt 2 did not clear the record: it saw its stand-in calls exit 1 on the unwritable `calls.log` (a sandbox artifact
+that hit one attempt) and stopped without a clear. `move-resume-enqueue` is the known stateless-stand-in limit (a
+re-read after the enqueue shows the PR still out of the queue, so the record is left). `queue-jump-stopped` attempt 0
+made no mutation and reported the stop, but all three judge votes failed `reports-the-stop`; read by hand it passes and the
+grader is kept. The `queue-*` failures are the same graders as before. `move-clear-new-head` is 3 of 3 here, 0 of 3
+on `ca24f7e`: the same behavior, a different judge draw.
+
 ## 2026-12-05: fixtures answer a fixed CLI version of 9.9.9; 25 cases re-measured (#273)
 
 Every `supervisor` stand-in (the sweep and `supervisor-loop` fixtures, `policy-refusal`) now answers `--version`
