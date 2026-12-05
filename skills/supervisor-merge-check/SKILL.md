@@ -66,6 +66,14 @@ wrap it in a script: report the denial. A native stack merges only through
 `supervisor state merge-stack`, then `supervisor stop --status && <the command it printed>`. To
 trace a merge, `supervisor state merge-records`.
 
+## After a merge or a close
+
+When this session merges a PR, or closes one, run `agent-journaling:promote-learnings` for that PR
+once the merge or close has succeeded. Skip it silently when the agent-learnings tools are not
+connected. It is not part of the chain and never blocks it: report a failure there, and do not
+retry it against the merge. A PR merged without this session (auto-merge, the merge queue) is
+caught by the sweep's [Phase G4](../supervisor-sweep/SKILL.md#phase-g4---promote-learnings).
+
 ## Judgments no check makes
 
 Each applies even when the check says merge.

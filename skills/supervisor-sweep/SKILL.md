@@ -1,6 +1,6 @@
 ---
 name: supervisor-sweep
-description: Use when asked to run a sweep, a triage pass, or one phase of it across the supervisor's repositories, and as the supervisor loop's scheduled fallback. Runs one pass per scope - dependency-bot PRs, automation PRs, intake, issue triage, journal distill, late reviews, CI failures, missed commands, scheduled prompts - hands owned work to its owner, picks up only unowned work, unblocks stalled agents, then reports blockers and escalates.
+description: Use when asked to run a sweep, a triage pass, or one phase of it across the supervisor's repositories, and as the supervisor loop's scheduled fallback. Runs one pass per scope - dependency-bot PRs, automation PRs, intake, issue triage, journal distill, late reviews, CI failures, missed commands, scheduled prompts, branch-learning promotion - hands owned work to its owner, picks up only unowned work, unblocks stalled agents, then reports blockers and escalates.
 ---
 
 # Supervisor sweep
@@ -438,6 +438,29 @@ scheduled prompts (default exactly one), following
 scheduled prompt, dispatches no worker for one and records no run; its summary says "scheduled
 prompts: skipped (dry run)". A prompt aimed at an area with
 an owner goes to that owner as one routed message.
+
+## Phase G4 - Promote learnings
+
+The backstop for the promote step after a merge or close (see
+[after a merge or a close](../supervisor-merge-check/SKILL.md#after-a-merge-or-a-close)): a PR that
+merged through auto-merge or the merge queue, or closed with no agent watching, leaves its branch
+learnings on the branch, where a default-branch search never returns them. Skip the phase silently
+when the agent-learnings tools are not connected.
+
+Per repository, list the PRs merged or closed since the window start:
+
+```bash
+gh pr list --repo <owner>/<repo> --state closed --search "closed:>=<window start>" \
+  --json number,state,mergedAt,closedAt --limit 1000
+```
+
+The window start is the earlier of `lastSweepAt` minus one hour and 24 hours before now, never more
+than 7 days back. `lastSweepAt` is state the supervisor already keeps; the 24-hour floor covers a
+sweep that skipped this phase, since `lastSweepAt` advances regardless. The window needs no cursor
+because `agent-journaling:promote-learnings` is idempotent: a PR it already handled changes
+nothing. Run it once per listed PR. A result that reaches `--limit` is truncated: narrow the window
+and rerun. A `--dry-run` sweep and a `report` scope list the PRs as `would promote` and run
+nothing, since promotion commits to the repository.
 
 ## Stale ownership and taxonomy drift
 

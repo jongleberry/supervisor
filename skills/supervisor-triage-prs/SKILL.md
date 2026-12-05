@@ -179,6 +179,9 @@ gh pr comment <N> --repo <owner>/<repo> --body-file <reason-file>
 gh pr close <N> --repo <owner>/<repo>
 ```
 
+After a close succeeds, run the
+[promote step](../supervisor-merge-check/SKILL.md#after-a-merge-or-a-close) for the PR.
+
 Report every close that kept its branch, with the reason. Branch deletion, linked-issue closes, and
 orphan automation issues (default scope only) follow the [close procedure](references/close.md).
 
