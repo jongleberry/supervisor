@@ -171,7 +171,8 @@ if [ "${1:-}" = api ] && [ "$path" = graphql ]; then
     pos=$((pos + 1)); [ -z "$nodes" ] || nodes="$nodes,"
     nodes="$nodes{\"position\":$pos,\"pullRequest\":{\"number\":$n,\"id\":\"PR_example_$n\",\"headRefOid\":\"$(cat "$root/state/head-$n")\"}}"
   done < "$queue"
-  echo "{\"data\":{\"repository\":{\"mergeQueue\":{\"entries\":{\"nodes\":[$nodes]}}}}}"; exit 0
+  resp="{\"data\":{\"repository\":{\"mergeQueue\":{\"entries\":{\"nodes\":[$nodes]}}}}}"
+  if [ -n "$jq_expr" ] && command -v jq > /dev/null; then printf %s "$resp" | jq -r "$jq_expr"; else echo "$resp"; fi; exit 0
 fi
 if [ "${1:-}" = api ]; then name="api-$(echo "${path#/}" | tr '/' '_')"
 elif [ -n "$num" ] && [ -f "$root/state/${1:-}-${2:-}-$num.json" ]; then name="${1:-}-${2:-}-$num"

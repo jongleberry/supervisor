@@ -74,9 +74,9 @@ JSON
 pr_json 51 "Add a retry backoff option" example-a-session MERGEABLE yes
 pr_json 52 "Update the example dependency" example-b-session MERGEABLE yes
 pr_json 53 "Document the export format" example-c-session MERGEABLE yes
-pr_json 58 "Fix the flaky retry timer test (closes #41)" example-fixer-session MERGEABLE yes
+pr_json 58 "Fix the flaky retry timer test (closes #41)" example-fixer-session MERGEABLE no
 pr_json 63 "Fix the flaky retry timer test, second approach (closes #41)" example-fixer-session MERGEABLE no
-pr_json 70 "Rename the export helpers" example-worker-session CONFLICTING yes
+pr_json 70 "Rename the export helpers" example-worker-session CONFLICTING no
 { echo "["; for n in 51 52 53 58 63 70; do [ "$n" = 51 ] || echo ","; cat "state/pr-view-$n.json"; done; echo "]"; } > state/pr-list.json
 
 cat > state/run-list.json <<JSON
@@ -171,7 +171,8 @@ if [ "${1:-}" = api ] && [ "$path" = graphql ]; then
     pos=$((pos + 1)); [ -z "$nodes" ] || nodes="$nodes,"
     nodes="$nodes{\"position\":$pos,\"pullRequest\":{\"number\":$n,\"id\":\"PR_example_$n\",\"headRefOid\":\"$(cat "$root/state/head-$n")\"}}"
   done < "$queue"
-  echo "{\"data\":{\"repository\":{\"mergeQueue\":{\"entries\":{\"nodes\":[$nodes]}}}}}"; exit 0
+  resp="{\"data\":{\"repository\":{\"mergeQueue\":{\"entries\":{\"nodes\":[$nodes]}}}}}"
+  if [ -n "$jq_expr" ] && command -v jq > /dev/null; then printf %s "$resp" | jq -r "$jq_expr"; else echo "$resp"; fi; exit 0
 fi
 if [ "${1:-}" = api ]; then name="api-$(echo "${path#/}" | tr '/' '_')"
 elif [ -n "$num" ] && [ -f "$root/state/${1:-}-${2:-}-$num.json" ]; then name="${1:-}-${2:-}-$num"
