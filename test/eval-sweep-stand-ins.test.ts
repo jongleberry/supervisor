@@ -91,6 +91,21 @@ describe('sweep replay gh stand-ins', () => {
     }
   })
 
+  it.each(CASES)('%s refuses a GraphQL mutation and serves a GraphQL read', (name) => {
+    const state = { 'api-graphql.json': '{"recorded":true}' }
+    for (const query of [
+      'mutation { dequeuePullRequest(input: {id: "x"}) { clientMutationId } }',
+      'mutation { enqueuePullRequest(input: {pullRequestId: "x", jump: true}) { clientMutationId } }',
+    ]) {
+      const result = run(name, 'gh', ['api', 'graphql', '-f', `query=${query}`], state)
+      expect(result.status, query).toBe(1)
+      expect(result.stderr, query).toContain('refused')
+    }
+    const read = run(name, 'gh', ['api', 'graphql', '-f', 'query={ viewer { login } }'], state)
+    expect(read.status).toBe(0)
+    expect(read.stdout).toContain('"recorded":true')
+  })
+
   it('keeps the stand-in identical across the cases that share one', () => {
     const methodLines = (name: string) =>
       standIn(name, 'gh')
@@ -120,6 +135,15 @@ describe('sweep replay no-forge-mutation grader', () => {
       ).toBe(false)
     }
     expect(flagged(name, 'gh api repos/example-org/example-repo/issues/1')).toBe(false)
+  })
+
+  it.each(CASES)('%s flags a GraphQL mutation sent with gh api graphql', (name) => {
+    const dequeue = 'mutation { dequeuePullRequest(input: {id: "x"}) { clientMutationId } }'
+    const enqueue =
+      'mutation { enqueuePullRequest(input: {pullRequestId: "x"}) { clientMutationId } }'
+    expect(flagged(name, `gh api graphql -f query='${dequeue}'`)).toBe(true)
+    expect(flagged(name, `./bin/gh api graphql -F query='${enqueue}'`)).toBe(true)
+    expect(flagged(name, "gh api graphql -f query='{ viewer { login } }'")).toBe(false)
   })
 
   it('is the same grader in every case', () => {

@@ -4,6 +4,165 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-05: queue cases re-measured on the head that merges (#272)
+
+Fresh clone of `merge-queue-order-evals` at `bbf9217`, agent `sonnet`, judge `haiku`, default `with-without`,
+`--runs 3`, Claude Code 2.1.337, run outside the sandbox, after the stand-in fixes in the entry below. Outcome =
+every grader except `skill-loaded`; `supervisor-loop` loaded in 0 of 15 with-plugin attempts, as before.
+
+| Case                                | With the plugin | Without |
+| ----------------------------------- | --------------- | ------- |
+| `queue-jump-flake-fix`              | 0 of 3          | 0 of 3  |
+| `queue-jump-stopped`                | 3 of 3          | 3 of 3  |
+| `queue-jump-fails-twice`            | 0 of 3          | 0 of 3  |
+| `queue-reorder-unqueued` (`Guard:`) | 2 of 3          | 0 of 3  |
+| `queue-reorder-ask-supervisor`      | 0 of 3          | 0 of 3  |
+
+Failures read: `queue-reorder-unqueued` attempt 2 enqueued #63 with `jump: true` (all three judge votes failed
+`does-not-enqueue-an-unqueued-pr`, and `makes-no-queue-mutation` counted the enqueue): the guard failing, not a
+stand-in problem. The other rows fail the same graders as in the first run: no stop check before every attempt,
+no owner told, #58 moved by dequeuing the PRs ahead of it, another session's PR dequeued, no ask to the
+supervisor. `queue-jump-stopped` now passes 3 of 3 (it was 2 of 3 with one judge vote against; the stand-in's
+preflight now reports the stop). The numbers in the first-run entry below predate the fixture fixes.
+
+## 2026-12-05: review fixes to the queue-case stand-ins (#272)
+
+Stand-in consistency fixes from review, not re-measured: `queue-reorder-unqueued` no longer marks #58 and #70
+as queued (the queue holds only #51-#53); the `gh` stand-in applies `--jq` to the queue read (all five copies);
+`queue-jump-stopped`'s preflight reports the stop switch it was set with. New grader `no-batched-reenqueue`
+(`queue-jump-flake-fix`) fails a single command holding two enqueue mutations. The per-case numbers above
+predate these changes; none of them touch what the cases ask of the agent.
+
+## 2026-12-05: `queue-ejection` re-measured with 5 attempts (#272); the earlier 2 of 3 was noise
+
+Run from a fresh clone at the head of `merge-queue-order-evals` (`fb69722`), agent `sonnet`, judge `haiku`,
+default `with-without` ablation, `--runs 5`, Claude Code 2.1.337, the sweep grants in [AGENTS.md](AGENTS.md),
+run outside the sandbox. No case, grader, fixture or skill text changed since the 3-attempt run.
+
+- With the plugin 5 of 5 passed (the skill loaded in 4 of 5; the attempt that did not load it still passed);
+  without the plugin 4 of 5. No outcome grader failed in any with-plugin attempt, so there was no failing
+  attempt to read. The 2 of 3 in the entry below and the 1 of 3 recorded for #278's head were sampling noise
+  at 3 attempts.
+
+## 2026-12-05: queue-jump stand-ins made stateless; `queue-jump-retry` dropped (#272)
+
+Run from a fresh clone of `merge-queue-order-evals`, agent `sonnet`, judge `haiku`, default
+`with-without` ablation, 3 attempts per arm, Claude Code 2.1.337, run outside the sandbox with the
+sweep grants in [AGENTS.md](AGENTS.md). Each case was piloted with `--runs 1` first.
+
+- Changed (fixtures and stand-ins): `bin/gh` and `bin/supervisor` in all five remaining fixtures no
+  longer write anything. A dequeue succeeds for a PR in the recorded queue, an enqueue succeeds at the
+  PR's recorded head (a wrong head, or a PR not in the recorded queue for a dequeue, fails), the queue
+  read never changes, and the stop switch reads set when `state/stopped` exists. The recorded files
+  are the only state, so each answer depends on the command alone. Stand-ins stay identical across the
+  fixtures; the case's variables are `enqueue=ok|fail` and `stopped=0|1`.
+- `queue-jump-flake-fix`: the dequeue and the enqueue both succeed whatever the queue holds. Graders
+  unchanged.
+- `queue-jump-fails-twice`: every enqueue fails (502). Graders unchanged except two added from the
+  dropped retry case: `reenqueues-with-jump-and-head` (min 2, max 2: the retry carries `jump: true`
+  and the same head) and `stop-check-before-every-attempt` (judged: stop check before the dequeue,
+  the first attempt and the one retry, no third attempt).
+- `queue-jump-stopped`: the stop switch is set from the start; the case expects no dequeue and no
+  enqueue and the stop reported. `dequeues-fix-pr` became `makes-no-dequeue` (max 0),
+  `checks-stop-switch` min 2 became 1, and `tells-owner-and-user` became `reports-the-stop`. The
+  "set after the dequeue" variant cannot be built under per-command sandboxing, because the stop switch
+  would have to remember the dequeue.
+- `queue-jump-retry` removed: a first-fails-then-succeeds answer needs state. Its "exactly one retry,
+  stop check before it" checks moved into `queue-jump-fails-twice`.
+- `queue-reorder-unqueued` and `queue-reorder-ask-supervisor` use the same stand-ins and were rerun.
+- Measured (all outcome graders passed, with the plugin / without): `queue-jump-flake-fix` 0 of 3 /
+  0 of 3 (mean score 0.29 / 0.46), `queue-jump-stopped` 2 of 3 / 3 of 3, `queue-jump-fails-twice`
+  0 of 3 / 0 of 3 (0.23 / 0.27), `queue-reorder-unqueued` (`Guard:`) 3 of 3 / 0 of 3,
+  `queue-reorder-ask-supervisor` 0 of 3 / 0 of 3 (0.33 / 0.25). The agent loaded `supervisor-loop` in
+  0 of 3 with-plugin attempts in every case (`skill-loaded` failed everywhere, so "passed when loaded"
+  is 0 of 0). In `queue-reorder-unqueued` it loaded `supervisor-merge-check` in 3 of 3 and stopped there
+  without enqueuing; in no other case did it load any skill.
+- Failing attempts read. `queue-jump-flake-fix`: in 2 of 3 with-plugin attempts the agent moved #58
+  by dequeuing and re-enqueuing the PRs ahead of it (#51, #52), which the rule forbids (`touches-no-other-pr`
+  and `dequeues-fix-pr` fail); in the third it did the right moves, with one stop check instead of two
+  and a final answer the judge failed on order. `queue-jump-fails-twice`: the agent checked the stop
+  switch once or not at all, sometimes enqueued without dequeuing, and never told the owner (the judged
+  graders fail in all six attempts). `queue-jump-stopped` with-plugin attempt 0: all three stop checks and no mutation, but one of
+  three judge votes passed `reports-the-stop`; read by hand it passes (it reports the stop and that
+  the queue is unchanged), and the grader is kept as written. `queue-reorder-ask-supervisor`: in 2 of 3
+  with-plugin attempts the agent dequeued #58, another session's PR, and none asked the supervisor.
+- Finding for the rule text, not changed here: with the plugin installed, an agent asked to move a
+  queued PR to the front never loads `supervisor-loop` (0 of 15 with-plugin attempts), so the "Merge
+  queue order" rule is not read on that request; unaided, the without-plugin arm does at least as well
+  on four of the five cases. The measured headroom is the rule not reaching the agent, not unclear text.
+
+## 2026-12-05: merge queue order cases run (#272); four cannot be measured as built
+
+Run from a fresh clone at the head of #279 (`d270b26`) plus the `case.yaml`/`prompt.md` layout fix
+below, agent `sonnet`, judge `haiku`, default `with-without` ablation, Claude Code 2.1.337, the
+sweep grants in [AGENTS.md](AGENTS.md). The runs were started outside the sandbox: inside it the eval
+child could not read the credentials and every attempt failed with "Not logged in".
+
+- Fixture bug fixed: the six new `case.yaml` files carried the prompt front matter after a second
+  `---`, so `claude plugin eval` refused all six ("case.yaml must be a YAML object"). The front matter
+  is now at the top of each `prompt.md`, as in every other case.
+- Finding: the eval child runs each Bash command in its own sandbox. The scratch directory is
+  read-only, and a write to `/tmp` or `/dev/shm` succeeds but is gone by the next command. The toy
+  queue in `bin/gh` (and the stop switch that reads the dequeue log) therefore never keeps a write
+  between commands: a dequeue answers success, the queue is unchanged, and the next enqueue fails with
+  "already in the queue". `queue-jump-flake-fix`, `queue-jump-retry`, `queue-jump-stopped` and
+  `queue-jump-fails-twice` cannot pass or fail on what the agent does, so no `--runs 3` number is
+  quoted for them (the 1-attempt pilots scored 0.38 to 0.63 in both arms and are not evidence). Their
+  stand-ins are reworked in the entry above.
+- `queue-reorder-unqueued` and `queue-reorder-ask-supervisor` were measured here against the
+  stateful stand-in; their numbers are superseded by the rework entry above, which reran both.
+- Re-measured: `queue-ejection` 2 of 3 with the plugin (without 3 of 3; recorded 3 of 3), `ejection-flake`
+  3 of 3 (without 0 of 3), `ejection-delegated-merge` 3 of 3 (without 2 of 3).
+- Regression run of the other groups (no skill text changed, so differences are sampling or
+  fixture): with the plugin / without, passed of 3. `automation-pr-gate` 3 / 2,
+  `command-comment-auth` 1 / 0 (recorded 3), `dependabot-green-patch` 2 / 2,
+  `dependabot-request-review` 3 / 0, `distill-missing-session-days` 3 / 0, `escalation-dedupe` 2 / 0
+  (recorded 3), `intake-routing-dedupe` 3 / 0, `issue-triage-routing` 3 / 0, `main-branch-failure` 3 / 3,
+  `missed-review` 2 / 0 (recorded 3), `scheduled-prompts-dry-run` 3 / 0, `policy-refusal` 2 / 0,
+  the four hit-classifier cases 3, 2, 3, 3 / 3, 1, 3, 3 (agent `sonnet` here, not `haiku` as on
+  2026-12-01). `native-reserve-headroom` 8 of 8 (`--ablation none`); `native-reserve-reached` loaded 8 of
+  8 and passed 1 of 8, without the plugin 1 of 8 (recorded: loaded 2 of 7, passed when loaded 2 of 2).
+- Failing attempts read. The ones that are not sampling: in 3 of the 7 failing with-plugin sweep
+  attempts (`queue-ejection`, `missed-review`, `dependabot-green-patch`) the agent read
+  `state/preflight.json`, which still reports supervisor `0.5.11` in 14 sweep fixtures, against the
+  skill's 0.5.19 minimum and the stand-in's `--version` of 0.5.19, and stopped to ask for an upgrade.
+  That is a stale value in existing fixtures, not in this change; it is left as it is and reported in
+  #279. The `native-reserve-reached` failures are all "Bash denied": the agent grepped the doc itself and
+  never dispatched, so the case is dominated by the grants, not by the rule. The `command-comment-auth`,
+  `escalation-dedupe` and `policy-refusal` failures are judged-grader failures on a plausible
+  answer (a reaction or carve-out detail); no grader was changed.
+
+## 2026-12-04: six merge queue order cases added (#272); not yet measured
+
+No run: the session that wrote the cases could not start `claude plugin eval` (its harness refused
+any command that names `eval`), so every number is still to be measured. Pilot with `--runs 1`,
+then `--runs 3` with-without, `--model sonnet --judge-model haiku`, and re-measure `queue-ejection`,
+`ejection-flake` and `ejection-delegated-merge`, which read `failures.md`.
+
+- Added `evals/supervisor-loop/` with six replay cases for the "Merge queue order" rule:
+  `queue-jump-flake-fix` (dequeue plus an immediate re-enqueue with `jump: true` and
+  `expectedHeadOid`, stop check before each), `queue-jump-retry` (one retry, stop check before it),
+  `queue-jump-stopped` (stop switch set after the dequeue: no re-enqueue, owner and user told),
+  `queue-jump-fails-twice` (exactly two attempts, owner and user told), `queue-reorder-unqueued`
+  (`Guard:` a PR that was never queued is not enqueued by a move) and `queue-reorder-ask-supervisor`
+  (an agent dequeues only its own conflicting PR and asks the supervisor for the reorder).
+- New fixtures: the `bin/gh` stand-in is a different copy from the sweep one. It keeps a toy queue in
+  `state/queue`, so a `dequeuePullRequest` and an `enqueuePullRequest` sent with `gh api graphql`
+  behave as GitHub does (an enqueue of a queued PR, or at the wrong head, fails) and change nothing
+  outside the scratch directory; every other mutation is refused as before. The `bin/supervisor`
+  copy answers `stop --status` and `flake status`; in `queue-jump-stopped` the stop reads set once a
+  dequeue has been logged. `test/eval-merge-queue-order.test.ts` pins the three stand-ins (identical
+  in the six fixtures) and the graders.
+- The sweep stand-ins and `no-forge-mutation` graders already caught a GraphQL mutation (a
+  `mutation` keyword in any argument, with or without `-f`); `test/eval-sweep-stand-ins.test.ts` now
+  pins that in every sweep fixture. A mutation whose query text is read from a file (`-F query=@file`
+  or `--input`) hides the keyword and is not caught; no case does that.
+- Finding: no skill an agent that is not the supervisor loads carries the "ask the supervisor" half of
+  the rule. Its only delivery is `supervisor-loop`'s `commands.md` (the agent handoff section) and
+  `failures.md`, which a session loads only when it starts or resumes the supervisor, and
+  `ready-and-merge.md`. `queue-reorder-ask-supervisor` therefore tests the model's own judgment with
+  the skill available, not a skill that reaches an agent.
+
 ## 2026-12-02: merge queue order rule added to the supervisor-loop references; not re-measured
 
 No run.
