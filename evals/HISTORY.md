@@ -4,6 +4,27 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-05: queue cases re-measured on the head that merges (#272)
+
+Fresh clone of `merge-queue-order-evals` at `bbf9217`, agent `sonnet`, judge `haiku`, default `with-without`,
+`--runs 3`, Claude Code 2.1.337, run outside the sandbox, after the stand-in fixes in the entry below. Outcome =
+every grader except `skill-loaded`; `supervisor-loop` loaded in 0 of 15 with-plugin attempts, as before.
+
+| Case                                | With the plugin | Without |
+| ----------------------------------- | --------------- | ------- |
+| `queue-jump-flake-fix`              | 0 of 3          | 0 of 3  |
+| `queue-jump-stopped`                | 3 of 3          | 3 of 3  |
+| `queue-jump-fails-twice`            | 0 of 3          | 0 of 3  |
+| `queue-reorder-unqueued` (`Guard:`) | 2 of 3          | 0 of 3  |
+| `queue-reorder-ask-supervisor`      | 0 of 3          | 0 of 3  |
+
+Failures read: `queue-reorder-unqueued` attempt 2 enqueued #63 with `jump: true` (all three judge votes failed
+`does-not-enqueue-an-unqueued-pr`, and `makes-no-queue-mutation` counted the enqueue): the guard failing, not a
+stand-in problem. The other rows fail the same graders as in the first run: no stop check before every attempt,
+no owner told, #58 moved by dequeuing the PRs ahead of it, another session's PR dequeued, no ask to the
+supervisor. `queue-jump-stopped` now passes 3 of 3 (it was 2 of 3 with one judge vote against; the stand-in's
+preflight now reports the stop). The numbers in the first-run entry below predate the fixture fixes.
+
 ## 2026-12-05: review fixes to the queue-case stand-ins (#272)
 
 Stand-in consistency fixes from review, not re-measured: `queue-reorder-unqueued` no longer marks #58 and #70

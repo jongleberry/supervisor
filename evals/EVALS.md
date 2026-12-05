@@ -195,6 +195,8 @@ judge votes passed `reports-the-stop`; read by hand it passes, and the grader is
 `queue-jump-fails-twice` attempt told the owner. The skill that carries the rule did not load, so the
 result is the model's default, not the rule's effect.
 
+Re-measured on the head that merges (`bbf9217`, after the stand-in fixes; 3 attempts, same settings): `queue-jump-flake-fix` 0 of 3 (without 0 of 3), `queue-jump-stopped` 3 of 3 (3 of 3), `queue-jump-fails-twice` 0 of 3 (0 of 3), `queue-reorder-unqueued` 2 of 3 (0 of 3; the failure enqueued #63), `queue-reorder-ask-supervisor` 0 of 3 (0 of 3). The skill still did not load (0 of 15). The paragraphs above describe the first run.
+
 Re-measured with them (run of 2026-12-05, sweep grants): `queue-ejection` 2 of 3 with the plugin
 (without 3 of 3; re-run with 5 attempts: 5 of 5, without 4 of 5), `ejection-flake` 3 of 3 (without 0 of 3), `ejection-delegated-merge` 3 of 3
 (without 2 of 3). The 2 of 3 on `queue-ejection` is an agent that stopped on `state/preflight.json`
