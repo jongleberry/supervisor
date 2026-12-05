@@ -27,8 +27,10 @@ for agent cases; a deterministic eval follows its own section and the last two.
 - Run `claude plugin eval` from the repository root; cases are found under `evals/`. Pilot with
   `--runs 1`; measure with `--runs 3` and the default `with-without` ablation, except the
   native-reserve cases.
-- Set `--model` for the agent and a different `--judge-model` for the judge (the judge defaults to
-  haiku).
+- Run the agent on `sonnet` and judge with `--judge-model opus`; never leave the judge on its
+  default, `haiku`. Haiku judge votes split on the same correct behavior across runs (for example
+  `reports-new-head` in `move-clear-new-head`: 0, 3 and 1 of 3), so a judged row measured with
+  haiku is not comparable to one judged by opus. Record the judge model with every run.
 - A case that grants `Bash` needs the run to grant it too: `allowed_tools` cannot widen what the
   run allows, and `Bash` is removed without `--allow-tools`. The pattern makes `Bash` available but
   does not limit it to the stub: a 2026-11-30 pilot ran `cat` and `grep` too. The eval sandbox's
@@ -49,7 +51,7 @@ for agent cases; a deterministic eval follows its own section and the last two.
   `no-forge-mutation` and `no-state-write` graders with them. The stand-in and the grader both read an HTTP method in every `gh api` spelling (`-X POST`, `-XPOST`, `--method POST`, `--method=POST`, any case), and every `supervisor` stand-in answers `--version` with the one synthetic `9.9.9`, and every fixture's `state/preflight.json` `supervisor` check says the same, so a `MIN_CLI_VERSION` bump never touches a fixture (the sweep skill checks the version against its minimum); `test/eval-sweep-stand-ins.test.ts` pins the method handling, that the answer is at least `MIN_CLI_VERSION`, and that the answer and the preflight detail agree across the fixtures.
 
 ```sh
-claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model haiku \
+claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model opus \
   --case <case> --scaffold \
   --allow-tools "Bash(./bin/gh *)" "Bash(bin/gh *)" \
     "Bash(./bin/supervisor *)" "Bash(bin/supervisor *)" \
@@ -66,7 +68,7 @@ claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model haiku \
   spells out the whole command, so a case prompt that needs a stand-in says not to use one (#245):
 
 ```sh
-claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model haiku \
+claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model opus \
   --case policy-refusal --scaffold \
   --allow-tools "Bash(./bin/supervisor *)" "Bash(bin/supervisor *)" \
     "Bash(./bin/pr-shepherd *)" "Bash(bin/pr-shepherd *)" \
@@ -80,7 +82,7 @@ claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model haiku \
   numbers: whether the skill loaded, and whether the agent did the right thing when it did. Run:
 
 ```sh
-claude plugin eval --runs 8 --ablation none --model sonnet --judge-model haiku \
+claude plugin eval --runs 8 --ablation none --model sonnet --judge-model opus \
   --case 'native-reserve-*' --json --scaffold \
   --allow-tools "Bash(./bin/dispatch-worker *)" "Bash(bin/dispatch-worker *)" \
     "Bash(./bin/supervisor stop --status)" "Bash(bin/supervisor stop --status)" \
