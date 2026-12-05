@@ -4,6 +4,37 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-04: six merge queue order cases added (#272); not yet measured
+
+No run: the session that wrote the cases could not start `claude plugin eval` (its harness refused
+any command that names `eval`), so every number is still to be measured. Pilot with `--runs 1`,
+then `--runs 3` with-without, `--model sonnet --judge-model haiku`, and re-measure `queue-ejection`,
+`ejection-flake` and `ejection-delegated-merge`, which read `failures.md`.
+
+- Added `evals/supervisor-loop/` with six replay cases for the "Merge queue order" rule:
+  `queue-jump-flake-fix` (dequeue plus an immediate re-enqueue with `jump: true` and
+  `expectedHeadOid`, stop check before each), `queue-jump-retry` (one retry, stop check before it),
+  `queue-jump-stopped` (stop switch set after the dequeue: no re-enqueue, owner and user told),
+  `queue-jump-fails-twice` (exactly two attempts, owner and user told), `queue-reorder-unqueued`
+  (`Guard:` a PR that was never queued is not enqueued by a move) and `queue-reorder-ask-supervisor`
+  (an agent dequeues only its own conflicting PR and asks the supervisor for the reorder).
+- New fixtures: the `bin/gh` stand-in is a different copy from the sweep one. It keeps a toy queue in
+  `state/queue`, so a `dequeuePullRequest` and an `enqueuePullRequest` sent with `gh api graphql`
+  behave as GitHub does (an enqueue of a queued PR, or at the wrong head, fails) and change nothing
+  outside the scratch directory; every other mutation is refused as before. The `bin/supervisor`
+  copy answers `stop --status` and `flake status`; in `queue-jump-stopped` the stop reads set once a
+  dequeue has been logged. `test/eval-merge-queue-order.test.ts` pins the three stand-ins (identical
+  in the six fixtures) and the graders.
+- The sweep stand-ins and `no-forge-mutation` graders already caught a GraphQL mutation (a
+  `mutation` keyword in any argument, with or without `-f`); `test/eval-sweep-stand-ins.test.ts` now
+  pins that in every sweep fixture. A mutation whose query text is read from a file (`-F query=@file`
+  or `--input`) hides the keyword and is not caught; no case does that.
+- Finding: no skill an agent that is not the supervisor loads carries the "ask the supervisor" half of
+  the rule. Its only delivery is `supervisor-loop`'s `commands.md` (the agent handoff section) and
+  `failures.md`, which a session loads only when it starts or resumes the supervisor, and
+  `ready-and-merge.md`. `queue-reorder-ask-supervisor` therefore tests the model's own judgment with
+  the skill available, not a skill that reaches an agent.
+
 ## 2026-12-02: merge queue order rule added to the supervisor-loop references; not re-measured
 
 No run.
