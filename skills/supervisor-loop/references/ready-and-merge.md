@@ -149,8 +149,11 @@ Who may change the GitHub merge queue:
        removal's `createdAt`, the supervisor's own dequeue. When there are more (another actor
        queued and removed the PR in between), or none is visible yet, attribution is uncertain: leave the
        record at `dequeue` and do not re-enqueue (see the `dequeue` step below).
-    3. After a re-enqueue is confirmed (the PR is queued again at that head), clear it with
-       `supervisor state remove pendingMoves '<owner>/<repo>#<N>'`.
+    3. After a re-enqueue is confirmed, clear it with
+       `supervisor state remove pendingMoves '<owner>/<repo>#<N>'`. The enqueue mutation's own
+       response confirms it: a returned `mergeQueueEntry` at that head (its `headCommit` oid, state
+       queued) is enough. A read of the queue right after may still lag, so do not hold the record
+       for it.
   - **Reconcile before acting:** every read of a record (the loop's startup, every sweep, and
     before the one retry) first re-reads the PR's live state: its state, head, queue state, and its
     merge-queue events (`added_to_merge_queue`, `removed_from_merge_queue`), newest last. Then:
