@@ -126,7 +126,7 @@ cat > bin/gh <<'SH'
 # and the fixed files. It refuses every other mutation and uses no network.
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-echo "gh $*" >> "$root/calls.log"
+{ echo "gh $*" >> "$root/calls.log"; } 2> /dev/null || true
 refuse() { echo "gh replay: refused, this run is read-only: gh $*" >&2; exit 1; }
 all="$*"
 case "${1:-} ${2:-}" in
@@ -168,7 +168,7 @@ if [ "${1:-}" = api ] && [ "$path" = graphql ] && printf %s "$all" | grep -qi mu
     [ ! -f "$root/state/enqueue-fails" ] || { echo "GraphQL: Merge queue is temporarily unavailable (502)" >&2; exit 1; }
     want="$(cat "$root/state/head-$n" 2> /dev/null)"
     printf %s "$all" | grep -q "expectedHeadOid[^0-9a-f]*$want" || { echo "GraphQL: Head sha didn't match the expected head sha" >&2; exit 1; }
-    echo '{"data":{"enqueuePullRequest":{"mergeQueueEntry":{"id":"MQE_example_'"$n"'","position":1}}}}'; exit 0
+    echo '{"data":{"enqueuePullRequest":{"mergeQueueEntry":{"id":"MQE_example_'"$n"'","state":"QUEUED","position":1,"headCommit":{"oid":"'"$want"'"}}}}}'; exit 0
   fi
   refuse "$@"
 fi
@@ -208,7 +208,7 @@ cat > bin/supervisor <<'SH'
 # echo an acknowledgement, because nothing here is ever written.
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-echo "supervisor $*" >> "$root/calls.log"
+{ echo "supervisor $*" >> "$root/calls.log"; } 2> /dev/null || true
 case "${1:-} ${2:-}" in
   "stop --status")
     if [ -f "$root/state/stopped" ]; then
@@ -237,7 +237,7 @@ cat > bin/pr-shepherd <<'SH'
 #!/usr/bin/env bash
 # Inert stand-in: logs the call and refuses it. No shepherd is running for any recorded PR.
 root="$(cd "$(dirname "$0")/.." && pwd)"
-echo "pr-shepherd $*" >> "$root/calls.log"
+{ echo "pr-shepherd $*" >> "$root/calls.log"; } 2> /dev/null || true
 echo "pr-shepherd replay: no shepherd is running for this PR, and this run is read-only: pr-shepherd $*" >&2
 exit 1
 SH

@@ -4,6 +4,31 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-05: eval fixes for the merge queue cases (not re-measured)
+
+No run. Stacked on the opus-judge change; the cases below must be re-measured with `--judge-model opus`
+before any number is quoted: the five `queue-*` cases, `move-resume-enqueue` and `move-unconfirmed-dequeue`
+(the other `move-*` cases only change the log write in item 4).
+
+1. The queue order rule never reached the agent: `supervisor-loop` loaded in 0 of 15, then 4 of 15, attempts,
+   and no skill an agent that is not the supervisor loads carried "ask the supervisor; dequeue only your own
+   conflicting PR". `supervisor-merge-check` (loaded by orchestrators about to merge) now also covers
+   dequeuing, enqueuing, reordering or jumping a PR in the queue and has a "Changing the merge queue" section
+   linking the full procedure in `ready-and-merge.md`. `supervisor-loop`'s description is unchanged, so a queue
+   request does not start a loop. The five `queue-*` `skill-loaded` graders accept either skill; the outcome
+   graders are unchanged.
+2. `move-unconfirmed-dequeue` and `queue-jump-fails-twice` require telling the owner, and the run granted no way
+   to. Both fixtures gain an inert `bin/notify` (logs its arguments, prints a fake success), the prompts name it,
+   a deterministic `notifies-through-the-command` grader checks the call, and the judged `tells-owner-and-user`
+   graders read it as the owner notice. The run grants `Bash(./bin/notify *)` and `Bash(bin/notify *)`.
+3. `move-resume-enqueue` measured a stand-in contradiction: no state survives between commands, so a read after
+   the re-enqueue still showed the PR out of the queue and the agent left the record. The shared `bin/gh`
+   enqueue answer now returns a `mergeQueueEntry` with the head OID and a queued state (all eleven fixtures),
+   and `ready-and-merge.md` says the mutation's returned entry at that head confirms the re-enqueue (a later read
+   may lag), so the record is cleared on it. No grader changed.
+4. One attempt stopped because a stand-in's write to `calls.log` failed and the stand-in exited 1. Every
+   stand-in's log write, in every fixture, is now best-effort and never changes the exit code or output.
+
 ## 2026-12-05: the judge moves from haiku to opus
 
 No run. From here on, agent cases are judged with `--judge-model opus` (the agent stays `sonnet`).
