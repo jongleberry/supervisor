@@ -137,13 +137,13 @@ Who may change the GitHub merge queue:
   - **Pending-move record:** the supervisor's dequeue shows on the PR's timeline as a removal by
     the same login a person or another agent uses, and a person's removal is the owner's to
     handle, so nothing live tells an interrupted move from an ordinary removal. Keep one record per
-    PR in `pendingMoves`, key `<owner>/<repo>#<N>`, value `{head, at, step}` (`head` the full
-    SHA; `at` a UTC time like `2026-01-01T00:00:00Z`; `step` `dequeue` or `enqueue`). It is
+    PR in `pendingMoves`, key `<owner>/<repo>#<N>`, value `{head, at, step, jump?}` (`head` the full
+    SHA; `jump` true when the move jumps the PR to the front; `at` a UTC time like `2026-01-01T00:00:00Z`; `step` `dequeue` or `enqueue`). It is
     intent only, never the source of truth: the live PR is, and the record never authorizes an
     enqueue on its own.
     1. After the first stop check, before the dequeue, write
        `supervisor state set pendingMoves '<owner>/<repo>#<N>' --json
-       '{"head":"<sha>","at":"<now>","step":"dequeue"}'`. When the write fails, do not dequeue.
+       '{"head":"<sha>","at":"<now>","step":"dequeue","jump":<true|false>}'`. When the write fails, do not dequeue.
     2. After the dequeue succeeds, read the PR's latest merge-queue event and rewrite the record
        with `"step":"enqueue"` and `at` set to that removal's `createdAt`, the supervisor's own
        dequeue.
@@ -155,15 +155,17 @@ Who may change the GitHub merge queue:
     - **Clear without re-enqueuing** when the PR is queued again (the first re-enqueue may have
       landed though its response was lost), merged, closed, or at a different head than the
       record's `head`.
-    - **Clear without re-enqueuing** when `step` is `enqueue` and a removal is newer than `at`: it
-      is not the supervisor's dequeue (for example an ejection at the same head). It belongs to the
+    - **Clear without re-enqueuing** when `step` is `enqueue` and a removal other than the one at `at`
+      exists (one later than `at`, or a second one at or after it, since two removals can share a
+      second): it is not the supervisor's dequeue (for example an ejection at the same head). It belongs to the
       [ejection procedure](failures.md#finding-failures) and its two-ejection requeue limit, not
       to the move.
     - **Re-enqueue under the move** only a PR still out of the queue, at the recorded `head`, with
-      step `enqueue` and no removal newer than `at`. Run both stop checks, then the one retry
+      step `enqueue` and no removal other than the one at `at`. Enqueue with `jump: true` when the
+      record says `jump`, else without it. Run both stop checks, then the one retry
       below when the first attempt was not made or failed.
     - **A `dequeue` step is unconfirmed.** When the PR is still queued, the dequeue never
-      happened: clear the record. When it is out of the queue and a removal is newer than `at`,
+      happened: clear the record. When it is out of the queue and a removal exists at or after `at`,
       the supervisor cannot tell its own dequeue from another's: clear the record, do not
       re-enqueue, and tell the PR's owner and the user that the PR may have been left out by an
       interrupted move.

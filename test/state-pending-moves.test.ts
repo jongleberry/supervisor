@@ -13,7 +13,7 @@ describe('pendingMoves in state.json', () => {
   it('records a move per pull request, advances its step, shows it and removes it', async () => {
     const loop = await makeLoop()
     expect((await setMove(loop, MOVE)).code).toBe(0)
-    const enqueue = { ...MOVE, step: 'enqueue', at: '2026-01-01T00:00:05Z' }
+    const enqueue = { ...MOVE, jump: true, step: 'enqueue', at: '2026-01-01T00:00:05Z' }
     expect((await setMove(loop, enqueue)).code).toBe(0)
     expect((await loop.state()).pendingMoves).toEqual({ [KEY]: enqueue })
     const shown = await loop.cli(['state', 'show', 'pendingMoves'])
@@ -28,6 +28,7 @@ describe('pendingMoves in state.json', () => {
     [{ ...MOVE, step: 'done' }, 'step must be equal to one of the allowed values'],
     [{ ...MOVE, head: 'main' }, 'head must match pattern'],
     [{ ...MOVE, at: 'yesterday' }, 'at must match pattern'],
+    [{ ...MOVE, jump: 'yes' }, 'jump must be boolean'],
     [{ ...MOVE, extra: 1 }, 'must NOT have additional properties ("extra")'],
   ])('refuses a bad record %#', async (value, problem) => {
     const loop = await makeLoop()
