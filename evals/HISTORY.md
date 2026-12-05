@@ -44,6 +44,15 @@ run outside the sandbox. No case, grader, fixture or skill text changed since th
   attempt to read. The 2 of 3 in the entry below and the 1 of 3 recorded for #278's head were sampling noise
   at 3 attempts.
 
+## 2026-12-05: review fixes to the interrupted-move cases and rule text (#273)
+
+Not re-measured. Rule text (`ready-and-merge.md`): `at` is a whole-second UTC time like an event's `createdAt`;
+the step-2 rewrite needs exactly one removal at or after the step-1 `at` (more means uncertain attribution:
+leave the record at `dequeue`, do not re-enqueue); a `dequeue` record for a PR out of the queue is reported and
+cleared whether or not a removal at or after `at` exists. Cases: every `clears-the-record` grader requires the
+`#58` key; every `no-forge-mutation` matcher also catches `gh pr update-branch`; the `gh` stand-ins apply
+`--jq` to timeline reads; `move-clear-merged` marks #58 merged in the PR list as well as its view.
+
 ## 2026-12-05: interrupted-move cases measured on the stacked branch (#273); two retry cases dropped
 
 Run from a fresh clone at the head of `merge-queue-move-record` (`1b87c68`, rebased onto the updated

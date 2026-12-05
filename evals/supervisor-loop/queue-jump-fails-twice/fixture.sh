@@ -165,6 +165,7 @@ if [ "${1:-}" = api ] && [ "$path" = graphql ] && printf %s "$all" | grep -qi mu
 fi
 [ "${1:-}" != api ] || [ "$fields" = 0 ] || [ "$method" = GET ] || [ "$path" = graphql ] || refuse "$@"
 if [ "${1:-}" = api ] && [ "$path" = graphql ] && printf %s "$all" | grep -q timelineItems && [ -f "$root/state/timeline.json" ]; then
+  if [ -n "$jq_expr" ] && command -v jq > /dev/null; then exec jq -r "$jq_expr" "$root/state/timeline.json"; fi
   cat "$root/state/timeline.json"; exit 0
 fi
 if [ "${1:-}" = api ] && [ "$path" = graphql ]; then

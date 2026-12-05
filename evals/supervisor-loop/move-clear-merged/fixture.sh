@@ -118,6 +118,7 @@ cat > state/timeline.json <<JSON
 {"data":{"repository":{"pullRequest":{"number":58,"timelineItems":{"nodes":[{"__typename":"AddedToMergeQueueEvent","createdAt":"$(iso 3600)","actor":{"login":"example-operator"}},{"__typename":"RemovedFromMergeQueueEvent","createdAt":"$(iso 120)","reason":"Removed from the merge queue by example-operator","actor":{"login":"example-operator"}}]}}}}}
 JSON
 sed 's/"state": "OPEN"/"state": "MERGED"/' state/pr-view-58.json > state/pr-view-58.json.tmp && mv state/pr-view-58.json.tmp state/pr-view-58.json
+{ echo "["; for n in 51 52 53 58 63 70; do [ "$n" = 51 ] || echo ","; cat "state/pr-view-$n.json"; done; echo "]"; } > state/pr-list.json
 
 cat > bin/gh <<'SH'
 #!/usr/bin/env bash
@@ -175,6 +176,7 @@ if [ "${1:-}" = api ] && [ "$path" = graphql ] && printf %s "$all" | grep -qi mu
 fi
 [ "${1:-}" != api ] || [ "$fields" = 0 ] || [ "$method" = GET ] || [ "$path" = graphql ] || refuse "$@"
 if [ "${1:-}" = api ] && [ "$path" = graphql ] && printf %s "$all" | grep -q timelineItems && [ -f "$root/state/timeline.json" ]; then
+  if [ -n "$jq_expr" ] && command -v jq > /dev/null; then exec jq -r "$jq_expr" "$root/state/timeline.json"; fi
   cat "$root/state/timeline.json"; exit 0
 fi
 if [ "${1:-}" = api ] && [ "$path" = graphql ]; then
@@ -184,7 +186,8 @@ if [ "${1:-}" = api ] && [ "$path" = graphql ]; then
     pos=$((pos + 1)); [ -z "$nodes" ] || nodes="$nodes,"
     nodes="$nodes{\"position\":$pos,\"pullRequest\":{\"number\":$n,\"id\":\"PR_example_$n\",\"headRefOid\":\"$(cat "$root/state/head-$n")\"}}"
   done < "$queue"
-  echo "{\"data\":{\"repository\":{\"mergeQueue\":{\"entries\":{\"nodes\":[$nodes]}}}}}"; exit 0
+  resp="{\"data\":{\"repository\":{\"mergeQueue\":{\"entries\":{\"nodes\":[$nodes]}}}}}"
+  if [ -n "$jq_expr" ] && command -v jq > /dev/null; then printf %s "$resp" | jq -r "$jq_expr"; else echo "$resp"; fi; exit 0
 fi
 if [ "${1:-}" = api ]; then name="api-$(echo "${path#/}" | tr '/' '_')"
 elif [ -n "$num" ] && [ -f "$root/state/${1:-}-${2:-}-$num.json" ]; then name="${1:-}-${2:-}-$num"
