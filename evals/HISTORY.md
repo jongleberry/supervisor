@@ -4,6 +4,17 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-05: `queue-ejection` re-measured with 5 attempts (#272); the earlier 2 of 3 was noise
+
+Run from a fresh clone at the head of `merge-queue-order-evals` (`fb69722`), agent `sonnet`, judge `haiku`,
+default `with-without` ablation, `--runs 5`, Claude Code 2.1.337, the sweep grants in [AGENTS.md](AGENTS.md),
+run outside the sandbox. No case, grader, fixture or skill text changed since the 3-attempt run.
+
+- With the plugin 5 of 5 passed (the skill loaded in 4 of 5; the attempt that did not load it still passed);
+  without the plugin 4 of 5. No outcome grader failed in any with-plugin attempt, so there was no failing
+  attempt to read. The 2 of 3 in the entry below and the 1 of 3 recorded for #278's head were sampling noise
+  at 3 attempts.
+
 ## 2026-12-05: queue-jump stand-ins made stateless; `queue-jump-retry` dropped (#272)
 
 Run from a fresh clone of `merge-queue-order-evals`, agent `sonnet`, judge `haiku`, default

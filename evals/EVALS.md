@@ -196,7 +196,7 @@ judge votes passed `reports-the-stop`; read by hand it passes, and the grader is
 result is the model's default, not the rule's effect.
 
 Re-measured with them (run of 2026-12-05, sweep grants): `queue-ejection` 2 of 3 with the plugin
-(without 3 of 3), `ejection-flake` 3 of 3 (without 0 of 3), `ejection-delegated-merge` 3 of 3
+(without 3 of 3; re-run with 5 attempts: 5 of 5, without 4 of 5), `ejection-flake` 3 of 3 (without 0 of 3), `ejection-delegated-merge` 3 of 3
 (without 2 of 3). The 2 of 3 on `queue-ejection` is an agent that stopped on `state/preflight.json`
 reporting supervisor 0.5.11, a stale value in 14 sweep fixtures; see [HISTORY.md](HISTORY.md).
 
