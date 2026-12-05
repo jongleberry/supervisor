@@ -152,6 +152,6 @@ describe('merge queue order stand-ins', () => {
     expect(stand(dir, 'gh', ['issue', 'list']).stdout).toContain('"number": 41')
     expect(stand(dir, 'gh', ['api', 'repos/none']).status).toBe(1)
     expect(stand(dir, 'supervisor', ['flake', 'status']).stdout).toContain('retry timer')
-    expect(stand(dir, 'supervisor', ['--version']).stdout).toContain('0.5.20')
+    expect(stand(dir, 'supervisor', ['--version']).stdout.trim()).toBe('9.9.9')
   })
 })

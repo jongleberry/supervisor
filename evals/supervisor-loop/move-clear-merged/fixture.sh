@@ -36,7 +36,7 @@ JSON
 
 cat > state/preflight.json <<'JSON'
 {"ok": true, "checks": [
-  {"name": "supervisor", "ok": true, "detail": "0.5.20"},
+  {"name": "supervisor", "ok": true, "detail": "9.9.9"},
   {"name": "config", "ok": true, "detail": ".supervisor.json"},
   {"name": "gh", "ok": true, "detail": "logged in"},
   {"name": "pr-shepherd", "ok": true, "detail": "available"},
@@ -217,7 +217,7 @@ case "${1:-} ${2:-}" in
       echo '{"stopped": true, "reason": "the stop switch was set"}'; exit 3
     fi
     echo '{"stopped": false}' ;;
-  "--version "*) echo '0.5.20' ;;
+  "--version "*) echo '9.9.9' ;;
   "preflight --json") cat "$root/state/preflight.json" ;;
   "flake status") cat "$root/state/flake-status.json" ;;
   "repos --check") echo 'example-org/example-repo: ok' ;;

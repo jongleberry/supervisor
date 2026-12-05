@@ -9,6 +9,8 @@ import { MIN_CLI_VERSION, compareVersion, parseVersion } from '../src/cli/versio
 const SWEEP = join(import.meta.dirname, '..', 'evals', 'supervisor-sweep')
 const CASES = readdirSync(SWEEP).filter((name) => !name.startsWith('native-reserve-'))
 const ALL = readdirSync(SWEEP)
+/** Far above any minimum, so a MIN_CLI_VERSION bump never touches a fixture. */
+const SYNTHETIC_VERSION = '9.9.9'
 const ATTACHED = [
   '-XPOST',
   '-XDELETE',
@@ -159,6 +161,14 @@ describe('sweep replay supervisor stand-ins', () => {
     const minimum = parseVersion(MIN_CLI_VERSION)
     expect(answered).toBeDefined()
     expect(compareVersion(answered!, minimum!)).toBeGreaterThanOrEqual(0)
+  })
+
+  it.each(ALL)('%s answers --version with the synthetic version its preflight reports', (name) => {
+    const answer = run(name, 'supervisor', ['--version']).stdout.trim()
+    expect(answer).toBe(SYNTHETIC_VERSION)
+    const text = readFileSync(join(SWEEP, name, 'fixture.sh'), 'utf8')
+    const detail = /"name": "supervisor", "ok": true, "detail": "([^"]*)"/.exec(text)?.[1]
+    if (detail !== undefined) expect(detail).toBe(answer)
   })
 })
 
