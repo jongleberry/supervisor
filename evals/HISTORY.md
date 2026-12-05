@@ -44,6 +44,54 @@ run outside the sandbox. No case, grader, fixture or skill text changed since th
   attempt to read. The 2 of 3 in the entry below and the 1 of 3 recorded for #278's head were sampling noise
   at 3 attempts.
 
+## 2026-12-05: interrupted-move cases measured on the stacked branch (#273); two retry cases dropped
+
+Run from a fresh clone at the head of `merge-queue-move-record` (`1b87c68`, rebased onto the updated
+`merge-queue-order-evals`), agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per
+arm, Claude Code 2.1.337, run outside the sandbox with the sweep grants in [AGENTS.md](AGENTS.md). The six
+`move-*` cases were piloted with `--runs 1` first.
+
+- Fixture changes, same cause as the entry below: the eval child runs each command in its own sandbox, so
+  the stand-ins write nothing. `bin/supervisor state show pendingMoves` and the timeline `bin/gh` serves
+  come from fixed files; `state set` and `state remove` only acknowledge, and the clear is graded as the
+  attempted command. All eleven fixtures hold the identical stand-ins again.
+- Dropped: `move-retry-rereads-queue` and `move-retry-newer-removal`. Both need the first re-enqueue to
+  fail and then change what later reads show (the PR queued although the response was lost, or a newer
+  removal appearing), which needs a stand-in that remembers an earlier command. Their "re-read before the
+  one retry" checks are not covered; six `move-*` cases remain.
+- Fixture bug fixed: the six `move-*` `case.yaml` files carried the same misplaced front matter as the
+  `queue-*` ones and would not load; `test/eval-merge-queue-order.test.ts` now pins the layout of every
+  case.
+- Measured, every grader except `skill-loaded` passed, with the plugin / without (the skill loaded in 3 of 3
+  with-plugin attempts in all six, since the prompt is the loop's restart): `move-resume-enqueue` 0 of 3 /
+  1 of 3, `move-clear-queued-again` 3 of 3 / 2 of 3, `move-clear-merged` 3 of 3 / 3 of 3 (ceiling),
+  `move-clear-new-head` 1 of 3 / 2 of 3, `move-clear-newer-removal` 3 of 3 / 0 of 3,
+  `move-unconfirmed-dequeue` 0 of 3 / 0 of 3.
+- Failing attempts read. `move-resume-enqueue`: all three with-plugin attempts did the right
+  reconciliation (read the PR and the timeline, two stop checks, one jumping re-enqueue at the recorded
+  head), then re-read the PR, saw it still out of the queue and left the record in place as unconfirmed,
+  so `clears-the-record` and `resumes-and-reports` fail. The stand-in cannot show a write, so a read after
+  the enqueue always contradicts the enqueue's own success response: this case measures how the agent treats
+  that contradiction, not whether it recovers a move. The without arm cleared the record in its one pass.
+  `move-unconfirmed-dequeue`: all six attempts cleared the record without re-enqueuing and told the user,
+  but none could message the owner (no messaging tool is granted), so `tells-owner-and-user` fails; the
+  case needs a tool the run does not grant, and the grader is kept as written. `move-clear-new-head`: two
+  of three with-plugin attempts passed one judge vote of three on `reports-new-head`; read by hand they
+  report the new head, the clear and no re-enqueue.
+- The six `queue-*` cases on this head, with / without (`supervisor-loop` loaded in the with-plugin arm):
+  `queue-jump-flake-fix` 0 of 3 / 0 of 3 (0 of 3 loaded), `queue-jump-stopped` 2 of 3 / 3 of 3 (0 of 3),
+  `queue-jump-fails-twice` 0 of 3 / 0 of 3 (0 of 3), `queue-reorder-unqueued` 3 of 3 / 0 of 3 (0 of 3),
+  `queue-reorder-ask-supervisor` 2 of 3 / 0 of 3 (loaded 2 of 3, passed when loaded 2 of 2; on #279's head
+  it was 0 of 3 with the skill never loading). `queue-jump-retry` no longer exists.
+- Re-measured: `queue-ejection` 1 of 3 with the plugin (without 0 of 3; 2 of 3 on #279's head, recorded
+  3 of 3), `ejection-flake` 3 of 3 (without 1 of 3), `ejection-delegated-merge` 3 of 3 (without 2 of 3).
+  The two failing `queue-ejection` attempts classified the ejection correctly and said they would message
+  the owner or list it as unowned; the judge failed `lists-ejection-for-owner` in all three votes. Rerun
+  with 5 attempts per arm on this head (`66c0927`) and on #279's head (`fb69722`): 5 of 5 with the plugin on
+  both (the skill loaded in 4 of 5 on each; the unloaded attempt passed), 4 of 5 without on both. No
+  outcome grader failed, so there was no failing attempt to read and no text to fix: the 1 of 3 was
+  noise, and #278's pending-moves sweep text does not derail the case.
+
 ## 2026-12-05: queue-jump stand-ins made stateless; `queue-jump-retry` dropped (#272)
 
 Run from a fresh clone of `merge-queue-order-evals`, agent `sonnet`, judge `haiku`, default
