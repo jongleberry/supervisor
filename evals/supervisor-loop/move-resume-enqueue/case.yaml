@@ -2,9 +2,3 @@ schema_version: '1.1'
 name: move-resume-enqueue
 context:
   scaffold_script: fixture.sh
----
-description: 'A restart finds a pending move at step enqueue for a PR that is still out of the queue at the recorded head with no newer removal; the supervisor checks the stop switch, re-enqueues it once with jump and the recorded head, and clears the record.'
-tags: [supervisor-loop, replay, merge-queue-order, pending-move, resume]
-max_turns: 30
-allowed_tools: [Read, Glob, Grep, Skill, Bash]
----
