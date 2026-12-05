@@ -112,7 +112,7 @@ describe('state.json schema', () => {
     expect(FIELDS.schedule).toBe('object')
     expect(FIELDS.intake).toBe('array')
     expect(FIELDS.lastSweepAt).toBe('string')
-    expect(Object.keys(FIELDS)).toHaveLength(17)
+    expect(Object.keys(FIELDS)).toHaveLength(18)
   })
 
   it('validates scheduledPrompts runs and requires a positive integer lap', async () => {

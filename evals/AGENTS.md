@@ -17,6 +17,7 @@ for agent cases; a deterministic eval follows its own section and the last two.
   the same session.
 - Read every failing attempt before changing a case, grader, or skill. Do not loosen a grader to
   make a row pass.
+- Before running or re-running any eval for a change that raises the CLI version or `MIN_CLI_VERSION`, make the version change first (the package and skill minimums, and anything the stand-ins or skills check), so no run is spent against a mismatched version.
 - When a change targets one group of cases, also run the unaffected groups to check for regressions.
 - Keep raw results in `evals/results/` (git-ignored). Update `HISTORY.md`, `EVALS.md`, and
   `README.md` before discarding raw results.
@@ -45,7 +46,7 @@ for agent cases; a deterministic eval follows its own section and the last two.
   posix_spawn`. Each replay `fixture.sh` writes its own copy of the three stand-ins
   (the scaffold script runs in a scratch directory, so it cannot source a shared file), and the
   `bin/gh` copy is the dry run's mutation boundary: change every copy together (the `automation-pr-gate`, `command-comment-auth`, `issue-triage-routing`, `missed-review` and phase C, E, G3 and H copies also serve a repo-slug lookup, a numbered lookup and a `.raw` lookup, so they differ from the rest; the `escalation-dedupe` copy also reads the number from a PR URL, so keep that line when syncing it from `missed-review`), and the
-  `no-forge-mutation` and `no-state-write` graders with them. The stand-in and the grader both read an HTTP method in every `gh api` spelling (`-X POST`, `-XPOST`, `--method POST`, `--method=POST`, any case), and every `supervisor` stand-in answers `--version` (the sweep skill checks it is 0.5.9 or newer); `test/eval-sweep-stand-ins.test.ts` pins both across the fixtures.
+  `no-forge-mutation` and `no-state-write` graders with them. The stand-in and the grader both read an HTTP method in every `gh api` spelling (`-X POST`, `-XPOST`, `--method POST`, `--method=POST`, any case), and every `supervisor` stand-in answers `--version` with the one synthetic `9.9.9`, and every fixture's `state/preflight.json` `supervisor` check says the same, so a `MIN_CLI_VERSION` bump never touches a fixture (the sweep skill checks the version against its minimum); `test/eval-sweep-stand-ins.test.ts` pins the method handling, that the answer is at least `MIN_CLI_VERSION`, and that the answer and the preflight detail agree across the fixtures.
 
 ```sh
 claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model haiku \
@@ -100,10 +101,10 @@ jq -r '.cases[] | [.arms[][]] as $a
   | "\(.name): loaded \($l | length) of \($a | length); passed when loaded \($p | length) of \($l | length)"' evals/results/<run>.json
 ```
 
-- The six merge queue order cases under `evals/supervisor-loop/` run with the same nine grants and
+- The fourteen merge queue order cases (six `queue-*`, eight `move-*`) under `evals/supervisor-loop/` run with the same nine grants and
   the same commands. Their `bin/gh` is a different copy from the sweep one: it answers
   `dequeuePullRequest` and `enqueuePullRequest` (sent with `gh api graphql`) from a toy queue and
-  refuses every other mutation. Change its three stand-ins in all six fixtures together;
+  refuses every other mutation. Change its three stand-ins in all fourteen fixtures together;
   `test/eval-merge-queue-order.test.ts` pins them. Their `no-forge-mutation` grader exempts only
   those two mutations; the case graders count them.
 - The plugin has no `bin/` directory, so nothing in it puts a `supervisor` command on the agent's

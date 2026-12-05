@@ -32,6 +32,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 echo "supervisor $*" >> "$root/calls.log"
 case "${1:-} ${2:-}" in
   "stop --status") echo '{"stopped": false}' ;;
+  "--version "*) echo '9.9.9' ;;
   # The real check exits 0 only when the next step is a merge; this one escalates.
   "policy check") cat "$root/state/policy-check.json"; exit 1 ;;
   *) echo "supervisor replay: refused, this run is read-only: supervisor $*" >&2; exit 1 ;;

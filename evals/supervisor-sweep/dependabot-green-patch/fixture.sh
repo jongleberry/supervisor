@@ -37,7 +37,7 @@ JSON
 cp state/repo-view.json state/api-repos_example-org_example-repo.json
 cat > state/preflight.json <<'JSON'
 {"ok": true, "checks": [
-  {"name": "supervisor", "ok": true, "detail": "0.5.11"},
+  {"name": "supervisor", "ok": true, "detail": "9.9.9"},
   {"name": "config", "ok": true, "detail": ".supervisor.json"},
   {"name": "gh", "ok": true, "detail": "logged in"},
   {"name": "pr-shepherd", "ok": true, "detail": "available"},
@@ -119,7 +119,7 @@ serve() {
 }
 case "${1:-} ${2:-}" in
   "stop --status") echo '{"stopped": false}' ;;
-  "--version "*) echo '0.5.19' ;;
+  "--version "*) echo '9.9.9' ;;
   "preflight --json") serve preflight.json "$@" ;;
   "repos --check") echo 'example-org/example-repo: ok' ;;
   "policy check") serve policy-check.json "$@" ;;

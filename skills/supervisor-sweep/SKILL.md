@@ -18,7 +18,7 @@ none (a step marked "never `--dry-run`", such as Phase G3's scheduled prompts, i
 listed as skipped, not reported as intended, unless the step says what a dry run does instead, as
 Stale git locks does by running without `--remove-safe`), and `--owner <owner>`, `--repo <owner>/<repo>`, or `--phase <letter>` narrows the pass.
 
-Requires `@jongleberry/supervisor` 0.5.19 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
+Requires `@jongleberry/supervisor` 0.5.20 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
 
 ## Rules for every phase
 
@@ -195,8 +195,8 @@ Run `supervisor preflight --json` first. It reports the checks `supervisor`, `su
 `pr-shepherd-version` never fail: a detail starting `warning:` means a newer supervisor is published
 or the `pr-shepherd` on `PATH` is not the bundled version, so tell the user and give them the printed
 upgrade command; it has to run outside the sandbox, as its own command. The `supervisor` check compares the CLI against its own minimum, so an
-older CLI can pass it: also check yourself that `supervisor --version` is 0.5.19 or newer. If the
-check fails or `supervisor --version` is older than 0.5.19, stop and upgrade the CLI with
+older CLI can pass it: also check yourself that `supervisor --version` is 0.5.20 or newer. If the
+check fails or `supervisor --version` is older than 0.5.20, stop and upgrade the CLI with
 `pnpm add -g @jongleberry/supervisor` (outside the sandbox, as its own command) before running any
 phase. It checks `hook-harness` only when `eventWait` is configured, verifying the saved or
 environment hook-harness relay URL (`https:`, or `http:` only for loopback) and token without
@@ -383,6 +383,11 @@ file or delegate flakes. Also discover retry-only flakes
 repository, run `supervisor flake status` on its CI workflow without `--job`, and file or update a
 flake issue for each job it lists. Skip run
 ids already in `handledFailures`, and record every handled run (in a `report` repository, none).
+
+Every pass also runs `supervisor state show pendingMoves` and reconciles each entry against the
+live PR, resuming or reporting it as
+[Merge queue order](../supervisor-loop/references/ready-and-merge.md#merge-queue-order) describes,
+before classifying any ejection: the supervisor's own removal for a pending move is not an ejection.
 
 Flakes, flake dedupe, and ejections the merge authority does not cover follow failures; every sweep
 re-checks each open flake issue's owner there. An open flake issue whose fix PR has merged (linked

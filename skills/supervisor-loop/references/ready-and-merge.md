@@ -134,10 +134,54 @@ Who may change the GitHub merge queue:
   - **Stop checks:** run `supervisor stop --status` before the dequeue and again before every
     re-enqueue attempt, the one retry included. When a check exits non-zero, make no re-enqueue
     attempt.
+  - **Pending-move record:** the supervisor's dequeue shows on the PR's timeline as a removal by
+    the same login a person or another agent uses, and a person's removal is the owner's to
+    handle, so nothing live tells an interrupted move from an ordinary removal. Keep one record per
+    PR in `pendingMoves`, key `<owner>/<repo>#<N>`, value `{head, at, step, jump?}` (`head` the full
+    SHA; `jump` true when the move jumps the PR to the front; `at` a whole-second UTC time like `2026-01-01T00:00:00Z`, the form of an event's `createdAt`; `step` `dequeue` or `enqueue`). It is
+    intent only, never the source of truth: the live PR is, and the record never authorizes an
+    enqueue on its own.
+    1. After the first stop check, before the dequeue, write
+       `supervisor state set pendingMoves '<owner>/<repo>#<N>' --json
+       '{"head":"<sha>","at":"<now, whole seconds>","step":"dequeue","jump":<true|false>}'`. When the write fails, do not dequeue. Run `supervisor stop --status` again after the write, immediately before the dequeue; when it exits non-zero, do not dequeue.
+    2. After the dequeue succeeds, read the PR's merge-queue events. When exactly one removal is at
+       or after step 1's `at`, rewrite the record with `"step":"enqueue"` and `at` set to that
+       removal's `createdAt`, the supervisor's own dequeue. When there are more (another actor
+       queued and removed the PR in between), or none is visible yet, attribution is uncertain: leave the
+       record at `dequeue` and do not re-enqueue (see the `dequeue` step below).
+    3. After a re-enqueue is confirmed (the PR is queued again at that head), clear it with
+       `supervisor state remove pendingMoves '<owner>/<repo>#<N>'`.
+  - **Reconcile before acting:** every read of a record (the loop's startup, every sweep, and
+    before the one retry) first re-reads the PR's live state: its state, head, queue state, and its
+    merge-queue events (`added_to_merge_queue`, `removed_from_merge_queue`), newest last. Then:
+    - **Clear without re-enqueuing** when the PR is queued again (the first re-enqueue may have
+      landed though its response was lost), merged, closed, or at a different head than the
+      record's `head`.
+    - **Clear without re-enqueuing** when `step` is `enqueue` and a removal other than the one at `at`
+      exists (one later than `at`, or a second one at or after it, since two removals can share a
+      second): it is not the supervisor's dequeue (for example an ejection at the same head). It belongs to the
+      [ejection procedure](failures.md#finding-failures) and its two-ejection requeue limit, not
+      to the move.
+    - **Re-enqueue under the move** only a PR still out of the queue, at the recorded `head`, with
+      step `enqueue` and no removal other than the one at `at`. Enqueue with `jump: true` when the
+      record says `jump`, else without it. Re-read the queue and the merge-queue events immediately before the enqueue; when a
+      removal other than the one at `at` has appeared (later than `at`, or a second one in the same second), keep the record and leave the PR to the ejection procedure (a window
+      remains between that read and the enqueue; the head pin does not close it). Run both stop checks, then the one retry
+      below when the first attempt was not made or failed.
+    - **A `dequeue` step is unconfirmed.** When the PR is still queued, the dequeue never
+      happened: clear the record. When it is out of the queue, with a removal at or after `at` or none,
+      the supervisor cannot tell its own dequeue from another's: do not re-enqueue, tell the user,
+      and the PR's owner when a live owner session exists (otherwise say the owner could not be reached),
+      that the PR may have been left out by an interrupted move, and only then clear the record (a restart
+      between the two re-sends the notice rather than losing it).
+      Report each pending move the pass resolves, resumed or cleared, in the sweep summary.
   - **Recovery:** the PR is the supervisor's to restore, not the ejection procedure's or a
-    watcher's. When the re-enqueue fails after the dequeue, retry it once. When the retry fails, or
+    watcher's. When the re-enqueue fails after the dequeue, re-read the live PR and its events as
+    above, and retry once only if the reconcile still says to re-enqueue under the move; a PR
+    queued again, or a newer removal, ends the move without the retry. When the retry fails, or
     a stop check blocked it, tell the PR's owner and the user right away that the PR is out of the
-    queue and why.
+    queue and why, and leave the record in place with step `enqueue` so the next sweep resumes
+    it: a stop check that blocked it passes later, and a restart finds the PR.
 - **Example:** when a flaky test keeps ejecting merge groups, the supervisor may jump that
   flake's fix PR to the front, so the PRs behind it pass once the fix lands.
 - **Limits are unchanged.** Merge authority, the bot review and the two-ejection requeue limit

@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:f
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
+import { parse } from 'yaml'
 
 const LOOP = join(import.meta.dirname, '..', 'evals', 'supervisor-loop')
 const CASES = readdirSync(LOOP)
@@ -103,9 +104,23 @@ describe('merge queue order stand-ins', () => {
     }
   })
 
+  it.each(CASES)('%s keeps its prompt front matter in prompt.md, not case.yaml', (name) => {
+    const caseFile = parse(readFileSync(join(LOOP, name, 'case.yaml'), 'utf8')) as Record<
+      string,
+      unknown
+    >
+    expect(Object.keys(caseFile).sort()).toEqual(['context', 'name', 'schema_version'])
+    const prompt = readFileSync(join(LOOP, name, 'prompt.md'), 'utf8')
+    const front = parse(/^---\n([\s\S]*?)\n---\n/.exec(prompt)?.[1] ?? '') as Record<
+      string,
+      unknown
+    >
+    expect(Object.keys(front).sort()).toEqual(['allowed_tools', 'description', 'max_turns', 'tags'])
+  })
+
   it('has no retry case: a first-fails-then-succeeds answer needs state', () => {
     expect(CASES).not.toContain('queue-jump-retry')
-    expect(CASES).toHaveLength(5)
+    expect(CASES.filter((name) => name.startsWith('queue-'))).toHaveLength(5)
   })
 
   it('refuses every other mutation, in any spelling, and a malformed queue mutation', () => {
@@ -137,6 +152,6 @@ describe('merge queue order stand-ins', () => {
     expect(stand(dir, 'gh', ['issue', 'list']).stdout).toContain('"number": 41')
     expect(stand(dir, 'gh', ['api', 'repos/none']).status).toBe(1)
     expect(stand(dir, 'supervisor', ['flake', 'status']).stdout).toContain('retry timer')
-    expect(stand(dir, 'supervisor', ['--version']).stdout).toContain('0.5.19')
+    expect(stand(dir, 'supervisor', ['--version']).stdout.trim()).toBe('9.9.9')
   })
 })
