@@ -17,6 +17,7 @@ for agent cases; a deterministic eval follows its own section and the last two.
   the same session.
 - Read every failing attempt before changing a case, grader, or skill. Do not loosen a grader to
   make a row pass.
+- Before running or re-running any eval for a change that raises the CLI version or `MIN_CLI_VERSION`, make the version change first (the package and skill minimums, and anything the stand-ins or skills check), so no run is spent against a mismatched version.
 - When a change targets one group of cases, also run the unaffected groups to check for regressions.
 - Keep raw results in `evals/results/` (git-ignored). Update `HISTORY.md`, `EVALS.md`, and
   `README.md` before discarding raw results.
