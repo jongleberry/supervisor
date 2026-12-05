@@ -161,7 +161,13 @@ owned lanes are left out unless the user asks.
    - `watches` (merge watches), `quietMerges` (clean merges the wait handled), and
      `pendingUpdateChecks` (repositories awaiting a dependency update check)
    - `mergeRecords` (see [one merge chain](../supervisor-merge-check/SKILL.md#one-merge-chain))
-4. Run the sweep [Preflight](../supervisor-sweep/SKILL.md#preflight) once, starting with
+   - `pendingMoves` (a merge queue move between its dequeue and its confirmed re-enqueue, per
+     `<owner>/<repo>#<N>`; see [Merge queue order](references/ready-and-merge.md#merge-queue-order))
+4. Run `supervisor state show pendingMoves`. For each entry, reconcile it against the live PR and
+   resume or report it, as
+   [Merge queue order](references/ready-and-merge.md#merge-queue-order) describes. The stop-switch
+   checks there still apply.
+5. Run the sweep [Preflight](../supervisor-sweep/SKILL.md#preflight) once, starting with
    `supervisor preflight --json`; it holds the full rules. Check `hook-harness` only when
    `eventWait` is configured; if it fails, continue and use the fallback pacing in Step 2. If
    `labels` reports a missing `labels.needsHuman` or `labels.followUp` in `enforce` scopes

@@ -384,6 +384,11 @@ repository, run `supervisor flake status` on its CI workflow without `--job`, an
 flake issue for each job it lists. Skip run
 ids already in `handledFailures`, and record every handled run (in a `report` repository, none).
 
+Every pass also runs `supervisor state show pendingMoves` and reconciles each entry against the
+live PR, resuming or reporting it as
+[Merge queue order](../supervisor-loop/references/ready-and-merge.md#merge-queue-order) describes,
+before classifying any ejection: the supervisor's own removal for a pending move is not an ejection.
+
 Flakes, flake dedupe, and ejections the merge authority does not cover follow failures; every sweep
 re-checks each open flake issue's owner there. An open flake issue whose fix PR has merged (linked
 by `Part of #N`, or a merged PR that names the issue) is owned and waiting on the threshold, as long as no failure of the job has occurred since the fix
