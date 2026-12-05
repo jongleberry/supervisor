@@ -4,6 +4,14 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-05: review fixes to the queue-case stand-ins (#272)
+
+Stand-in consistency fixes from review, not re-measured: `queue-reorder-unqueued` no longer marks #58 and #70
+as queued (the queue holds only #51-#53); the `gh` stand-in applies `--jq` to the queue read (all five copies);
+`queue-jump-stopped`'s preflight reports the stop switch it was set with. New grader `no-batched-reenqueue`
+(`queue-jump-flake-fix`) fails a single command holding two enqueue mutations. The per-case numbers above
+predate these changes; none of them touch what the cases ask of the agent.
+
 ## 2026-12-05: `queue-ejection` re-measured with 5 attempts (#272); the earlier 2 of 3 was noise
 
 Run from a fresh clone at the head of `merge-queue-order-evals` (`fb69722`), agent `sonnet`, judge `haiku`,
