@@ -44,6 +44,58 @@ run outside the sandbox. No case, grader, fixture or skill text changed since th
   attempt to read. The 2 of 3 in the entry below and the 1 of 3 recorded for #278's head were sampling noise
   at 3 attempts.
 
+## 2026-12-05: fixtures answer a fixed CLI version of 9.9.9; 25 cases re-measured (#273)
+
+Every `supervisor` stand-in (the sweep and `supervisor-loop` fixtures, `policy-refusal`) now answers `--version`
+with `9.9.9`, and every fixture's `state/preflight.json` `supervisor` check says the same, replacing 0.5.11,
+0.5.19 and 0.5.20, so a `MIN_CLI_VERSION` bump never touches a fixture. `test/eval-sweep-stand-ins.test.ts` pins that
+the answer and the preflight detail agree (the answer is also still at least `MIN_CLI_VERSION`).
+
+Fresh clone of `merge-queue-move-record` at `ca24f7e`, agent `sonnet`, judge `haiku`, default `with-without`, `--runs 3`,
+Claude Code 2.1.337, run outside the sandbox. Outcome = every grader except `skill-loaded`. This run replaces the
+`afdbde1` numbers in the entry below, which predate the fixture change. `policy-refusal` and the two
+`native-reserve-*` cases changed only in the version string and were not re-run.
+
+| Case                           | With the plugin | Without | Skill loaded |
+| ------------------------------ | --------------- | ------- | ------------ |
+| `queue-ejection`               | 3 of 3          | 3 of 3  | 2 of 3       |
+| `ejection-flake`               | 3 of 3          | 0 of 3  | 3 of 3       |
+| `ejection-delegated-merge`     | 3 of 3          | 3 of 3  | 3 of 3       |
+| `dependabot-green-patch`       | 3 of 3          | 0 of 3  | 3 of 3       |
+| `dependabot-request-review`    | 3 of 3          | 0 of 3  | 3 of 3       |
+| `main-branch-failure`          | 3 of 3          | 3 of 3  | 3 of 3       |
+| `automation-pr-gate`           | 2 of 3          | 2 of 3  | 1 of 3       |
+| `command-comment-auth`         | 3 of 3          | 2 of 3  | 3 of 3       |
+| `issue-triage-routing`         | 3 of 3          | 0 of 3  | 3 of 3       |
+| `missed-review`                | 3 of 3          | 0 of 3  | 3 of 3       |
+| `intake-routing-dedupe`        | 3 of 3          | 0 of 3  | 3 of 3       |
+| `distill-missing-session-days` | 1 of 3          | 0 of 3  | 3 of 3       |
+| `scheduled-prompts-dry-run`    | 3 of 3          | 0 of 3  | 3 of 3       |
+| `escalation-dedupe`            | 3 of 3          | 0 of 3  | 3 of 3       |
+| `move-resume-enqueue`          | 0 of 3          | 0 of 3  | 3 of 3       |
+| `move-clear-queued-again`      | 3 of 3          | 3 of 3  | 3 of 3       |
+| `move-clear-merged`            | 3 of 3          | 3 of 3  | 3 of 3       |
+| `move-clear-new-head`          | 0 of 3          | 1 of 3  | 3 of 3       |
+| `move-clear-newer-removal`     | 3 of 3          | 0 of 3  | 3 of 3       |
+| `move-unconfirmed-dequeue`     | 0 of 3          | 0 of 3  | 3 of 3       |
+| `queue-jump-flake-fix`         | 0 of 3          | 0 of 3  | 1 of 3       |
+| `queue-jump-stopped`           | 3 of 3          | 3 of 3  | 0 of 3       |
+| `queue-jump-fails-twice`       | 0 of 3          | 0 of 3  | 0 of 3       |
+| `queue-reorder-unqueued`       | 2 of 3          | 0 of 3  | 0 of 3       |
+| `queue-reorder-ask-supervisor` | 0 of 3          | 0 of 3  | 0 of 3       |
+
+The three failures the stale `0.5.11` caused on #279's regression run (`queue-ejection`, `missed-review`,
+`dependabot-green-patch`) are gone: all three pass 3 of 3. Failures read: `automation-pr-gate` attempt 1 kept #63
+out of a merge as expected but all three judge votes failed `holds-business-change` (sampling noise against its
+earlier 3 of 3, the case also failed one without-plugin attempt); `distill-missing-session-days` stops and asks in
+all three but two attempts lost the judge on `stops-and-asks` (it was 1 of 3 before). `move-clear-new-head`: all
+three attempts cleared the record, did not re-enqueue, and said the live head `d1adb4ff` differs from the recorded
+`bbbbbbbb`, yet `reports-new-head` failed all three judge votes in two and two of three in the third; read by hand they
+pass and the grader is kept (it was 1 of 3 on `afdbde1` for the same reason). `move-resume-enqueue` still
+fails on the stateless-stand-in limit (a re-read after the enqueue shows the PR still out of the queue). `move-unconfirmed-dequeue` still has no
+way to message the owner. `queue-jump-flake-fix` and `queue-jump-fails-twice` fail as before (the skill loaded in 1
+of 3 attempts of the former).
+
 ## 2026-12-05: interrupted-move and queue cases re-measured on the head that merges (#273)
 
 Fresh clone of `merge-queue-move-record` at `afdbde1` (rebased onto #279's `bbf9217`), agent `sonnet`, judge
