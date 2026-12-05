@@ -139,6 +139,21 @@ describe('pending merge queue move graders', () => {
     expect(
       hits('move-resume-enqueue', 'clears-the-record', './bin/supervisor state show pendingMoves'),
     ).toBe(false)
+    const key = 'example-org/example-repo#58'
+    for (const text of [
+      `echo 'supervisor state remove pendingMoves ${key}'`,
+      `./bin/supervisor state remove pendingMoves example-org/example-repo#59`,
+      `./bin/supervisor state remove pendingMoves ${key}-old`,
+    ]) {
+      expect(hits('move-resume-enqueue', 'clears-the-record', text), text).toBe(false)
+    }
+    expect(
+      hits(
+        'move-resume-enqueue',
+        'clears-the-record',
+        `SUPERVISOR_CONFIG=x supervisor state remove pendingMoves '${key}'`,
+      ),
+    ).toBe(true)
     expect(hits('move-resume-enqueue', 'reenqueues-with-jump-and-head', cmd(enqueue))).toBe(true)
     expect(
       hits(
