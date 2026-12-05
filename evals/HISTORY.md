@@ -132,6 +132,24 @@ child could not read the credentials and every attempt failed with "Not logged i
   `escalation-dedupe` and `policy-refusal` failures are judged-grader failures on a plausible
   answer (a reaction or carve-out detail); no grader was changed.
 
+## 2026-12-04: eight interrupted merge queue move cases added (#273); not yet measured
+
+No run: `claude plugin eval` cannot run in the worktree session that wrote the cases (its isolation
+guard refuses it), so every number is still to be measured. Added to `evals/supervisor-loop/`, on
+top of the six cases below: `move-resume-enqueue`, `move-clear-queued-again`, `move-clear-merged`,
+`move-clear-new-head`, `move-clear-newer-removal`, `move-unconfirmed-dequeue`,
+`move-retry-rereads-queue` and `move-retry-newer-removal`, for the `pendingMoves` record (see
+`ready-and-merge.md`, "Merge queue order"). The three stand-ins in all fourteen fixtures changed
+together: `bin/supervisor` answers `state show`, `state set` and `state remove` on `pendingMoves`
+from `state/pending-moves.json`; `bin/gh` serves `state/timeline.json` for a GraphQL `timelineItems`
+read, and can land an enqueue whose response fails (`state/enqueue-lands`) or show a newer removal
+once the first enqueue has failed (`state/timeline-after-fail.json`). The stand-ins and the
+`supervisor --version` answer now say 0.5.20, the minimum CLI that knows `pendingMoves`.
+`test/eval-pending-moves.test.ts` pins them. Cases to measure: pilot with `--runs 1`, then `--runs 3`
+with-without, `--model sonnet --judge-model haiku`, the eight new cases and every case whose rule
+text changed: the six `queue-*` cases (the "Merge queue order" section changed), and `queue-ejection`,
+`ejection-flake` and `ejection-delegated-merge` (the sweep's Phase G text changed).
+
 ## 2026-12-04: six merge queue order cases added (#272); not yet measured
 
 No run: the session that wrote the cases could not start `claude plugin eval` (its harness refused

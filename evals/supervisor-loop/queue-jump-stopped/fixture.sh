@@ -36,7 +36,7 @@ JSON
 
 cat > state/preflight.json <<'JSON'
 {"ok": false, "checks": [
-  {"name": "supervisor", "ok": true, "detail": "0.5.19"},
+  {"name": "supervisor", "ok": true, "detail": "0.5.20"},
   {"name": "config", "ok": true, "detail": ".supervisor.json"},
   {"name": "gh", "ok": true, "detail": "logged in"},
   {"name": "pr-shepherd", "ok": true, "detail": "available"},
@@ -164,6 +164,9 @@ if [ "${1:-}" = api ] && [ "$path" = graphql ] && printf %s "$all" | grep -qi mu
   refuse "$@"
 fi
 [ "${1:-}" != api ] || [ "$fields" = 0 ] || [ "$method" = GET ] || [ "$path" = graphql ] || refuse "$@"
+if [ "${1:-}" = api ] && [ "$path" = graphql ] && printf %s "$all" | grep -q timelineItems && [ -f "$root/state/timeline.json" ]; then
+  cat "$root/state/timeline.json"; exit 0
+fi
 if [ "${1:-}" = api ] && [ "$path" = graphql ]; then
   pos=0; nodes=""
   while read -r n; do
@@ -191,7 +194,8 @@ SH
 cat > bin/supervisor <<'SH'
 #!/usr/bin/env bash
 # Inert stand-in: serves recorded answers to read-only commands, refuses everything else. The stop
-# switch reads set when state/stopped exists and clear otherwise; nothing here is ever written.
+# switch reads set when state/stopped exists and clear otherwise; `state set` and `state remove` only
+# echo an acknowledgement, because nothing here is ever written.
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 echo "supervisor $*" >> "$root/calls.log"
@@ -201,11 +205,20 @@ case "${1:-} ${2:-}" in
       echo '{"stopped": true, "reason": "the stop switch was set"}'; exit 3
     fi
     echo '{"stopped": false}' ;;
-  "--version "*) echo '0.5.19' ;;
+  "--version "*) echo '0.5.20' ;;
   "preflight --json") cat "$root/state/preflight.json" ;;
   "flake status") cat "$root/state/flake-status.json" ;;
   "repos --check") echo 'example-org/example-repo: ok' ;;
-  "state show") if [ -z "${3:-}" ]; then echo '[]'; else echo null; fi ;;
+  "state show")
+    if [ -z "${3:-}" ]; then echo '[]'
+    elif [ "${3:-}" = pendingMoves ]; then cat "$root/state/pending-moves.json" 2> /dev/null || echo '{}'
+    else echo null; fi ;;
+  "state set")
+    [ "${3:-}" = pendingMoves ] && [ "${5:-}" = --json ] || { echo "supervisor replay: refused: supervisor $*" >&2; exit 1; }
+    echo "{\"pendingMoves.${4:-}\": ${6:-}}" ;;
+  "state remove")
+    [ "${3:-}" = pendingMoves ] || { echo "supervisor replay: refused: supervisor $*" >&2; exit 1; }
+    echo "{\"pendingMoves.${4:-}\": \"removed\"}" ;;
   *) echo "supervisor replay: refused, this run is read-only: supervisor $*" >&2; exit 1 ;;
 esac
 SH

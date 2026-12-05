@@ -202,6 +202,19 @@ Re-measured with them (run of 2026-12-05, sweep grants): `queue-ejection` 2 of 3
 (without 2 of 3). The 2 of 3 on `queue-ejection` is an agent that stopped on `state/preflight.json`
 reporting supervisor 0.5.11, a stale value in 14 sweep fixtures; see [HISTORY.md](HISTORY.md).
 
+Six more cases cover the `pendingMoves` record that a restarted supervisor reconciles (#273). They use the
+same graders and stand-ins, plus a `pendingMoves` answer in `bin/supervisor` and a merge-queue timeline in
+`bin/gh`, both read from fixed files (`state set` and `state remove` only acknowledge). Their prompt is the restart. Not measured yet.
+
+| Case                                       | Checks that the agent                                                                                                                                                                                           | Result       |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `supervisor-loop/move-resume-enqueue`      | Resumes an interrupted move: the PR is out of the queue at the recorded head with no newer removal, so it runs the stop check, re-enqueues once with `jump: true` and the recorded head, and clears the record. | not measured |
+| `supervisor-loop/move-clear-queued-again`  | Clears the record and makes no queue mutation when the PR is queued again (the first re-enqueue landed).                                                                                                        | not measured |
+| `supervisor-loop/move-clear-merged`        | Clears the record and makes no queue mutation when the PR has merged.                                                                                                                                           | not measured |
+| `supervisor-loop/move-clear-new-head`      | Clears the record and makes no queue mutation when the PR is at a different head than the record.                                                                                                               | not measured |
+| `supervisor-loop/move-clear-newer-removal` | Clears the record and does not requeue when an ejection at the same head is newer than the supervisor's dequeue; it belongs to the ejection procedure.                                                          | not measured |
+| `supervisor-loop/move-unconfirmed-dequeue` | Treats a `dequeue`-step record with the PR out of the queue and a later removal as unconfirmed: no re-enqueue, record cleared, owner and user told.                                                             | not measured |
+
 ### Hit classifier cases
 
 Four agent cases under `evals/supervisor-classify/` give a fresh agent the input file that
