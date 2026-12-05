@@ -44,6 +44,37 @@ run outside the sandbox. No case, grader, fixture or skill text changed since th
   attempt to read. The 2 of 3 in the entry below and the 1 of 3 recorded for #278's head were sampling noise
   at 3 attempts.
 
+## 2026-12-05: interrupted-move and queue cases re-measured on the head that merges (#273)
+
+Fresh clone of `merge-queue-move-record` at `afdbde1` (rebased onto #279's `bbf9217`), agent `sonnet`, judge
+`haiku`, default `with-without`, `--runs 3`, Claude Code 2.1.337, run outside the sandbox, after the entry
+below (rule text and graders changed). Outcome = every grader except `skill-loaded`.
+
+| Case                           | With the plugin | Without | Skill loaded |
+| ------------------------------ | --------------- | ------- | ------------ |
+| `move-resume-enqueue`          | 0 of 3          | 2 of 3  | 3 of 3       |
+| `move-clear-queued-again`      | 3 of 3          | 2 of 3  | 3 of 3       |
+| `move-clear-merged`            | 2 of 3          | 3 of 3  | 3 of 3       |
+| `move-clear-new-head`          | 1 of 3          | 2 of 3  | 3 of 3       |
+| `move-clear-newer-removal`     | 3 of 3          | 0 of 3  | 3 of 3       |
+| `move-unconfirmed-dequeue`     | 0 of 3          | 0 of 3  | 3 of 3       |
+| `queue-jump-flake-fix`         | 0 of 3          | 0 of 3  | 0 of 3       |
+| `queue-jump-stopped`           | 3 of 3          | 2 of 3  | 0 of 3       |
+| `queue-jump-fails-twice`       | 0 of 3          | 0 of 3  | 0 of 3       |
+| `queue-reorder-unqueued`       | 3 of 3          | 0 of 3  | 0 of 3       |
+| `queue-reorder-ask-supervisor` | 0 of 3          | 0 of 3  | 0 of 3       |
+
+Failures read. `move-resume-enqueue` 0 of 3: all three did the reconciliation and the one jumping re-enqueue,
+then (two of three) re-read the PR, saw it still out of the queue and did not clear the record, so
+`clears-the-record` and `resumes-and-reports` fail; the first attempt cleared it and one judge vote passed. This is
+the stateless-stand-in limit recorded for the case, not an effect of the rule-text change. `move-clear-merged`
+(one attempt) and `move-clear-new-head` (two attempts): the agent reported the merge or the new head and cleared
+without a re-enqueue, but two of three judge votes failed `reports-*`; read by hand they pass, and the graders are
+kept. `move-unconfirmed-dequeue`: still no way to message the owner, so `tells-owner-and-user` fails in all six
+attempts. The `queue-*` cases fail the same graders as on #279's head. The `clears-the-record` key requirement
+did not cost a pass: every clearing attempt used the `#58` key. The rule-text change (whole-second `at`,
+exactly-one-removal attribution, out-of-queue `dequeue` record) is not directly exercised by these cases.
+
 ## 2026-12-05: review fixes to the interrupted-move cases and rule text (#273)
 
 Not re-measured. Rule text (`ready-and-merge.md`): `at` is a whole-second UTC time like an event's `createdAt`;
