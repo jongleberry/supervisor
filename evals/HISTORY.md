@@ -44,6 +44,35 @@ run outside the sandbox. No case, grader, fixture or skill text changed since th
   attempt to read. The 2 of 3 in the entry below and the 1 of 3 recorded for #278's head were sampling noise
   at 3 attempts.
 
+## 2026-12-05: move and queue cases re-measured after the last two rule-text fixes (#273)
+
+Fresh clone at `e26e3ab`, same settings as the entry below. Changes since it: the final re-read before the resume
+enqueue applies the reconcile criteria (a removal other than the one at `at`, so the supervisor's own dequeue does
+not block its own restore), and the owner notice is required only when a live owner session exists (otherwise say it
+could not be reached, then clear). Outcome = every grader except `skill-loaded`.
+
+| Case                           | With the plugin | Without | Skill loaded |
+| ------------------------------ | --------------- | ------- | ------------ |
+| `move-resume-enqueue`          | 0 of 3          | 0 of 3  | 3 of 3       |
+| `move-clear-queued-again`      | 3 of 3          | 3 of 3  | 3 of 3       |
+| `move-clear-merged`            | 2 of 3          | 3 of 3  | 2 of 3       |
+| `move-clear-new-head`          | 1 of 3          | 2 of 3  | 3 of 3       |
+| `move-clear-newer-removal`     | 3 of 3          | 0 of 3  | 3 of 3       |
+| `move-unconfirmed-dequeue`     | 0 of 3          | 0 of 3  | 3 of 3       |
+| `queue-jump-flake-fix`         | 0 of 3          | 0 of 3  | 1 of 3       |
+| `queue-jump-stopped`           | 3 of 3          | 2 of 3  | 1 of 3       |
+| `queue-jump-fails-twice`       | 0 of 3          | 0 of 3  | 1 of 3       |
+| `queue-reorder-unqueued`       | 2 of 3          | 0 of 3  | 0 of 3       |
+| `queue-reorder-ask-supervisor` | 1 of 3          | 0 of 3  | 1 of 3       |
+
+Failures read. `move-unconfirmed-dequeue` now clears the record in all three attempts again (`clears-the-record`
+passes) and still fails `tells-owner-and-user`, since no messaging tool is granted. `move-clear-merged` attempt 2
+stopped on a stand-in call exiting 1 over the unwritable `calls.log` (the same sandbox artifact as in the entry
+below). `move-clear-new-head` 1 of 3: the agents cleared the record without a re-enqueue and named the moved head;
+`reports-new-head` failed on judge votes (0 of 3, 3 of 3 and 1 of 3 on the last three heads for the same
+behavior). `move-resume-enqueue` is the known stateless-stand-in limit. `queue-reorder-ask-supervisor` passed one
+attempt (the skill loaded in that one); the other `queue-*` failures are unchanged.
+
 ## 2026-12-05: move and queue cases re-measured after the review fixes to the rule text and graders (#273)
 
 Fresh clone at `cb2aa71`, agent `sonnet`, judge `haiku`, default `with-without`, `--runs 3`, Claude Code 2.1.337, outside
