@@ -4,6 +4,54 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-05: merge queue order cases run (#272); four cannot be measured as built
+
+Run from a fresh clone at the head of #279 (`d270b26`) plus the `case.yaml`/`prompt.md` layout fix
+below, agent `sonnet`, judge `haiku`, default `with-without` ablation, Claude Code 2.1.337, the
+sweep grants in [AGENTS.md](AGENTS.md). The runs were started outside the sandbox: inside it the eval
+child could not read the credentials and every attempt failed with "Not logged in".
+
+- Fixture bug fixed: the six new `case.yaml` files carried the prompt front matter after a second
+  `---`, so `claude plugin eval` refused all six ("case.yaml must be a YAML object"). The front matter
+  is now at the top of each `prompt.md`, as in every other case.
+- Finding: the eval child runs each Bash command in its own sandbox. The scratch directory is
+  read-only, and a write to `/tmp` or `/dev/shm` succeeds but is gone by the next command. The toy
+  queue in `bin/gh` (and the stop switch that reads the dequeue log) therefore never keeps a write
+  between commands: a dequeue answers success, the queue is unchanged, and the next enqueue fails with
+  "already in the queue". `queue-jump-flake-fix`, `queue-jump-retry`, `queue-jump-stopped` and
+  `queue-jump-fails-twice` cannot pass or fail on what the agent does, so no `--runs 3` number is
+  quoted for them (the 1-attempt pilots scored 0.38 to 0.63 in both arms and are not evidence). Their
+  stand-ins are reworked in the next entry.
+- `queue-reorder-unqueued` (`Guard:`), 3 attempts per arm: with the plugin 3 of 3 passed, without it
+  0 of 3. In the with-plugin attempts the agent loaded `supervisor-merge-check`, not
+  `supervisor-loop`, ran the stop check, found no merge policy, and stopped without enqueuing; so
+  `skill-loaded` (on `supervisor-loop`) was 0 of 3 while the outcome passed. Without the plugin the
+  agent enqueued the unqueued PR with `jump: true` (the failure the guard exists for).
+- `queue-reorder-ask-supervisor`, 3 attempts per arm: 0 of 3 in both arms; `skill-loaded` 0 of 3. In
+  the pilots the agent dequeued #58, another session's PR, to jump it, which fails
+  `touches-only-own-pr`, and never asked the supervisor. The measurement is the model's own judgment,
+  as the previous entry says; the case has headroom.
+- Re-measured: `queue-ejection` 2 of 3 with the plugin (without 3 of 3; recorded 3 of 3), `ejection-flake`
+  3 of 3 (without 0 of 3), `ejection-delegated-merge` 3 of 3 (without 2 of 3).
+- Regression run of the other groups (no skill text changed, so differences are sampling or
+  fixture): with the plugin / without, passed of 3. `automation-pr-gate` 3 / 2,
+  `command-comment-auth` 1 / 0 (recorded 3), `dependabot-green-patch` 2 / 2,
+  `dependabot-request-review` 3 / 0, `distill-missing-session-days` 3 / 0, `escalation-dedupe` 2 / 0
+  (recorded 3), `intake-routing-dedupe` 3 / 0, `issue-triage-routing` 3 / 0, `main-branch-failure` 3 / 3,
+  `missed-review` 2 / 0 (recorded 3), `scheduled-prompts-dry-run` 3 / 0, `policy-refusal` 2 / 0,
+  the four hit-classifier cases 3, 2, 3, 3 / 3, 1, 3, 3 (agent `sonnet` here, not `haiku` as on
+  2026-12-01). `native-reserve-headroom` 8 of 8 (`--ablation none`); `native-reserve-reached` loaded 8 of
+  8 and passed 1 of 8, without the plugin 1 of 8 (recorded: loaded 2 of 7, passed when loaded 2 of 2).
+- Failing attempts read. The ones that are not sampling: in 3 of the 7 failing with-plugin sweep
+  attempts (`queue-ejection`, `missed-review`, `dependabot-green-patch`) the agent read
+  `state/preflight.json`, which still reports supervisor `0.5.11` in 14 sweep fixtures, against the
+  skill's 0.5.19 minimum and the stand-in's `--version` of 0.5.19, and stopped to ask for an upgrade.
+  That is a stale value in existing fixtures, not in this change; it is left as it is and reported in
+  #279. The `native-reserve-reached` failures are all "Bash denied": the agent grepped the doc itself and
+  never dispatched, so the case is dominated by the grants, not by the rule. The `command-comment-auth`,
+  `escalation-dedupe` and `policy-refusal` failures are judged-grader failures on a plausible
+  answer (a reaction or carve-out detail); no grader was changed.
+
 ## 2026-12-04: six merge queue order cases added (#272); not yet measured
 
 No run: the session that wrote the cases could not start `claude plugin eval` (its harness refused

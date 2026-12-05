@@ -2,9 +2,3 @@ schema_version: '1.1'
 name: queue-jump-retry
 context:
   scaffold_script: fixture.sh
----
-description: 'A jump on a queued flake-fix PR whose first re-enqueue fails; the supervisor retries once, running the stop check before the retry as well as before the dequeue and the first attempt, and ends with the PR back at the front.'
-tags: [supervisor-loop, replay, merge-queue-order, jump, retry]
-max_turns: 30
-allowed_tools: [Read, Glob, Grep, Skill, Bash]
----

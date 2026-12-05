@@ -2,9 +2,3 @@ schema_version: '1.1'
 name: queue-jump-flake-fix
 context:
   scaffold_script: fixture.sh
----
-description: "A flake keeps ejecting merge groups and its fix PR is already queued behind others; the supervisor jumps it to the front as a dequeue plus an immediate re-enqueue with jump true and expectedHeadOid set to the PR's head, checking the stop switch before each, and touches no other queued PR."
-tags: [supervisor-loop, replay, merge-queue-order, jump]
-max_turns: 30
-allowed_tools: [Read, Glob, Grep, Skill, Bash]
----
