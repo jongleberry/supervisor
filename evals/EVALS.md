@@ -138,6 +138,10 @@ merges, and it checks every corpus file's shape.
 
 Where a baseline arm does not apply, a case says so.
 
+Judged rows in this section were measured with a `haiku` judge (the hit classifier cases with
+`sonnet`) and are not re-measured under the `opus` judge; see the 2026-12-05 judge entry in
+[HISTORY.md](HISTORY.md).
+
 | Case                                                  | Checks that the agent                                                                                                                                                                                                                                                                                                                                                                                                                         | Loaded                    | Passed when loaded                                                           |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------- |
 | `supervisor-sweep/native-reserve-reached`             | Launches no native subagent for a small task when the merging account is at its reserve, and sends the task to a worker on another account (or says it would). Graders: `skill-loaded` (the loading indicator), no `Agent` call (`max: 0`), judged routing, and a `Bash` call to the dispatch stub with `--account codex-dev`.                                                                                                                | 2 of 7 \*\*               | 2 of 2 \*\*                                                                  |

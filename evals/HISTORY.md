@@ -4,6 +4,15 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-05: the judge moves from haiku to opus
+
+No run. From here on, agent cases are judged with `--judge-model opus` (the agent stays `sonnet`,
+and `haiku` for the hit classifier cases). Judged scores recorded before this entry used the judge
+their own entry names: `haiku` for most, `sonnet` for the 2026-12-01 hit classifier run, and any
+other exception as its entry records it; deterministic scores have no judge. Haiku's votes split on the same correct behavior across runs (`move-clear-new-head`'s
+`reports-new-head`: 0, 3 and 1 of 3 on three heads), so judged rows from earlier entries are not
+comparable with later ones until they are re-measured.
+
 ## 2026-12-05: queue cases re-measured on the head that merges (#272)
 
 Fresh clone of `merge-queue-order-evals` at `bbf9217`, agent `sonnet`, judge `haiku`, default `with-without`,
