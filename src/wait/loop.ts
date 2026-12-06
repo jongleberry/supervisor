@@ -1,14 +1,13 @@
 import { recordEvents } from '../state/hook-harness.js'
 import { refuseWhenStopped } from '../state/stop.js'
 import { loadState, saveState, withStateLock } from '../state/store.js'
-import { WaitError, type WaitContext } from './context.js'
+import type { WaitContext } from './context.js'
+import { seconds } from './duration.js'
 import { emit, pendingChecks } from './emit.js'
 import { hookHarnessWait, listRepositories } from './harness.js'
 import { sweep } from './merges.js'
 import { priorRelayErrors, readLastWait, refuseUnadvanced } from './unadvanced.js'
 import { watchTriggers } from './watches.js'
-
-const UNITS: Record<string, number> = { '': 1, s: 1, m: 60, h: 3600, d: 86400 }
 
 export interface WaitSettings {
   /** The longest the whole wait may take, for example `2h`. */
@@ -16,14 +15,6 @@ export interface WaitSettings {
   /** How long after the oldest pending update check the wait returns, for example `10m`. */
   updateCheckDelay: string
   advance: boolean
-}
-
-function seconds(text: string): number {
-  const match = /^(\d+)([smhd]?)$/.exec(text)
-  if (!match) {
-    throw new WaitError(`duration '${text}' must look like 90s, 10m, or 2h`)
-  }
-  return Number(match[1]) * UNITS[match[2]!]!
 }
 
 /** Seconds until the oldest pending update check is due; undefined when none is. */

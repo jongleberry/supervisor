@@ -52,8 +52,16 @@ line and exits ${STOPPED_EXIT}. A wait in progress ends the same way when the sw
 hook-harness rounds; a round already running finishes first, and events it returns are still
 printed (exit 0).
 
+Environment:
+  SUPERVISOR_WAIT_INTERVAL  How often the wait polls the relay: 90s, 2m, 1h, or bare seconds
+                            (default 15s; invalid or zero exits 1). It bounds how late the loop
+                            sees an event. It does not change how many times the wait returns,
+                            except that events arriving within one interval come back together.
+                            After a relay error the wait backs off, doubling from this interval
+                            up to the 5 minute cap hook-harness sets.
+
 Options:
-  --advance         Advance the cursor past the returned events
+  --advance        Advance the cursor past the returned events
   -h, --help        Show help
 `
 

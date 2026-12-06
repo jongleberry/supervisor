@@ -10,13 +10,30 @@ import { listSelected } from '../config/repo-list.js'
 import { get, isObject, type Json, type JsonObject } from '../state/json.js'
 import { loadState } from '../state/store.js'
 import { WaitError, type WaitContext } from './context.js'
+import { seconds } from './duration.js'
 import { waitFilters } from './filters.js'
 
 const ON_PRESETS = ['ejection', 'dependabot-pr', '/shepherd', '/plan', '/fix']
 const SINCE_MS = 10 * 60 * 1000
 const POLL_INTERVAL_MS = 15_000
+const INTERVAL_VARIABLE = 'SUPERVISOR_WAIT_INTERVAL'
 const MAX_CONSECUTIVE_ERRORS = 5
 const MAX_TIMEOUT_MS = 2_147_483_647
+
+/** `SUPERVISOR_WAIT_INTERVAL` as milliseconds; unset or empty keeps the default 15 s. */
+function pollInterval(env: WaitContext['env']): number {
+  const text = env[INTERVAL_VARIABLE]
+  if (!text) {
+    return POLL_INTERVAL_MS
+  }
+  const ms = /^\d+[smhd]?$/.test(text) ? seconds(text) * 1000 : 0
+  if (ms === 0) {
+    throw new WaitError(
+      `${INTERVAL_VARIABLE} '${text}' must be a positive duration such as 90s, 2m, or 1h`,
+    )
+  }
+  return ms
+}
 
 export type HarnessResult =
   | (JsonObject & { events: Json[]; gap: boolean; cursor: string; timedOut?: undefined })
@@ -106,6 +123,7 @@ export async function hookHarnessWait(
   let started = false
 
   try {
+    const intervalMs = pollInterval(ctx.env)
     const client = await resolveClient(ctx.env)
     const boundedMs = Math.min(Math.max(Math.trunc(timeoutMs), 1), MAX_TIMEOUT_MS)
     const signal = (ctx.timeoutSignal ?? AbortSignal.timeout)(boundedMs)
@@ -117,7 +135,7 @@ export async function hookHarnessWait(
       filters: waitFilters(ctx.loaded.config.eventWait),
       ...(after ? { after } : {}),
       since: new Date(ctx.now().getTime() - SINCE_MS),
-      intervalMs: POLL_INTERVAL_MS,
+      intervalMs,
       signal,
       ...(ctx.fetch ? { fetch: ctx.fetch } : {}),
       ...(ctx.sleep ? { sleep: ctx.sleep } : {}),
