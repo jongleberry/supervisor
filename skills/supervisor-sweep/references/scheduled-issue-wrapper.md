@@ -25,11 +25,11 @@ narrower than that skill and win where they differ.
 
 Report exactly one:
 
-- **issues changed:** at least one mutation, each fetched again afterwards and verified.
-- **verified no-op:** the whole page was examined and nothing needed changing. An issue skipped or
-  left unexamined is not a no-op.
-- **incomplete:** the run stopped on ambiguity, a permission, or the mutation limit before the page
-  was done.
+- **issues changed:** the whole page was examined, all needed mutations were made, and each was
+  verified by fetching the issue again afterwards.
+- **verified no-op:** the whole page was examined and nothing needed changing.
+- **incomplete:** the page was not fully examined, a needed mutation was not made, or a mutation
+  could not be verified. Use this outcome even if some mutations succeeded.
 
 Report the page examined and each write the way the `github-issue` skill's Report section says. For
 `incomplete`, say where and why the run stopped.
