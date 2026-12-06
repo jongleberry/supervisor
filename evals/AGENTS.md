@@ -30,7 +30,9 @@ for agent cases; a deterministic eval follows its own section and the last two.
 - Run the agent on `sonnet` and judge with `--judge-model opus`; never leave the judge on its
   default, `haiku`. Haiku judge votes split on the same correct behavior across runs (for example
   `reports-new-head` in `move-clear-new-head`: 0, 3 and 1 of 3), so a judged row measured with
-  haiku is not comparable to one judged by opus. Record the judge model with every run.
+  haiku is not comparable to one judged by opus. Record the judge model with every run. The hit
+  classifier cases are the exception for the agent: they keep the agent on `haiku`, the model the
+  production classifier uses, and are judged by `opus` too.
 - A case that grants `Bash` needs the run to grant it too: `allowed_tools` cannot widen what the
   run allows, and `Bash` is removed without `--allow-tools`. The pattern makes `Bash` available but
   does not limit it to the stub: a 2026-11-30 pilot ran `cat` and `grep` too. The eval sandbox's

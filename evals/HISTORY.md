@@ -6,10 +6,12 @@ scores are in [EVALS.md](EVALS.md).
 
 ## 2026-12-05: the judge moves from haiku to opus
 
-No run. From here on, agent cases are judged with `--judge-model opus` (the agent stays `sonnet`).
-Every score recorded before this entry was judged by `haiku`, whose votes split on the same correct
-behavior across runs (`move-clear-new-head`'s `reports-new-head`: 0, 3 and 1 of 3 on three heads), so
-judged rows from earlier entries are not comparable with later ones until they are re-measured.
+No run. From here on, agent cases are judged with `--judge-model opus` (the agent stays `sonnet`,
+and `haiku` for the hit classifier cases). The judged plugin agent-case scores recorded before this
+entry were judged by `haiku` (the hit classifier scores by `sonnet`; deterministic scores have no
+judge). Haiku's votes split on the same correct behavior across runs (`move-clear-new-head`'s
+`reports-new-head`: 0, 3 and 1 of 3 on three heads), so judged rows from earlier entries are not
+comparable with later ones until they are re-measured.
 
 ## 2026-12-05: queue cases re-measured on the head that merges (#272)
 
