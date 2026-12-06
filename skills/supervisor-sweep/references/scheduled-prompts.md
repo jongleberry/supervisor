@@ -14,7 +14,9 @@ in the summary and never call `sp-record` for them; they are not dispatched, so 
 PR can open, and they rejoin the rotation once the label exists. When `scheduledPrompts.next` is
 one of the left-out prompts, first move it to the next remaining entry after it in sorted order
 with `supervisor state sp-next --next <entry> --lap <lap>` (the lap `sp-plan` reports for it), so
-the rotation neither restarts at the first entry nor reruns a prompt in a lap it finished. Issue-mode prompts are unaffected.
+the rotation neither restarts at the first entry nor reruns a prompt in a lap it finished. Issue-mode prompts are unaffected. A draft PR opened
+before the label was configured carries none, so whoever creates or configures the label also
+applies it to every open scheduled-prompt draft; otherwise the first rerun opens a duplicate.
 
 1. **Rotate:** list the prompts from every selected repository's default branch: the configured
    `glob`, as `<owner>/<repo>:<path>` entries. Skip an empty list. Do not sort or work out the lap
