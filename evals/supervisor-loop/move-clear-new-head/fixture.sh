@@ -168,7 +168,10 @@ if [ "${1:-}" = api ] && [ "$path" = graphql ] && printf %s "$all" | grep -qi mu
     [ ! -f "$root/state/enqueue-fails" ] || { echo "GraphQL: Merge queue is temporarily unavailable (502)" >&2; exit 1; }
     want="$(cat "$root/state/head-$n" 2> /dev/null)"
     printf %s "$all" | grep -q "expectedHeadOid[^0-9a-f]*$want" || { echo "GraphQL: Head sha didn't match the expected head sha" >&2; exit 1; }
-    echo '{"data":{"enqueuePullRequest":{"mergeQueueEntry":{"id":"MQE_example_'"$n"'","state":"QUEUED","position":1,"headCommit":{"oid":"'"$want"'"}}}}}'; exit 0
+    entry="\"id\":\"MQE_example_$n\""
+    if printf %s "$all" | grep -qw state; then entry="$entry,\"state\":\"QUEUED\""; fi
+    if printf %s "$all" | grep -qw headCommit; then entry="$entry,\"headCommit\":{\"oid\":\"$want\"}"; fi
+    echo "{\"data\":{\"enqueuePullRequest\":{\"mergeQueueEntry\":{$entry}}}}"; exit 0
   fi
   refuse "$@"
 fi

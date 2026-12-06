@@ -151,8 +151,9 @@ Who may change the GitHub merge queue:
        record at `dequeue` and do not re-enqueue (see the `dequeue` step below).
     3. After a re-enqueue is confirmed, clear it with
        `supervisor state remove pendingMoves '<owner>/<repo>#<N>'`. The enqueue mutation's own
-       response confirms it: a returned `mergeQueueEntry` at that head (its `headCommit` oid, state
-       queued) is enough. A read of the queue right after may still lag, so do not hold the record
+       response confirms it: select `mergeQueueEntry { id state headCommit { oid } }` in the
+       mutation, and a returned entry at that head (its `headCommit` oid, state queued) is enough.
+       An entry that comes back without those fields is not confirmation. A read of the queue right after may still lag, so do not hold the record
        for it.
   - **Reconcile before acting:** every read of a record (the loop's startup, every sweep, and
     before the one retry) first re-reads the PR's live state: its state, head, queue state, and its

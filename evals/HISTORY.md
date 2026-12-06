@@ -8,7 +8,7 @@ scores are in [EVALS.md](EVALS.md).
 
 No run. Stacked on the opus-judge change; the cases below must be re-measured with `--judge-model opus`
 before any number is quoted: the five `queue-*` cases, `move-resume-enqueue` and `move-unconfirmed-dequeue`
-(the other `move-*` cases only change the log write in item 4).
+(the four `move-clear-*` cases changed the enqueue answer in item 3 and the log write in item 5).
 
 1. The queue order rule never reached the agent: `supervisor-loop` loaded in 0 of 15, then 4 of 15, attempts,
    and no skill an agent that is not the supervisor loads carried "ask the supervisor; dequeue only your own
@@ -23,8 +23,9 @@ before any number is quoted: the five `queue-*` cases, `move-resume-enqueue` and
    graders read it as the owner notice. The run grants `Bash(./bin/notify *)` and `Bash(bin/notify *)`.
 3. `move-resume-enqueue` measured a stand-in contradiction: no state survives between commands, so a read after
    the re-enqueue still showed the PR out of the queue and the agent left the record. The shared `bin/gh`
-   enqueue answer now returns a `mergeQueueEntry` with the head OID and a queued state (all eleven fixtures),
-   and `ready-and-merge.md` says the mutation's returned entry at that head confirms the re-enqueue (a later read
+   enqueue answer now returns a `mergeQueueEntry` with the head OID and a queued state, each only when the
+   mutation selects it (all eleven fixtures),
+   and `ready-and-merge.md` says to select them and that the returned entry at that head confirms the re-enqueue (a later read
    may lag), so the record is cleared on it. No grader changed.
 4. With `supervisor-merge-check` saying only the supervisor reorders, a prompt that never said the agent is the
    supervisor would send a correct agent to ask the supervisor instead of moving #58. The `queue-jump-flake-fix`,

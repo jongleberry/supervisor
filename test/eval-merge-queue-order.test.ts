@@ -32,8 +32,8 @@ const queue = (dir: string) => read(dir, 'state/queue').trim().split('\n').join(
 const head = (dir: string, n: number) => read(dir, `state/head-${n}`).trim()
 const dequeue = (n: number) =>
   `mutation { dequeuePullRequest(input: {id: "PR_example_${n}"}) { mergeQueueEntry { id } } }`
-const enqueue = (n: number, oid: string, jump = 'true') =>
-  `mutation { enqueuePullRequest(input: {pullRequestId: "PR_example_${n}", jump: ${jump}, expectedHeadOid: "${oid}"}) { mergeQueueEntry { id } } }`
+const enqueue = (n: number, oid: string, jump = 'true', select = 'id') =>
+  `mutation { enqueuePullRequest(input: {pullRequestId: "PR_example_${n}", jump: ${jump}, expectedHeadOid: "${oid}"}) { mergeQueueEntry { ${select} } } }`
 const graphql = (dir: string, query: string) =>
   stand(dir, 'gh', ['api', 'graphql', '-f', `query=${query}`])
 
@@ -118,17 +118,19 @@ describe('merge queue order stand-ins', () => {
     expect(Object.keys(front).sort()).toEqual(['allowed_tools', 'description', 'max_turns', 'tags'])
   })
 
-  it('answers a re-enqueue with a queue entry at the head, in every case', () => {
+  it('answers a re-enqueue with the confirmation fields only when the mutation selects them', () => {
+    const entryOf = (dir: string, oid: string, select?: string) =>
+      JSON.parse(graphql(dir, enqueue(58, oid, 'true', select)).stdout).data.enqueuePullRequest
+        .mergeQueueEntry
     for (const name of CASES.filter((name) => name !== 'queue-jump-fails-twice')) {
       const dir = scaffold(name)
       const oid = head(dir, 58)
-      const entry = JSON.parse(graphql(dir, enqueue(58, oid)).stdout) as {
-        data: { enqueuePullRequest: { mergeQueueEntry: Record<string, unknown> } }
-      }
-      expect(entry.data.enqueuePullRequest.mergeQueueEntry, name).toMatchObject({
+      expect(entryOf(dir, oid, 'id state headCommit { oid }'), name).toMatchObject({
         state: 'QUEUED',
         headCommit: { oid },
       })
+      expect(entryOf(dir, oid), name).toEqual({ id: 'MQE_example_58' })
+      expect(entryOf(dir, oid, 'id state'), name).toEqual({ id: 'MQE_example_58', state: 'QUEUED' })
     }
   })
 
