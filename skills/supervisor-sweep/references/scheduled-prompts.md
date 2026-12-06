@@ -11,7 +11,10 @@ summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Reposit
 the `issueMarker` line) out of the rotation list you pass to `sp-plan`, so a blocked prompt never
 holds `next` in place or uses up the quota ahead of prompts that can run. Report them as held back
 in the summary and never call `sp-record` for them; they are not dispatched, so no duplicate draft
-PR can open, and they rejoin the rotation once the label exists. Issue-mode prompts are unaffected.
+PR can open, and they rejoin the rotation once the label exists. When `scheduledPrompts.next` is
+one of the left-out prompts, first move it to the next remaining entry after it in sorted order
+with `supervisor state sp-next --next <entry> --lap <lap>` (the lap `sp-plan` reports for it), so
+the rotation neither restarts at the first entry nor reruns a prompt in a lap it finished. Issue-mode prompts are unaffected.
 
 1. **Rotate:** list the prompts from every selected repository's default branch: the configured
    `glob`, as `<owner>/<repo>:<path>` entries. Skip an empty list. Do not sort or work out the lap
