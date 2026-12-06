@@ -11,6 +11,8 @@ import { updateWatches } from './watches.js'
 /** How many clean merges state keeps until a wait reports them. */
 const QUIET_KEEP = 100
 const TRACKING = ['routed', 'delegations', 'escalations', 'intake']
+/** Prefix of the `escalations` keys that record a final-review request for one head. */
+const MARKER = 'final-review:'
 const DEFAULT_BOT = 'dependabot'
 
 export interface Sweep {
@@ -68,9 +70,28 @@ function tracked(state: JsonObject, ref: string): boolean {
   const full = ref.toLowerCase()
   const short = full.slice(full.indexOf('/') + 1)
   return TRACKING.some((key) => {
-    const text = dumps(get(state, key) ?? '').toLowerCase()
+    let value = get(state, key) ?? ''
+    if (key === 'escalations' && isObject(value)) {
+      // A final-review marker is dedupe bookkeeping, not a record that the loop tracks the PR.
+      value = Object.fromEntries(Object.entries(value).filter(([name]) => !name.startsWith(MARKER)))
+    }
+    const text = dumps(value).toLowerCase()
     return mentions(text, full, false) || mentions(text, short, true)
   })
+}
+
+/** Delete the final-review markers (`final-review:<ref>@<head>`) of the pull requests that merged. */
+function dropMarkers(state: JsonObject, merged: string[]): void {
+  const escalations = get(state, 'escalations')
+  if (!isObject(escalations)) {
+    return
+  }
+  const prefixes = merged.map((ref) => `${MARKER}${ref.toLowerCase()}@`)
+  for (const name of Object.keys(escalations)) {
+    if (prefixes.some((prefix) => name.toLowerCase().startsWith(prefix))) {
+      delete escalations[name]
+    }
+  }
 }
 
 /**
@@ -131,6 +152,7 @@ export async function sweep(events: Json[], ctx: WaitContext): Promise<Sweep> {
         pending.push({ repo, at: timestamp(ctx.now()) })
       }
     }
+    dropMarkers(state, merged)
     const found = updateWatches(state, merged)
     recordEvents(
       state,
