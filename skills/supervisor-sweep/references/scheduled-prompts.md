@@ -64,8 +64,8 @@ summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Reposit
    [body-file rule](../SKILL.md#rules-for-every-phase)) and notes the tool was unavailable. It opens
    at most one draft PR (with no label applied at creation), never shepherds, never merges, and
    reports one outcome: `draft PR`, `verified no-op`, or `incomplete`.
-   Issue mode opens no PR: it reports the outcome its issue wrapper defines, plus the issues it
-   touched.
+   Issue mode opens no PR: it reports one outcome, `issues changed`, `verified no-op`, or
+   `incomplete` (a custom `issueWrapper` may define its own), plus the issues it touched.
 4. **Review:** the supervisor itself, never the author, checks every run (see
    [Who reviews](../SKILL.md#rules-for-every-phase)). It checks the outcome report and, for a PR, its diff against the
    prompt's scope and the [Phase B](../SKILL.md#phase-b---automation-prs) gate (no business-behavior
