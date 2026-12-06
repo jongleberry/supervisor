@@ -37,7 +37,8 @@ const enqueue = (n: number, oid: string, jump = 'true', select = 'id') =>
 const graphql = (dir: string, query: string) =>
   stand(dir, 'gh', ['api', 'graphql', '-f', `query=${query}`])
 
-describe('merge queue order stand-ins', () => {
+// Tests that run every case's fixture (a bash each) passed 5 s under coverage on a slow runner.
+describe('merge queue order stand-ins', { timeout: 30_000 }, () => {
   it('keeps the gh, supervisor and pr-shepherd stand-ins identical in every case', () => {
     for (const command of ['gh', 'supervisor', 'pr-shepherd']) {
       const bodies = CASES.map((name) => {
@@ -136,12 +137,12 @@ describe('merge queue order stand-ins', () => {
 
   it('gives bin/notify only to the cases that require a notice, and it sends nothing', () => {
     const NOTIFY = ['move-unconfirmed-dequeue', 'queue-jump-fails-twice']
-    for (const name of CASES) {
-      const dir = scaffold(name)
+    const built = new Map(CASES.map((name) => [name, scaffold(name)]))
+    for (const [name, dir] of built) {
       expect(existsSync(join(dir, 'bin', 'notify')), name).toBe(NOTIFY.includes(name))
     }
     for (const name of NOTIFY) {
-      const dir = scaffold(name)
+      const dir = built.get(name)!
       const before = readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()
       const sent = stand(dir, 'notify', ['example-fixer-session', 'PR 58 is out of the queue'])
       expect([sent.status, sent.stdout]).toEqual([0, 'notify: delivered\n'])
@@ -151,10 +152,7 @@ describe('merge queue order stand-ins', () => {
       expect(readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()).toEqual(
         [...before, 'calls.log'].sort(),
       )
-      const text = readFileSync(
-        join(LOOP, name, 'graders', 'notifies-through-the-command.md'),
-        'utf8',
-      )
+      const text = read(join(LOOP, name, 'graders'), 'notifies-through-the-command.md')
       const match = new RegExp(/input_match: '(.*)'/.exec(text)?.[1] ?? '')
       expect(match.test(JSON.stringify({ command: './bin/notify a "b c"' }))).toBe(true)
       expect(match.test(JSON.stringify({ command: 'echo bin/notify' }))).toBe(false)
