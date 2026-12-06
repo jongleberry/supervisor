@@ -32,7 +32,7 @@ function pollInterval(env: WaitContext['env']): number {
       `${INTERVAL_VARIABLE} '${text}' must be a positive duration such as 90s, 2m, or 1h`,
     )
   }
-  return ms
+  return Math.min(ms, MAX_TIMEOUT_MS)
 }
 
 export type HarnessResult =

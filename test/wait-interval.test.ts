@@ -31,6 +31,7 @@ describe('supervisor wait: SUPERVISOR_WAIT_INTERVAL', () => {
       ['2m', 120_000],
       ['90s', 90_000],
       ['30', 30_000],
+      ['30d', 2_147_483_647],
     ] as const) {
       const { result, slept } = await intervalsFor(value)
       expect(result.code).toBe(0)
