@@ -248,6 +248,12 @@
           "minLength": 1,
           "default": "follow-up",
           "description": "Label Phase F puts on the follow-up issues it files; preflight checks that it exists."
+        },
+        "scheduledPrompt": {
+          "type": "string",
+          "minLength": 1,
+          "default": "scheduled prompt",
+          "description": "Label a scheduled prompt's worker puts on its draft PR so a rerun finds it; preflight checks that it exists when scheduledPrompts is configured."
         }
       }
     },

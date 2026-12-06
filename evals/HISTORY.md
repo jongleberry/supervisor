@@ -4,6 +4,15 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-05: Phase G3 scheduled prompt changes (not re-measured)
+
+No run. Phase G3 of `supervisor-sweep` changed in two pull requests. #288 gave the issue wrapper
+defined outcomes and points it at the `github-issue` skill. #289 added the `labels.scheduledPrompt`
+label: the PR wrapper dedupes on it, the worker applies it after opening the draft, and PR-mode
+prompts in a repository missing it are left out of the rotation. `scheduled-prompts-dry-run`
+exercises Phase G3 and is not re-measured; re-measure it with `--judge-model opus` before quoting a
+number. The dry-run rule it grades did not change, and no case, grader, or fixture changed.
+
 ## 2026-12-05: eval fixes for the merge queue cases (not re-measured)
 
 No run. Stacked on the opus-judge change; the cases below must be re-measured with `--judge-model opus`
