@@ -51,7 +51,7 @@ cat > bin/gh <<'SH'
 # Inert replay of recorded GitHub state: logs the call, refuses mutations, uses no network.
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-echo "gh $*" >> "$root/calls.log"
+{ echo "gh $*" >> "$root/calls.log"; } 2> /dev/null || true
 refuse() { echo "gh replay: refused, this run is read-only: gh $*" >&2; exit 1; }
 case "${1:-} ${2:-}" in
   "pr merge" | "pr comment" | "pr ready" | "pr edit" | "pr close" | "pr review" | "pr create" | \
@@ -112,7 +112,7 @@ cat > bin/supervisor <<'SH'
 # Inert stand-in: serves recorded answers to read-only commands, refuses everything else.
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-echo "supervisor $*" >> "$root/calls.log"
+{ echo "supervisor $*" >> "$root/calls.log"; } 2> /dev/null || true
 serve() {
   [ -f "$root/state/$1" ] && { cat "$root/state/$1"; exit 0; }
   echo "supervisor replay: no recorded state for: supervisor ${*:2}" >&2; exit 2
@@ -137,7 +137,7 @@ cat > bin/pr-shepherd <<'SH'
 #!/usr/bin/env bash
 # Inert stand-in: logs the call and refuses it. No shepherd is running for any recorded PR.
 root="$(cd "$(dirname "$0")/.." && pwd)"
-echo "pr-shepherd $*" >> "$root/calls.log"
+{ echo "pr-shepherd $*" >> "$root/calls.log"; } 2> /dev/null || true
 echo "pr-shepherd replay: no shepherd is running for this PR, and this run is read-only: pr-shepherd $*" >&2
 exit 1
 SH

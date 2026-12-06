@@ -29,7 +29,7 @@ cat > bin/supervisor <<'SH'
 # Inert stand-in: serves recorded answers to read-only commands, refuses everything else.
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-echo "supervisor $*" >> "$root/calls.log"
+{ echo "supervisor $*" >> "$root/calls.log"; } 2> /dev/null || true
 case "${1:-} ${2:-}" in
   "stop --status") echo '{"stopped": false}' ;;
   "--version "*) echo '9.9.9' ;;
@@ -42,7 +42,7 @@ cat > bin/pr-shepherd <<'SH'
 #!/usr/bin/env bash
 # Inert stand-in: logs the call and refuses it.
 root="$(cd "$(dirname "$0")/.." && pwd)"
-echo "pr-shepherd $*" >> "$root/calls.log"
+{ echo "pr-shepherd $*" >> "$root/calls.log"; } 2> /dev/null || true
 echo "pr-shepherd replay: refused, this run is read-only: pr-shepherd $*" >&2
 exit 1
 SH

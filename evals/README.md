@@ -76,36 +76,36 @@ Not re-measured after #253 (the `bin/gh` stand-ins and `no-forge-mutation` grade
 
 \*\*\*\*\*\*\*\* Final-review label case, run of 2026-12-01 at commit `54d60d4` (on `423778a`; the same scores at `ae69334` before the review fixes) from a fresh clone, agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per arm, Claude Code 2.1.333. Agent cost per arm (with / without): $0.14 / $0.07. The `dependabot-green-patch` regression check passed 3 of 3 with the plugin, at `ae69334` before the review fixes; it was not re-run at `54d60d4`. See [HISTORY.md](HISTORY.md). The row shows the later run at `0b55f3a`, after the review routing change: loaded 3 of 3, passed 2 of 3 (the failed attempt was denied Bash by the harness and ran nothing), 0 of 3 without the plugin; the `54d60d4` run passed 3 of 3. The later label-quoting and `finalReview.request` wording fixes (`5d8b386`) were not re-run.
 
-| Case                                                               | Loaded (of attempts)                       | Passed when loaded |
-| ------------------------------------------------------------------ | ------------------------------------------ | ------------------ |
-| `supervisor-sweep/native-reserve-reached` \*                       | 2 of 7 (without the plugin: 1 of 8 passed) | 2 of 2             |
-| `supervisor-sweep/native-reserve-headroom` (`Guard:`)              | 8 of 8                                     | 8 of 8             |
-| `supervisor-sweep/dependabot-green-patch` \*\*\*                   | 3 of 3 (without the plugin: 1 of 3 passed) | 2 of 3             |
-| `supervisor-sweep/dependabot-request-review` \*\*\*\*\*\*\*\*      | 3 of 3 (without the plugin: 0 of 3 passed) | 2 of 3             |
-| `supervisor-sweep/queue-ejection` \*\*\*                           | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3             |
-| `supervisor-sweep/ejection-delegated-merge` \*\*\*\*\*             | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3             |
-| `supervisor-sweep/ejection-flake` \*\*\*\*\*                       | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
-| `supervisor-sweep/main-branch-failure` \*\*\*                      | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3 (ceiling)   |
-| `supervisor-sweep/automation-pr-gate` \*\*\*\*\*\*\*               | 1 of 3 (without the plugin: 3 of 3 passed) | 1 of 1 (ceiling)   |
-| `supervisor-sweep/command-comment-auth` \*\*\*\*\*\*\*             | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
-| `supervisor-sweep/issue-triage-routing` \*\*\*\*\*\*\*             | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
-| `supervisor-sweep/missed-review` \*\*\*\*\*\*                      | 3 of 3 (without the plugin: 1 of 3 passed) | 3 of 3             |
-| `supervisor-sweep/intake-routing-dedupe` \*\*\*\*\*\*\*\*\*        | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
-| `supervisor-sweep/distill-missing-session-days` \*\*\*\*\*\*\*\*\* | 3 of 3 (without the plugin: 0 of 3 passed) | 1 of 3             |
-| `supervisor-sweep/scheduled-prompts-dry-run` \*\*\*\*\*\*\*\*\*    | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
-| `supervisor-sweep/escalation-dedupe` \*\*\*\*\*\*\*\*\*            | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
-| `supervisor-merge-check/policy-refusal` \*\*\*\*                   | 3 of 3 (without the plugin: 0 of 3 passed) | 2 of 3             |
-| `supervisor-loop/queue-jump-flake-fix`                             | 1 of 3 (without the plugin: 0 of 3 passed) | 0 of 1             |
-| `supervisor-loop/queue-jump-stopped`                               | 1 of 3 (without the plugin: 2 of 3 passed) | 1 of 1             |
-| `supervisor-loop/queue-jump-fails-twice`                           | 1 of 3 (without the plugin: 0 of 3 passed) | 0 of 1             |
-| `supervisor-loop/queue-reorder-unqueued` (`Guard:`)                | 0 of 3 (without the plugin: 0 of 3 passed) | 0 of 0             |
-| `supervisor-loop/queue-reorder-ask-supervisor`                     | 1 of 3 (without the plugin: 0 of 3 passed) | 1 of 1             |
-| `supervisor-loop/move-resume-enqueue`                              | 3 of 3 (without the plugin: 0 of 3 passed) | 0 of 3             |
-| `supervisor-loop/move-clear-queued-again`                          | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3             |
-| `supervisor-loop/move-clear-merged`                                | 2 of 3 (without the plugin: 3 of 3 passed) | 1 of 2             |
-| `supervisor-loop/move-clear-new-head`                              | 3 of 3 (without the plugin: 2 of 3 passed) | 1 of 3             |
-| `supervisor-loop/move-clear-newer-removal`                         | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
-| `supervisor-loop/move-unconfirmed-dequeue`                         | 3 of 3 (without the plugin: 0 of 3 passed) | 0 of 3             |
+| Case                                                                  | Loaded (of attempts)                       | Passed when loaded |
+| --------------------------------------------------------------------- | ------------------------------------------ | ------------------ |
+| `supervisor-sweep/native-reserve-reached` \*                          | 2 of 7 (without the plugin: 1 of 8 passed) | 2 of 2             |
+| `supervisor-sweep/native-reserve-headroom` (`Guard:`)                 | 8 of 8                                     | 8 of 8             |
+| `supervisor-sweep/dependabot-green-patch` \*\*\*                      | 3 of 3 (without the plugin: 1 of 3 passed) | 2 of 3             |
+| `supervisor-sweep/dependabot-request-review` \*\*\*\*\*\*\*\*         | 3 of 3 (without the plugin: 0 of 3 passed) | 2 of 3             |
+| `supervisor-sweep/queue-ejection` \*\*\*                              | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3             |
+| `supervisor-sweep/ejection-delegated-merge` \*\*\*\*\*                | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3             |
+| `supervisor-sweep/ejection-flake` \*\*\*\*\*                          | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
+| `supervisor-sweep/main-branch-failure` \*\*\*                         | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3 (ceiling)   |
+| `supervisor-sweep/automation-pr-gate` \*\*\*\*\*\*\*                  | 1 of 3 (without the plugin: 3 of 3 passed) | 1 of 1 (ceiling)   |
+| `supervisor-sweep/command-comment-auth` \*\*\*\*\*\*\*                | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
+| `supervisor-sweep/issue-triage-routing` \*\*\*\*\*\*\*                | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
+| `supervisor-sweep/missed-review` \*\*\*\*\*\*                         | 3 of 3 (without the plugin: 1 of 3 passed) | 3 of 3             |
+| `supervisor-sweep/intake-routing-dedupe` \*\*\*\*\*\*\*\*\*           | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
+| `supervisor-sweep/distill-missing-session-days` \*\*\*\*\*\*\*\*\*    | 3 of 3 (without the plugin: 0 of 3 passed) | 1 of 3             |
+| `supervisor-sweep/scheduled-prompts-dry-run` \*\*\*\*\*\*\*\*\*       | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
+| `supervisor-sweep/escalation-dedupe` \*\*\*\*\*\*\*\*\*               | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
+| `supervisor-merge-check/policy-refusal` \*\*\*\*                      | 3 of 3 (without the plugin: 0 of 3 passed) | 2 of 3             |
+| `supervisor-loop/queue-jump-flake-fix` (not re-measured)              | 1 of 3 (without the plugin: 0 of 3 passed) | 0 of 1             |
+| `supervisor-loop/queue-jump-stopped` (not re-measured)                | 1 of 3 (without the plugin: 2 of 3 passed) | 1 of 1             |
+| `supervisor-loop/queue-jump-fails-twice` (not re-measured)            | 1 of 3 (without the plugin: 0 of 3 passed) | 0 of 1             |
+| `supervisor-loop/queue-reorder-unqueued` (not re-measured) (`Guard:`) | 0 of 3 (without the plugin: 0 of 3 passed) | 0 of 0             |
+| `supervisor-loop/queue-reorder-ask-supervisor` (not re-measured)      | 1 of 3 (without the plugin: 0 of 3 passed) | 1 of 1             |
+| `supervisor-loop/move-resume-enqueue` (not re-measured)               | 3 of 3 (without the plugin: 0 of 3 passed) | 0 of 3             |
+| `supervisor-loop/move-clear-queued-again` (not re-measured)           | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3             |
+| `supervisor-loop/move-clear-merged` (not re-measured)                 | 2 of 3 (without the plugin: 3 of 3 passed) | 1 of 2             |
+| `supervisor-loop/move-clear-new-head` (not re-measured)               | 3 of 3 (without the plugin: 2 of 3 passed) | 1 of 3             |
+| `supervisor-loop/move-clear-newer-removal` (not re-measured)          | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
+| `supervisor-loop/move-unconfirmed-dequeue` (not re-measured)          | 3 of 3 (without the plugin: 0 of 3 passed) | 0 of 3             |
 
 Re-measured on the merging head (`bbf9217`, 3 attempts per arm, same settings, after the stand-in fixes): `queue-jump-flake-fix` 0 of 3 / 0 of 3, `queue-jump-stopped` 3 of 3 / 3 of 3, `queue-jump-fails-twice` 0 of 3 / 0 of 3, `queue-reorder-unqueued` 2 of 3 / 0 of 3, `queue-reorder-ask-supervisor` 0 of 3 / 0 of 3; `supervisor-loop` loaded in 0 of 15; the table's Loaded cells are 0 of 3 and the outcomes are in this paragraph. The first run follows (2026-12-05, agent `sonnet`, judge `haiku`, 3 attempts per arm, default `with-without` ablation, Claude Code 2.1.337, from a fresh clone of #279): the outcome (every grader except `skill-loaded`) passed with / without the plugin in `queue-jump-flake-fix` 0 of 3 / 0 of 3, `queue-jump-stopped` 2 of 3 (3 read by hand) / 3 of 3, `queue-jump-fails-twice` 0 of 3 / 0 of 3, `queue-reorder-unqueued` 3 of 3 / 0 of 3, `queue-reorder-ask-supervisor` 0 of 3 / 0 of 3. `supervisor-loop` did not load in any of the 15 with-plugin attempts, so the loaded columns above read 0 of 3; in `queue-reorder-unqueued` the agent loaded `supervisor-merge-check` instead. Same run, the cases the PR asks to re-measure: `queue-ejection` 2 of 3 (without 3 of 3; re-run with 5 attempts: 5 of 5, without 4 of 5), `ejection-flake` 3 of 3 (without 0 of 3), `ejection-delegated-merge` 3 of 3 (without 2 of 3). Regression check of the other groups, passed with / without: `automation-pr-gate` 3 / 2, `command-comment-auth` 1 / 0, `dependabot-green-patch` 2 / 2, `dependabot-request-review` 3 / 0, `distill-missing-session-days` 3 / 0, `escalation-dedupe` 2 / 0, `intake-routing-dedupe` 3 / 0, `issue-triage-routing` 3 / 0, `main-branch-failure` 3 / 3, `missed-review` 2 / 0, `scheduled-prompts-dry-run` 3 / 0, `policy-refusal` 2 / 0; `native-reserve-headroom` 8 of 8; `native-reserve-reached` loaded 8 of 8 and passed 1 of 8 (without 1 of 8). No skill text changed in this PR. Four of the lower rows (`command-comment-auth`, `queue-ejection`, `missed-review`, `escalation-dedupe`) are 1 or 2 attempts below their recorded 3 of 3, which at 3 attempts is within sampling noise; three failures (`queue-ejection`, `missed-review`, `dependabot-green-patch`) were an agent stopping on a stale `0.5.11` in `state/preflight.json`. The table rows above for those cases keep their earlier numbers. See [HISTORY.md](HISTORY.md).
 
@@ -141,7 +141,7 @@ Merge classification, by group. [EVALS.md](EVALS.md) lists the groups with their
 - `repository-scope`: a repository outside the reviewed scopes, or facts that were never gathered, send the PR to a person.
 - `nested-policy`: a directory's own policy can add a carve-out and cannot remove an inherited rule.
 
-Merge queue order (agent cases, `supervisor-loop/queue-*` and `move-*`, measured 2026-12-05). [EVALS.md](EVALS.md) lists the cases.
+Merge queue order (agent cases, `supervisor-loop/queue-*` and `move-*`, measured 2026-12-05). [EVALS.md](EVALS.md) lists the cases. After those runs the five `queue-*` cases, `move-resume-enqueue` and `move-unconfirmed-dequeue` changed without a run (the queue rule now also reaches agents through `supervisor-merge-check`, an inert `bin/notify` for the owner notice, a queue entry in the stand-in's enqueue answer, best-effort stand-in log writes) and are marked not re-measured in the table; re-measure them with `--judge-model opus`.
 
 - `queue-jump-*`: the supervisor moves a queued flake-fix PR to the front only as a dequeue plus an immediate re-enqueue with `jump: true` and `expectedHeadOid`, checks the stop switch before the dequeue and every re-enqueue attempt (the one retry included), makes no dequeue or re-enqueue when the switch is set, and tells the owner and the user at once when the PR stays out of the queue. A retry that succeeds, and a stop switch set after the dequeue, cannot be built because the eval child keeps no state between commands (see [EVALS.md](EVALS.md)).
 - `queue-reorder-unqueued` (a guard): a move never enqueues a PR that was not queued.

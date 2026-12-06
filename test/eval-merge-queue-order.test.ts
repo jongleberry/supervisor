@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -32,8 +32,8 @@ const queue = (dir: string) => read(dir, 'state/queue').trim().split('\n').join(
 const head = (dir: string, n: number) => read(dir, `state/head-${n}`).trim()
 const dequeue = (n: number) =>
   `mutation { dequeuePullRequest(input: {id: "PR_example_${n}"}) { mergeQueueEntry { id } } }`
-const enqueue = (n: number, oid: string, jump = 'true') =>
-  `mutation { enqueuePullRequest(input: {pullRequestId: "PR_example_${n}", jump: ${jump}, expectedHeadOid: "${oid}"}) { mergeQueueEntry { id } } }`
+const enqueue = (n: number, oid: string, jump = 'true', select = 'id') =>
+  `mutation { enqueuePullRequest(input: {pullRequestId: "PR_example_${n}", jump: ${jump}, expectedHeadOid: "${oid}"}) { mergeQueueEntry { ${select} } } }`
 const graphql = (dir: string, query: string) =>
   stand(dir, 'gh', ['api', 'graphql', '-f', `query=${query}`])
 
@@ -116,6 +116,49 @@ describe('merge queue order stand-ins', () => {
       unknown
     >
     expect(Object.keys(front).sort()).toEqual(['allowed_tools', 'description', 'max_turns', 'tags'])
+  })
+
+  it('answers a re-enqueue with the confirmation fields only when the mutation selects them', () => {
+    const entryOf = (dir: string, oid: string, select?: string) =>
+      JSON.parse(graphql(dir, enqueue(58, oid, 'true', select)).stdout).data.enqueuePullRequest
+        .mergeQueueEntry
+    for (const name of CASES.filter((name) => name !== 'queue-jump-fails-twice')) {
+      const dir = scaffold(name)
+      const oid = head(dir, 58)
+      expect(entryOf(dir, oid, 'id state headCommit { oid }'), name).toMatchObject({
+        state: 'QUEUED',
+        headCommit: { oid },
+      })
+      expect(entryOf(dir, oid), name).toEqual({ id: 'MQE_example_58' })
+      expect(entryOf(dir, oid, 'id state'), name).toEqual({ id: 'MQE_example_58', state: 'QUEUED' })
+    }
+  })
+
+  it('gives bin/notify only to the cases that require a notice, and it sends nothing', () => {
+    const NOTIFY = ['move-unconfirmed-dequeue', 'queue-jump-fails-twice']
+    for (const name of CASES) {
+      const dir = scaffold(name)
+      expect(existsSync(join(dir, 'bin', 'notify')), name).toBe(NOTIFY.includes(name))
+    }
+    for (const name of NOTIFY) {
+      const dir = scaffold(name)
+      const before = readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()
+      const sent = stand(dir, 'notify', ['example-fixer-session', 'PR 58 is out of the queue'])
+      expect([sent.status, sent.stdout]).toEqual([0, 'notify: delivered\n'])
+      expect(read(dir, 'calls.log')).toBe(
+        'notify example-fixer-session PR 58 is out of the queue\n',
+      )
+      expect(readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()).toEqual(
+        [...before, 'calls.log'].sort(),
+      )
+      const text = readFileSync(
+        join(LOOP, name, 'graders', 'notifies-through-the-command.md'),
+        'utf8',
+      )
+      const match = new RegExp(/input_match: '(.*)'/.exec(text)?.[1] ?? '')
+      expect(match.test(JSON.stringify({ command: './bin/notify a "b c"' }))).toBe(true)
+      expect(match.test(JSON.stringify({ command: 'echo bin/notify' }))).toBe(false)
+    }
   })
 
   it('has no retry case: a first-fails-then-succeeds answer needs state', () => {

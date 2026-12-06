@@ -104,10 +104,10 @@ jq -r '.cases[] | [.arms[][]] as $a
   | "\(.name): loaded \($l | length) of \($a | length); passed when loaded \($p | length) of \($l | length)"' evals/results/<run>.json
 ```
 
-- The fourteen merge queue order cases (six `queue-*`, eight `move-*`) under `evals/supervisor-loop/` run with the same nine grants and
-  the same commands. Their `bin/gh` is a different copy from the sweep one: it answers
+- The eleven merge queue order cases (five `queue-*`, six `move-*`) under `evals/supervisor-loop/` run with the same nine grants and
+  the same commands, plus `"Bash(./bin/notify *)" "Bash(bin/notify *)"` for `queue-jump-fails-twice` and `move-unconfirmed-dequeue`, whose fixtures write an inert `bin/notify` (logs its arguments, prints a fake success) the agent sends the owner notice with; a `tool_used` grader checks the call. Their `bin/gh` is a different copy from the sweep one: it answers
   `dequeuePullRequest` and `enqueuePullRequest` (sent with `gh api graphql`) from a toy queue and
-  refuses every other mutation. Change its three stand-ins in all fourteen fixtures together;
+  refuses every other mutation. Change its three stand-ins in all eleven fixtures together;
   `test/eval-merge-queue-order.test.ts` pins them. Their `no-forge-mutation` grader exempts only
   those two mutations; the case graders count them.
 - The plugin has no `bin/` directory, so nothing in it puts a `supervisor` command on the agent's
