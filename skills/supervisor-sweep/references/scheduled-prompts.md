@@ -7,10 +7,11 @@ one), bounded by the sweep's remaining `sweepCap.dispatches` budget (see
 budget remains, hold back the scheduled prompt for the next sweep, report it as held back in the
 summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Repositories of a scope in
 `report` mode are left out of the rotation. In a repository preflight reported missing
-`labels.scheduledPrompt` (default `scheduled prompt`), hold back its PR-mode prompts (those without
-the `issueMarker` line) the same way: do not dispatch them, report them as held back in the
-summary, and do not call `sp-record` or advance `scheduledPrompts.next` past them, so no duplicate
-draft PR can open. Issue-mode prompts are unaffected.
+`labels.scheduledPrompt` (default `scheduled prompt`), leave its PR-mode prompts (those without
+the `issueMarker` line) out of the rotation list you pass to `sp-plan`, so a blocked prompt never
+holds `next` in place or uses up the quota ahead of prompts that can run. Report them as held back
+in the summary and never call `sp-record` for them; they are not dispatched, so no duplicate draft
+PR can open, and they rejoin the rotation once the label exists. Issue-mode prompts are unaffected.
 
 1. **Rotate:** list the prompts from every selected repository's default branch: the configured
    `glob`, as `<owner>/<repo>:<path>` entries. Skip an empty list. Do not sort or work out the lap
