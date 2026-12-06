@@ -4,6 +4,15 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-06: Phase D milestones are for groups of issues (not re-measured)
+
+No run. Phase D of `supervisor-sweep` now says a milestone groups several issues that share a
+theme: triage never creates a milestone for one issue, assigns an existing milestone only to an
+issue in its theme, and leaves a one-off without one (worked on now, or held back for a later
+sweep). `issue-triage-routing` exercises Phase D and is not re-measured; its grader still accepts
+the "CLI polish" milestone for example-tools#15, which is part of that theme. No case, grader, or
+fixture changed.
+
 ## 2026-12-05: Phase G3 scheduled prompt changes (not re-measured)
 
 No run. Phase G3 of `supervisor-sweep` changed in two pull requests. #288 gave the issue wrapper

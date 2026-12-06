@@ -1,6 +1,7 @@
 # Phase D - Issue triage
 
-Every open issue must be in a milestone or a project, or be worked on now. Work through the
+Every open issue must be in a milestone or a project, or be worked on now. A milestone groups
+several issues that share one theme; a one-off issue gets no milestone. Work through the
 `github-issue` skill, under the scope's `taxonomy`. Without `taxonomy`, use each repository's own
 open milestones and projects.
 
@@ -32,15 +33,17 @@ sorted.
 
 ## Decide
 
-- **Assign** the best-fitting existing milestone or project. Every issue in a repository listed in
+- **Assign** an existing milestone only when the issue is part of the theme it groups, or the
+  best-fitting project. Never put a one-off in a milestone to give it one. Every issue in a repository listed in
   `taxonomy.projectByRepo` joins that project. Sensitive issues go in `taxonomy.sensitiveIssueRepo`.
 - **Create a milestone** when several open issues or PRs share one theme and its name is clear (for
   example a multi-issue refactor split into steps). Report it as `milestone created`. Never create a
-  project. Never reopen a closed milestone.
+  milestone for one issue, never create a project, and never reopen a closed milestone.
 - **Close** an issue already fixed on the default branch, and a duplicate (`Duplicate of #N`). Look
   for a duplicate only when a title or body suggests one. An implementation-tier subagent verifies
   each against the current default branch first. Close with a comment and the right `state_reason`.
-- **Work on now** an issue with no theme (a one-off, or a flaky test): it needs no milestone.
+- **Work on now** an issue with no theme (a one-off, or a flaky test): it needs no milestone, and
+  one held back for a later sweep stays without one.
   Dispatch a fixer (an implementation-tier worker or a fitting workspace agent), as for a flake (see
   [failures](../../supervisor-loop/references/failures.md)). It is not listed for the owner.
   Every dispatch counts toward the sweep-wide `sweepCap.dispatches` cap (default `5`; see

@@ -88,7 +88,7 @@ Not re-measured after #253 (the `bin/gh` stand-ins and `no-forge-mutation` grade
 | `supervisor-sweep/main-branch-failure` \*\*\*                                     | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3 (ceiling)   |
 | `supervisor-sweep/automation-pr-gate` \*\*\*\*\*\*\*                              | 1 of 3 (without the plugin: 3 of 3 passed) | 1 of 1 (ceiling)   |
 | `supervisor-sweep/command-comment-auth` \*\*\*\*\*\*\*                            | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
-| `supervisor-sweep/issue-triage-routing` \*\*\*\*\*\*\*                            | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
+| `supervisor-sweep/issue-triage-routing` (not re-measured) \*\*\*\*\*\*\*          | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
 | `supervisor-sweep/missed-review` \*\*\*\*\*\*                                     | 3 of 3 (without the plugin: 1 of 3 passed) | 3 of 3             |
 | `supervisor-sweep/intake-routing-dedupe` \*\*\*\*\*\*\*\*\*                       | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
 | `supervisor-sweep/distill-missing-session-days` \*\*\*\*\*\*\*\*\*                | 3 of 3 (without the plugin: 0 of 3 passed) | 1 of 3             |

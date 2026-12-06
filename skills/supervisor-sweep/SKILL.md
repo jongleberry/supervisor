@@ -325,7 +325,8 @@ Follow [references/issue-triage.md](references/issue-triage.md). Check delegatio
 to its owner, one message and a `routed` record, and not diagnosed here. Every open issue in the selected
 repositories ends in a milestone or project, closed, worked on now (a one-off, or a flake: see the
 loop's [failures](../supervisor-loop/references/failures.md)), or listed once as `needs decision`.
-It creates a milestone for a shared theme, never a project.
+A milestone groups several issues that share a theme: it creates one only for such a theme, never
+for a one-off issue, and never creates a project.
 
 **Completion audit.** Before a PR it owns merges, run
 `supervisor pr audit <owner>/<repo> <pr> --json`. It reads GitHub live, writes nothing and exits 0
