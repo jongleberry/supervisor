@@ -44,6 +44,8 @@ export interface Labels {
   needsHuman?: string
   /** Label Phase F puts on the issues it files; defaults to `follow-up`. */
   followUp?: string
+  /** Label a scheduled prompt's draft PR carries so a rerun finds it; defaults to `scheduled prompt`. */
+  scheduledPrompt?: string
 }
 
 export interface SweepCap {

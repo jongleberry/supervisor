@@ -21,6 +21,7 @@ describe('supervisor preflight labels check', () => {
 
   it('ignores deprecated labels.automation and checks only labels.needsHuman', async () => {
     const both = await makeLoop({
+      scheduledPrompts: undefined,
       labels: { automation: 'automation', needsHuman: 'needs-human' },
     })
     let graphqlArgs: string[] = []
@@ -56,7 +57,7 @@ describe('supervisor preflight labels check', () => {
   })
 
   it('checks a report-mode scope as enforce with --enforce-scope and reports missing labels as ok', async () => {
-    const loop = await makeLoop({ scopes: REPORT_SCOPES })
+    const loop = await makeLoop({ scopes: REPORT_SCOPES, scheduledPrompts: undefined })
     const { run, seen } = fake({
       ...GOOD,
       ghUser: done('example-user\n'),
@@ -85,6 +86,7 @@ describe('supervisor preflight labels check', () => {
 
   it('reuses signed-in login across user scopes and groups multiple scopes per owner', async () => {
     const loop = await makeLoop({
+      scheduledPrompts: undefined,
       scopes: [
         { owner: 'example-user', kind: 'user', repos: ['repo-a'], mode: 'enforce' },
         { owner: 'example-user', kind: 'user', repos: ['repo-b'], mode: 'enforce' },
@@ -120,14 +122,14 @@ describe('supervisor preflight labels check', () => {
   })
 
   it('reports ok when enforced scopes select no repositories', async () => {
-    const loop = await makeLoop()
+    const loop = await makeLoop({ scheduledPrompts: undefined })
     const result = await loop.cli(['preflight'], fake({ ...GOOD, ghRepos: done('') }).run)
     expect(result.code).toBe(0)
     expect(result.stdout).toContain('ok   labels: no repositories matched\n')
   })
 
   it('reports missing labels across repositories without exiting 1', async () => {
-    const loop = await makeLoop()
+    const loop = await makeLoop({ scheduledPrompts: undefined })
     const result = await loop.cli(
       ['preflight'],
       fake({
@@ -148,7 +150,7 @@ describe('supervisor preflight labels check', () => {
   })
 
   it('batches GraphQL label checks across more than 25 repositories', async () => {
-    const loop = await makeLoop()
+    const loop = await makeLoop({ scheduledPrompts: undefined })
     const repoLines = Array.from(
       { length: 27 },
       (_, i) => `repo-${String(i).padStart(2, '0')}\tfalse`,

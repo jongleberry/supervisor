@@ -19,7 +19,7 @@ that scope were already in `enforce` mode:
 
 1. **Labels and loop checks:** run
    `supervisor preflight --enforce-scope <owner> --json` as its own command. This verifies that the
-   `labels.followUp` and the configured `labels.needsHuman` exist in every selected repository of `<owner>` (alongside
+   `labels.followUp`, the configured `labels.needsHuman` and, when `scheduledPrompts` is configured, `labels.scheduledPrompt` exist in every selected repository of `<owner>` (alongside
    `supervisor`, `config`, `gh`, `pr-shepherd`, `hook-harness`, and `stop`).
    - Missing labels are reported in the `labels` check detail (`missing: ...`) without making
      `supervisor preflight` exit 1, so inspect the `labels` detail line even when the command exits 0. Report the exact `<owner>/<repo>` and label name to the user; creating a label is left to a

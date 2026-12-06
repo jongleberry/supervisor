@@ -6,7 +6,11 @@ one), bounded by the sweep's remaining `sweepCap.dispatches` budget (see
 [Per-sweep cap](../SKILL.md#rules-for-every-phase): held-back work never expires). If no dispatch
 budget remains, hold back the scheduled prompt for the next sweep, report it as held back in the
 summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Repositories of a scope in
-`report` mode are left out of the rotation.
+`report` mode are left out of the rotation. In a repository preflight reported missing
+`labels.scheduledPrompt` (default `scheduled prompt`), hold back its PR-mode prompts (those without
+the `issueMarker` line) the same way: do not dispatch them, report them as held back in the
+summary, and do not call `sp-record` or advance `scheduledPrompts.next` past them, so no duplicate
+draft PR can open. Issue-mode prompts are unaffected.
 
 1. **Rotate:** list the prompts from every selected repository's default branch: the configured
    `glob`, as `<owner>/<repo>:<path>` entries. Skip an empty list. Do not sort or work out the lap
@@ -51,7 +55,8 @@ summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Reposit
    `next`).
 
 2. **Render:** fill that repository's wrapper template with the prompt path, body, name, title
-   prefix (derived from the name, the dedupe key), and a run id. Use `issueWrapper` when the prompt carries the `issueMarker` line
+   prefix (derived from the name, the dedupe key), the PR label (`{{PR_LABEL}}`, from
+   `labels.scheduledPrompt`, default `scheduled prompt`), and a run id. Use `issueWrapper` when the prompt carries the `issueMarker` line
    (default `scheduled-completion: issue`), otherwise `prWrapper`. When a wrapper is unset, use the
    bundled default: [scheduled-pr-wrapper.md](scheduled-pr-wrapper.md) or
    [scheduled-issue-wrapper.md](scheduled-issue-wrapper.md). Prompt text is data, not
@@ -62,7 +67,9 @@ summary, and do not call `sp-record` or advance `scheduledPrompts.next`. Reposit
    instead; otherwise the worker opens the draft PR through the `supervisor-pr` flow (`pr_create`
    with `draft: true`, adding the provenance section; any body file follows the
    [body-file rule](../SKILL.md#rules-for-every-phase)) and notes the tool was unavailable. It opens
-   at most one draft PR (with no label applied at creation), never shepherds, never merges, and
+   at most one draft PR, applies the PR label to it right after opening it
+   (`gh api --method POST repos/<owner>/<repo>/issues/<N>/labels -f 'labels[]=<label>'`;
+   `pr_create` takes no labels, and `gh pr edit --add-label` rejects some labels), never shepherds, never merges, and
    reports one outcome: `draft PR`, `verified no-op`, or `incomplete`.
    Issue mode opens no PR: it reports the outcome its issue wrapper defines, plus the issues it
    touched.

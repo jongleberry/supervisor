@@ -6,6 +6,7 @@ import type { RunProcess } from '../state/process.js'
 import { firstLine, type Check } from './preflight-checks.js'
 
 const DEFAULT_FOLLOW_UP = 'follow-up'
+const DEFAULT_SCHEDULED_PROMPT = 'scheduled prompt'
 const TIMEOUT_MS = 120_000
 const LABEL_BATCH_SIZE = 25
 
@@ -94,7 +95,8 @@ async function checkBatch(
 /**
  * Verify that `labels.followUp` (default `follow-up`) and the configured `labels.needsHuman` exist in every repository selected by scopes in
  * `enforce` mode (plus any owner named with `--enforce-scope` for pre-switch rollout checks).
- * Only `labels.needsHuman` is skipped when not configured. Both labels are read in one GraphQL
+ * Only `labels.needsHuman` is skipped when not configured. `labels.scheduledPrompt` (default
+ * `scheduled prompt`) is also checked when `scheduledPrompts` is configured. Both labels are read in one GraphQL
  * query per batch. Missing labels are
  * reported in the detail with `ok: true` so preflight does not exit 1; creating labels is left to
  * a person.
@@ -126,6 +128,9 @@ export async function checkLabels(
   const needsHuman = loaded.config.labels?.needsHuman
   const followUp = loaded.config.labels?.followUp ?? DEFAULT_FOLLOW_UP
   const labelNames = needsHuman === undefined ? [followUp] : [needsHuman, followUp]
+  if (loaded.config.scheduledPrompts !== undefined) {
+    labelNames.push(loaded.config.labels?.scheduledPrompt ?? DEFAULT_SCHEDULED_PROMPT)
+  }
   if (!ghOk) {
     return { name, ok: false, detail: 'skipped: gh check failed' }
   }

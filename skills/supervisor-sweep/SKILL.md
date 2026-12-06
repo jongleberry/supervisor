@@ -202,14 +202,17 @@ phase. It checks `hook-harness` only when `eventWait` is configured, verifying t
 environment hook-harness relay URL (`https:`, or `http:` only for loopback) and token without
 spawning `npx`; hook-harness does not need to be on `PATH`. It checks `labels` only when at least one scope is in `enforce` mode (or when `--enforce-scope <owner>`
 is passed for a [staged rollout](../supervisor-loop/references/rollout.md) pre-check), verifying
-that `labels.followUp` (default `follow-up`) and, when configured, `labels.needsHuman` exist in every
+that `labels.followUp` (default `follow-up`) and, when configured, `labels.needsHuman` exist (plus `labels.scheduledPrompt`, default `scheduled prompt`, when
+`scheduledPrompts` is configured) in every
 selected repository of those scopes, in one query per batch. When a label is missing in a
 repository, `labels` reports `ok` with detail `missing: <owner>/<repo> (<label>); ...` (without
 making `supervisor preflight` exit 1): report the affected `<owner>/<repo>` in the summary (and send
 one deduped notification on first sight), do not skip phases or hold back dispatches, and never
 create labels (creating a label is left to a person). Escalation still happens in that repository
 without `labels.needsHuman`, and the summary notes that the label was missing. Phase F skips the
-repositories reported missing `labels.followUp` (see [late reviews](references/late-reviews.md)).
+repositories reported missing `labels.followUp` (see [late reviews](references/late-reviews.md)),
+and [scheduled prompts](references/scheduled-prompts.md) holds back PR-mode prompts in repositories
+reported missing `labels.scheduledPrompt`.
 
 `supervisor preflight` does not check dispatch targets or the journal server. A failed check there
 covers `supervisor`, `gh`, `pr-shepherd`, and the event-wait tool.

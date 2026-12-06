@@ -92,6 +92,9 @@ describe('config validation', () => {
         labels: { automation: 'automation', needsHuman: 'needs-human' },
       }),
     ).toEqual({ valid: true })
+    expect(
+      validateConfigData({ ...config, labels: { scheduledPrompt: 'scheduled prompt' } }),
+    ).toEqual({ valid: true })
     expect(validateConfigData({ ...config, trustedLogins: ['example-user'] })).toEqual({
       valid: true,
     })

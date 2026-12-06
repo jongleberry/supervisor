@@ -29,7 +29,7 @@ describe('supervisor preflight', () => {
   })
 
   it('reports every check on one line each and exits 0 when all are ok', async () => {
-    const loop = await makeLoop()
+    const loop = await makeLoop({ scheduledPrompts: undefined })
     const { run, seen } = fake(GOOD)
     const result = await loop.cli(['preflight'], run)
     expect(result.code).toBe(0)
