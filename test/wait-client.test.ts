@@ -75,7 +75,9 @@ describe('supervisor wait: hook-harness client errors, gaps, and timeouts', () =
       /^supervisor wait: hook-harness token out of scope: .*example-org.*other-org\/\*/,
     )
 
-    const badReq = makeWorld({ replies: [{ status: 400, body: { error: 'bad filters' } }] })
+    // The client retries a rejected filtered page once without filters; a second 400 is final.
+    const rejected = { status: 400, body: { error: 'bad filters' } }
+    const badReq = makeWorld({ replies: [rejected, rejected] })
     const r400 = await loop.cli(WAIT, badReq.run, undefined, badReq.io)
     expect(r400.code).toBe(1)
     expect(r400.stderr).toMatch(/^supervisor wait: hook-harness bad request: .*bad filters/)
