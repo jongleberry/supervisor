@@ -195,8 +195,8 @@ importers:
         specifier: ^0.7.0
         version: 0.7.1
       pr-shepherd:
-        specifier: ^2.8.0
-        version: 2.8.0
+        specifier: ^3.0.0
+        version: 3.0.0
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1011,6 +1011,11 @@ packages:
     engines: {node: '>=24'}
     hasBin: true
 
+  hook-harness@0.9.0:
+    resolution: {integrity: sha512-MXteaOoMB3kwkIOgfrS3pEkZEliko3Cv5Usv75hDgXqn+WCdosZk0lHFtHSbrZ8ms0mdFvxkVsQ3Xry7/Q8GgQ==}
+    engines: {node: '>=24'}
+    hasBin: true
+
   http-errors@2.0.1:
     resolution: {integrity: sha512-4FbRdAX+bSdmo4AUFuS0WNiPz8NgFt+r8ThgNWmlrjQjt1Q7ZR9+zTlce2859x4KSXrwIsaeTqDoKQmtP8pLmQ==}
     engines: {node: '>= 0.8'}
@@ -1234,9 +1239,9 @@ packages:
     resolution: {integrity: sha512-RVHEU9/Pp1Fnjr/MpAJsZoADukCKhfIi15OunEYiGktIkYLkPVvC1sioWolGDS7XByMTx9m/IGbro0Js13zhnQ==}
     engines: {node: ^10 || ^12 || >=14}
 
-  pr-shepherd@2.8.0:
-    resolution: {integrity: sha512-NpQTeykNubiGOw19Ie0mpy/2UMq1LBjtKQ0Ea409JOfTWdCBDvJY7KQ4OXTuUCjhyJTMbw8aR7YEl5aAe2MjKQ==}
-    engines: {node: '>=22.19.0'}
+  pr-shepherd@3.0.0:
+    resolution: {integrity: sha512-jUXQEHZGhA4rMuRURrR/y1zKlAD5roTzmkRiAcQZ7L5sIhPnJ8qX6qaNbqOSabaEXBNq7ao1km28DUmOknDUwQ==}
+    engines: {node: '>=24'}
     hasBin: true
 
   proxy-addr@2.0.8:
@@ -2046,6 +2051,8 @@ snapshots:
 
   hook-harness@0.7.1: {}
 
+  hook-harness@0.9.0: {}
+
   http-errors@2.0.1:
     dependencies:
       depd: 2.0.0
@@ -2233,9 +2240,10 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.2
 
-  pr-shepherd@2.8.0:
+  pr-shepherd@3.0.0:
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
+      hook-harness: 0.9.0
       picomatch: 4.0.7
       undici: 8.12.4
       yaml: 2.9.1
