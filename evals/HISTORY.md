@@ -11,7 +11,8 @@ no longer returns a merge as `tracked` because of a done record, and a `route` o
 write drops records done more than 7 days ago. `events.md`, `delegations.md`, `unblocking.md`,
 `failures.md` and `issue-triage.md` say to mark finished routed items done. Some cases seed `routed`
 records (dedupe and ejection fixtures), but none finishes a routed item or exercises a `tracked`
-merge, so no row in `EVALS.md` changes.
+merge, so no row in `EVALS.md` changes. `MIN_CLI_VERSION` and the skills' minimum are now 0.5.21,
+the release that knows `--done`; fixtures do not pin the version.
 
 ## 2026-12-06: final-review markers do not make a merge tracked (not re-measured)
 

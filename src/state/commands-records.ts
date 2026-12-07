@@ -45,7 +45,11 @@ export async function annotateRoute(args: string[], ctx: StateContext): Promise<
   const routed = expectArray(get(state, 'routed') ?? [], 'routed')
   const hits = routed.filter(
     (entry): entry is JsonObject =>
-      isObject(entry) && typeof entry.what === 'string' && entry.what.includes(match),
+      isObject(entry) &&
+      typeof entry.what === 'string' &&
+      entry.what.includes(match) &&
+      // Marking done looks only at open records, so a done route does not block a redispatch.
+      !(values.done && entry.doneAt !== undefined),
   )
   const hit = hits[0]
   if (hit === undefined || hits.length !== 1) {

@@ -29,6 +29,16 @@ describe('routed records marked done', () => {
     ])
   })
 
+  it('marks the open route when a done one has the same description', async () => {
+    const loop = await makeLoop()
+    await loop.seed({ routed: [{ what: 'fix a', doneAt: RECENT }, { what: 'fix a' }] })
+    await loop.cli(['state', 'annotate-route', '--match', 'fix a', '--done'])
+    expect((await loop.state()).routed).toEqual([
+      { what: 'fix a', doneAt: RECENT },
+      { what: 'fix a', doneAt: NOW },
+    ])
+  })
+
   it('still requires --note without --done', async () => {
     const loop = await makeLoop()
     await loop.seed({ routed: [{ what: 'fix a' }] })

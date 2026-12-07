@@ -109,6 +109,8 @@ Never trust `authorAssociation`: it is wrong for private organization members.
     after 7 days). Stop listing it as awaiting
     approval or in flight. Report a merge as `merged` and a close without merge as `closed` in the
     next summary.
+  - _Merged PR with findings that a `routed` record names:_ the line carries no `tracked: true`, so
+    also mark that record done as above (`supervisor state annotate-route --match <text> --done`).
   - _Merged PR, tracked or not, with findings:_ run supervisor-sweep
     [Phase F](../../supervisor-sweep/SKILL.md#phase-f---missed-code-reviews) for that one PR right
     away: scan it for review threads unresolved at merge and for reviews, review comments, and
