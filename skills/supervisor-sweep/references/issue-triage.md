@@ -58,7 +58,8 @@ sorted.
   an assignee alone does not suppress dispatch. Skip a one-off that already has an assignee, or a
   recorded dispatch younger than 24 hours (the record's `at`), or a linked open PR; otherwise
   dispatch again and say `re-dispatched` in the summary. `routed` is a list of
-  `{what, to, at, evidence?, issue?, note?}` with no issue key, so match a record whose `what` or
+  `{what, to, at, evidence?, issue?, note?, doneAt?}` (`doneAt` marks finished work; a done record is dropped
+  after 7 days, longer than this 24-hour look-back) with no issue key, so match a record whose `what` or
   `issue` text contains `<owner>/<repo>#N` not followed by another digit.
 - **Needs decision** is left only for urgent or risky work the merge policy would send to a person
   anyway, a reorganization of existing taxonomy, and an issue the sweep cannot classify. List each

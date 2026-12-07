@@ -126,7 +126,9 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
     anyone was messaged, and repeats step 1 before each message: a PR a live `pr-shepherd` is known
     to watch gets no message, nudge or escalation. A message to the owner is not handling: only a new head commit, a requeue,
     a supervisor comment about this ejection or a dispatch for it, a merge, or a close ends the
-    follow-up. Read what was already
+    follow-up; when it ends, mark the `ejection:` record done with
+    `supervisor state annotate-route --match <key> --done` (pruned 7 days later, so a key is
+    never needed after it). Read what was already
     sent from `routed` (key `ejection:<owner>/<repo>#<N>@<head>@<removedAt>`, with the removal's `createdAt`, so a
     second ejection at the same head starts again at the first message) and `escalations`: no message yet
     means send it; one message and still unhandled at a later sweep means one nudge to the owner,

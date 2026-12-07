@@ -12,6 +12,8 @@ moving, and does not do the agent's work.
 - **Stalled items in `routed`:** a routed item with no PR, no reply, and no claim after one full
   sweep. Check GitHub and the live sessions each sweep; store nothing new. A routed item that carries an issue is also re-checked until the
   issue has an owner (see [when the owner answers with an issue](delegations.md#when-the-owner-answers-with-an-issue)).
+  When the owner reports it finished or it is closed, mark it done with
+  `supervisor state annotate-route --match <text> --done [--note <text>]`; skip done records.
 
 ## Clearing
 

@@ -61,6 +61,9 @@ PR or a started worker, the route is still handled, but the issue is not yet own
   and the ejection follow-up in [failures](failures.md) are where it runs.
 - **Ask once.** If none of those appears, message the owner once to ask who is taking the issue,
   and record that in the `routed` record.
+- **Finished.** When the owner finishes the item (its PR merged or closed, or its issue closed),
+  run `supervisor state annotate-route --match <text> --done [--note <what finished>]`. A done record
+  no longer makes a merge tracked, and a later `route` or `annotate-route` drops it after 7 days.
 - **Then it is unowned.** If the owner cannot take it (for example it is out of quota) or does not
   answer, the item is unowned work and follows the existing path for unowned work. The route still
   counts as handled; the supervisor just does not drop the issue.

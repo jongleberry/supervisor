@@ -78,8 +78,11 @@ Subcommands:
                                           seen ids kept)
   route --what <text> --to <text> [--evidence <text>] [--issue <text>] [--note <text>]
                                           Record where an item was routed
-  annotate-route --match <text> --note <text> [--issue <text>]
-                                          Annotate the one routed item whose "what" contains <text>
+  annotate-route --match <text> [--note <text>] [--issue <text>] [--done]
+                                          Annotate the one routed item whose "what" contains <text>;
+                                          --note is required without --done; --done marks it finished
+                                          (doneAt), so a merge of its PR no longer counts as tracked.
+                                          route and annotate-route drop items done over 7 days ago
   sp-record --prompt <name> --run-id <id> --outcome <text> --lap <n> --next <name> [--next-lap <n>]
                   [--pr <ref>]
                                           Record a scheduled-prompt run (with its rotation lap)

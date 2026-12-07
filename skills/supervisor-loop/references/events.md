@@ -94,7 +94,7 @@ Never trust `authorAssociation`: it is wrong for private organization members.
 - **`pull_request` `closed`** (the line's `merged` says whether it merged). The wait already ran the
   late-review check on every merge and returned only the merges with `unresolved`, `late`,
   `truncated`, or `lateReviewError`, and clean merges of a PR the supervisor tracks
-  (`tracked: true`: a `routed`, `delegations`, `escalations`, or `intake` record
+  (`tracked: true`: an open `routed` record (one without `doneAt`), or a `delegations`, `escalations`, or `intake` record
   names it as `<owner>/<repo>#N`, or as `<repo>#N` with no owner; a `final-review:` marker in
   `escalations` does not count, and the wait deletes a PR's markers when it merges). Other clean merges never reach the supervisor; the next summary's `quiet` lists
   them. Past the overall timeout the wait returns `timedOut` even amid quiet merges. A `tracked`
@@ -103,7 +103,10 @@ Never trust `authorAssociation`: it is wrong for private organization members.
   `gh pr view <N> --repo <owner>/<repo> --json state,mergedAt`. Continue only when the PR is still
   closed or merged; leave an open PR running.
   - _Tracked PR_ (a pending or escalation record, an awaiting-approval line):
-    remove its records with `supervisor state remove <key> [<key> ...]` and stop listing it as awaiting
+    remove its records with `supervisor state remove <key> [<key> ...]`; a `routed` record cannot be
+    removed, so mark it done with `supervisor state annotate-route --match <text> --done [--note <text>]`
+    (a done record no longer makes a merge tracked, and a later `route` or `annotate-route` drops it
+    after 7 days). Stop listing it as awaiting
     approval or in flight. Report a merge as `merged` and a close without merge as `closed` in the
     next summary.
   - _Merged PR, tracked or not, with findings:_ run supervisor-sweep
