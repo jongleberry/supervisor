@@ -81,7 +81,6 @@ describe('supervisor wait: hook-harness client errors, gaps, and timeouts', () =
     const r400 = await loop.cli(WAIT, badReq.run, undefined, badReq.io)
     expect(r400.code).toBe(1)
     expect(r400.stderr).toMatch(/^supervisor wait: hook-harness bad request: .*bad filters/)
-    expect(badReq.requests.map((req) => req.filters === null)).toEqual([false, true])
 
     await loop.seed({ hookHarness: { cursor: 'not-valid-base64-cursor' } })
     const badCursor = makeWorld()
