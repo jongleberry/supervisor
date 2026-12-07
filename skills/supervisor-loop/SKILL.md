@@ -14,7 +14,7 @@ owns and makes sure agents are unblocked. It is a long-lived session that reacts
 demand. It runs from a parent directory (for example `~`), not inside one repository, and covers
 every repository its configuration selects, across every configured owner.
 
-Requires `@jongleberry/supervisor` 0.5.20 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
+Requires `@jongleberry/supervisor` 0.5.21 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
 
 ## Configuration
 

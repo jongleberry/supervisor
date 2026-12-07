@@ -75,6 +75,10 @@ function tracked(state: JsonObject, ref: string): boolean {
       // A final-review marker is dedupe bookkeeping, not a record that the loop tracks the PR.
       value = Object.fromEntries(Object.entries(value).filter(([name]) => !name.startsWith(MARKER)))
     }
+    if (key === 'routed' && Array.isArray(value)) {
+      // A finished record (doneAt) no longer makes a merge tracked.
+      value = value.filter((entry) => !(isObject(entry) && entry.doneAt !== undefined))
+    }
     const text = dumps(value).toLowerCase()
     return mentions(text, full, false) || mentions(text, short, true)
   })

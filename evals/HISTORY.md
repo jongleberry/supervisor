@@ -4,6 +4,16 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-06: finished routed records are marked done (not re-measured)
+
+No run. `supervisor state annotate-route --done` sets `doneAt` on a routed record, `supervisor wait`
+no longer returns a merge as `tracked` because of a done record, and a `route` or `annotate-route`
+write drops records done more than 7 days ago. `events.md`, `delegations.md`, `unblocking.md`,
+`failures.md` and `issue-triage.md` say to mark finished routed items done. Some cases seed `routed`
+records (dedupe and ejection fixtures), but none finishes a routed item or exercises a `tracked`
+merge, so no row in `EVALS.md` changes. `MIN_CLI_VERSION` and the skills' minimum are now 0.5.21,
+the release that knows `--done`; fixtures do not pin the version.
+
 ## 2026-12-06: final-review markers do not make a merge tracked (not re-measured)
 
 No run. `supervisor wait` no longer returns a merge as `tracked` because of a `final-review:`

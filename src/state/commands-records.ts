@@ -12,6 +12,7 @@ import {
   saveState,
   StateError,
 } from './store.js'
+import { pruneDone } from './routed.js'
 
 export async function route(args: string[], ctx: StateContext): Promise<void> {
   const options = { what: TEXT, to: TEXT, evidence: TEXT, issue: TEXT, note: TEXT }
@@ -28,28 +29,43 @@ export async function route(args: string[], ctx: StateContext): Promise<void> {
   }
   const state = await loadState(ctx.dir)
   arrayField(state, 'routed').push(entry)
+  pruneDone(state, ctx.now())
   await saveState(ctx.dir, state)
   ctx.print(entry)
 }
 
 export async function annotateRoute(args: string[], ctx: StateContext): Promise<void> {
-  const { values } = parseArgs({ args, options: { match: TEXT, note: TEXT, issue: TEXT } })
+  const { values } = parseArgs({
+    args,
+    options: { match: TEXT, note: TEXT, issue: TEXT, done: { type: 'boolean' } },
+  })
   const match = need(values.match, 'match')
-  const note = need(values.note, 'note')
+  const note = values.done ? values.note : need(values.note, 'note')
   const state = await loadState(ctx.dir)
   const routed = expectArray(get(state, 'routed') ?? [], 'routed')
   const hits = routed.filter(
     (entry): entry is JsonObject =>
-      isObject(entry) && typeof entry.what === 'string' && entry.what.includes(match),
+      isObject(entry) &&
+      typeof entry.what === 'string' &&
+      entry.what.includes(match) &&
+      // Marking done looks only at open records, so a done route does not block a redispatch.
+      !(values.done && entry.doneAt !== undefined),
   )
   const hit = hits[0]
   if (hit === undefined || hits.length !== 1) {
     throw new StateError(`annotate-route: ${hits.length} entries match '${match}'; need exactly 1`)
   }
-  hit.note = note
+  if (note !== undefined) {
+    hit.note = note
+  }
   if (values.issue) {
     hit.issue = values.issue
   }
+  const now = ctx.now()
+  if (values.done) {
+    hit.doneAt = now
+  }
+  pruneDone(state, now)
   await saveState(ctx.dir, state)
   ctx.print(hit)
 }
