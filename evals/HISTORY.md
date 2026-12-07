@@ -4,6 +4,13 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-06: final-review markers do not make a merge tracked (not re-measured)
+
+No run. `supervisor wait` no longer returns a merge as `tracked` because of a `final-review:`
+marker in `escalations`, and deletes a merged PR's markers. `events.md` (the `pull_request` `closed`
+rule) and `ready-and-merge.md` (the final-review request step) say so. No eval case, grader, or
+fixture exercises a `tracked` merge or the marker, so no row in `EVALS.md` changes.
+
 ## 2026-12-06: Phase D milestones are for groups of issues (not re-measured)
 
 No run. Phase D of `supervisor-sweep` now says a milestone groups several issues that share a

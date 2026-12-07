@@ -39,7 +39,8 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
      `final-review:<owner>/<repo>#<N>@<head>`: read it with `supervisor state show escalations`.
      When it is present, send nothing. When it is absent, request the review, then write it with
      `supervisor state set escalations 'final-review:<owner>/<repo>#<N>@<head>' --json '"<ISO time>"'`.
-     A new head is a new key, so a pushed fix gets a new request.
+     A new head is a new key, so a pushed fix gets a new request. The marker is bookkeeping: it does
+     not make the PR's merge tracked, and `supervisor wait` deletes it when the PR merges.
      - **How:** `finalReview.request` lists the ways, tried in this order: `label`, then `session`.
        An empty list requests nothing and writes no `escalations` record, so the PR stays
        `awaiting-final-review` until a person requests the review. With `label` listed, add the label and never message the
