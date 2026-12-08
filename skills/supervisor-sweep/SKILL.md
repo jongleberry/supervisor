@@ -398,8 +398,10 @@ it lists. Default-branch test failures and flakes follow
 test file, file the coordinating issue, dispatch the fix in the same tick, and check whether the test
 plan missed it. Each full sweep also runs that file's
 [feedback loops](../supervisor-loop/references/default-branch-failures.md#feedback-loops): stalled
-fixes, fix quality, planner fix checks, and the weekly miss-rate report. Skip run
-ids already in `handledFailures`, and record every handled run (in a `report` repository, none).
+fixes, fix quality, planner fix checks, and the weekly miss-rate report. Skip a run
+once its latest attempt is in `handledFailures` (an infrastructure re-run is recorded as
+`<run id>#<attempt>`, so a re-run that fails again is not skipped), and record every handled run (in
+a `report` repository, none).
 
 Every pass also runs `supervisor state show pendingMoves` and reconciles each entry against the
 live PR, resuming or reporting it as

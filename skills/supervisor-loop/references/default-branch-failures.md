@@ -30,7 +30,10 @@ Each failure gets one of these kinds:
   re-run only when the run's head SHA is still the default branch's head and no later run of the
   same workflow exists. A re-run of a superseded commit joins the same concurrency group as the
   newer run and can cancel or delay it. With a newer commit, do nothing: its run covers the job.
-  Record each re-run in `handledFailures` as an infrastructure re-run, and leave it out of flake
+  Record each re-run in `handledFailures` as an infrastructure re-run under its run id and the
+  attempt it started (`<run id>#<attempt>`), and treat the run as handled only once its latest
+  attempt is recorded: when a re-run fails again for the same reason, its new attempt is not yet
+  recorded, so it gets the second re-run. Leave it out of flake
   counts by passing its run id to every `supervisor flake status` call as `--exclude-run`, both the
   closing checks and the retry-only discovery: a pass after an infrastructure re-run is not a code
   flake. `--exclude-run` drops the whole run, so pass it only when every failed job in that run was
@@ -167,9 +170,10 @@ them:
   If it does not, file a new planner issue that links to the closed one, with a fresh summary: the
   replayed plan, the failing test it still leaves out, and what the earlier fix covered.
 - **Miss-rate report.** Once a week, report per repository for the previous 7 days. It is due when
-  no `routed` entry keyed `miss-rate-report` exists; after reporting, record that entry and mark it
-  done with `supervisor state annotate-route --match miss-rate-report --done`, so it is pruned and
-  the report comes due again 7 days later. A sweep that skips Phase G does not count. The report
+  `supervisor state show routed` holds no entry keyed `miss-rate-report`, or that entry's `doneAt`
+  is 7 or more days old: a done entry stays in state until a later routing write prunes it, so judge
+  by its time, not by whether it exists. After reporting, record a new entry and mark it done with
+  `supervisor state annotate-route --match miss-rate-report --done`. A sweep that skips Phase G does not count. The report
   holds:
   - the default-branch test failures;
   - how many were `missed`, `not missed`, and `unknown`, counted from `Test-plan verdict:` lines
