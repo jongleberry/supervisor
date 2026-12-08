@@ -23,11 +23,15 @@ Each failure gets one of these kinds:
   failed, a package registry or toolchain server returning 5xx, or a lost runner. A toolchain
   install timing out on `static.rust-lang.org` with `Connection timed out` is one. It needs no fix
   PR and no coordinating issue. Re-run the failed jobs (`gh run rerun <run id> --failed`), at most
-  twice per run, so three attempts in all. Leave the re-run out of flake counts: pass its run id to
-  `supervisor flake status` as `--exclude-run`, because a pass after an infrastructure re-run is not
-  a code flake.
+  twice per run, so three attempts in all, but only while no newer commit has superseded the run:
+  re-run only when the run's head SHA is still the default branch's head and no later run of the
+  same workflow exists. A re-run of a superseded commit joins the same concurrency group as the
+  newer run and can cancel or delay it. With a newer commit, do nothing: its run covers the job.
+  Leave the re-run out of flake counts: pass its run id to `supervisor flake status` as
+  `--exclude-run`, because a pass after an infrastructure re-run is not a code flake.
 - **Outage:** the provider's status page shows the service down (check with the `service-status`
-  skill). Wait for it to recover, then re-run the failed jobs once.
+  skill). Wait for it to recover, then re-run the failed jobs once, under the same no-newer-commit
+  rule.
 - **Real breakage:** the change caused it. It gets a fix PR, as below.
 
 When the same infrastructure failure recurs in one step (the same operation and error, 3 times in 7
