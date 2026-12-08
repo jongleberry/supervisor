@@ -44,7 +44,10 @@ export interface FlakeStatus {
   incomplete: string | null
 }
 
-type Outcome = { kind: 'green' | 'none' } | { kind: OccurrenceKind; row: LedgerRow }
+type Outcome =
+  | { kind: 'none' }
+  | { kind: 'green'; at: string }
+  | { kind: OccurrenceKind; row: LedgerRow }
 
 /** How one run counts toward the job: a green run, an occurrence (with its row), or nothing. */
 function classify(run: LedgerRun, job: string): Outcome {
@@ -53,7 +56,9 @@ function classify(run: LedgerRun, job: string): Outcome {
   if (latest?.conclusion !== 'success') return { kind: 'none' }
   // A pass after an earlier failed attempt of the same commit passed on retry.
   const earlier = retriedFailure(run, job, latest.headSha)
-  return earlier === undefined ? { kind: 'green' } : { kind: 'pass-on-retry', row: earlier }
+  if (earlier !== undefined) return { kind: 'pass-on-retry', row: earlier }
+  // The pass is dated by this job's own row, not by a sibling job that finished later.
+  return { kind: 'green', at: latest.completedAt }
 }
 
 /** Runs of the workflow, split into those counted and the ids the caller excluded. */
@@ -74,7 +79,7 @@ export function flakeStatus(ledger: Ledger, query: FlakeQuery): FlakeStatus {
   const occurrences: Occurrence[] = []
   for (const item of counted) {
     const outcome = classify(item, query.job)
-    if (outcome.kind === 'green') greens.push(item.at)
+    if (outcome.kind === 'green') greens.push(outcome.at)
     if ('row' in outcome) {
       const { row } = outcome
       occurrences.push({

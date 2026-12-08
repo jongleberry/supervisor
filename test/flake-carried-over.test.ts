@@ -47,6 +47,19 @@ describe('a job that failed and was not re-run keeps its failure', () => {
     expect(flakeStatus(ledger, query).lastFailure).toMatchObject({ at: '2026-11-01T09:00:00Z' })
   })
 
+  it('dates a pass by its own job, not by a sibling that finished after the failure', () => {
+    const ledger = emptyLedger()
+    addRows(ledger, [
+      row({ runId: 1, conclusion: 'success', completedAt: '2026-11-01T08:00:00Z' }),
+      row({ runId: 1, job: 'lint', completedAt: '2026-11-01T11:00:00Z' }),
+      row({ runId: 2, completedAt: '2026-11-01T10:00:00Z' }),
+      row({ runId: 2, job: 'lint', conclusion: 'success', completedAt: '2026-11-01T12:00:00Z' }),
+    ])
+    const status = flakeStatus(ledger, query)
+    expect(status.greenRunsSince).toBe(0)
+    expect(status.closable).toBe(false)
+  })
+
   it('ignores a run whose job has no row in any attempt', () => {
     const ledger = emptyLedger()
     addRows(ledger, [
