@@ -35,7 +35,12 @@ export function discoverRetries(ledger: Ledger, query: RetryQuery): RetryDiscove
         if (passed.get(earlier.job) !== earlier.headSha) continue
         passed.delete(earlier.job)
         const list = found.get(earlier.job) ?? []
-        list.push({ runId: item.runId, at: item.at, kind: 'pass-on-retry' })
+        list.push({
+          runId: item.runId,
+          at: earlier.completedAt,
+          kind: 'pass-on-retry',
+          headSha: earlier.headSha,
+        })
         found.set(earlier.job, list)
       }
     }

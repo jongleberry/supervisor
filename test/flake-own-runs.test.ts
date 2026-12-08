@@ -78,7 +78,14 @@ describe('flake discovery ignores runs that are not the repository own', () => {
     expect(found.jobs).toEqual([
       {
         job: 'test',
-        passOnRetry: [{ runId: 501, at: '2026-11-21T00:00:00.000Z', kind: 'pass-on-retry' }],
+        passOnRetry: [
+          {
+            runId: 501,
+            at: '2026-11-21T00:00:00.000Z',
+            kind: 'pass-on-retry',
+            headSha: 'a'.repeat(40),
+          },
+        ],
       },
     ])
     expect(found.runsRead).toBe(3)

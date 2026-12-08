@@ -1,4 +1,4 @@
-import type { Ledger } from '../ci/ledger.js'
+import type { Ledger, LedgerRow } from '../ci/ledger.js'
 import { failed, jobRow, workflowRuns, type LedgerRun } from '../ci/runs.js'
 
 export interface FlakeQuery {
@@ -15,8 +15,11 @@ export type OccurrenceKind = 'failure' | 'pass-on-retry'
 
 export interface Occurrence {
   runId: number
+  /** When this job's own failing attempt completed, not when a sibling job of the run did. */
   at: string
   kind: OccurrenceKind
+  /** The commit the failing attempt ran, so a caller can tell whether it tested a fix. */
+  headSha: string
 }
 
 export interface FlakeStatus {
@@ -41,18 +44,22 @@ export interface FlakeStatus {
   incomplete: string | null
 }
 
-/** How one run counts toward the job: a green run, an occurrence, or nothing. */
-function classify(run: LedgerRun, job: string): 'green' | OccurrenceKind | 'none' {
+type Outcome = { kind: 'green' | 'none' } | { kind: OccurrenceKind; row: LedgerRow }
+
+/** How one run counts toward the job: a green run, an occurrence (with its row), or nothing. */
+function classify(run: LedgerRun, job: string): Outcome {
   const latest = jobRow(run, job)
-  if (failed(latest)) return 'failure'
-  if (latest?.conclusion !== 'success') return 'none'
+  if (latest !== undefined && failed(latest)) return { kind: 'failure', row: latest }
+  if (latest?.conclusion !== 'success') return { kind: 'none' }
   // A pass after an earlier failed attempt of the same commit passed on retry.
   for (const [attempt, rows] of run.attempts) {
     if (attempt >= run.latest) continue
     const earlier = rows.find((row) => row.job === job)
-    if (failed(earlier) && earlier?.headSha === latest.headSha) return 'pass-on-retry'
+    if (earlier !== undefined && failed(earlier) && earlier.headSha === latest.headSha) {
+      return { kind: 'pass-on-retry', row: earlier }
+    }
   }
-  return 'green'
+  return { kind: 'green' }
 }
 
 /** Runs of the workflow, split into those counted and the ids the caller excluded. */
@@ -74,11 +81,17 @@ export function flakeStatus(ledger: Ledger, query: FlakeQuery): FlakeStatus {
   let greenRunsSince = 0
   for (const item of counted) {
     const outcome = classify(item, query.job)
-    if (outcome === 'green' && lastFailure === null) greenRunsSince++
-    if (outcome === 'failure' || outcome === 'pass-on-retry') {
-      const occurrence = { runId: item.runId, at: item.at, kind: outcome }
+    if (outcome.kind === 'green' && lastFailure === null) greenRunsSince++
+    if ('row' in outcome) {
+      const { row } = outcome
+      const occurrence = {
+        runId: item.runId,
+        at: row.completedAt,
+        kind: outcome.kind,
+        headSha: row.headSha,
+      }
       lastFailure ??= occurrence
-      if (outcome === 'pass-on-retry') passOnRetry.push(occurrence)
+      if (outcome.kind === 'pass-on-retry') passOnRetry.push(occurrence)
     }
   }
   return {

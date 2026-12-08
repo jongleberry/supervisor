@@ -106,7 +106,19 @@ export async function scanRepository(
   const byId = new Map(sources.flatMap((source) => source.runs).map((item) => [item.id, item]))
   const listed = [...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   result.runsListed = listed.length
-  result.truncated = sources.some((source) => source.more)
+  // Runs older than the oldest one a full last page reached were left out. That gap stays open,
+  // and the answer incomplete, until it ages out of the retention window: a later scan that only
+  // re-lists the overlap does not read it.
+  const cutoff = new Date(now.getTime() - options.retentionDays * 86_400_000).toISOString()
+  const omitted = sources
+    .filter((source) => source.more)
+    .map((source) => source.runs.map((item) => item.createdAt).sort()[0] ?? second(now))
+  const carried = previous?.incompleteBefore
+  const incompleteBefore = [...omitted, ...(carried === undefined ? [] : [carried])]
+    .filter((time) => time >= cutoff)
+    .sort()
+    .at(-1)
+  result.truncated = incompleteBefore !== undefined
 
   const read = new Set(previous?.scannedAttempts ?? [])
   const attemptId = (id: number, attempt: number) => `${id}:${attempt}`
@@ -151,6 +163,7 @@ export async function scanRepository(
       cursor,
       branch,
       truncated: result.truncated,
+      incompleteBefore,
       workflows,
       scannedAttempts,
     }

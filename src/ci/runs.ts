@@ -53,4 +53,4 @@ export function jobRow(run: LedgerRun, job: string): LedgerRow | undefined {
 
 const FAILED = new Set(['failure', 'timed_out'])
 
-export const failed = (row: LedgerRow | undefined): boolean => FAILED.has(row?.conclusion ?? '')
+export const failed = (row: LedgerRow): boolean => FAILED.has(row.conclusion)

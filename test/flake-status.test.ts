@@ -94,7 +94,9 @@ describe('flake status pass-on-retry', () => {
     const status = await statusOf({ main: history })
     expect(status.greenRunsSince).toBe(2)
     expect(status.lastFailure).toMatchObject({ runId: 8, kind: 'pass-on-retry' })
-    expect(status.passOnRetry).toEqual([{ runId: 8, at: history[2]!.at, kind: 'pass-on-retry' }])
+    expect(status.passOnRetry).toEqual([
+      { runId: 8, at: history[2]!.at, kind: 'pass-on-retry', headSha: 'a'.repeat(40) },
+    ])
     expect(status.closable).toBe(false)
   })
 
