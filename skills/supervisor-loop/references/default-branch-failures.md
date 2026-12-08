@@ -147,6 +147,9 @@ On `missed`:
    its dependency graph. Comment on a match; otherwise file an issue that describes the gap: which
    kind of change the planner did not connect to which kind of test, and why it should have.
 2. If a Claude session working on the planner is live, send it the issue link.
+3. Record the link in supervisor state, since a public planner issue cannot name a private
+   coordinating issue: a `routed` entry keyed `planner-miss:<planner issue URL>` whose note names
+   the coordinating issue. Add a `Planner issue: <URL>` line to the coordinating issue too.
 
 The planner's repository is public. When the failing repository is private, the planner issue names
 no private repository, file path, test name, code, or log text: describe the gap in general terms
@@ -158,9 +161,9 @@ repository is public, the planner issue may include them.
 
 Each full sweep runs these, in Phase G. They work from open coordinating issues and their
 `routed` entries, not from `handledFailures`, so a failure already recorded as handled still gets
-them. The planner fix check is the exception: it works from planner-miss issues in the planner's
-repository, open or closed, and follows each one's link back to its coordinating issue whether or
-not that issue is still open:
+them. The planner fix check is the exception: it works from the open `planner-miss:` `routed`
+entries, which name each planner issue and its coordinating issue, whether or not that coordinating
+issue is still open:
 
 - **Pending verdict.** A coordinating issue whose root cause analysis is in but has no
   `Test-plan verdict:` line gets the [test-plan check](#did-the-test-plan-miss-it).
@@ -175,11 +178,13 @@ not that issue is still open:
   failure, what the earlier fix changed, and why the earlier root cause analysis did not hold. Link
   the run, and hand the fix out again. Flakes already get this check through `supervisor flake status` (see
   [A fix that failed](failures.md#handling-a-failure)).
-- **Planner fix check.** When a planner-miss issue in the planner's repository is closed as
+- **Planner fix check.** When the planner issue of an open `planner-miss:` entry is closed as
   completed, replay the plan for the PR that caused the miss with the installed planner (see
   [Replaying a plan](#did-the-test-plan-miss-it)). If the plan now selects the failing test, record that on the coordinating issue.
   If it does not, file a new planner issue that links to the closed one, with a fresh summary: the
-  replayed plan, the failing test it still leaves out, and what the earlier fix covered.
+  replayed plan, the failing test it still leaves out, and what the earlier fix covered, and record
+  a `planner-miss:` entry for it. Either way, mark the old entry done with
+  `supervisor state annotate-route --match <its key> --done`.
 - **Miss-rate report.** Once a week, report per repository for the previous 7 days. It is due when
   `supervisor state show routed` holds no entry keyed `miss-rate-report`, or that entry's `doneAt`
   is 7 or more days old: a done entry stays in state until a later routing write prunes it, so judge
