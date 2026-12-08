@@ -53,4 +53,20 @@ export function jobRow(run: LedgerRun, job: string): LedgerRow | undefined {
 
 const FAILED = new Set(['failure', 'timed_out'])
 
+/** The failed attempt of `job` on `headSha` that the run's latest attempt passed on retry: the highest such attempt. */
+export function retriedFailure(
+  run: LedgerRun,
+  job: string,
+  headSha: string,
+): LedgerRow | undefined {
+  const earlier = [...run.attempts]
+    .filter(([attempt]) => attempt < run.latest)
+    .sort(([a], [b]) => b - a)
+  for (const [, rows] of earlier) {
+    const row = rows.find((candidate) => candidate.job === job)
+    if (row !== undefined && failed(row) && row.headSha === headSha) return row
+  }
+  return undefined
+}
+
 export const failed = (row: LedgerRow): boolean => FAILED.has(row.conclusion)

@@ -29,7 +29,7 @@ export function discoverRetries(ledger: Ledger, query: RetryQuery): RetryDiscove
         .filter((row) => row.conclusion === 'success' && row.job !== ALL_JOBS)
         .map((row) => [row.job, row.headSha]),
     )
-    for (const [attempt, rows] of item.attempts) {
+    for (const [attempt, rows] of [...item.attempts].sort(([a], [b]) => b - a)) {
       if (attempt >= item.latest) continue
       for (const earlier of rows.filter((row) => failed(row))) {
         if (passed.get(earlier.job) !== earlier.headSha) continue

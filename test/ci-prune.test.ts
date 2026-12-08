@@ -51,10 +51,7 @@ describe('ci ledger pruning keeps whole runs', () => {
 
   it('keeps one run even when it alone passes the cap', () => {
     const ledger = emptyLedger()
-    addRows(
-      ledger,
-      Array.from({ length: MAX_ROWS + 1 }, (_, i) => row({ job: `job-${i}` })),
-    )
+    ledger.rows = Array.from({ length: MAX_ROWS + 1 }, (_, i) => row({ job: `job-${i}` }))
     prune(ledger, NOW, 14)
     expect(ledger.rows).toHaveLength(MAX_ROWS + 1)
   })

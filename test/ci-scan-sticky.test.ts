@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { addRows, emptyLedger, type LedgerRow } from '../src/ci/ledger.js'
 import { scanRepository } from '../src/ci/scan.js'
+import { discoverRetries } from '../src/flake/discover.js'
 import { flakeStatus } from '../src/flake/status.js'
 import { cleanupScans, fakeGh, runs, scanned } from './helpers/flake.js'
 
@@ -72,5 +73,46 @@ describe('flake status occurrence time and commit', () => {
     const status = flakeStatus(ledger, query)
     expect(status.lastFailureAt).toBe('2026-11-01T09:00:00Z')
     expect(status.lastFailure?.headSha).toBe('a'.repeat(40))
+  })
+})
+
+describe('flake status picks the newest failure and the highest retried attempt', () => {
+  const sha = (letter: string) => letter.repeat(40)
+
+  it('reports a newer failure over an older one that passed on retry later', () => {
+    const ledger = emptyLedger()
+    addRows(ledger, [
+      row({ runId: 1, headSha: sha('a'), completedAt: '2026-11-01T08:00:00Z' }),
+      row({
+        runId: 1,
+        runAttempt: 2,
+        conclusion: 'success',
+        headSha: sha('a'),
+        completedAt: '2026-11-01T12:00:00Z',
+      }),
+      row({ runId: 2, headSha: sha('b'), completedAt: '2026-11-01T10:00:00Z' }),
+      row({
+        runId: 3,
+        conclusion: 'success',
+        headSha: sha('b'),
+        completedAt: '2026-11-01T11:00:00Z',
+      }),
+    ])
+    const status = flakeStatus(ledger, query)
+    expect(status.lastFailure).toMatchObject({ runId: 2, at: '2026-11-01T10:00:00Z' })
+    expect(status.greenRunsSince).toBe(1)
+    expect(status.passOnRetry.map((item) => item.runId)).toEqual([1])
+  })
+
+  it('reports the highest failed attempt before the pass, however the rows were inserted', () => {
+    const ledger = emptyLedger()
+    addRows(ledger, [
+      row({ runAttempt: 3, conclusion: 'success', completedAt: '2026-11-01T12:00:00Z' }),
+      row({ runAttempt: 2, completedAt: '2026-11-01T10:00:00Z' }),
+      row({ runAttempt: 1, completedAt: '2026-11-01T08:00:00Z' }),
+    ])
+    expect(flakeStatus(ledger, query).passOnRetry).toMatchObject([{ at: '2026-11-01T10:00:00Z' }])
+    const found = discoverRetries(ledger, { repository: 'o/r', workflow: 'ci.yml', exclude: [] })
+    expect(found.jobs[0]!.passOnRetry).toMatchObject([{ at: '2026-11-01T10:00:00Z' }])
   })
 })

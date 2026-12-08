@@ -1,5 +1,5 @@
 import type { Ledger, LedgerRow } from '../ci/ledger.js'
-import { failed, jobRow, workflowRuns, type LedgerRun } from '../ci/runs.js'
+import { failed, jobRow, retriedFailure, workflowRuns, type LedgerRun } from '../ci/runs.js'
 
 export interface FlakeQuery {
   repository: string
@@ -52,14 +52,8 @@ function classify(run: LedgerRun, job: string): Outcome {
   if (latest !== undefined && failed(latest)) return { kind: 'failure', row: latest }
   if (latest?.conclusion !== 'success') return { kind: 'none' }
   // A pass after an earlier failed attempt of the same commit passed on retry.
-  for (const [attempt, rows] of run.attempts) {
-    if (attempt >= run.latest) continue
-    const earlier = rows.find((row) => row.job === job)
-    if (earlier !== undefined && failed(earlier) && earlier.headSha === latest.headSha) {
-      return { kind: 'pass-on-retry', row: earlier }
-    }
-  }
-  return { kind: 'green' }
+  const earlier = retriedFailure(run, job, latest.headSha)
+  return earlier === undefined ? { kind: 'green' } : { kind: 'pass-on-retry', row: earlier }
 }
 
 /** Runs of the workflow, split into those counted and the ids the caller excluded. */
@@ -76,24 +70,27 @@ export function countedRuns(ledger: Ledger, query: Omit<FlakeQuery, 'job' | 'thr
 /** Flake status of one job, read from the ledger; run `supervisor ci scan` first to fill it. */
 export function flakeStatus(ledger: Ledger, query: FlakeQuery): FlakeStatus {
   const { excluded, counted, truncated } = countedRuns(ledger, query)
-  const passOnRetry: Occurrence[] = []
-  let lastFailure: Occurrence | null = null
-  let greenRunsSince = 0
+  const greens: string[] = []
+  const occurrences: Occurrence[] = []
   for (const item of counted) {
     const outcome = classify(item, query.job)
-    if (outcome.kind === 'green' && lastFailure === null) greenRunsSince++
+    if (outcome.kind === 'green') greens.push(item.at)
     if ('row' in outcome) {
       const { row } = outcome
-      const occurrence = {
+      occurrences.push({
         runId: item.runId,
         at: row.completedAt,
         kind: outcome.kind,
         headSha: row.headSha,
-      }
-      lastFailure ??= occurrence
-      if (outcome.kind === 'pass-on-retry') passOnRetry.push(occurrence)
+      })
     }
   }
+  // A run that passed on retry is listed by its retry's time, so the newest failure is picked by
+  // the failure's own time, and only greens after it count.
+  occurrences.sort((a, b) => b.at.localeCompare(a.at))
+  const lastFailure = occurrences[0] ?? null
+  const passOnRetry = occurrences.filter((item) => item.kind === 'pass-on-retry')
+  const greenRunsSince = greens.filter((at) => lastFailure === null || at > lastFailure.at).length
   return {
     repository: query.repository,
     workflow: query.workflow,
