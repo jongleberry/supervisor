@@ -64,12 +64,13 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
      - **Declined:** a `Final Code Review` check at `action_required` with a decline comment means
        code-reviewer refused the PR: it has merge conflicts, its stack is not based on the default
        branch, or its base is not the default branch and it is not in a native GitHub stack.
-       Resolve that cause (rebase, or fix the base), then request the review again with the same
-       remove-then-add label sequence described above. A decline clears the request for that
-       head, so request again even when the head did not change (a retarget leaves it the same):
-       drop the `final-review:<owner>/<repo>#<N>@<head>` entry from `escalations` with
-       `supervisor state remove escalations '<key>'`, then write it again after the request.
-       Re-adding the label without fixing the cause changes nothing.
+       Resolve that cause (rebase, or fix the base), then request the review again with the
+       configured `finalReview.request` methods above; with the label method, use the same
+       remove-then-add sequence. If no methods are configured, send nothing. A decline clears the
+       request for that head, so request again even when the head did not change (a retarget
+       leaves it the same): drop the `final-review:<owner>/<repo>#<N>@<head>` entry from
+       `escalations` with `supervisor state remove escalations '<key>'`, then write it again
+       after the request. Re-adding the label without fixing the cause changes nothing.
      - **Session (fallback):** message the final reviewer's session (the `code-reviewer` loop
        session) with the PR, head and `nextStep.depth`, or run
        `code-reviewer run --repo <repo> --pr <n>`.
