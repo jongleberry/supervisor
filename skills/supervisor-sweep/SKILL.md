@@ -63,8 +63,9 @@ Requires `@jongleberry/supervisor` 0.5.21 or newer (`pnpm add -g @jongleberry/su
   held-back item's timestamp when no cursor is set) even when that is older than the phase's usual
   rolling window (such as `lateReviewDays` or Phase G2's 7-day window); for Phase G, derive this
   live without adding a state field by looking back past the 24-hour window to any failure that is
-  still the latest run of its workflow on the default branch and is not in `handledFailures` (a
-  failure later superseded by a green run needs no fix and drops out), and to any open PR whose most
+  still failing on the default branch (no later run of the same job passed; a `cancelled` job is
+  not a pass) and is not in `handledFailures` (a failure later superseded by a green run of the
+  same job needs no fix and drops out), and to any open PR whose most
   recent merge-queue event is a removal that was an ejection, that is not queued again, and that has
   had no handling since (found by listing the repository's open PRs and reading each one's latest
   added and removed events; handled means a new head commit or a supervisor comment about that ejection, dispatch, or
@@ -389,10 +390,19 @@ of its `merge_group` run (see Ejected PR in failures). Only for unowned failures
 file or delegate flakes. Also discover retry-only flakes
 (see [Finding retry-only flakes](../supervisor-loop/references/failures.md#finding-failures)): per
 once per sweep run `supervisor ci ingest` (it appends the relay's `workflow_job` events to the CI
-ledger); then, per repository, run `supervisor ci scan <owner>/<repo>` once, then `supervisor flake status` on its CI
-workflow without `--job` (it reads the ledger the scan filled), and file or update a
-flake issue for each job it lists. Skip run
-ids already in `handledFailures`, and record every handled run (in a `report` repository, none).
+ledger); then, per repository, run `supervisor ci scan <owner>/<repo>` once, then `supervisor flake
+status` without `--job` on every workflow that ran on the default branch or in the merge queue in
+the window (each reads the ledger the scan filled), and file or update a flake issue for each job
+it lists. Default-branch test failures and flakes follow
+[default-branch failures](../supervisor-loop/references/default-branch-failures.md): group by failing
+test file, file the coordinating issue, dispatch the fix in the same tick, and check whether the test
+plan missed it. Each full sweep also runs that file's
+[feedback loops](../supervisor-loop/references/default-branch-failures.md#feedback-loops): stalled
+fixes, fix quality, planner fix checks, and the weekly miss-rate report. Skip a run
+once its latest attempt is in `handledFailures` (an infrastructure re-run is recorded as
+`<run id>#<attempt>` with the attempt that failed, not the one the re-run starts, so a re-run
+that fails again is not skipped), and record every handled run (in
+a `report` repository, none).
 
 Every pass also runs `supervisor state show pendingMoves` and reconciles each entry against the
 live PR, resuming or reporting it as

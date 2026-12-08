@@ -12,8 +12,9 @@ checks it against the live PR and marks it `stale: true` when the PR has merged,
 a new head; record a stale ejection and do nothing else.
 
 The sweep's backstop (Phase G) finds both kinds over the last 24 hours, plus any older failure that
-is still the latest run of its workflow on the default branch and is not in `handledFailures` (a
-failure later superseded by a green run needs no fix and drops out) and any open PR whose most
+is still failing on the default branch (no later run of the same job passed; a `cancelled` job is
+not a pass) and is not in `handledFailures` (a failure later superseded by a green run of the
+same job needs no fix and drops out) and any open PR whose most
 recent merge-queue event is an unhandled ejection and is not queued again (see
 [Per-sweep cap](../../supervisor-sweep/SKILL.md#rules-for-every-phase)):
 
@@ -44,7 +45,12 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   `--limit 100` listing covers only about an hour on a busy repository; a listing that reaches its
   limit is truncated, so narrow the window or paginate. Count runs whose
   conclusion is `failure`, `timed_out`, or `startup_failure`, including `workflow_dispatch` and
-  `repository_dispatch` runs. Runs of the dependency bot's own update job are not ordinary
+  `repository_dispatch` runs. A `cancelled` run can still hold a failed job when its concurrency
+  group cancelled another job, and that job is a failure. Do not read those jobs over REST: after
+  `supervisor ci ingest` and `supervisor ci scan`, take them from the CI ledger
+  (`<stateDir>/ci-ledger.json`), whose rows with a `failure` or `timed_out` conclusion on the default
+  branch are the failed jobs, each with its run id and attempt. A `cancelled` job is neither a
+  failure nor a pass. Runs of the dependency bot's own update job are not ordinary
   failures: route them to [Dependency-bot update job failed](#dependency-bot-update-job-failed).
 - **Finding retry-only flakes:** a flake that passes on retry never ejects a PR or fails a
   default-branch run, so nothing above finds it. Once per sweep, run `supervisor ci ingest`
@@ -53,13 +59,18 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   line when the rate limit is under its floor), then
   `supervisor flake status <owner>/<repo> --workflow <file> --json` without `--job`. It reads the
   ledger and lists each job with a pass-on-retry and its run ids; it says
-  nothing about closing. Read the workflow file name live, never from config: the workflow whose
-  file has a `merge_group` trigger, else the workflow behind the default branch's required status
-  check (from its rules or branch protection, matched to the workflow that defines that job). A
-  repository with neither has no CI workflow to read: skip it. For each job listed, handle it as a
+  nothing about closing. Run it for every workflow that ran on the default branch or in the merge
+  queue in the window, not only the merge-queue workflow: a repository can run its full suites in
+  a workflow that only the default branch triggers. Take the workflow file names from the keys of
+  `scans["<owner>/<repo>"].workflows` in `<stateDir>/ci-ledger.json`, which the scan fills from the
+  runs it listed, never from config; each `flake status` call after the scan reads the ledger, so
+  covering every workflow costs no extra REST reads. A repository with no such run has nothing to
+  read: skip it. For each job listed, handle it as a
   flake under [Flake](#handling-a-failure): search open issues for the job and test first and
   comment on a match, otherwise file an issue through the `github-issue` skill, counting toward
-  `sweepCap.issues`. Pass runs that fell inside a provider outage with `--exclude-run`.
+  `sweepCap.issues`. Pass runs that fell inside a provider outage with `--exclude-run`, and the
+  infrastructure re-runs recorded in `handledFailures` (see
+  [Classify before re-running](default-branch-failures.md#classify-before-re-running)).
 - **Group before diagnosing:** by repository, workflow, failing job or step, and the same first
   error (the failing test or error line). Diagnose only the newest run of each group, and record in
   `handledFailures` only the members whose failure was checked to match that signature; a member
@@ -147,7 +158,8 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   for the area and that session is currently running (confirm with the harness's list of live agents), message it
   with the issue number and the run and job IDs. A delegation message carries no authority and
   widens nothing. That message plus a `routed` record is the whole handling, apart from
-  [an owner's answer of an issue](delegations.md#when-the-owner-answers-with-an-issue); do not diagnose it further. With no matching rule, or no running session, the supervisor picks it up: an
+  [an owner's answer of an issue](delegations.md#when-the-owner-answers-with-an-issue); do not diagnose it further. With no matching rule, or no running session, a flake on the default branch goes to the next fixer under
+  [Who fixes it](default-branch-failures.md#who-fixes-it); otherwise the supervisor picks it up: an
   implementation-tier worker in an isolated worktree makes a fix PR. The fix never raises a
   timeout, skips or weakens a test, or adds a retry. Rebase first, and rerun only once the branch
   is current. Right before creating the PR, search for existing work again, and never edit or close
@@ -194,14 +206,21 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   a provider outage, check the provider's status page with the `service-status` skill, and pass
   each run that fell inside the outage as `--exclude-run <id>` so it is left out of the counts. An
   outage-caused failure gets no fixer and no flake issue.
-- **Real default-branch breakage:** the same kind of worker makes a fix PR.
+- **Default-branch test failures and flakes:** follow
+  [default-branch failures](default-branch-failures.md): classify before re-running (only infrastructure flakes are re-run), one coordinating
+  issue per failing test file, a fix dispatched in the same tick, a test-plan miss check, and the
+  feedback loops. Real breakage gets the same kind of fix PR as a flake.
 - **Merging a fix PR:** file the issue first. A flake fix PR
   references it with `Part of #N`, never a closing keyword (`Fixes`, `Closes`, `Resolves`): the issue
   closes only when `supervisor flake status` reports `closable`, not when the fix merges. A fix for
-  real default-branch breakage may still use a closing keyword. State whether the fix is
+  real default-branch breakage does the same: its coordinating issue closes after a later
+  default-branch run passes the failing files (see
+  [One fix per failing test file](default-branch-failures.md#one-fix-per-failing-test-file)). State whether the fix is
   test-only; merge a flake fix only when it is. The supervisor merges only when the
-  [merge authority](../../supervisor-merge-check/SKILL.md) allows it for the current head. A fix that adds a retry,
-  widens a timeout, skips a test, or serialises a suite is a trade-off and is escalated. A flake
+  [merge authority](../../supervisor-merge-check/SKILL.md) allows it for the current head. A fix that retries a test,
+  widens a timeout, skips a test, or serialises a suite is a trade-off and is escalated. A bounded
+  retry of an outside operation, such as a download, within the `review-ci-logs` limits is not (see
+  [Classify before re-running](default-branch-failures.md#classify-before-re-running)). A flake
   whose root cause is in production code gets a PR that is shepherded to ready and then escalated
   for the merge decision, not merged. A real-breakage fix is escalated unless the policy check
   allows it.
