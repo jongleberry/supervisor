@@ -45,9 +45,12 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   `--limit 100` listing covers only about an hour on a busy repository; a listing that reaches its
   limit is truncated, so narrow the window or paginate. Count runs whose
   conclusion is `failure`, `timed_out`, or `startup_failure`, including `workflow_dispatch` and
-  `repository_dispatch` runs. Also read the jobs of each `cancelled` run: a run whose
-  concurrency group cancelled one job can still hold a failed job, and that job is a failure. A
-  `cancelled` job is neither a failure nor a pass. Runs of the dependency bot's own update job are not ordinary
+  `repository_dispatch` runs. A `cancelled` run can still hold a failed job when its concurrency
+  group cancelled another job, and that job is a failure. Do not read those jobs over REST: after
+  `supervisor ci ingest` and `supervisor ci scan`, take them from the CI ledger
+  (`<stateDir>/ci-ledger.json`), whose rows with a `failure` or `timed_out` conclusion on the default
+  branch are the failed jobs, each with its run id and attempt. A `cancelled` job is neither a
+  failure nor a pass. Runs of the dependency bot's own update job are not ordinary
   failures: route them to [Dependency-bot update job failed](#dependency-bot-update-job-failed).
 - **Finding retry-only flakes:** a flake that passes on retry never ejects a PR or fails a
   default-branch run, so nothing above finds it. Once per sweep, run `supervisor ci ingest`

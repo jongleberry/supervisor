@@ -43,8 +43,8 @@ still fails, treat the failure as an outage or as real breakage, not as an infra
 
 A job that was `cancelled` on the default branch is neither a failure nor a pass. Per-suite
 concurrency groups cancel a pending run when a newer commit replaces it, and the next run of that
-suite covers the skipped commits. A run's conclusion can hide a failed job, so read the jobs of
-each `cancelled` default-branch run too (see [Finding failures](failures.md#finding-failures)).
+suite covers the skipped commits. A run's conclusion can hide a failed job, so take failed jobs from
+the CI ledger, not from run conclusions (see [Finding failures](failures.md#finding-failures)).
 
 ## One fix per failing test file
 
