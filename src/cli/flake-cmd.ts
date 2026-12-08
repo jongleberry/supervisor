@@ -1,10 +1,12 @@
 import { parseArgs } from 'node:util'
-import { DEFAULT_FLAKE_CLOSE_AFTER } from '../config/defaults.js'
-import { ConfigError, loadConfig } from '../config/load.js'
+import { LedgerError, readLedger } from '../ci/ledger.js'
+import { scanRepository } from '../ci/scan.js'
+import { ConfigError } from '../config/load.js'
 import { discoverRetries, type RetryDiscovery } from '../flake/discover.js'
 import { flakeStatus, type FlakeStatus } from '../flake/status.js'
 import { FactsError, REPOSITORY } from '../policy/facts-gh.js'
 import { FLAG, TEXT, TEXTS } from '../state/context.js'
+import { ciSettings, heldNote } from './ci-cmd.js'
 import { FLAKE_HELP } from './flake-help.js'
 import type { CliIo } from './run.js'
 
@@ -14,21 +16,13 @@ const COUNT = /^[1-9]\d{0,2}$/
 
 class FlakeUsage extends Error {}
 
-async function threshold(flag: string | undefined, io: CliIo): Promise<number> {
-  if (flag !== undefined) {
-    if (!COUNT.test(flag)) {
-      throw new FlakeUsage(`--close-after '${flag}' must be a positive integer`)
-    }
-    return Number(flag)
+/** The `--close-after` flag as a count, or undefined when absent. */
+function closeAfter(flag: string | undefined): number | undefined {
+  if (flag === undefined) return undefined
+  if (!COUNT.test(flag)) {
+    throw new FlakeUsage(`--close-after '${flag}' must be a positive integer`)
   }
-  try {
-    return (await loadConfig(io.env, process.cwd())).config.flake.closeAfterGreenRuns
-  } catch (error) {
-    const cause = (error as { cause?: { code?: string } }).cause
-    // Only an unnamed config that is absent falls back; a named file that is missing is an error.
-    if (!io.env.SUPERVISOR_CONFIG && cause?.code === 'ENOENT') return DEFAULT_FLAKE_CLOSE_AFTER
-    throw error
-  }
+  return Number(flag)
 }
 
 const readNote = (status: { runsRead: number; truncated: boolean; excluded: number[] }) =>
@@ -96,19 +90,36 @@ async function runStatus(args: string[], io: CliIo): Promise<number> {
       return Number(id)
     })
     const json = values.json === true
+    const flagged = closeAfter(values['close-after'])
+    const settings = await ciSettings(io)
+    const limit = flagged ?? settings.loaded.config.flake.closeAfterGreenRuns
+    // The scan fills what the relay missed; a held scan leaves the ledger as it is.
+    const scan = await scanRepository({
+      dir: settings.dir,
+      repository,
+      run: io.runProcess,
+      now: io.now(),
+      retentionDays: settings.retentionDays,
+      floor: settings.rateLimitFloor,
+    })
+    if (scan.held) io.stderr(`supervisor flake status: ${heldNote(scan)}`)
+    const ledger = await readLedger(settings.dir)
     if (job === undefined) {
-      const found = await discoverRetries(io.runProcess, { repository, workflow, exclude })
+      const found = discoverRetries(ledger, { repository, workflow, exclude })
       io.stdout(json ? `${JSON.stringify(found)}\n` : describeRetries(found))
       return 0
     }
-    const limit = await threshold(values['close-after'], io)
     const query = { repository, workflow, job, threshold: limit, exclude }
-    const status = await flakeStatus(io.runProcess, query)
+    const status = flakeStatus(ledger, query)
     io.stdout(json ? `${JSON.stringify(status)}\n` : describe(status))
     return 0
   } catch (error) {
     const message = `supervisor flake status: ${(error as Error).message}\n`
-    if (error instanceof FactsError || error instanceof ConfigError) {
+    if (
+      error instanceof FactsError ||
+      error instanceof ConfigError ||
+      error instanceof LedgerError
+    ) {
       io.stderr(message)
       return 1
     }

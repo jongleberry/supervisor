@@ -1,5 +1,11 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { vi } from 'vitest'
+import { readLedger } from '../../src/ci/ledger.js'
+import { scanRepository } from '../../src/ci/scan.js'
 import type { CliIo } from '../../src/cli/run.js'
+import { makeLoop } from './loop.js'
 import type { ProcessResult, RunProcess } from '../../src/state/process.js'
 
 export interface FakeRun {
@@ -16,6 +22,8 @@ export interface FakeRun {
   earlier?: Array<{ job?: string; sha?: string; jobs?: Record<string, string> }>
   /** Every job's conclusion in the latest attempt, for discovery. */
   jobs?: Record<string, string>
+  /** The run's own conclusion; derived from its jobs when absent. */
+  conclusion?: string
 }
 
 export interface FakeHistory {
@@ -25,12 +33,12 @@ export interface FakeHistory {
   failOn?: string
   /** The default branch read prints empty (plain text, as real gh prints it). */
   branch?: string
-  /** Jobs are listed only on a later page: found only when the read paginates. */
-  jobsOnLaterPage?: boolean
+  /** Core calls the rate limit reports as left; default 5000. */
+  remaining?: number
 }
 
 export const SHA = 'a'.repeat(40)
-const PER_PAGE = 50
+const PER_PAGE = 100
 
 function ok(stdout: string): ProcessResult {
   return { code: 0, stdout, stderr: '' }
@@ -40,23 +48,35 @@ function lines(rows: unknown[]): ProcessResult {
   return ok(rows.map((row) => JSON.stringify(row)).join('\n'))
 }
 
-function jobLine(conclusion: string | null | undefined, sha: string): ProcessResult {
-  if (conclusion === undefined) return ok('')
-  return lines([{ conclusion, head_sha: sha }])
+function conclusionOf(item: FakeRun): string {
+  const all = [item.job, ...Object.values(item.jobs ?? {})]
+  if (all.some((job) => job === 'failure' || job === 'timed_out')) return 'failure'
+  return all.includes('cancelled') ? 'cancelled' : 'success'
 }
 
-/** Answers the `gh api` reads of `supervisor flake status` from a run history; records each call. */
+/** The jobs of one attempt as `gh` prints them: the target job `test`, then the named jobs. */
+function attemptJobs(job: string | null | undefined, named: Record<string, string> | undefined) {
+  const all: Record<string, string | null | undefined> = { ...named }
+  if (job !== undefined) all.test = job
+  return Object.entries(all).map(([name, value]) => ({
+    name,
+    conclusion: value === 'null' ? null : value,
+  }))
+}
+
+/** Answers the `gh api` reads of `supervisor ci scan` from a run history; records each call. */
 export function fakeGh(history: FakeHistory) {
   const calls: string[][] = []
   const all = [...history.main, ...(history.queue ?? [])]
   const run = vi.fn<RunProcess>(async (_command, args) => {
     calls.push(args)
-    const endpoint = args.find((arg) => arg.startsWith('repos/')) ?? ''
+    const endpoint = args.find((arg) => arg.startsWith('repos/')) ?? args[1] ?? ''
     if (history.failOn !== undefined && endpoint.includes(history.failOn)) {
       return { code: 1, stdout: '', stderr: 'HTTP 502: Bad Gateway' }
     }
+    if (endpoint === 'rate_limit') return ok(`${history.remaining ?? 5000}\n`)
     if (endpoint === 'repos/o/r') return history.branch === '' ? ok('\n') : ok('main\n')
-    const listing = /\/workflows\/ci\.yml\/runs\?(.*?)&status=completed&per_page=50&page=(\d+)/
+    const listing = /\/actions\/runs\?(.*?)&status=completed&created=.*&per_page=100&page=(\d+)/
     const listed = listing.exec(endpoint)
     if (listed) {
       const queued = listed[1] === 'event=merge_group'
@@ -69,54 +89,75 @@ export function fakeGh(history: FakeHistory) {
           head_sha: item.sha ?? SHA,
           run_attempt: item.attempt ?? 1,
           event: item.event ?? (queued ? 'merge_group' : 'push'),
+          conclusion: item.conclusion ?? conclusionOf(item),
+          branch: queued ? 'gh-readonly-queue/main/pr-1-abc' : 'main',
+          name: 'CI',
+          path: '.github/workflows/ci.yml',
           repo: item.repo ?? 'o/r',
-          at: item.at,
+          created: item.at,
+          updated: item.at,
         })),
       )
     }
-    const jobs = /runs\/(\d+)(?:\/attempts\/(\d+))?\/jobs\?/.exec(endpoint)
-    if (history.jobsOnLaterPage && jobs && !args.includes('--paginate')) return ok('')
+    const jobs = /runs\/(\d+)\/attempts\/(\d+)\/jobs\?/.exec(endpoint)
     const item = all.find((candidate) => candidate.id === Number(jobs?.[1]))
     if (!jobs || !item) return { code: 1, stdout: '', stderr: `unexpected ${endpoint}` }
+    const latest = Number(jobs[2]) === (item.attempt ?? 1)
     const earlier = item.earlier?.[Number(jobs[2]) - 1]
-    const sha = (jobs[2] === undefined ? item.sha : earlier?.sha) ?? item.sha ?? SHA
-    if (!args.at(-1)!.includes('select(')) {
-      // Discovery: every job of the attempt, as `{name, conclusion, head_sha}`.
-      const named = jobs[2] === undefined ? item.jobs : earlier?.jobs
-      return lines(
-        Object.entries(named ?? {}).map(([name, value]) => ({
-          name,
-          conclusion: value === 'null' ? null : value,
-          head_sha: sha,
-        })),
-      )
-    }
-    return jobLine(jobs[2] === undefined ? item.job : earlier?.job, sha)
+    const sha = (latest ? item.sha : earlier?.sha) ?? item.sha ?? SHA
+    const named = latest
+      ? attemptJobs(item.job, item.jobs)
+      : attemptJobs(earlier?.job, earlier?.jobs)
+    return lines(named.map((job) => ({ ...job, head_sha: sha, completed: item.at })))
   })
   return { run, calls }
 }
 
-export function flakeIo(history: FakeHistory, env: Record<string, string | undefined> = {}) {
+/** An io whose config names a fresh state directory; clean up with `cleanupLoops`. */
+export async function flakeIo(history: FakeHistory, env: Record<string, string | undefined> = {}) {
   const out: string[] = []
   const err: string[] = []
   const gh = fakeGh(history)
+  const loop = await makeLoop()
   const io: CliIo = {
-    env,
+    env: { ...loop.env, ...env },
     stdout: (text) => out.push(text),
     stderr: (text) => err.push(text),
     startMcp: vi.fn(async () => undefined),
     runProcess: gh.run,
     shepherdStatus: vi.fn(),
-    now: () => new Date(0),
+    now: () => new Date('2026-11-02T00:00:00Z'),
   }
-  return { io, gh, stdout: () => out.join(''), stderr: () => err.join('') }
+  return { io, gh, loop, stdout: () => out.join(''), stderr: () => err.join('') }
+}
+
+/** Scan the history into a fresh ledger; the ledger and the scan result. */
+export async function scanned(history: FakeHistory, floor = 1000) {
+  const dir = await mkdtemp(join(tmpdir(), 'ci-ledger-'))
+  tempDirs.push(dir)
+  const gh = fakeGh(history)
+  const scan = await scanRepository({
+    dir,
+    repository: 'o/r',
+    run: gh.run,
+    now: new Date('2026-11-02T00:00:00Z'),
+    retentionDays: 14,
+    floor,
+  })
+  return { dir, gh, scan, ledger: await readLedger(dir) }
+}
+
+const tempDirs: string[] = []
+
+export async function cleanupScans(): Promise<void> {
+  while (tempDirs.length > 0) await rm(tempDirs.pop()!, { recursive: true, force: true })
 }
 
 /** `count` runs, newest first, ids descending from `top`, all green unless `job` says otherwise. */
-export function runs(count: number, top: number, job = 'success'): FakeRun[] {
+export function runs(count: number, top: number, job = 'success', stepMs = 3_600_000): FakeRun[] {
   return Array.from({ length: count }, (_, i) => ({
     id: top - i,
-    at: new Date(Date.UTC(2026, 10, 1) - i * 3_600_000).toISOString(),
+    at: new Date(Date.UTC(2026, 10, 1) - i * stepMs).toISOString(),
     job,
   }))
 }

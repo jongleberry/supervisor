@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { discoverRetries } from '../src/flake/discover.js'
 import { flakeStatus, type FlakeQuery } from '../src/flake/status.js'
-import { fakeGh, runs, type FakeRun } from './helpers/flake.js'
+import { cleanupScans, runs, scanned, type FakeRun } from './helpers/flake.js'
+
+afterEach(cleanupScans)
 
 const query: FlakeQuery = {
   repository: 'o/r',
@@ -27,8 +29,8 @@ describe('flake status ignores runs that are not the repository own', () => {
       { id: 500, at: '2026-11-20T00:00:00.000Z', job: 'failure', ...fork },
       { id: 501, at: '2026-11-21T00:00:00.000Z', job: 'success', ...fork },
     )
-    const gh = fakeGh({ main: history })
-    const status = await flakeStatus(gh.run, query)
+    const { gh, ledger } = await scanned({ main: history })
+    const status = flakeStatus(ledger, query)
     expect(status).toMatchObject({ greenRunsSince: 3, closable: true })
     expect(status.lastFailure?.runId).toBe(97)
     expect(status.runsRead).toBe(history.length - 2)
@@ -41,14 +43,14 @@ describe('flake status ignores runs that are not the repository own', () => {
       { id: 500, at: '2026-11-20T00:00:00.000Z', job: 'failure', event: 'pull_request' },
       { id: 501, at: '2026-11-21T00:00:00.000Z', job: 'failure', repo: 'someone/r' },
     )
-    const status = await flakeStatus(fakeGh({ main: history }).run, query)
+    const status = flakeStatus((await scanned({ main: history })).ledger, query)
     expect(status).toMatchObject({ greenRunsSince: 4, lastFailure: null, lastFailureAt: null })
   })
 
   it('matches the repository name regardless of case and exposes lastFailureAt', async () => {
     const history = afterFailure(1)
     history[0] = { ...history[0]!, repo: 'O/R' }
-    const status = await flakeStatus(fakeGh({ main: history }).run, query)
+    const status = flakeStatus((await scanned({ main: history })).ledger, query)
     expect(status.greenRunsSince).toBe(1)
     expect(status.lastFailureAt).toBe(status.lastFailure?.at)
     expect(status.lastFailureAt).toBe('2026-10-31T23:00:00.000Z')
@@ -71,11 +73,8 @@ describe('flake discovery ignores runs that are not the repository own', () => {
       ...retry,
     })
     history.unshift({ id: 501, at: '2026-11-21T00:00:00.000Z', ...retry })
-    const found = await discoverRetries(fakeGh({ main: history }).run, {
-      repository: 'o/r',
-      workflow: 'ci.yml',
-      exclude: [],
-    })
+    const { ledger } = await scanned({ main: history })
+    const found = discoverRetries(ledger, { repository: 'o/r', workflow: 'ci.yml', exclude: [] })
     expect(found.jobs).toEqual([
       {
         job: 'test',

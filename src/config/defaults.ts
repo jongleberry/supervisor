@@ -26,6 +26,10 @@ export const DEFAULT_SWEEP_CAP = { issues: 10, dispatches: 5 } as const
 /** Green runs since a flake's last occurrence at which its issue may close. */
 export const DEFAULT_FLAKE_CLOSE_AFTER = 20
 
+/** Days a CI ledger row is kept, and the core REST calls that must remain before a scan runs. */
+export const DEFAULT_CI_RETENTION_DAYS = 14
+export const DEFAULT_CI_RATE_LIMIT_FLOOR = 1000
+
 /** A leading `~/` (or a bare `~`) means the home directory. */
 export function expandHome(value: string): string {
   if (value === '~') {
@@ -45,6 +49,7 @@ export function applyDefaults(raw: SupervisorConfig): LoopConfig {
     sweepCap,
     labels,
     flake,
+    ci,
     mergeAuthority,
     ...rest
   } = raw
@@ -89,5 +94,9 @@ export function applyDefaults(raw: SupervisorConfig): LoopConfig {
       ...wait,
     },
     flake: { closeAfterGreenRuns: flake?.closeAfterGreenRuns ?? DEFAULT_FLAKE_CLOSE_AFTER },
+    ci: {
+      retentionDays: ci?.retentionDays ?? DEFAULT_CI_RETENTION_DAYS,
+      rateLimitFloor: ci?.rateLimitFloor ?? DEFAULT_CI_RATE_LIMIT_FLOOR,
+    },
   }
 }

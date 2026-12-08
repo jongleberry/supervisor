@@ -384,7 +384,8 @@ is confirmed live, else list it as unowned) and classifying a failed-checks ejec
 of its `merge_group` run (see Ejected PR in failures). Only for unowned failures: group, dedupe against fixes in flight, diagnose, and
 file or delegate flakes. Also discover retry-only flakes
 (see [Finding retry-only flakes](../supervisor-loop/references/failures.md#finding-failures)): per
-repository, run `supervisor flake status` on its CI workflow without `--job`, and file or update a
+repository, run `supervisor ci scan <owner>/<repo>` once, then `supervisor flake status` on its CI
+workflow without `--job` (it reads the ledger the scan filled), and file or update a
 flake issue for each job it lists. Skip run
 ids already in `handledFailures`, and record every handled run (in a `report` repository, none).
 
@@ -402,7 +403,7 @@ merged fix no longer counts as an owner. A newer claim or an open fix PR still c
 normal owner check, so do not dispatch again while a new fixer is working; with none, dispatch a
 new fixer (the new PR uses `Part of #N`). Otherwise run `supervisor flake status` (see
 [Closing a flake issue](../supervisor-loop/references/failures.md#handling-a-failure)) and close the
-issue only when it reports `closable`; it is read-only and stores nothing.
+issue only when it reports `closable`; it only reads the ledger that `supervisor ci scan` and the relay fill.
 
 - **Stale runs (optional, on by default):** unless `staleRuns` is `false` in the configuration, on
   every full sweep (never a `--dry-run` sweep, never a `report` scope), for each repository, run the
