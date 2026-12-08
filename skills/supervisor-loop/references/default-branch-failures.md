@@ -77,9 +77,15 @@ failing test? Give it only:
 - the PR's diff;
 - the failing test file;
 - the root cause analysis;
-- the plan the PR ran with, when CI uploaded one, or the output of
-  `no-mistakes tests plan --base <PR base SHA> --head <PR head SHA> --json` run in a detached
-  checkout.
+- the plan the PR ran with, when CI uploaded one, or else a replay of it (below).
+
+**Replaying a plan.** Run `no-mistakes tests plan <framework> --base <base> --head <head> --json`
+from a detached checkout at `<head>`, once per framework (`vitest`, `playwright`). For a squash
+merge, `<head>` is the merge commit and `<base>` its parent. The planner reads the dependency graph
+and its config from the working tree, so a checkout at any other commit gives a wrong plan. For
+example, a test file the PR added is missing from it. The failing test was selected when it
+appears as a `selected_tests[].test_file`, or when `fallback_triggered` is `true`, which means the
+full suite ran.
 
 It answers `missed`, `not missed` (the failure did not depend on the diff, as a flake that predates
 it), or `unknown`, with a reason. Add a `Test-plan verdict: <answer>` line with the reason to the
@@ -108,8 +114,8 @@ Each full sweep runs these, in Phase G:
   the run, and hand the fix out again. Flakes already get this check through `supervisor flake status` (see
   [A fix that failed](failures.md#handling-a-failure)).
 - **Planner fix check.** When a planner-miss issue in the planner's repository is closed as
-  completed, replay the plan for the PR that caused the miss with the installed planner (the
-  command above). If the plan now selects the failing test, record that on the coordinating issue.
+  completed, replay the plan for the PR that caused the miss with the installed planner (see
+  [Replaying a plan](#did-the-test-plan-miss-it)). If the plan now selects the failing test, record that on the coordinating issue.
   If it does not, file a new planner issue that links to the closed one, with a fresh summary: the
   replayed plan, the failing test it still leaves out, and what the earlier fix covered.
 - **Miss-rate report.** In the first full sweep of each week (UTC), when `lastSweepAt` falls in an
