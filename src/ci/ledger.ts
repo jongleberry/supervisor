@@ -29,8 +29,10 @@ export interface RepoScan {
   /** Creation time of the newest run the scan finished with; the next scan resumes near it. */
   cursor: string
   branch: string
-  /** True when older runs than the page cap let the scan read were left out. */
+  /** True while runs the page cap left out may still be inside the retention window. */
   truncated: boolean
+  /** Creation time of the oldest run a capped scan listed: older runs than this were left out. */
+  incompleteBefore?: string | undefined
   /** Workflow file name to workflow name, as the run listing shows them. */
   workflows: Record<string, string>
   /** `runId:attempt` of each run attempt this scan has read; it never reads one twice. */
@@ -86,12 +88,28 @@ export function addRows(ledger: Ledger, rows: LedgerRow[]): number {
   return added
 }
 
-/** Drop rows older than the retention window, then the oldest beyond `MAX_ROWS`. */
+/**
+ * Drop whole runs older than the retention window, then the oldest whole runs beyond `MAX_ROWS`.
+ * A run is kept or dropped with all its attempts: dropping only a failed attempt would leave its
+ * retry looking like a clean pass.
+ */
 export function prune(ledger: Ledger, now: Date, retentionDays: number): void {
   const oldest = new Date(now.getTime() - retentionDays * 86_400_000).toISOString()
-  const kept = ledger.rows.filter((row) => row.completedAt >= oldest)
-  kept.sort((a, b) => a.completedAt.localeCompare(b.completedAt))
-  ledger.rows = kept.slice(-MAX_ROWS)
+  const runs = new Map<string, { newest: string; rows: LedgerRow[] }>()
+  for (const row of ledger.rows) {
+    const key = `${row.repository}\t${row.runId}`
+    const run = runs.get(key) ?? { newest: row.completedAt, rows: [] }
+    run.rows.push(row)
+    if (row.completedAt > run.newest) run.newest = row.completedAt
+    runs.set(key, run)
+  }
+  const ordered = [...runs.values()]
+    .filter((run) => run.newest >= oldest)
+    .sort((a, b) => a.newest.localeCompare(b.newest))
+  let total = ordered.reduce((sum, run) => sum + run.rows.length, 0)
+  let first = 0
+  while (total > MAX_ROWS && first < ordered.length - 1) total -= ordered[first++]!.rows.length
+  ledger.rows = ordered.slice(first).flatMap((run) => run.rows)
 }
 
 /**

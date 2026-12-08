@@ -7,6 +7,7 @@ import {
   updateLedger,
   type Ledger,
   type LedgerRow,
+  type RepoScan,
 } from './ledger.js'
 import { coreRemaining, defaultBranch, listRuns, readAttemptJobs, type ListedRun } from './rest.js'
 
@@ -62,6 +63,11 @@ function rowOf(item: ListedRun, fields: Partial<LedgerRow>): LedgerRow {
   }
 }
 
+/** The boundary a stored scan left open; a scan stored before boundaries existed has its cursor. */
+function storedGap(scan: RepoScan): string | undefined {
+  return scan.incompleteBefore ?? (scan.truncated ? scan.cursor : undefined)
+}
+
 /**
  * The sweep backstop of the CI ledger. Reads `gh api rate_limit` (free) first and holds below the
  * floor. Otherwise lists completed runs of the default branch and the merge queue created since
@@ -106,7 +112,20 @@ export async function scanRepository(
   const byId = new Map(sources.flatMap((source) => source.runs).map((item) => [item.id, item]))
   const listed = [...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   result.runsListed = listed.length
-  result.truncated = sources.some((source) => source.more)
+  // Runs older than the oldest one a full last page reached were left out. That gap stays open,
+  // and the answer incomplete, until it ages out of the retention window: a later scan that only
+  // re-lists the overlap does not read it.
+  const cutoff = new Date(now.getTime() - options.retentionDays * 86_400_000).toISOString()
+  const omitted = sources
+    .filter((source) => source.more)
+    .map((source) => source.runs.map((item) => item.createdAt).sort()[0] ?? second(now))
+  const gap = (stored: RepoScan | undefined, own: string[]) =>
+    [...own, ...(stored === undefined ? [] : [storedGap(stored)])]
+      .filter((time): time is string => time !== undefined && time >= cutoff)
+      .sort()
+      .at(-1)
+  const mine = gap(previous, omitted)
+  result.truncated = mine !== undefined
 
   const read = new Set(previous?.scannedAttempts ?? [])
   const attemptId = (id: number, attempt: number) => `${id}:${attempt}`
@@ -147,10 +166,14 @@ export async function scanRepository(
   }
   const commit = (current: Ledger) => {
     const scannedAttempts = [...read].slice(-MAX_SCANNED)
+    // A scan that ran meanwhile may have left a gap this one never saw: merge under the lock.
+    const incompleteBefore = gap(current.scans[repository], mine === undefined ? [] : [mine])
+    result.truncated = incompleteBefore !== undefined
     current.scans[repository] = {
       cursor,
       branch,
       truncated: result.truncated,
+      incompleteBefore,
       workflows,
       scannedAttempts,
     }

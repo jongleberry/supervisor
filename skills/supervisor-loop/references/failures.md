@@ -173,8 +173,8 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   `sweepCap.dispatches`) for any that lost it. Delegation rules still route an area to its named
   session.
 - **A fix that failed.** Read the merged fix PR's `mergedAt` and run `supervisor flake status
-  --json` for the job. If `lastFailureAt` is later than `mergedAt`, the job failed or passed on
-  retry after the fix: the fix did not work. Comment once on the issue with that run id and
+  --json` for the job. If `lastFailureAt` is later than `mergedAt` (it is when the job's failing attempt completed), and the occurrence's `headSha` contains the fix commit, the job failed or passed on
+  retry after the fix: the fix did not work. A run on an older `headSha` that merely finished after the merge did not test the fix. Comment once on the issue with that run id and
   `lastFailure.kind`, and stop counting that old merged fix as an owner. Then run the normal owner
   check: a newer claim or an open fix PR still counts, so a sweep does not dispatch again while a
   new fixer is working. Only if none exists, dispatch a new fixer (within `sweepCap.dispatches`).

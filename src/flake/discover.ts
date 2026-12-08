@@ -29,13 +29,18 @@ export function discoverRetries(ledger: Ledger, query: RetryQuery): RetryDiscove
         .filter((row) => row.conclusion === 'success' && row.job !== ALL_JOBS)
         .map((row) => [row.job, row.headSha]),
     )
-    for (const [attempt, rows] of item.attempts) {
+    for (const [attempt, rows] of [...item.attempts].sort(([a], [b]) => b - a)) {
       if (attempt >= item.latest) continue
       for (const earlier of rows.filter((row) => failed(row))) {
         if (passed.get(earlier.job) !== earlier.headSha) continue
         passed.delete(earlier.job)
         const list = found.get(earlier.job) ?? []
-        list.push({ runId: item.runId, at: item.at, kind: 'pass-on-retry' })
+        list.push({
+          runId: item.runId,
+          at: earlier.completedAt,
+          kind: 'pass-on-retry',
+          headSha: earlier.headSha,
+        })
         found.set(earlier.job, list)
       }
     }
@@ -44,7 +49,10 @@ export function discoverRetries(ledger: Ledger, query: RetryQuery): RetryDiscove
   return {
     repository: query.repository,
     workflow: query.workflow,
-    jobs: jobs.map(([job, passOnRetry]) => ({ job, passOnRetry })),
+    jobs: jobs.map(([job, passOnRetry]) => ({
+      job,
+      passOnRetry: passOnRetry.sort((a, b) => b.at.localeCompare(a.at)),
+    })),
     excluded,
     runsRead: counted.length,
     truncated,
