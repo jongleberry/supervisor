@@ -57,10 +57,15 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
        `gh api --method DELETE 'repos/<owner>/<repo>/issues/<N>/labels/<label>'` (quote the path, and
        URL-encode `<label>` when it has a space or other reserved character), then add it, so the
        label trigger fires for this head. Skip a PR that carries `final-review:in-progress`: that
-       review is running, and code-reviewer reruns it for a newer head. A `final-review:approved`
-       label is not a reason to skip: a label carries no head, so after a push it is stale. The
-       label carries no depth; the reviewer picks its own, so `nextStep.depth` reaches it only by
-       the session message.
+       review is running, and code-reviewer reruns it for a newer head. Approval is the reviewer
+       bot's Approve review of the head plus a `Final Code Review` check on that head that
+       completed with `success`; no label records it. The label carries no depth; the reviewer
+       picks its own, so `nextStep.depth` reaches it only by the session message.
+     - **Declined:** a `Final Code Review` check at `action_required` with a decline comment means
+       code-reviewer refused the PR: it has merge conflicts, its stack is not based on the default
+       branch, or its base is not the default branch and it is not in a native GitHub stack.
+       Resolve that cause (rebase, or fix the base), then request the review again on the new
+       head. Re-adding the label alone changes nothing.
      - **Session (fallback):** message the final reviewer's session (the `code-reviewer` loop
        session) with the PR, head and `nextStep.depth`, or run
        `code-reviewer run --repo <repo> --pr <n>`.
