@@ -102,14 +102,16 @@ Each full sweep runs these, in Phase G:
   one escalation, deduped through `escalations` under the same key. A fixer that is no longer live
   loses the fix: hand it to the next one under [Who fixes it](#who-fixes-it).
 - **Fix quality.** When a fix PR has merged and the same test file fails on the default branch
-  within 7 days of `mergedAt`, the fix did not work. Reopen the coordinating issue, or comment on it
-  when it is still open. Say that the root cause analysis was wrong, link the run, and hand the
-  fix out again. Flakes already get this check through `supervisor flake status` (see
+  within 7 days of `mergedAt`, the fix did not work. If the coordinating issue is still open,
+  comment on it. If it is closed, file a new one that links to it, with a fresh summary: the new
+  failure, what the earlier fix changed, and why the earlier root cause analysis did not hold. Link
+  the run, and hand the fix out again. Flakes already get this check through `supervisor flake status` (see
   [A fix that failed](failures.md#handling-a-failure)).
 - **Planner fix check.** When a planner-miss issue in the planner's repository is closed as
   completed, replay the plan for the PR that caused the miss with the installed planner (the
   command above). If the plan now selects the failing test, record that on the coordinating issue.
-  If it does not, reopen the planner issue with the replayed plan.
+  If it does not, file a new planner issue that links to the closed one, with a fresh summary: the
+  replayed plan, the failing test it still leaves out, and what the earlier fix covered.
 - **Miss-rate report.** In the first full sweep of each week (UTC), when `lastSweepAt` falls in an
   earlier week, report per repository for the previous 7 days:
   - the default-branch test failures;
