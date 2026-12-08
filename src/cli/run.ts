@@ -4,6 +4,7 @@ import type { ShepherdStack } from '../state/merge-stack.js'
 import { runProcess, type RunProcess } from '../state/process.js'
 import { runAuthCommand } from './auth-cmd.js'
 import { validateConfigFile } from './config-validate.js'
+import { runCiCommand } from './ci-cmd.js'
 import { runDiffCheck } from './diff-check-cmd.js'
 import { runFlakeCommand } from './flake-cmd.js'
 import { runGitLocksCommand } from './git-locks-cmd.js'
@@ -82,9 +83,12 @@ Commands:
                                        Scan a PR diff for always-human and flake-fix trade-off hits
   diff-check --diff <file>             Scan a unified diff file the same way
   flake status <owner>/<repo> --workflow <f> [--job <n>] [--exclude-run <id>]... [--json]
-                                       Compute a flaky job's status live from CI history: green runs since
-                                       its last failure or pass-on-retry, and whether it may close;
+                                       Scan, then read a flaky job's status from the CI ledger: green runs
+                                       since its last failure or pass-on-retry, and whether it may close;
                                        without --job, the jobs that passed on retry
+  ci ingest [--json]                   Append relay workflow_job events to the CI ledger
+  ci scan <owner>/<repo> [--floor <n>] [--json]
+                                       Fill the CI ledger from run history, holding when quota is low
   prepush [--range <a>..<b>]         Scan outgoing commits for private names, emails, hostnames
   prepush install                      Install the git pre-push hook
   state <subcommand> [options]         Update the loop's state.json (see: supervisor state --help)
@@ -134,6 +138,22 @@ async function runConfigCommand(args: string[], io: CliIo): Promise<number> {
   return 1
 }
 
+/** The commands that take only their arguments and the io. */
+const COMMANDS = new Map<string, (args: string[], io: CliIo) => Promise<number>>([
+  ['auth', runAuthCommand],
+  ['policy', runPolicyCommand],
+  ['diff-check', runDiffCheck],
+  ['ci', runCiCommand],
+  ['flake', runFlakeCommand],
+  ['prepush', runPrepushCommand],
+  ['state', runStateCommand],
+  ['wait', runWaitCommand],
+  ['preflight', runPreflightCommand],
+  ['repos', runReposCommand],
+  ['git-locks', runGitLocksCommand],
+  ['pr', runPrCommand],
+])
+
 export async function runCli(argv: string[], io: CliIo = defaultCliIo): Promise<number> {
   const [command, ...rest] = argv
   if (!command) {
@@ -148,44 +168,15 @@ export async function runCli(argv: string[], io: CliIo = defaultCliIo): Promise<
     io.stdout(`${getVersion()}\n`)
     return 0
   }
-  if (command === 'auth') {
-    return await runAuthCommand(rest, io)
+  const handler = COMMANDS.get(command)
+  if (handler) {
+    return await handler(rest, io)
   }
   if (command === 'config') {
     return await runConfigCommand(rest, io)
   }
-  if (command === 'policy') {
-    return await runPolicyCommand(rest, io)
-  }
-  if (command === 'diff-check') {
-    return await runDiffCheck(rest, io)
-  }
-  if (command === 'flake') {
-    return await runFlakeCommand(rest, io)
-  }
-  if (command === 'prepush') {
-    return await runPrepushCommand(rest, io)
-  }
-  if (command === 'state') {
-    return await runStateCommand(rest, io)
-  }
-  if (command === 'wait') {
-    return await runWaitCommand(rest, io)
-  }
   if (command === 'stop' || command === 'resume') {
     return await runStopCommand(command, rest, io)
-  }
-  if (command === 'preflight') {
-    return await runPreflightCommand(rest, io)
-  }
-  if (command === 'repos') {
-    return await runReposCommand(rest, io)
-  }
-  if (command === 'git-locks') {
-    return await runGitLocksCommand(rest, io)
-  }
-  if (command === 'pr') {
-    return await runPrCommand(rest, io)
   }
   if (command === 'mcp') {
     if (rest.length > 0) {

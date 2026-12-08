@@ -47,9 +47,12 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   `repository_dispatch` runs. Runs of the dependency bot's own update job are not ordinary
   failures: route them to [Dependency-bot update job failed](#dependency-bot-update-job-failed).
 - **Finding retry-only flakes:** a flake that passes on retry never ejects a PR or fails a
-  default-branch run, so nothing above finds it. Once per sweep, per repository, run
+  default-branch run, so nothing above finds it. Once per sweep, run `supervisor ci ingest`
+  (it appends the relay's `workflow_job` events to the CI ledger); then, per repository, run
+  `supervisor ci scan <owner>/<repo>` (it fills the CI ledger from run history, and holds with one
+  line when the rate limit is under its floor), then
   `supervisor flake status <owner>/<repo> --workflow <file> --json` without `--job`. It reads the
-  same capped window of runs and lists each job with a pass-on-retry and its run ids; it says
+  ledger and lists each job with a pass-on-retry and its run ids; it says
   nothing about closing. Read the workflow file name live, never from config: the workflow whose
   file has a `merge_group` trigger, else the workflow behind the default branch's required status
   check (from its rules or branch protection, matched to the workflow that defines that job). A
@@ -178,8 +181,10 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   The new fix PR uses `Part of #N` again. If `lastFailureAt` is null or not
   later than `mergedAt`, the issue stays owned and waits on the threshold.
 - **Closing a flake issue.** After a fix PR merges, run
-  `supervisor flake status <owner>/<repo> --workflow <file> --job <name>`. It computes the answer
-  live from the default branch's and merge queue's run history and stores nothing. Close the issue
+  `supervisor flake status <owner>/<repo> --workflow <file> --job <name>`. It scans the repository
+  into the CI ledger, then reads the answer from the default branch's and merge queue's runs
+  there; the sweep's `supervisor ci scan` has already done that scan, so it adds only new runs.
+  Close the issue
   when it reports `closable`: the green runs since the job's last occurrence reached
   `flake.closeAfterGreenRuns` (default `20`, see [config](config.md#other-keys)). Before then, the
   issue stays open and nothing else is recorded. A pass-on-retry (a run whose latest attempt passed

@@ -1,12 +1,5 @@
-import type { RunProcess } from '../state/process.js'
-import {
-  defaultBranch,
-  listRuns,
-  MAX_RUNS,
-  readJob,
-  type JobResult,
-  type WorkflowRun,
-} from './fetch.js'
+import type { Ledger } from '../ci/ledger.js'
+import { failed, jobRow, workflowRuns, type LedgerRun } from '../ci/runs.js'
 
 export interface FlakeQuery {
   repository: string
@@ -42,68 +35,48 @@ export interface FlakeStatus {
   /** The excluded run ids that were in the runs read. */
   excluded: number[]
   runsRead: number
-  /** True when older runs exist than the cap let this read: the window is a lower bound. */
+  /** True when older runs exist than the last scan's page cap let it read: the window is a lower bound. */
   truncated: boolean
-}
-
-const FAILED = new Set(['failure', 'timed_out'])
-
-export function failed(job: JobResult | undefined): boolean {
-  return FAILED.has(job?.conclusion ?? '')
+  /** Why this answer may be missing newer runs, so `closable` is withheld; null when complete. */
+  incomplete: string | null
 }
 
 /** How one run counts toward the job: a green run, an occurrence, or nothing. */
-async function classify(
-  run: RunProcess,
-  repository: string,
-  job: string,
-  item: WorkflowRun,
-): Promise<'green' | OccurrenceKind | 'none'> {
-  const base = `repos/${repository}/actions/runs/${item.id}`
-  const latest = await readJob(run, `${base}/jobs`, job)
+function classify(run: LedgerRun, job: string): 'green' | OccurrenceKind | 'none' {
+  const latest = jobRow(run, job)
   if (failed(latest)) return 'failure'
   if (latest?.conclusion !== 'success') return 'none'
   // A pass after an earlier failed attempt of the same commit passed on retry.
-  for (let attempt = 1; attempt < item.attempt; attempt++) {
-    const earlier = await readJob(run, `${base}/attempts/${attempt}/jobs`, job)
+  for (const [attempt, rows] of run.attempts) {
+    if (attempt >= run.latest) continue
+    const earlier = rows.find((row) => row.job === job)
     if (failed(earlier) && earlier?.headSha === latest.headSha) return 'pass-on-retry'
   }
   return 'green'
 }
 
-/** Runs of the workflow on the default branch and in the merge queue, newest first, capped. */
-export async function recentRuns(
-  run: RunProcess,
-  query: Pick<FlakeQuery, 'repository' | 'workflow'>,
-) {
-  const branch = await defaultBranch(run, query.repository)
-  const filters = [`branch=${encodeURIComponent(branch)}`, 'event=merge_group']
-  const sources = []
-  for (const filter of filters) {
-    sources.push(await listRuns(run, query.repository, query.workflow, filter))
-  }
-  const byId = new Map(sources.flatMap((source) => source.runs).map((item) => [item.id, item]))
-  const all = [...byId.values()].sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+/** Runs of the workflow, split into those counted and the ids the caller excluded. */
+export function countedRuns(ledger: Ledger, query: Omit<FlakeQuery, 'job' | 'threshold'>) {
+  const runs = workflowRuns(ledger, query.repository, query.workflow)
+  const skip = new Set(query.exclude)
   return {
-    runs: all.slice(0, MAX_RUNS),
-    truncated: all.length > MAX_RUNS || sources.some((source) => source.more),
+    excluded: runs.filter((item) => skip.has(item.runId)).map((item) => item.runId),
+    counted: runs.filter((item) => !skip.has(item.runId)),
+    truncated: ledger.scans[query.repository]?.truncated ?? false,
   }
 }
 
-/** Flake status of one job, computed live from run history; nothing is stored. */
-export async function flakeStatus(run: RunProcess, query: FlakeQuery): Promise<FlakeStatus> {
-  const { runs, truncated } = await recentRuns(run, query)
-  const skip = new Set(query.exclude)
-  const excluded = runs.filter((item) => skip.has(item.id)).map((item) => item.id)
-  const counted = runs.filter((item) => !skip.has(item.id))
+/** Flake status of one job, read from the ledger; run `supervisor ci scan` first to fill it. */
+export function flakeStatus(ledger: Ledger, query: FlakeQuery): FlakeStatus {
+  const { excluded, counted, truncated } = countedRuns(ledger, query)
   const passOnRetry: Occurrence[] = []
   let lastFailure: Occurrence | null = null
   let greenRunsSince = 0
   for (const item of counted) {
-    const outcome = await classify(run, query.repository, query.job, item)
+    const outcome = classify(item, query.job)
     if (outcome === 'green' && lastFailure === null) greenRunsSince++
     if (outcome === 'failure' || outcome === 'pass-on-retry') {
-      const occurrence = { runId: item.id, at: item.startedAt, kind: outcome }
+      const occurrence = { runId: item.runId, at: item.at, kind: outcome }
       lastFailure ??= occurrence
       if (outcome === 'pass-on-retry') passOnRetry.push(occurrence)
     }
@@ -121,5 +94,6 @@ export async function flakeStatus(run: RunProcess, query: FlakeQuery): Promise<F
     excluded,
     runsRead: counted.length,
     truncated,
+    incomplete: null,
   }
 }

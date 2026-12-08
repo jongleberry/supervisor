@@ -1,12 +1,15 @@
 import { DEFAULT_FLAKE_CLOSE_AFTER } from '../config/defaults.js'
-import { MAX_RUNS } from '../flake/fetch.js'
 
 export const FLAKE_HELP = `Usage: supervisor flake status <owner>/<repo> --workflow <file> [--job <name>]
                               [--exclude-run <id>]... [--close-after <n>] [--json]
 
-Computes flake status live from GitHub Actions run history and stores nothing. Reads the runs of
-one workflow on the default branch and in the merge queue (merge_group runs) with "gh api" GET
-requests, newest first, at most ${MAX_RUNS} runs in all.
+Reads flake status from the CI job-outcome ledger (<stateDir>/ci-ledger.json). It first runs
+"supervisor ci scan" for the repository, which lists new runs of the default branch and the merge
+queue and reads jobs only for runs the ledger lacks, and holds below the rate-limit floor (it says
+so on stderr and reads the ledger as it is). Relay events filled by "supervisor ci ingest" are in
+the same ledger. The workflow is matched by its name, which the scan maps from the file name. The
+config's stateDir holds the ledger; with no stateDir, or no config at all, the scan fills a ledger
+kept in memory for this one call and nothing is stored.
 
 With --job: the status of one flaky job. Reports the time of the last occurrence (a failed run, or a
 pass-on-retry), the green runs since it, whether that count has reached the close threshold, and
@@ -16,7 +19,7 @@ threshold. With no occurrence in the runs read, the count is every green run rea
 
 Without --job: discovery. Reports every job of the workflow that had a pass-on-retry in the runs
 read, with its occurrences, so a flake that never ejected a PR is found. It says nothing about
-closing, so --close-after is a usage error. Only re-run runs are read (a first attempt cannot be a
+closing, so --close-after is a usage error. Only re-run runs are looked at (a first attempt cannot be a
 retry).
 
 Infrastructure outages: this command has no outage feed. Check the provider's status page (the
@@ -24,13 +27,12 @@ service-status skill) for the failure time and pass the coinciding runs with --e
 are left out of every count.
 
 The threshold is flake.closeAfterGreenRuns in the config ($SUPERVISOR_CONFIG, else
-.supervisor.json in the current directory; ${DEFAULT_FLAKE_CLOSE_AFTER} when no config is named and
-that file is absent), unless --close-after is given. A named config file that is missing, unreadable
-or invalid is an error.
+.supervisor.json in the current directory; default ${DEFAULT_FLAKE_CLOSE_AFTER}), unless --close-after is given. A
+named config file that is missing, unreadable or invalid is an error.
 
 Exit codes:
   0  Reported (closable or not: read "closable")
-  1  A gh call failed, or the config is unreadable
+  1  A gh call failed, or the config or ledger is unreadable
   2  Usage error
 
 Options:

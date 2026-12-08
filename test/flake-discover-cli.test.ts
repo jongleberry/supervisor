@@ -1,17 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { runCli } from '../src/cli/run.js'
 import { flakeIo, runs } from './helpers/flake.js'
+import { cleanupLoops } from './helpers/loop.js'
 
-const BASE = ['flake', 'status', 'o/r', '--workflow', 'ci.yml', '--job', 'test']
+afterEach(cleanupLoops)
 
-describe('supervisor flake status discovery and config', () => {
-  it('exits 1 when the config named by $SUPERVISOR_CONFIG does not exist', async () => {
-    const t = flakeIo({ main: runs(3, 10) }, { SUPERVISOR_CONFIG: '/nonexistent/supervisor.json' })
-    expect(await runCli(BASE, t.io)).toBe(1)
-    expect(t.stderr()).toContain('supervisor flake status: supervisor config /nonexistent/')
-    expect(t.stdout()).toBe('')
-  })
-
+describe('supervisor flake status discovery', () => {
   it('lists only the jobs that passed on retry when --job is omitted', async () => {
     const main = runs(4, 10)
     main[0] = {
@@ -32,7 +26,7 @@ describe('supervisor flake status discovery and config', () => {
       jobs: { lint: 'failure', unfinished: 'null' },
       earlier: [{ jobs: { lint: 'failure' } }],
     }
-    const t = flakeIo({ main })
+    const t = await flakeIo({ main })
     expect(await runCli(['flake', 'status', 'o/r', '--workflow', 'ci.yml', '--json'], t.io)).toBe(0)
     const found = JSON.parse(t.stdout())
     expect(found.jobs.map((item: { job: string }) => item.job)).toEqual(['build', 'test'])
@@ -40,25 +34,21 @@ describe('supervisor flake status discovery and config', () => {
     expect(found).not.toHaveProperty('closable')
     expect(found).toMatchObject({ runsRead: 4, excluded: [] })
     const jobReads = t.gh.calls.filter((args) => args.join(' ').includes('/jobs?'))
-    // Run 10: latest and 1 earlier; run 9: latest only (nothing passed); run 8: latest and 2 earlier. Attempt-1 runs: none.
-    expect(jobReads).toHaveLength(2 + 1 + 3)
+    // Run 10: 2 attempts; run 9: 2 attempts; run 8: 3 attempts. The attempt-1 run is listed green.
+    expect(jobReads).toHaveLength(2 + 2 + 3)
   })
 
-  it('prints the discovery, leaves excluded runs out, and needs no config', async () => {
+  it('prints the discovery and leaves excluded runs out', async () => {
     const main = runs(3, 10)
-    main[0] = {
-      ...main[0]!,
-      attempt: 2,
-      jobs: { test: 'success' },
-      earlier: [{ jobs: { test: 'failure' } }],
+    for (const index of [0, 1]) {
+      main[index] = {
+        ...main[index]!,
+        attempt: 2,
+        jobs: { test: 'success' },
+        earlier: [{ jobs: { test: 'failure' } }],
+      }
     }
-    main[1] = {
-      ...main[1]!,
-      attempt: 2,
-      jobs: { test: 'success' },
-      earlier: [{ jobs: { test: 'failure' } }],
-    }
-    const t = flakeIo({ main })
+    const t = await flakeIo({ main })
     const argv = ['flake', 'status', 'o/r', '--workflow', 'ci.yml', '--exclude-run', '10']
     expect(await runCli(argv, t.io)).toBe(0)
     expect(t.stdout()).toContain('ci.yml: 1 jobs passed on retry')
@@ -66,7 +56,7 @@ describe('supervisor flake status discovery and config', () => {
     expect(t.stdout()).toContain('run 9')
     expect(t.stdout()).toContain('excluded runs: 10')
     expect(t.stdout()).not.toContain('closable')
-    const none = flakeIo({ main: runs(2, 10) })
+    const none = await flakeIo({ main: runs(2, 10) })
     await runCli(['flake', 'status', 'o/r', '--workflow', 'ci.yml'], none.io)
     expect(none.stdout()).toContain('0 jobs passed on retry')
   })

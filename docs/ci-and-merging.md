@@ -33,9 +33,9 @@ Diagnosis follows the [review-ci-logs](https://github.com/jongleberry/ratchet-st
 The supervisor keeps no flake ledger. Flake status is read live from CI history, and a flake issue is the only record.
 
 - Before filing, it checks whether the flake is already tracked.
-- A flake issue closes at the threshold, `flake.closeAfterGreenRuns` (default 20): that many green default-branch and merge-queue runs of the job since its last occurrence. `supervisor flake status` computes this live from run history, and nothing is stored.
+- A flake issue closes at the threshold, `flake.closeAfterGreenRuns` (default 20): that many green default-branch and merge-queue runs of the job since its last occurrence. `supervisor flake status` reads it from the CI job-outcome ledger (`<stateDir>/ci-ledger.json`), after running `supervisor ci scan` for the repository. The relay fills the ledger from `workflow_job` events (`supervisor ci ingest`); the scan is the backstop that fills what the relay missed. It reads `gh api rate_limit` first, which is free, and holds below `ci.rateLimitFloor` (default 1000); it records a successful run as all green from the run listing alone and reads the jobs of a run attempt at most once.
 - A pass-on-retry counts as an occurrence, never as a fix: a run that failed and then passed on re-run of the same commit resets the count. That way, flakes that never ejected a PR are found too.
-- Discovery: `supervisor flake status <owner>/<repo> --workflow <file>` with no `--job` lists every job of the workflow that passed on retry in the same capped window, so a flake that never ejected a PR gets an issue. It says nothing about closing.
+- Discovery: `supervisor flake status <owner>/<repo> --workflow <file>` with no `--job` lists every job of the workflow that passed on retry in the ledger, so a flake that never ejected a PR gets an issue. It says nothing about closing.
 - A flake fix PR says `Part of #N`, not a closing keyword, so the issue stays open until the threshold is reached. A merged fix with the issue still open is owned: the agent checks the status instead of dispatching another fixer.
 - Runs that coincide with a provider outage don't count. The agent checks the provider's status page and passes those runs to the command with `--exclude-run`; there is no outage feed.
 
