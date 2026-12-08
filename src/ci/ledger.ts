@@ -95,22 +95,21 @@ export function addRows(ledger: Ledger, rows: LedgerRow[]): number {
  */
 export function prune(ledger: Ledger, now: Date, retentionDays: number): void {
   const oldest = new Date(now.getTime() - retentionDays * 86_400_000).toISOString()
-  const runs = new Map<string, LedgerRow[]>()
+  const runs = new Map<string, { newest: string; rows: LedgerRow[] }>()
   for (const row of ledger.rows) {
     const key = `${row.repository}\t${row.runId}`
-    runs.set(key, [...(runs.get(key) ?? []), row])
+    const run = runs.get(key) ?? { newest: row.completedAt, rows: [] }
+    run.rows.push(row)
+    if (row.completedAt > run.newest) run.newest = row.completedAt
+    runs.set(key, run)
   }
-  const newest = (rows: LedgerRow[]) =>
-    rows
-      .map((row) => row.completedAt)
-      .sort()
-      .at(-1)!
   const ordered = [...runs.values()]
-    .filter((rows) => newest(rows) >= oldest)
-    .sort((a, b) => newest(a).localeCompare(newest(b)))
-  let total = ordered.reduce((sum, rows) => sum + rows.length, 0)
-  while (total > MAX_ROWS && ordered.length > 1) total -= ordered.shift()!.length
-  ledger.rows = ordered.flat()
+    .filter((run) => run.newest >= oldest)
+    .sort((a, b) => a.newest.localeCompare(b.newest))
+  let total = ordered.reduce((sum, run) => sum + run.rows.length, 0)
+  let first = 0
+  while (total > MAX_ROWS && first < ordered.length - 1) total -= ordered[first++]!.rows.length
+  ledger.rows = ordered.slice(first).flatMap((run) => run.rows)
 }
 
 /**
