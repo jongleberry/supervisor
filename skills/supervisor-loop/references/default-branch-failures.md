@@ -57,8 +57,8 @@ the CI ledger, not from run conclusions (see [Finding failures](failures.md#find
 
 Group failures by failing test file, across jobs, shards, and consecutive default-branch runs:
 
-1. **Find the files.** Prefer the run's JUnit XML artifacts, any artifact whose name contains
-   `junit`. Download them to a temporary directory and read each failed test case's file. Check
+1. **Find the files.** Prefer the run's JUnit XML test reports: any artifact whose name contains
+   `junit` or `test-report`, read only for the XML files inside it. Download them to a temporary directory and read each failed test case's file. Check
    every failed job against them: a failed job with no failed test case in any artifact (its shard
    uploaded none, or the job failed before tests ran) takes its files from its own log instead (see
    [Reading a log](failures.md#finding-failures)).
