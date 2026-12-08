@@ -45,10 +45,21 @@ export function workflowRuns(ledger: Ledger, repository: string, workflow: strin
   return [...byId.values()].sort((a, b) => b.at.localeCompare(a.at))
 }
 
-/** One job's row in a run's latest attempt, or the attempt's all-green row when the job has none. */
+/**
+ * One job's row in a run's latest attempt, else the attempt's all-green row, else the job's row
+ * from the newest earlier attempt: a re-run of other jobs carries this job's result over, so a
+ * failure it did not re-run still stands.
+ */
 export function jobRow(run: LedgerRun, job: string): LedgerRow | undefined {
   const rows = run.attempts.get(run.latest)!
-  return rows.find((row) => row.job === job) ?? rows.find((row) => row.job === ALL_JOBS)
+  const own = rows.find((row) => row.job === job) ?? rows.find((row) => row.job === ALL_JOBS)
+  if (own !== undefined) return own
+  const earlier = [...run.attempts].filter(([attempt]) => attempt < run.latest)
+  for (const [, older] of earlier.sort(([x], [y]) => y - x)) {
+    const carried = older.find((row) => row.job === job)
+    if (carried !== undefined) return carried
+  }
+  return undefined
 }
 
 const FAILED = new Set(['failure', 'timed_out'])
