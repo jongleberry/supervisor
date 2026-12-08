@@ -21,6 +21,16 @@ describe('supervisor flake status after an incomplete scan', () => {
     expect(t.gh.calls).toEqual([['api', 'rate_limit', '--jq', '.resources.core.remaining']])
   })
 
+  it('tells a stateless check to set a stateDir so the scan can finish', async () => {
+    const history = { main: runs(3, 10, 'failure'), remaining: 1003 }
+    const t = await flakeIo(history, { SUPERVISOR_CONFIG: undefined })
+    expect(await runCli(BASE, t.io)).toBe(0)
+    expect(t.stdout()).toContain('set stateDir in the config so the scan can resume and finish')
+    const kept = await flakeIo(history)
+    await runCli(BASE, kept.io)
+    expect(kept.stdout()).not.toContain('set stateDir')
+  })
+
   it('never reports closable after a scan that stopped early or was cut off', async () => {
     const failing = runs(2, 500, 'failure')
     const many = await flakeIo({ main: [...runs(25, 100), ...failing], remaining: 1003 })

@@ -57,12 +57,17 @@ const readNote = (status: { runsRead: number; truncated: boolean; excluded: numb
     `runs read: ${status.runsRead}${status.truncated ? ' (older runs exist beyond the cap)' : ''}`,
   ].join('\n')
 
-function incompleteReason(scan: ScanResult): string | null {
-  if (scan.held)
-    return `the scan was held (${scan.remaining} core calls remain, under ${scan.floor})`
-  if (scan.deferred) return 'the scan stopped at its job-read budget; unread runs remain'
-  if (scan.truncated) return 'older runs exist beyond the scan page cap'
-  return null
+function incompleteReason(scan: ScanResult, stateless: boolean): string | null {
+  const reason = scan.held
+    ? `the scan was held (${scan.remaining} core calls remain, under ${scan.floor})`
+    : scan.deferred
+      ? 'the scan stopped at its job-read budget; unread runs remain'
+      : scan.truncated
+        ? 'older runs exist beyond the scan page cap'
+        : null
+  // Without a stateDir the next call starts from nothing, so it cannot finish what this one began.
+  const hint = '; set stateDir in the config so the scan can resume and finish'
+  return reason === null || !stateless ? reason : `${reason}${hint}`
 }
 
 function describe(status: FlakeStatus): string {
@@ -146,7 +151,7 @@ async function runStatus(args: string[], io: CliIo): Promise<number> {
     const query = { repository, workflow, job, threshold: limit, exclude }
     const found = flakeStatus(ledger, query)
     // A scan that was held, stopped early or cut off may have missed the newest failure.
-    const incomplete = incompleteReason(scan)
+    const incomplete = incompleteReason(scan, config.dir === undefined)
     const status = incomplete === null ? found : { ...found, closable: false, incomplete }
     io.stdout(json ? `${JSON.stringify(status)}\n` : describe(status))
     return 0

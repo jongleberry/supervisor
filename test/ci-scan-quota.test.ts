@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { MAX_JOB_READS } from '../src/ci/scan.js'
 import { cleanupScans, runs, scanned } from './helpers/flake.js'
 
 afterEach(cleanupScans)
@@ -11,6 +12,20 @@ describe('supervisor ci scan quota and listing', () => {
     // 1005 left, 1000 floor, 3 calls on the default branch and two listings: 2 calls to spend.
     const { scan } = await scanned({ main: history, remaining: 1005 })
     expect(scan).toMatchObject({ jobReads: 2, deferred: true })
+  })
+
+  it('does not start a re-run whose unread attempts would pass the job-read cap', async () => {
+    const history = runs(MAX_JOB_READS - 1, 1000, 'failure')
+    history.unshift({
+      id: 2000,
+      at: '2026-11-01T12:00:00.000Z',
+      attempt: 2,
+      job: 'failure',
+      earlier: [{ job: 'failure' }],
+    })
+    const { scan, ledger } = await scanned({ main: history })
+    expect(scan).toMatchObject({ jobReads: MAX_JOB_READS - 1, deferred: true })
+    expect(ledger.rows.some((row) => row.runId === 2000)).toBe(false)
   })
 
   it('reads no jobs when the listing calls used up the quota above the floor', async () => {

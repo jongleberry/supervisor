@@ -127,7 +127,7 @@ export async function scanRepository(
         rows.push(rowOf(item, { repository }))
         read.add(attemptId(item.id, item.attempt))
         result.greenFromListing++
-      } else if (result.jobReads >= MAX_JOB_READS || quotaLeft < attempts.length) {
+      } else if (result.jobReads + attempts.length > MAX_JOB_READS || quotaLeft < attempts.length) {
         result.deferred = true
         break
       } else {
