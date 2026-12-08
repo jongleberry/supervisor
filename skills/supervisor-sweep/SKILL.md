@@ -369,6 +369,10 @@ through the last fully harvested PR, and finishes over several sweeps.
 
 ## Phase G - Queue ejections and default-branch failures
 
+The CI ledger is a cache of facts read from GitHub, not a record of a decision or an action: filling
+it changes nothing on GitHub and no sweep decision depends on its having been written, so a
+`--dry-run` sweep may run `supervisor ci ingest` and `supervisor ci scan` too.
+
 The backstop for `ejection` and `main-failure` events, run on `gap: true`, on a failed wait, and
 each full sweep. A mechanical-tier subagent per owner lists merge-queue ejections and failed
 default-branch runs for each of that owner's repositories from the last 24 hours, paginating fully, by the mechanisms in the loop's
@@ -404,7 +408,8 @@ merged fix no longer counts as an owner. A newer claim or an open fix PR still c
 normal owner check, so do not dispatch again while a new fixer is working; with none, dispatch a
 new fixer (the new PR uses `Part of #N`). Otherwise run `supervisor flake status` (see
 [Closing a flake issue](../supervisor-loop/references/failures.md#handling-a-failure)) and close the
-issue only when it reports `closable`; it only reads the ledger that `supervisor ci scan` and the relay fill.
+issue only when it reports `closable` (it never does when the scan was held, stopped at its
+job-read budget or was cut off: the output names the reason under `incomplete`); it only reads the ledger that `supervisor ci scan` and the relay fill.
 
 - **Stale runs (optional, on by default):** unless `staleRuns` is `false` in the configuration, on
   every full sweep (never a `--dry-run` sweep, never a `report` scope), for each repository, run the

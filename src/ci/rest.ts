@@ -32,8 +32,12 @@ const RUNS_JQ =
   '.workflow_runs[] | {id, head_sha, run_attempt, event, conclusion, branch: .head_branch, ' +
   'name, path, repo: .head_repository.full_name, created: .created_at, updated: .updated_at}'
 
-/** Only runs of the repository's own commits count: not a fork's `pull_request` run on a branch of the same name. */
-const OWN_EVENTS = new Set(['push', 'merge_group'])
+/**
+ * A run on the default branch tests that commit whatever started it (push, merge queue, manual
+ * `workflow_dispatch`, schedule), so only pull request runs are left out, with runs whose head is
+ * another repository's: a fork's run on a branch of the same name.
+ */
+const isPullRequest = (event: unknown) => String(event).startsWith('pull_request')
 
 async function gh(run: RunProcess, args: string[]): Promise<string> {
   const done = await run('gh', args, { timeoutMs: GH_TIMEOUT_MS })
@@ -68,17 +72,19 @@ export async function listRuns(
   repository: string,
   filter: string,
   since: string,
-): Promise<{ runs: ListedRun[]; more: boolean }> {
+): Promise<{ runs: ListedRun[]; more: boolean; pages: number }> {
   const runs: ListedRun[] = []
   let more = false
+  let pages = 0
   for (let page = 1; page <= MAX_PAGES; page++) {
+    pages = page
     const endpoint =
       `repos/${repository}/actions/runs?${filter}&status=completed` +
       `&created=${encodeURIComponent(`>=${since}`)}&per_page=${PER_PAGE}&page=${page}`
     const rows = await ghObjects(run, endpoint, RUNS_JQ)
     for (const row of rows) {
       const name = String(row.repo).toLowerCase()
-      if (!OWN_EVENTS.has(row.event as string) || name !== repository.toLowerCase()) continue
+      if (isPullRequest(row.event) || name !== repository.toLowerCase()) continue
       runs.push({
         id: count(row.id, 'run id'),
         headSha: commitSha(row.head_sha, 'run head SHA'),
@@ -86,7 +92,7 @@ export async function listRuns(
         conclusion: String(row.conclusion),
         branch: text(row.branch, 'run branch'),
         workflow: text(row.name, 'workflow name'),
-        file: text(row.path, 'workflow path').split('/').pop()!,
+        file: text(row.path, 'workflow path').split('@', 1)[0]!.split('/').pop()!,
         createdAt: text(row.created, 'run creation time'),
         updatedAt: text(row.updated, 'run update time'),
       })
@@ -94,7 +100,7 @@ export async function listRuns(
     more = rows.length === PER_PAGE
     if (!more) break
   }
-  return { runs, more }
+  return { runs, more, pages }
 }
 
 /** Every completed job of one run attempt. */
@@ -103,11 +109,13 @@ export async function readAttemptJobs(
   repository: string,
   runId: number,
   attempt: number,
-): Promise<ListedJob[]> {
+): Promise<{ jobs: ListedJob[]; pages: number }> {
   const endpoint = `repos/${repository}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=100`
   const jq = '.jobs[] | {name, conclusion, head_sha, completed: .completed_at}'
   const rows = await ghObjects(run, endpoint, jq, true)
-  return rows
+  // `gh --paginate` prints the rows of every page: a page holds up to 100 jobs, and each is a call.
+  const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE))
+  const jobs = rows
     .filter((row) => typeof row.conclusion === 'string' && typeof row.completed === 'string')
     .map((row) => ({
       name: text(row.name, 'job name'),
@@ -115,4 +123,5 @@ export async function readAttemptJobs(
       headSha: commitSha(row.head_sha, 'job head SHA'),
       completedAt: row.completed as string,
     }))
+  return { jobs, pages }
 }

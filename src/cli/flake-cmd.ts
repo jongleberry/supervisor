@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util'
 import { LedgerError } from '../ci/ledger.js'
-import { scanRepository } from '../ci/scan.js'
+import { scanRepository, type ScanResult } from '../ci/scan.js'
 import {
   DEFAULT_CI_RATE_LIMIT_FLOOR,
   DEFAULT_CI_RETENTION_DAYS,
@@ -57,6 +57,14 @@ const readNote = (status: { runsRead: number; truncated: boolean; excluded: numb
     `runs read: ${status.runsRead}${status.truncated ? ' (older runs exist beyond the cap)' : ''}`,
   ].join('\n')
 
+function incompleteReason(scan: ScanResult): string | null {
+  if (scan.held)
+    return `the scan was held (${scan.remaining} core calls remain, under ${scan.floor})`
+  if (scan.deferred) return 'the scan stopped at its job-read budget; unread runs remain'
+  if (scan.truncated) return 'older runs exist beyond the scan page cap'
+  return null
+}
+
 function describe(status: FlakeStatus): string {
   const last = status.lastFailure
   const verdict = status.closable ? 'closable' : 'not closable'
@@ -69,6 +77,7 @@ function describe(status: FlakeStatus): string {
       : `last failure: ${last.at} run ${last.runId} (${last.kind})`,
     `pass-on-retry: ${status.passOnRetry.length}${retries}`,
     readNote(status),
+    ...(status.incomplete === null ? [] : [`incomplete: ${status.incomplete}; not closable`]),
   ]
   return `${lines.join('\n')}\n`
 }
@@ -135,7 +144,10 @@ async function runStatus(args: string[], io: CliIo): Promise<number> {
       return 0
     }
     const query = { repository, workflow, job, threshold: limit, exclude }
-    const status = flakeStatus(ledger, query)
+    const found = flakeStatus(ledger, query)
+    // A scan that was held, stopped early or cut off may have missed the newest failure.
+    const incomplete = incompleteReason(scan)
+    const status = incomplete === null ? found : { ...found, closable: false, incomplete }
     io.stdout(json ? `${JSON.stringify(status)}\n` : describe(status))
     return 0
   } catch (error) {

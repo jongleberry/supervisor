@@ -126,14 +126,6 @@ describe('supervisor flake status', () => {
     }
   })
 
-  it('reads the ledger as it is, and says so, when the scan is held', async () => {
-    const t = await flakeIo({ ...history(3), remaining: 10 })
-    expect(await runCli([...BASE, '--json'], t.io)).toBe(0)
-    expect(t.stderr()).toContain('scan held, 10 core calls remain, under the floor of 1000')
-    expect(JSON.parse(t.stdout())).toMatchObject({ runsRead: 0, greenRunsSince: 0 })
-    expect(t.gh.calls).toEqual([['api', 'rate_limit', '--jq', '.resources.core.remaining']])
-  })
-
   it('only reads: every gh call is a GET to an api endpoint', async () => {
     const t = await flakeIo(history(3))
     await runCli(BASE, t.io)

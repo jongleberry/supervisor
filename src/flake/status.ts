@@ -37,6 +37,8 @@ export interface FlakeStatus {
   runsRead: number
   /** True when older runs exist than the last scan's page cap let it read: the window is a lower bound. */
   truncated: boolean
+  /** Why this answer may be missing newer runs, so `closable` is withheld; null when complete. */
+  incomplete: string | null
 }
 
 /** How one run counts toward the job: a green run, an occurrence, or nothing. */
@@ -92,5 +94,6 @@ export function flakeStatus(ledger: Ledger, query: FlakeQuery): FlakeStatus {
     excluded,
     runsRead: counted.length,
     truncated,
+    incomplete: null,
   }
 }

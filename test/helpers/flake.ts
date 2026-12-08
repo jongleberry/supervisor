@@ -21,6 +21,8 @@ export interface FakeRun {
   earlier?: Array<{ job?: string; sha?: string; jobs?: Record<string, string> }>
   /** Every job's conclusion in the latest attempt, for discovery. */
   jobs?: Record<string, string>
+  /** The workflow path the listing shows, such as `.github/workflows/ci.yml@main`. */
+  path?: string
   /** The run's own conclusion; derived from its jobs when absent. */
   conclusion?: string
 }
@@ -91,7 +93,7 @@ export function fakeGh(history: FakeHistory) {
           conclusion: item.conclusion ?? conclusionOf(item),
           branch: queued ? 'gh-readonly-queue/main/pr-1-abc' : 'main',
           name: 'CI',
-          path: '.github/workflows/ci.yml',
+          path: item.path ?? '.github/workflows/ci.yml',
           repo: item.repo ?? 'o/r',
           created: item.at,
           updated: item.at,

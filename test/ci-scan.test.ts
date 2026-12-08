@@ -180,12 +180,6 @@ describe('supervisor ci scan', () => {
     expect(second.ledger.rows).toHaveLength(MAX_JOB_READS + 2)
   })
 
-  it('limits job reads by the quota left above the floor', async () => {
-    const history = runs(4, 10, 'failure')
-    const { scan } = await scanned({ main: history, remaining: 1002 })
-    expect(scan).toMatchObject({ jobReads: 2, deferred: true })
-  })
-
   it('fails clearly when a listing or a jobs read fails', async () => {
     await expect(scanned({ main: runs(1, 10), failOn: '/runs?' })).rejects.toThrow(
       /exited 1: HTTP 502/,

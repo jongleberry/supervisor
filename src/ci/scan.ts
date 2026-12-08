@@ -110,7 +110,9 @@ export async function scanRepository(
 
   const read = new Set(previous?.scannedAttempts ?? [])
   const attemptId = (id: number, attempt: number) => `${id}:${attempt}`
-  const budget = Math.min(MAX_JOB_READS, remaining - floor)
+  // Quota to spend on job reads: what is left above the floor after the default branch read and
+  // every listing page. Each page of a jobs read is a call too; nothing is read at zero.
+  let quotaLeft = remaining - floor - 1 - sources.reduce((sum, source) => sum + source.pages, 0)
   const rows: LedgerRow[] = []
   const workflows: Record<string, string> = { ...previous?.workflows }
   let cursor = previous?.cursor ?? since
@@ -125,14 +127,16 @@ export async function scanRepository(
         rows.push(rowOf(item, { repository }))
         read.add(attemptId(item.id, item.attempt))
         result.greenFromListing++
-      } else if (result.jobReads > 0 && result.jobReads + attempts.length > budget) {
+      } else if (result.jobReads >= MAX_JOB_READS || quotaLeft < attempts.length) {
         result.deferred = true
         break
       } else {
         for (const attempt of attempts) {
           result.jobReads++
           read.add(attemptId(item.id, attempt))
-          for (const job of await readAttemptJobs(run, repository, item.id, attempt)) {
+          const { jobs, pages } = await readAttemptJobs(run, repository, item.id, attempt)
+          quotaLeft -= pages
+          for (const job of jobs) {
             const { name, ...rest } = job
             rows.push(rowOf(item, { repository, job: name, runAttempt: attempt, ...rest }))
           }
