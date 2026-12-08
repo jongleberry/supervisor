@@ -74,7 +74,7 @@ async function run(subcommand: string | undefined, args: string[], io: CliIo): P
     throw new CiUsage(`--floor '${values.floor}' must be a count`)
   }
   const { dir, retentionDays, rateLimitFloor } = await ciSettings(io)
-  const scan = await scanRepository({
+  const { scan } = await scanRepository({
     dir,
     repository,
     run: io.runProcess,

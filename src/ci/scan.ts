@@ -2,10 +2,10 @@ import type { RunProcess } from '../state/process.js'
 import {
   addRows,
   ALL_JOBS,
-  attemptKey,
+  emptyLedger,
   readLedger,
-  seenAttempts,
   updateLedger,
+  type Ledger,
   type LedgerRow,
 } from './ledger.js'
 import { coreRemaining, defaultBranch, listRuns, readAttemptJobs, type ListedRun } from './rest.js'
@@ -14,9 +14,12 @@ import { coreRemaining, defaultBranch, listRuns, readAttemptJobs, type ListedRun
 const OVERLAP_MS = 6 * 3_600_000
 /** Job reads in one scan; what is left waits for the next one. */
 export const MAX_JOB_READS = 100
+/** Scanned run attempts remembered per repository; the oldest are forgotten first. */
+const MAX_SCANNED = 20_000
 
 export interface ScanOptions {
-  dir: string
+  /** The state directory, or undefined to scan into a ledger kept in memory for this call. */
+  dir: string | undefined
   repository: string
   run: RunProcess
   now: Date
@@ -63,10 +66,14 @@ function rowOf(item: ListedRun, fields: Partial<LedgerRow>): LedgerRow {
  * The sweep backstop of the CI ledger. Reads `gh api rate_limit` (free) first and holds below the
  * floor. Otherwise lists completed runs of the default branch and the merge queue created since
  * its own cursor. A first-attempt `success` run is recorded green from the listing alone; every
- * other run has the jobs of each of its attempts that the ledger lacks read once. Run attempts
- * the relay already filled are skipped.
+ * other run, and any re-run, has the jobs of each attempt this scan has not read before read once,
+ * even when the relay filled some of that attempt's jobs: a relay row for one job says nothing of
+ * the others. Row dedupe is per job, so nothing is counted twice. Returns the result and the
+ * ledger as it stands afterwards.
  */
-export async function scanRepository(options: ScanOptions): Promise<ScanResult> {
+export async function scanRepository(
+  options: ScanOptions,
+): Promise<{ scan: ScanResult; ledger: Ledger }> {
   const { dir, repository, run, now, floor } = options
   const remaining = await coreRemaining(run)
   const result: ScanResult = {
@@ -81,9 +88,10 @@ export async function scanRepository(options: ScanOptions): Promise<ScanResult> 
     truncated: false,
     deferred: false,
   }
-  if (result.held) return result
+  const memory = emptyLedger()
+  const ledger = dir === undefined ? memory : await readLedger(dir)
+  if (result.held) return { scan: result, ledger }
 
-  const ledger = await readLedger(dir)
   const previous = ledger.scans[repository]
   const branch = await defaultBranch(run, repository)
   const since = second(
@@ -100,20 +108,22 @@ export async function scanRepository(options: ScanOptions): Promise<ScanResult> 
   result.runsListed = listed.length
   result.truncated = sources.some((source) => source.more)
 
-  const seen = seenAttempts(ledger)
+  const read = new Set(previous?.scannedAttempts ?? [])
+  const attemptId = (id: number, attempt: number) => `${id}:${attempt}`
   const budget = Math.min(MAX_JOB_READS, remaining - floor)
   const rows: LedgerRow[] = []
   const workflows: Record<string, string> = { ...previous?.workflows }
   let cursor = previous?.cursor ?? since
   for (const item of listed) {
     workflows[item.file] = item.workflow
-    if (!seen.has(attemptKey(repository, item.id, item.attempt))) {
+    if (!read.has(attemptId(item.id, item.attempt))) {
       const names = item.conclusion !== 'success' || item.attempt > 1
       const attempts = Array.from({ length: item.attempt }, (_, i) => i + 1).filter(
-        (attempt) => !seen.has(attemptKey(repository, item.id, attempt)),
+        (attempt) => !read.has(attemptId(item.id, attempt)),
       )
       if (!names) {
         rows.push(rowOf(item, { repository }))
+        read.add(attemptId(item.id, item.attempt))
         result.greenFromListing++
       } else if (result.jobReads > 0 && result.jobReads + attempts.length > budget) {
         result.deferred = true
@@ -121,6 +131,7 @@ export async function scanRepository(options: ScanOptions): Promise<ScanResult> 
       } else {
         for (const attempt of attempts) {
           result.jobReads++
+          read.add(attemptId(item.id, attempt))
           for (const job of await readAttemptJobs(run, repository, item.id, attempt)) {
             const { name, ...rest } = job
             rows.push(rowOf(item, { repository, job: name, runAttempt: attempt, ...rest }))
@@ -130,9 +141,18 @@ export async function scanRepository(options: ScanOptions): Promise<ScanResult> 
     }
     if (item.createdAt > cursor) cursor = item.createdAt
   }
-  result.rowsAdded = await updateLedger(dir, now, options.retentionDays, (current) => {
-    current.scans[repository] = { cursor, branch, truncated: result.truncated, workflows }
+  const commit = (current: Ledger) => {
+    const scannedAttempts = [...read].slice(-MAX_SCANNED)
+    current.scans[repository] = {
+      cursor,
+      branch,
+      truncated: result.truncated,
+      workflows,
+      scannedAttempts,
+    }
     return addRows(current, rows)
-  })
-  return result
+  }
+  result.rowsAdded =
+    dir === undefined ? commit(memory) : await updateLedger(dir, now, options.retentionDays, commit)
+  return { scan: result, ledger: dir === undefined ? memory : await readLedger(dir) }
 }

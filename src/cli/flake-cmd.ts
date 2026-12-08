@@ -1,12 +1,17 @@
 import { parseArgs } from 'node:util'
-import { LedgerError, readLedger } from '../ci/ledger.js'
+import { LedgerError } from '../ci/ledger.js'
 import { scanRepository } from '../ci/scan.js'
-import { ConfigError } from '../config/load.js'
+import {
+  DEFAULT_CI_RATE_LIMIT_FLOOR,
+  DEFAULT_CI_RETENTION_DAYS,
+  DEFAULT_FLAKE_CLOSE_AFTER,
+} from '../config/defaults.js'
+import { ConfigError, loadConfig } from '../config/load.js'
 import { discoverRetries, type RetryDiscovery } from '../flake/discover.js'
 import { flakeStatus, type FlakeStatus } from '../flake/status.js'
 import { FactsError, REPOSITORY } from '../policy/facts-gh.js'
 import { FLAG, TEXT, TEXTS } from '../state/context.js'
-import { ciSettings, heldNote } from './ci-cmd.js'
+import { heldNote } from './ci-cmd.js'
 import { FLAKE_HELP } from './flake-help.js'
 import type { CliIo } from './run.js'
 
@@ -15,6 +20,27 @@ const RUN_ID = /^[1-9]\d{0,14}$/
 const COUNT = /^[1-9]\d{0,2}$/
 
 class FlakeUsage extends Error {}
+
+/**
+ * The config's flake and CI settings. An unnamed config that is absent falls back to the
+ * defaults; a named file that is missing, unreadable or invalid is an error. Without a `stateDir`
+ * the ledger is kept in memory for the one call (`dir` is undefined).
+ */
+async function settings(io: CliIo) {
+  try {
+    const { config } = await loadConfig(io.env, process.cwd())
+    return { dir: config.stateDir, ...config.ci, closeAfter: config.flake.closeAfterGreenRuns }
+  } catch (error) {
+    const cause = (error as { cause?: { code?: string } }).cause
+    if (io.env.SUPERVISOR_CONFIG || cause?.code !== 'ENOENT') throw error
+    return {
+      dir: undefined,
+      retentionDays: DEFAULT_CI_RETENTION_DAYS,
+      rateLimitFloor: DEFAULT_CI_RATE_LIMIT_FLOOR,
+      closeAfter: DEFAULT_FLAKE_CLOSE_AFTER,
+    }
+  }
+}
 
 /** The `--close-after` flag as a count, or undefined when absent. */
 function closeAfter(flag: string | undefined): number | undefined {
@@ -91,19 +117,18 @@ async function runStatus(args: string[], io: CliIo): Promise<number> {
     })
     const json = values.json === true
     const flagged = closeAfter(values['close-after'])
-    const settings = await ciSettings(io)
-    const limit = flagged ?? settings.loaded.config.flake.closeAfterGreenRuns
+    const config = await settings(io)
+    const limit = flagged ?? config.closeAfter
     // The scan fills what the relay missed; a held scan leaves the ledger as it is.
-    const scan = await scanRepository({
-      dir: settings.dir,
+    const { scan, ledger } = await scanRepository({
+      dir: config.dir,
       repository,
       run: io.runProcess,
       now: io.now(),
-      retentionDays: settings.retentionDays,
-      floor: settings.rateLimitFloor,
+      retentionDays: config.retentionDays,
+      floor: config.rateLimitFloor,
     })
     if (scan.held) io.stderr(`supervisor flake status: ${heldNote(scan)}`)
-    const ledger = await readLedger(settings.dir)
     if (job === undefined) {
       const found = discoverRetries(ledger, { repository, workflow, exclude })
       io.stdout(json ? `${JSON.stringify(found)}\n` : describeRetries(found))

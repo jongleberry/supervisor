@@ -22,8 +22,8 @@ than the floor remain: --floor, else ci.rateLimitFloor in the config (default ${
 it lists the completed runs of the default branch and the merge queue created since its own cursor
 for the repository (the first scan goes back ci.retentionDays), about one call per 100 runs. A
 first-attempt run that succeeded is recorded green for every job from the listing alone. For any
-other run it reads the jobs of each attempt the ledger lacks, once, since a completed attempt never
-changes; a cancelled run is read too, because one of its jobs may still have failed. At most
+other run it reads the jobs of each attempt it has not read before, once (even when the relay filled some of
+that attempt's jobs), since a completed attempt never changes; a cancelled run is read too, because one of its jobs may still have failed. At most
 ${MAX_JOB_READS} job reads per scan; the rest wait for the next one.
 
 Exit codes:

@@ -8,7 +8,8 @@ Reads flake status from the CI job-outcome ledger (<stateDir>/ci-ledger.json). I
 queue and reads jobs only for runs the ledger lacks, and holds below the rate-limit floor (it says
 so on stderr and reads the ledger as it is). Relay events filled by "supervisor ci ingest" are in
 the same ledger. The workflow is matched by its name, which the scan maps from the file name. The
-config is required: its stateDir holds the ledger.
+config's stateDir holds the ledger; with no stateDir, or no config at all, the scan fills a ledger
+kept in memory for this one call and nothing is stored.
 
 With --job: the status of one flaky job. Reports the time of the last occurrence (a failed run, or a
 pass-on-retry), the green runs since it, whether that count has reached the close threshold, and
@@ -27,7 +28,7 @@ are left out of every count.
 
 The threshold is flake.closeAfterGreenRuns in the config ($SUPERVISOR_CONFIG, else
 .supervisor.json in the current directory; default ${DEFAULT_FLAKE_CLOSE_AFTER}), unless --close-after is given. A
-config file that is missing, unreadable or invalid is an error.
+named config file that is missing, unreadable or invalid is an error.
 
 Exit codes:
   0  Reported (closable or not: read "closable")

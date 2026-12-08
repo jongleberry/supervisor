@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { addRows, ALL_JOBS, readLedger, updateLedger, type LedgerRow } from '../src/ci/ledger.js'
+import { addRows, ALL_JOBS, updateLedger, type LedgerRow } from '../src/ci/ledger.js'
 import { MAX_JOB_READS, scanRepository } from '../src/ci/scan.js'
 import { cleanupScans, fakeGh, runs, scanned, SHA, type FakeHistory } from './helpers/flake.js'
 
@@ -24,7 +24,7 @@ function seeded(fields: Partial<LedgerRow>): LedgerRow {
 
 async function again(dir: string, history: FakeHistory, floor = 1000) {
   const gh = fakeGh(history)
-  const scan = await scanRepository({
+  const { scan, ledger } = await scanRepository({
     dir,
     repository: 'o/r',
     run: gh.run,
@@ -32,7 +32,7 @@ async function again(dir: string, history: FakeHistory, floor = 1000) {
     retentionDays: 14,
     floor,
   })
-  return { gh, scan, ledger: await readLedger(dir) }
+  return { gh, scan, ledger }
 }
 
 const jobCalls = (calls: string[][]) => calls.filter((args) => args.join(' ').includes('/jobs'))
@@ -103,30 +103,49 @@ describe('supervisor ci scan', () => {
     expect(ledger.rows).toMatchObject([{ job: 'test', conclusion: 'failure', runId: 10 }])
   })
 
-  it('skips an attempt the relay already wrote, even when the listing says failure', async () => {
+  it('still reads an attempt the relay filled only in part, once, without double counting', async () => {
     const dir = (await scanned({ main: [] })).dir
-    await updateLedger(dir, NOW, 14, (ledger) => addRows(ledger, [seeded({})]))
+    await updateLedger(dir, NOW, 14, (ledger) => addRows(ledger, [seeded({ job: 'lint' })]))
     const history = runs(2, 10)
     history[0]!.job = 'failure'
-    const { gh, ledger, scan } = await again(dir, { main: history })
-    expect(scan).toMatchObject({ jobReads: 0, greenFromListing: 1 })
-    expect(jobCalls(gh.calls)).toEqual([])
-    expect(ledger.rows.filter((row) => row.runId === 10)).toHaveLength(1)
+    history[0]!.jobs = { lint: 'failure' }
+    const first = await again(dir, { main: history })
+    expect(first.scan).toMatchObject({ jobReads: 1, greenFromListing: 1 })
+    const mine = first.ledger.rows.filter((row) => row.runId === 10)
+    expect(mine.map((row) => row.job).sort()).toEqual(['lint', 'test'])
+    const second = await again(dir, { main: history })
+    expect(second.scan).toMatchObject({ jobReads: 0, rowsAdded: 0 })
+    expect(jobCalls(second.gh.calls)).toEqual([])
   })
 
-  it('names the jobs of a re-run success, reading only the attempts the ledger lacks', async () => {
+  it('names the jobs of every attempt of a re-run it has not read, relay rows or not', async () => {
     const dir = (await scanned({ main: [] })).dir
     await updateLedger(dir, NOW, 14, (ledger) => addRows(ledger, [seeded({ runAttempt: 1 })]))
     const history = runs(1, 10)
     history[0] = { ...history[0]!, attempt: 3, earlier: [{ job: 'failure' }, { job: 'failure' }] }
     const { gh, ledger } = await again(dir, { main: history })
     expect(jobCalls(gh.calls).map((args) => /attempts\/(\d)/.exec(args.join(' '))![1])).toEqual([
+      '1',
       '2',
       '3',
     ])
     const mine = ledger.rows.filter((row) => row.runId === 10)
     expect(mine.map((row) => row.runAttempt).sort()).toEqual([1, 2, 3])
     expect(mine.map((row) => row.job)).not.toContain(ALL_JOBS)
+  })
+
+  it('scans into a ledger kept in memory when there is no state directory', async () => {
+    const gh = fakeGh({ main: runs(2, 10) })
+    const { ledger, scan } = await scanRepository({
+      dir: undefined,
+      repository: 'o/r',
+      run: gh.run,
+      now: NOW,
+      retentionDays: 14,
+      floor: 0,
+    })
+    expect(scan.rowsAdded).toBe(2)
+    expect(ledger.rows).toHaveLength(2)
   })
 
   it('resumes from its cursor, minus an overlap for runs that were still going', async () => {

@@ -384,7 +384,8 @@ is confirmed live, else list it as unowned) and classifying a failed-checks ejec
 of its `merge_group` run (see Ejected PR in failures). Only for unowned failures: group, dedupe against fixes in flight, diagnose, and
 file or delegate flakes. Also discover retry-only flakes
 (see [Finding retry-only flakes](../supervisor-loop/references/failures.md#finding-failures)): per
-repository, run `supervisor ci scan <owner>/<repo>` once, then `supervisor flake status` on its CI
+once per sweep run `supervisor ci ingest` (it appends the relay's `workflow_job` events to the CI
+ledger); then, per repository, run `supervisor ci scan <owner>/<repo>` once, then `supervisor flake status` on its CI
 workflow without `--job` (it reads the ledger the scan filled), and file or update a
 flake issue for each job it lists. Skip run
 ids already in `handledFailures`, and record every handled run (in a `report` repository, none).

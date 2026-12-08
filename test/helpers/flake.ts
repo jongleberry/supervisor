@@ -2,7 +2,6 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { vi } from 'vitest'
-import { readLedger } from '../../src/ci/ledger.js'
 import { scanRepository } from '../../src/ci/scan.js'
 import type { CliIo } from '../../src/cli/run.js'
 import { makeLoop } from './loop.js'
@@ -136,7 +135,7 @@ export async function scanned(history: FakeHistory, floor = 1000) {
   const dir = await mkdtemp(join(tmpdir(), 'ci-ledger-'))
   tempDirs.push(dir)
   const gh = fakeGh(history)
-  const scan = await scanRepository({
+  const { scan, ledger } = await scanRepository({
     dir,
     repository: 'o/r',
     run: gh.run,
@@ -144,7 +143,7 @@ export async function scanned(history: FakeHistory, floor = 1000) {
     retentionDays: 14,
     floor,
   })
-  return { dir, gh, scan, ledger: await readLedger(dir) }
+  return { dir, gh, scan, ledger }
 }
 
 const tempDirs: string[] = []

@@ -33,6 +33,8 @@ export interface RepoScan {
   truncated: boolean
   /** Workflow file name to workflow name, as the run listing shows them. */
   workflows: Record<string, string>
+  /** `runId:attempt` of each run attempt this scan has read; it never reads one twice. */
+  scannedAttempts: string[]
 }
 
 export interface Ledger {
@@ -70,14 +72,6 @@ export async function readLedger(dir: string): Promise<Ledger> {
 
 export const keyOf = (row: Pick<LedgerRow, 'repository' | 'runId' | 'runAttempt' | 'job'>) =>
   `${row.repository}\t${row.runId}\t${row.runAttempt}\t${row.job}`
-
-export const attemptKey = (repository: string, runId: number, attempt: number) =>
-  `${repository}\t${runId}\t${attempt}`
-
-/** Every `(repository, run, attempt)` that has at least one row. */
-export function seenAttempts(ledger: Ledger): Set<string> {
-  return new Set(ledger.rows.map((row) => attemptKey(row.repository, row.runId, row.runAttempt)))
-}
 
 /** Add the rows whose key is new; a completed attempt never changes, so the first row wins. */
 export function addRows(ledger: Ledger, rows: LedgerRow[]): number {

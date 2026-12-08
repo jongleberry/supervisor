@@ -10,7 +10,6 @@ import {
   MAX_ROWS,
   prune,
   readLedger,
-  seenAttempts,
   tracked,
   updateLedger,
   type LedgerRow,
@@ -85,7 +84,6 @@ describe('ci ledger rows', () => {
       addRows(ledger, [row(), row({ runAttempt: 2 }), row({ repository: 'acme/other' })]),
     ).toBe(2)
     expect(ledger.rows.find((item) => item.job === 'test')?.conclusion).toBe('success')
-    expect(seenAttempts(ledger).size).toBe(3)
   })
 
   it('prunes rows older than the retention window', () => {
@@ -118,7 +116,13 @@ describe('ci ledger rows', () => {
     expect(tracked(ledger, 'acme/widgets', 'master')).toBe(true)
     expect(tracked(ledger, 'acme/widgets', 'feature')).toBe(false)
     expect(tracked(ledger, 'acme/widgets', 'gh-readonly-queue/main/pr-1-abc')).toBe(true)
-    ledger.scans['acme/widgets'] = { cursor: '', branch: 'trunk', truncated: false, workflows: {} }
+    ledger.scans['acme/widgets'] = {
+      cursor: '',
+      branch: 'trunk',
+      truncated: false,
+      workflows: {},
+      scannedAttempts: [],
+    }
     expect(tracked(ledger, 'acme/widgets', 'trunk')).toBe(true)
     expect(tracked(ledger, 'acme/widgets', 'main')).toBe(false)
   })

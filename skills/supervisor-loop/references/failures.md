@@ -47,7 +47,8 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   `repository_dispatch` runs. Runs of the dependency bot's own update job are not ordinary
   failures: route them to [Dependency-bot update job failed](#dependency-bot-update-job-failed).
 - **Finding retry-only flakes:** a flake that passes on retry never ejects a PR or fails a
-  default-branch run, so nothing above finds it. Once per sweep, per repository, run
+  default-branch run, so nothing above finds it. Once per sweep, run `supervisor ci ingest`
+  (it appends the relay's `workflow_job` events to the CI ledger); then, per repository, run
   `supervisor ci scan <owner>/<repo>` (it fills the CI ledger from run history, and holds with one
   line when the rate limit is under its floor), then
   `supervisor flake status <owner>/<repo> --workflow <file> --json` without `--job`. It reads the

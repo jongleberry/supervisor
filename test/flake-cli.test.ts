@@ -92,11 +92,29 @@ describe('supervisor flake status', () => {
     expect(invalid.stderr()).toContain('supervisor flake status: supervisor config')
   })
 
-  it('needs a config: a missing one is an error', async () => {
+  it('fails when the config named by $SUPERVISOR_CONFIG is missing', async () => {
     const t = await flakeIo(history(2), { SUPERVISOR_CONFIG: '/nonexistent/supervisor.json' })
     expect(await runCli(BASE, t.io)).toBe(1)
     expect(t.stderr()).toContain('supervisor flake status: supervisor config /nonexistent/')
     expect(t.stdout()).toBe('')
+  })
+
+  it('works with no config at all, with the default threshold, storing nothing', async () => {
+    const t = await flakeIo(history(19), { SUPERVISOR_CONFIG: undefined })
+    expect(await runCli(BASE, t.io)).toBe(0)
+    expect(t.stdout()).toContain(
+      'not closable (19 green runs since the last occurrence, threshold 20)',
+    )
+  })
+
+  it('keeps the ledger in memory when the config has no stateDir', async () => {
+    const t = await flakeIo(history(20))
+    const path = t.io.env.SUPERVISOR_CONFIG!
+    const { stateDir: _dropped, ...config } = JSON.parse(await readFile(path, 'utf8'))
+    await writeFile(path, JSON.stringify(config))
+    expect(await runCli(BASE, t.io)).toBe(0)
+    expect(t.stdout()).toContain('job "test": closable (20 green runs')
+    await expect(readFile(`${t.loop.stateDir}/ci-ledger.json`)).rejects.toThrow(/ENOENT/)
   })
 
   it('fails with a clear error and exit 1 when gh fails', async () => {
