@@ -39,7 +39,10 @@ Each failure gets one of these kinds:
   closing checks and the retry-only discovery: a pass after an infrastructure re-run is not a code
   flake. `--exclude-run` drops the whole run, so pass it only when every failed job in that run was
   an infrastructure failure. When another job in the run failed for another reason, keep the run in
-  the counts.
+  the counts, and record the infrastructure jobs by name on its `handledFailures` entry. Before
+  filing or updating a flake issue for a job that `flake status` lists as passing on retry, check
+  that entry: a job re-run there for an infrastructure failure is not a code flake, so skip it for
+  that run.
 - **Outage:** the provider's status page shows the service down (check with the `service-status`
   skill). Wait for it to recover, then re-run the failed jobs once, under the same no-newer-commit
   rule.
