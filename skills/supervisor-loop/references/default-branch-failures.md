@@ -148,8 +148,11 @@ On `missed`:
    kind of change the planner did not connect to which kind of test, and why it should have.
 2. If a Claude session working on the planner is live, send it the issue link.
 3. Record the link in supervisor state, since a public planner issue cannot name a private
-   coordinating issue: a `routed` entry keyed `planner-miss:<planner issue URL>` whose note names
-   the coordinating issue. Add a `Planner issue: <URL>` line to the coordinating issue too.
+   coordinating issue: a `routed` entry whose key is
+   `planner-miss:<planner issue URL> for <owner>/<repo>#<coordinating issue>.`, trailing period
+   included. The key names both issues, so two failures that share a planner issue get separate
+   entries, and the `for` and the period end each number, so `--match` with the whole key never
+   also matches issue 421 when given 42. Add a `Planner issue: <URL>` line to the coordinating issue too.
 
 The planner's repository is public. When the failing repository is private, the planner issue names
 no private repository, file path, test name, code, or log text: describe the gap in general terms
@@ -184,7 +187,7 @@ issue is still open:
   If it does not, file a new planner issue that links to the closed one, with a fresh summary: the
   replayed plan, the failing test it still leaves out, and what the earlier fix covered, and record
   a `planner-miss:` entry for it. Either way, mark the old entry done with
-  `supervisor state annotate-route --match <its key> --done`.
+  `supervisor state annotate-route --match '<its whole key>' --done`.
 - **Miss-rate report.** Once a week, report per repository for the previous 7 days. It is due when
   `supervisor state show routed` holds no entry keyed `miss-rate-report`, or that entry's `doneAt`
   is 7 or more days old: a done entry stays in state until a later routing write prunes it, so judge
