@@ -400,7 +400,8 @@ plan missed it. Each full sweep also runs that file's
 [feedback loops](../supervisor-loop/references/default-branch-failures.md#feedback-loops): stalled
 fixes, fix quality, planner fix checks, and the weekly miss-rate report. Skip a run
 once its latest attempt is in `handledFailures` (an infrastructure re-run is recorded as
-`<run id>#<attempt>`, so a re-run that fails again is not skipped), and record every handled run (in
+`<run id>#<attempt>` with the attempt that failed, not the one the re-run starts, so a re-run
+that fails again is not skipped), and record every handled run (in
 a `report` repository, none).
 
 Every pass also runs `supervisor state show pendingMoves` and reconciles each entry against the

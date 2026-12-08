@@ -31,9 +31,10 @@ Each failure gets one of these kinds:
   same workflow exists. A re-run of a superseded commit joins the same concurrency group as the
   newer run and can cancel or delay it. With a newer commit, do nothing: its run covers the job.
   Record each re-run in `handledFailures` as an infrastructure re-run under its run id and the
-  attempt it started (`<run id>#<attempt>`), and treat the run as handled only once its latest
-  attempt is recorded: when a re-run fails again for the same reason, its new attempt is not yet
-  recorded, so it gets the second re-run. Leave it out of flake
+  attempt that failed and was re-run (`<run id>#<attempt>`), never the attempt the re-run starts.
+  Treat the run as handled only once its latest attempt is recorded: when the re-run's new attempt
+  fails again for the same reason, that attempt is not yet recorded, so it gets the second re-run,
+  and the cap of two re-runs per run (counted from the recorded attempts) stops a third. Leave it out of flake
   counts by passing its run id to every `supervisor flake status` call as `--exclude-run`, both the
   closing checks and the retry-only discovery: a pass after an infrastructure re-run is not a code
   flake. `--exclude-run` drops the whole run, so pass it only when every failed job in that run was
