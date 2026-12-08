@@ -67,7 +67,9 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   read: skip it. For each job listed, handle it as a
   flake under [Flake](#handling-a-failure): search open issues for the job and test first and
   comment on a match, otherwise file an issue through the `github-issue` skill, counting toward
-  `sweepCap.issues`. Pass runs that fell inside a provider outage with `--exclude-run`.
+  `sweepCap.issues`. Pass runs that fell inside a provider outage with `--exclude-run`, and the
+  infrastructure re-runs recorded in `handledFailures` (see
+  [Classify before re-running](default-branch-failures.md#classify-before-re-running)).
 - **Group before diagnosing:** by repository, workflow, failing job or step, and the same first
   error (the failing test or error line). Diagnose only the newest run of each group, and record in
   `handledFailures` only the members whose failure was checked to match that signature; a member

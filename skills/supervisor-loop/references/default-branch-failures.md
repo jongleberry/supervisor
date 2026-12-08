@@ -22,13 +22,20 @@ Each failure gets one of these kinds:
   only remedy is to try again. Examples: a network timeout or refused connection, a download that
   failed, a package registry or toolchain server returning 5xx, or a lost runner. A toolchain
   install timing out on `static.rust-lang.org` with `Connection timed out` is one. It needs no fix
-  PR and no coordinating issue. Re-run the failed jobs (`gh run rerun <run id> --failed`), at most
+  PR and no coordinating issue. Re-run only the jobs that failed for that reason: with
+  `gh run rerun --job <job id>` for each, or `gh run rerun <run id> --failed` when every failed job
+  in the run is an infrastructure failure. A job that failed for another reason in the same run is
+  classified on its own and is never re-run with it. Re-run at most
   twice per run, so three attempts in all, but only while no newer commit has superseded the run:
   re-run only when the run's head SHA is still the default branch's head and no later run of the
   same workflow exists. A re-run of a superseded commit joins the same concurrency group as the
   newer run and can cancel or delay it. With a newer commit, do nothing: its run covers the job.
-  Leave the re-run out of flake counts: pass its run id to `supervisor flake status` as
-  `--exclude-run`, because a pass after an infrastructure re-run is not a code flake.
+  Record each re-run in `handledFailures` as an infrastructure re-run, and leave it out of flake
+  counts by passing its run id to every `supervisor flake status` call as `--exclude-run`, both the
+  closing checks and the retry-only discovery: a pass after an infrastructure re-run is not a code
+  flake. `--exclude-run` drops the whole run, so pass it only when every failed job in that run was
+  an infrastructure failure. When another job in the run failed for another reason, keep the run in
+  the counts.
 - **Outage:** the provider's status page shows the service down (check with the `service-status`
   skill). Wait for it to recover, then re-run the failed jobs once, under the same no-newer-commit
   rule.
@@ -51,8 +58,9 @@ the CI ledger, not from run conclusions (see [Finding failures](failures.md#find
 Group failures by failing test file, across jobs, shards, and consecutive default-branch runs:
 
 1. **Find the files.** Prefer the run's JUnit XML artifacts, any artifact whose name contains
-   `junit`. Download them to a temporary directory and read each failed test case's file. With no
-   such artifact, take the files from the failing job's log (see
+   `junit`. Download them to a temporary directory and read each failed test case's file. Check
+   every failed job against them: a failed job with no failed test case in any artifact (its shard
+   uploaded none, or the job failed before tests ran) takes its files from its own log instead (see
    [Reading a log](failures.md#finding-failures)).
 2. **Look for existing work.** Search the repository's open issues for the file path. An issue
    whose `Failing test file:` line names it is already tracking that failure. Comment once with the
@@ -107,12 +115,15 @@ failing test? Give it only:
 - the plan the PR ran with, when CI uploaded one, or else a replay of it (below).
 
 **Replaying a plan.** Run `no-mistakes tests plan <framework> --base <base> --head <head> --json`
-from a detached checkout at `<head>`, once per framework (`vitest`, `playwright`). For a squash
-merge, `<head>` is the merge commit and `<base>` its parent. The planner reads the dependency graph
-and its config from the working tree, so a checkout at any other commit gives a wrong plan. For
-example, a test file the PR added is missing from it. The failing test was selected when it
-appears as a `selected_tests[].test_file`, or when `fallback_triggered` is `true`, which means the
-full suite ran.
+from a detached checkout at `<head>`, once per framework (`vitest`, `playwright`). `<head>` is the
+PR's last head commit, the one its CI ran, and `<base>` is that head's merge base with the default
+branch; not the squash commit, which can carry planner config the PR's CI never ran with. The
+planner reads the dependency graph and its config from the working tree, so a checkout at any other
+commit gives a wrong plan. For example, a test file the PR added is missing from it. The failing
+test was selected only when it appears as a `selected_tests[].test_file` or in the `test_files` of
+an `execution_targets` entry, or when an execution target runs its whole project with no file list
+and the failing test belongs to that project. `fallback_triggered` alone is not enough: a scoped
+fallback can widen one project and leave the failing test out.
 
 It answers `missed`, `not missed` (the failure did not depend on the diff, as a flake that predates
 it), or `unknown`, with a reason. Add a `Test-plan verdict: <answer>` line with the reason to the
@@ -120,15 +131,25 @@ coordinating issue.
 
 On `missed`:
 
-1. Search open issues in the planner's repository (`jongleberry/no-mistakes`) for the same test
-   file or the same gap in its dependency graph. Comment on a match; otherwise file an issue with
-   the failing test, the PR and its plan, the root cause, and why the plan should have selected it.
-   Link it from the coordinating issue.
+1. Search open issues in the planner's repository (`jongleberry/no-mistakes`) for the same gap in
+   its dependency graph. Comment on a match; otherwise file an issue that describes the gap: which
+   kind of change the planner did not connect to which kind of test, and why it should have.
 2. If a Claude session working on the planner is live, send it the issue link.
+
+The planner's repository is public. When the failing repository is private, the planner issue names
+no private repository, file path, test name, code, or log text: describe the gap in general terms
+only. Put the specifics (the failing test, the PR, its plan, and the root cause) on the private
+coordinating issue, and send them to the planner's live session in the message. When the failing
+repository is public, the planner issue may include them.
 
 ## Feedback loops
 
-Each full sweep runs these, in Phase G:
+Each full sweep runs these, in Phase G. They work from open coordinating issues and their
+`routed` entries, not from `handledFailures`, so a failure already recorded as handled still gets
+them:
+
+- **Pending verdict.** A coordinating issue whose root cause analysis is in but has no
+  `Test-plan verdict:` line gets the [test-plan check](#did-the-test-plan-miss-it).
 
 - **Stalled fix.** A coordinating issue with no linked fix PR 4 hours after its `routed` hand-off
   gets one nudge to the fixer, recorded on that `routed` entry. Still none 4 hours later, it gets
@@ -145,8 +166,11 @@ Each full sweep runs these, in Phase G:
   [Replaying a plan](#did-the-test-plan-miss-it)). If the plan now selects the failing test, record that on the coordinating issue.
   If it does not, file a new planner issue that links to the closed one, with a fresh summary: the
   replayed plan, the failing test it still leaves out, and what the earlier fix covered.
-- **Miss-rate report.** In the first full sweep of each week (UTC), when `lastSweepAt` falls in an
-  earlier week, report per repository for the previous 7 days:
+- **Miss-rate report.** Once a week, report per repository for the previous 7 days. It is due when
+  no `routed` entry keyed `miss-rate-report` exists; after reporting, record that entry and mark it
+  done with `supervisor state annotate-route --match miss-rate-report --done`, so it is pruned and
+  the report comes due again 7 days later. A sweep that skips Phase G does not count. The report
+  holds:
   - the default-branch test failures;
   - how many were `missed`, `not missed`, and `unknown`, counted from `Test-plan verdict:` lines
     on coordinating issues.
