@@ -232,6 +232,9 @@ covers merge watches. Related procedures, each read when its event arrives:
 
 - [references/failures.md](references/failures.md): merge-queue ejections, default-branch failures,
   and flakes.
+- [references/default-branch-failures.md](references/default-branch-failures.md): who fixes a
+  default-branch test failure or flake, its coordinating issue, the test-plan miss check, and the
+  feedback loops.
 - [references/commands.md](references/commands.md): `/shepherd`, `/plan`, `/fix`, and how an agent
   hands a PR to the supervisor.
 - [references/ready-and-merge.md](references/ready-and-merge.md): readying and merging a PR, and
