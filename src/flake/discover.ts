@@ -49,7 +49,10 @@ export function discoverRetries(ledger: Ledger, query: RetryQuery): RetryDiscove
   return {
     repository: query.repository,
     workflow: query.workflow,
-    jobs: jobs.map(([job, passOnRetry]) => ({ job, passOnRetry })),
+    jobs: jobs.map(([job, passOnRetry]) => ({
+      job,
+      passOnRetry: passOnRetry.sort((a, b) => b.at.localeCompare(a.at)),
+    })),
     excluded,
     runsRead: counted.length,
     truncated,

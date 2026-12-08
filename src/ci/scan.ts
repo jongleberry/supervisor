@@ -7,6 +7,7 @@ import {
   updateLedger,
   type Ledger,
   type LedgerRow,
+  type RepoScan,
 } from './ledger.js'
 import { coreRemaining, defaultBranch, listRuns, readAttemptJobs, type ListedRun } from './rest.js'
 
@@ -62,6 +63,11 @@ function rowOf(item: ListedRun, fields: Partial<LedgerRow>): LedgerRow {
   }
 }
 
+/** The boundary a stored scan left open; a scan stored before boundaries existed has its cursor. */
+function storedGap(scan: RepoScan): string | undefined {
+  return scan.incompleteBefore ?? (scan.truncated ? scan.cursor : undefined)
+}
+
 /**
  * The sweep backstop of the CI ledger. Reads `gh api rate_limit` (free) first and holds below the
  * floor. Otherwise lists completed runs of the default branch and the merge queue created since
@@ -113,12 +119,13 @@ export async function scanRepository(
   const omitted = sources
     .filter((source) => source.more)
     .map((source) => source.runs.map((item) => item.createdAt).sort()[0] ?? second(now))
-  const carried = previous?.incompleteBefore
-  const incompleteBefore = [...omitted, ...(carried === undefined ? [] : [carried])]
-    .filter((time) => time >= cutoff)
-    .sort()
-    .at(-1)
-  result.truncated = incompleteBefore !== undefined
+  const gap = (stored: RepoScan | undefined, own: string[]) =>
+    [...own, ...(stored === undefined ? [] : [storedGap(stored)])]
+      .filter((time): time is string => time !== undefined && time >= cutoff)
+      .sort()
+      .at(-1)
+  const mine = gap(previous, omitted)
+  result.truncated = mine !== undefined
 
   const read = new Set(previous?.scannedAttempts ?? [])
   const attemptId = (id: number, attempt: number) => `${id}:${attempt}`
@@ -159,6 +166,9 @@ export async function scanRepository(
   }
   const commit = (current: Ledger) => {
     const scannedAttempts = [...read].slice(-MAX_SCANNED)
+    // A scan that ran meanwhile may have left a gap this one never saw: merge under the lock.
+    const incompleteBefore = gap(current.scans[repository], mine === undefined ? [] : [mine])
+    result.truncated = incompleteBefore !== undefined
     current.scans[repository] = {
       cursor,
       branch,
