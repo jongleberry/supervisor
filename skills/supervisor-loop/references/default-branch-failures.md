@@ -84,8 +84,9 @@ Group failures by failing test file, across jobs, shards, and consecutive defaul
    The issue does not hold up the fix: dispatch in the same tick.
 
    The fix PR references the issue with `Part of #N`, never a closing keyword, even for real
-   breakage. Close the issue as completed only after a default-branch run after the fix merged has
-   passed every file it names, and link that run.
+   breakage. Close the issue as completed only after each file it names has passed in a default-branch run
+   that started after the fix merged (one run, or several when the files run in different
+   workflows), and link those runs.
 
 ## Who fixes it
 
@@ -157,7 +158,9 @@ repository is public, the planner issue may include them.
 
 Each full sweep runs these, in Phase G. They work from open coordinating issues and their
 `routed` entries, not from `handledFailures`, so a failure already recorded as handled still gets
-them:
+them. The planner fix check is the exception: it works from planner-miss issues in the planner's
+repository, open or closed, and follows each one's link back to its coordinating issue whether or
+not that issue is still open:
 
 - **Pending verdict.** A coordinating issue whose root cause analysis is in but has no
   `Test-plan verdict:` line gets the [test-plan check](#did-the-test-plan-miss-it).
