@@ -8,12 +8,34 @@ A repository can run its full suites only on the default branch and run a select
 Then the default branch is where a test that the PR's plan left out fails first. Everything below
 also applies to a repository that runs every test everywhere.
 
-## Classify without re-running
+## Classify before re-running
 
-Never re-run a failed default-branch job only to classify it. Classify from the job's log and from
-the same job's history across recent default-branch runs. A nondeterministic failure that the
-change did not cause is a flake, however rarely it fails. Re-running is not a fix, and a fix that
-adds a retry goes to the user (see [Merging a fix PR](failures.md#handling-a-failure)).
+Never re-run a failed default-branch job only to classify it. Classify it first, from the job's log
+(with the `review-ci-logs` skill) and from the same job's history across recent default-branch runs.
+Each failure gets one of these kinds:
+
+- **Code flake:** a nondeterministic failure in the repository's own tests or code that the change
+  did not cause, however rarely it fails. It gets a fix PR at the root cause, as below. A fix that
+  retries a test, raises a timeout, or skips a test goes to the user (see
+  [Merging a fix PR](failures.md#handling-a-failure)).
+- **Infrastructure flake:** something outside the repository failed for a transient reason, and the
+  only remedy is to try again. Examples: a network timeout or refused connection, a download that
+  failed, a package registry or toolchain server returning 5xx, or a lost runner. A toolchain
+  install timing out on `static.rust-lang.org` with `Connection timed out` is one. It needs no fix
+  PR and no coordinating issue. Re-run the failed jobs (`gh run rerun <run id> --failed`), at most
+  twice per run, so three attempts in all. Leave the re-run out of flake counts: pass its run id to
+  `supervisor flake status` as `--exclude-run`, because a pass after an infrastructure re-run is not
+  a code flake.
+- **Outage:** the provider's status page shows the service down (check with the `service-status`
+  skill). Wait for it to recover, then re-run the failed jobs once.
+- **Real breakage:** the change caused it. It gets a fix PR, as below.
+
+When the same infrastructure failure recurs in one step (the same operation and error, 3 times in 7
+days across default-branch runs), add a bounded retry to that step instead of re-running each time.
+Follow `review-ci-logs`: retry only the same idempotent operation, such as a download, once (two
+attempts in all), with a short timeout on each attempt, and never retry a test. A retry within those
+limits is not a trade-off: it follows the merge policy like any other CI fix. If a third attempt
+still fails, treat the failure as an outage or as real breakage, not as an infrastructure flake.
 
 A job that was `cancelled` on the default branch is neither a failure nor a pass. Per-suite
 concurrency groups cancel a pending run when a newer commit replaces it, and the next run of that
@@ -65,8 +87,9 @@ clearly makes sense, and it goes through the merge policy like any other fix. Th
 never pauses the merge queue for a default-branch failure.
 
 **Merging** follows [Merging a fix PR](failures.md#handling-a-failure). A test-only fix merges on
-the supervisor's merge authority. Any other fix follows the merge policy. A retry, a raised
-timeout, a skipped test, or a serialized suite goes to the user.
+the supervisor's merge authority. Any other fix follows the merge policy. A retried test, a raised
+timeout, a skipped test, or a serialized suite goes to the user. A bounded retry of an outside
+operation, within the limits under [Classify before re-running](#classify-before-re-running), does not.
 
 ## Did the test plan miss it?
 

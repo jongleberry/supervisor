@@ -201,7 +201,7 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   each run that fell inside the outage as `--exclude-run <id>` so it is left out of the counts. An
   outage-caused failure gets no fixer and no flake issue.
 - **Default-branch test failures and flakes:** follow
-  [default-branch failures](default-branch-failures.md): no re-run to classify, one coordinating
+  [default-branch failures](default-branch-failures.md): classify before re-running (only infrastructure flakes are re-run), one coordinating
   issue per failing test file, a fix dispatched in the same tick, a test-plan miss check, and the
   feedback loops. Real breakage gets the same kind of fix PR as a flake.
 - **Merging a fix PR:** file the issue first. A flake fix PR
@@ -209,8 +209,10 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   closes only when `supervisor flake status` reports `closable`, not when the fix merges. A fix for
   real default-branch breakage may still use a closing keyword. State whether the fix is
   test-only; merge a flake fix only when it is. The supervisor merges only when the
-  [merge authority](../../supervisor-merge-check/SKILL.md) allows it for the current head. A fix that adds a retry,
-  widens a timeout, skips a test, or serialises a suite is a trade-off and is escalated. A flake
+  [merge authority](../../supervisor-merge-check/SKILL.md) allows it for the current head. A fix that retries a test,
+  widens a timeout, skips a test, or serialises a suite is a trade-off and is escalated. A bounded
+  retry of an outside operation, such as a download, within the `review-ci-logs` limits is not (see
+  [Classify before re-running](default-branch-failures.md#classify-before-re-running)). A flake
   whose root cause is in production code gets a PR that is shepherded to ready and then escalated
   for the merge decision, not merged. A real-breakage fix is escalated unless the policy check
   allows it.
