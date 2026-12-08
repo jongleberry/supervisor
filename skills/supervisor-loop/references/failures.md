@@ -61,8 +61,9 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   ledger and lists each job with a pass-on-retry and its run ids; it says
   nothing about closing. Run it for every workflow that ran on the default branch or in the merge
   queue in the window, not only the merge-queue workflow: a repository can run its full suites in
-  a workflow that only the default branch triggers. Take the workflow file names from the runs the
-  scan listed, never from config; each `flake status` call after the scan reads the ledger, so
+  a workflow that only the default branch triggers. Take the workflow file names from the keys of
+  `scans["<owner>/<repo>"].workflows` in `<stateDir>/ci-ledger.json`, which the scan fills from the
+  runs it listed, never from config; each `flake status` call after the scan reads the ledger, so
   covering every workflow costs no extra REST reads. A repository with no such run has nothing to
   read: skip it. For each job listed, handle it as a
   flake under [Flake](#handling-a-failure): search open issues for the job and test first and
@@ -212,7 +213,9 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
 - **Merging a fix PR:** file the issue first. A flake fix PR
   references it with `Part of #N`, never a closing keyword (`Fixes`, `Closes`, `Resolves`): the issue
   closes only when `supervisor flake status` reports `closable`, not when the fix merges. A fix for
-  real default-branch breakage may still use a closing keyword. State whether the fix is
+  real default-branch breakage does the same: its coordinating issue closes after a later
+  default-branch run passes the failing files (see
+  [One fix per failing test file](default-branch-failures.md#one-fix-per-failing-test-file)). State whether the fix is
   test-only; merge a flake fix only when it is. The supervisor merges only when the
   [merge authority](../../supervisor-merge-check/SKILL.md) allows it for the current head. A fix that retries a test,
   widens a timeout, skips a test, or serialises a suite is a trade-off and is escalated. A bounded

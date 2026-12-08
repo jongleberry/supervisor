@@ -83,6 +83,10 @@ Group failures by failing test file, across jobs, shards, and consecutive defaul
 
    The issue does not hold up the fix: dispatch in the same tick.
 
+   The fix PR references the issue with `Part of #N`, never a closing keyword, even for real
+   breakage. Close the issue as completed only after a default-branch run after the fix merged has
+   passed every file it names, and link that run.
+
 ## Who fixes it
 
 Hand the fix to the first live one, checked against the harness's list of live agents:
