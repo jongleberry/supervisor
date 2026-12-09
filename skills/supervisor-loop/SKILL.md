@@ -194,7 +194,7 @@ through that mode with this skill as its prompt (in Claude Code, for example, `/
    `sweep-done`, so `lastSweepAt` advances, and it stays registered even when every lettered phase
    has its own schedule. Each distinct cron in `phaseSchedules` is one more job, scoped to the
    phases that share it (for the example, a job at that cron whose prompt adds `--phase A`), and
-   only that job uses `--phases` on `sweep-start` and `sweep-done`. The prompt of each job is the
+   that job, like any on-demand `--phase` run, uses `--phases` on `sweep-start` and `sweep-done`. The prompt of each job is the
    sweep skill's invocation in that harness's own form (in
    Claude Code, for example, `/supervisor:supervisor-sweep`), not the bare skill name, plus those
    arguments. With no `phaseSchedules`, there is one job and one full sweep, as before. List existing jobs first and do not register a
@@ -237,8 +237,8 @@ through that mode with this skill as its prompt (in Claude Code, for example, `/
    healthy again.
 
 Only one sweep runs at a time, across every job. Each sweep first claims it with
-`supervisor state sweep-start --id <id>` (with `--phases <letters>` only for a job that runs phases
-with their own schedule) and
+`supervisor state sweep-start --id <id>` (with `--phases <letters>` for any job or on-demand run narrowed
+with `--phase`) and
 skips when that exits 1 (see supervisor-sweep's
 [rules for every phase](../supervisor-sweep/SKILL.md#rules-for-every-phase)). When two jobs come
 due together, the second finds the claim held and skips; its phases then wait for the next fire of

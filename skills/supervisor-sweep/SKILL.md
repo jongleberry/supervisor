@@ -32,16 +32,16 @@ Requires `@jongleberry/supervisor` 0.5.23 or newer (`pnpm add -g @jongleberry/su
   error (for example a missing configuration): do nothing more and report the error, not
   `sweep stopped`.
 - **One sweep at a time:** after the stop-switch check, claim the sweep with
-  `supervisor state sweep-start --id <id>` (add `--phases <letters>` only for a `--phase` run of
-  phases that have their own schedule, for example `--phases A`), where `<id>` names this run (for example the session
+  `supervisor state sweep-start --id <id>` (add `--phases <letters>` for every `--phase` run, for
+  example `--phases A`, whether or not that phase has its own schedule), where `<id>` names this run (for example the session
   name and the start time). Exit 1 means another sweep holds a claim newer than two hours: do
   nothing and report `sweep skipped: another sweep is running`. Exit 3 means the stop switch is
   set: do nothing. `supervisor state sweep-done`
   releases the claim and sets `lastSweepAt`; this is also how a full sweep or the fallback job (with
-  or without `--skip-phases`) ends. A `--phase` run of phases with their own schedule ends with
+  or without `--skip-phases`) ends. Every `--phase` run, scheduled or on demand, ends with
   `supervisor state sweep-done --phases <letters>` instead, which sets only `lastPhaseRunAt` for
-  those phases and leaves `lastSweepAt` alone, so each phase's staleness is judged by its own last
-  run. An interrupted sweep releases the claim with
+  those phases and leaves `lastSweepAt` alone, so a narrowed run never makes an overdue full sweep
+  look fresh and each phase's staleness is judged by its own last run. An interrupted sweep releases the claim with
   `supervisor state remove sweep` instead so the last-run times stay unadvanced (see
   [usage limits](references/usage-limits.md)). A claim left by a crashed sweep expires after two
   hours. A `--dry-run`
@@ -602,8 +602,8 @@ reported missing `labels.needsHuman`, list the affected repositories in the summ
 escalation sent without it.
 
 Run `supervisor state sweep-done`, which sets `lastSweepAt` and releases the sweep claim (the
-fallback job with `--skip-phases` still ends this way; only a `--phase` run of phases that have
-their own schedule runs `sweep-done --phases <letters>` and sets just those phases' `lastPhaseRunAt`), except on `--dry-run`, which writes no state. Return the next suggested wake delay to the loop.
+fallback job with `--skip-phases` still ends this way; every `--phase` run, scheduled or on demand,
+runs `sweep-done --phases <letters>` instead and sets just those phases' `lastPhaseRunAt`), except on `--dry-run`, which writes no state. Return the next suggested wake delay to the loop.
 
 The consumer owns nothing beyond the supervisor configuration file, the policy it names, and each
 repository's own `AGENTS.md`.
