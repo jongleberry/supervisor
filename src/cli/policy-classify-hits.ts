@@ -1,6 +1,6 @@
 import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { hitHash, hitKey } from '../diffcheck/index.js'
+import { hitHash, hitKey, type ExclusionScope } from '../diffcheck/index.js'
 import { diffFindings } from '../policy/facts-diff.js'
 import { HIT_DEF, hitInput } from '../policy/hit-classifier.js'
 import type { ManifestEntry } from './policy-classify.js'
@@ -11,9 +11,13 @@ import { REFUSED } from './policy-classify-collect.js'
  * a repository holds. Nothing is written when the diff has an escalating hit: no question is asked then.
  * The entry's `key` is where its result goes in the classifiers file.
  */
-export async function hitEntries(diff: string, out: string): Promise<ManifestEntry[]> {
+export async function hitEntries(
+  diff: string,
+  out: string,
+  scope?: ExclusionScope,
+): Promise<ManifestEntry[]> {
   const entries: ManifestEntry[] = []
-  for (const hit of diffFindings(diff).uncertain) {
+  for (const hit of diffFindings(diff, scope).uncertain) {
     const name = `timeout-hit-${hitHash(hit)}`
     const input = join(out, `${name}.md`)
     const answer = join(out, `${name}.answer.json`)

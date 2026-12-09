@@ -1,5 +1,13 @@
 import { readFile } from 'node:fs/promises'
-import { CHECKS, formatAnswered, scanDiff, type CheckName, type Hit } from '../diffcheck/index.js'
+import { alwaysHumanExclusionsFromConfig } from '../config/policy.js'
+import {
+  CHECKS,
+  formatAnswered,
+  formatHit,
+  scanDiffDetailed,
+  type CheckName,
+  type Hit,
+} from '../diffcheck/index.js'
 import { PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
 import { readDiff } from '../policy/classify-gh.js'
 import type { CliIo } from './run.js'
@@ -89,13 +97,31 @@ export async function runDiffCheck(argv: string[], io: CliIo): Promise<number> {
     return 2
   }
   let hits: Hit[]
+  let excluded: Hit[]
   try {
-    hits = scanDiff(diff, args.checks)
+    const scope =
+      'repository' in args.target
+        ? {
+            repository: args.target.repository,
+            exclusions: await alwaysHumanExclusionsFromConfig(io.env, process.cwd()),
+          }
+        : undefined
+    ;({ hits, excluded } = scanDiffDetailed(diff, args.checks, scope))
   } catch (err) {
     io.stderr(`${(err as Error).message}\n`)
     return 2
   }
-  if (args.json) io.stdout(`${JSON.stringify({ hits }, null, 2)}\n`)
-  else io.stdout(hits.length === 0 ? 'No hits.\n' : `${hits.map(formatAnswered).join('\n')}\n`)
+  if (args.json) {
+    const out = excluded.length > 0 ? { hits, excluded } : { hits }
+    io.stdout(`${JSON.stringify(out, null, 2)}\n`)
+  } else {
+    const lines = [
+      ...(hits.length === 0 ? ['No hits.'] : hits.map(formatAnswered)),
+      ...excluded.map(
+        (hit) => `excluded by mergeAuthority.alwaysHumanExclusions: ${formatHit(hit)}`,
+      ),
+    ]
+    io.stdout(`${lines.join('\n')}\n`)
+  }
   return hits.length === 0 ? 0 : 1
 }

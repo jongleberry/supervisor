@@ -1,18 +1,43 @@
+import { splitExcluded, type AlwaysHumanExclusion } from './exclusions.js'
 import { alwaysHumanHits } from './human-rules.js'
 import { parseDiff } from './parse.js'
 import { tradeoffHits } from './tradeoff-rules.js'
 import { CHECKS, type CheckName, type Hit } from './types.js'
 
 export { CHECKS, type CheckName, type Hit, type HitAnswer } from './types.js'
+export { EXEMPTABLE_RULES, type AlwaysHumanExclusion } from './exclusions.js'
 export { HIT_PREFIX, hitHash, hitInputText, hitKey, uncertainOf } from './hit-input.js'
+
+/** The repository a diff belongs to and the carve-outs that apply to its always-human content hits. */
+export interface ExclusionScope {
+  repository: string
+  exclusions: readonly AlwaysHumanExclusion[]
+}
+
+/**
+ * Runs the named checks (all by default) over a unified diff. With a scope, always-human hits that
+ * one of its exclusions covers are returned apart as `excluded`, so they can be listed and audited.
+ */
+export function scanDiffDetailed(
+  diff: string,
+  checks: readonly CheckName[] = CHECKS,
+  scope?: ExclusionScope,
+): { hits: Hit[]; excluded: Hit[] } {
+  const files = parseDiff(diff)
+  const human = checks.includes('always-human') ? alwaysHumanHits(files) : []
+  const split = scope ? splitExcluded(human, scope.repository, scope.exclusions) : undefined
+  return {
+    hits: [
+      ...(split ? split.hits : human),
+      ...(checks.includes('tradeoff') ? tradeoffHits(files) : []),
+    ],
+    excluded: split ? split.excluded : [],
+  }
+}
 
 /** Runs the named checks (all by default) over a unified diff. */
 export function scanDiff(diff: string, checks: readonly CheckName[] = CHECKS): Hit[] {
-  const files = parseDiff(diff)
-  return [
-    ...(checks.includes('always-human') ? alwaysHumanHits(files) : []),
-    ...(checks.includes('tradeoff') ? tradeoffHits(files) : []),
-  ]
+  return scanDiffDetailed(diff, checks).hits
 }
 
 const LABEL: Record<CheckName, string> = {

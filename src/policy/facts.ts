@@ -1,3 +1,4 @@
+import type { AlwaysHumanExclusion } from '../diffcheck/index.js'
 import type { RunProcess } from '../state/process.js'
 import { pullReviews } from './classify-gh.js'
 import { mapFinalReview } from './code-review.js'
@@ -37,6 +38,8 @@ export interface PullFacts extends EvaluationInput {
   blockers: string[]
   /** Diff hits a classifier is asked about; none when the diff has a blocker. */
   uncertainHits?: UncertainHit[]
+  /** Always-human hits that a configured exclusion dropped, one line each, for a person to audit. */
+  excludedHits?: string[]
 }
 
 export interface CollectOptions {
@@ -54,6 +57,8 @@ export interface CollectOptions {
   status: ShepherdStatus
   /** A checkout of the repository, where pr-shepherd reads its config. */
   cwd: string
+  /** The config's carve-outs for always-human content rules; they apply to this repository only. */
+  alwaysHumanExclusions?: readonly AlwaysHumanExclusion[]
 }
 
 function changedFiles(files: Array<Record<string, unknown>>): string[] {
@@ -116,7 +121,10 @@ export async function collectPullFacts(
   if (files.length !== fileCount) {
     throw new FactsError(`GitHub listed ${files.length} of ${fileCount} changed files`)
   }
-  const found = await readDiffFindings(run, repository, number)
+  const found = await readDiffFindings(run, repository, number, {
+    repository,
+    exclusions: options.alwaysHumanExclusions ?? [],
+  })
   blockers.push(...found.blockers)
   const commitCount = count(pull.commits, 'commit count')
   const commits = await ghObjects(run, `${endpoint}/commits?per_page=100`, COMMITS_JQ, true)
@@ -174,6 +182,7 @@ export async function collectPullFacts(
     pull: { repository, number, head },
     readiness,
     blockers,
+    ...(found.excluded.length > 0 ? { excludedHits: found.excluded } : {}),
     ...(found.uncertain.length > 0 ? { uncertainHits: found.uncertain.map(summarizeHit) } : {}),
   }
 }

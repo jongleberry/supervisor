@@ -28,7 +28,7 @@ const PATH_RULES: ReadonlyArray<readonly [string, RegExp]> = [
   ['privacy path', /(^|\/)(privacy|gdpr)([/.]|$)/i],
 ]
 
-interface ContentRule {
+export interface ContentRule {
   rule: string
   /** `ci` limits the rule to CI files; `code` skips docs. */
   scope: 'ci' | 'code'
@@ -39,7 +39,7 @@ interface ContentRule {
   removed?: boolean
 }
 
-const CONTENT_RULES: readonly ContentRule[] = [
+export const CONTENT_RULES: readonly ContentRule[] = [
   {
     rule: 'workflow permissions',
     scope: 'ci',

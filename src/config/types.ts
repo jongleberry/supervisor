@@ -1,3 +1,4 @@
+import type { AlwaysHumanExclusion } from '../diffcheck/exclusions.js'
 import type { SweepPhase } from './phases.js'
 
 export interface Scope {
@@ -69,6 +70,12 @@ export interface SupervisorConfig {
     requiredAlwaysHuman?: Array<{ name: string; samples: string[] }>
     /** Rule `purpose` strings that report "would have merged" instead of enforcing. */
     shadowRules?: string[]
+    /**
+     * Per-repository carve-outs for built-in always-human content rules (`lock or isolation level`,
+     * `irreversible delete`): hits of the rule on files matching a glob do not block. Path rules,
+     * secret rules and CI rules cannot be listed.
+     */
+    alwaysHumanExclusions?: AlwaysHumanExclusion[]
   }
   finalReview: {
     request: Array<'session' | 'label'>

@@ -39,6 +39,18 @@ A scope is one GitHub owner and the repositories the supervisor covers there.
 - **`policyEngine`** picks the evaluation: the supervisor's own, the Claude Approvals check, or both compared. See [merge-policy.md](merge-policy.md#staying-compatible-with-claude-approvals).
 - **`requiredAlwaysHuman`** (optional) lists the paths the supervisor policy must send to a person, each as a `name` and one or more `samples`. Empty or absent means nothing is required. See [merge-policy.md](merge-policy.md#the-always-human-rules-a-supervisor-policy-must-have).
 - **`shadowRules`** (optional) lists the `purpose` strings of merge-policy rules that run as a dry run. A PR whose merge depends on one is not merged, and the sweep summary lists it as "would have merged" with the rule name. A PR an enforcing rule allows merges as before. Empty or absent means every rule enforces. See [merge-policy.md](merge-policy.md#trying-a-rule-in-shadow).
+- **`alwaysHumanExclusions`** (optional) carves a repository out of a built-in always-human **content** rule, for a repository whose fixtures and tests hold text the rule matches but never runs. Each entry is `{ "repo": "<owner>/<repo>", "rule": "<rule name>", "paths": ["<glob>", ...] }`. A hit of that rule, in that repository (case-insensitive), on a changed file whose path matches any glob, is dropped before it becomes a blocker. Hits outside the globs, hits of other rules, and hits in other repositories still block. Only `lock or isolation level` and `irreversible delete` can be named; the schema rejects any other rule name, so path rules (CI, release, signing, key material, secrets files, migrations, payments, privacy), agent and policy files, the secret rules and the CI rules can never be excluded. A glob with no `/` (`*_tests.rs`) matches a file name in any directory. A glob with a `/` matches from the repository root or under any directory, so `fixtures/**` covers `crates/app/fixtures/x.ts`; start it with `/` to anchor it at the root. `*` stays inside one path segment and `**` crosses directories. Excluded hits are not hidden: `supervisor policy check` prints each as "Excluded by mergeAuthority.alwaysHumanExclusions" (and lists them in the JSON `excludedHits`), and `supervisor diff-check <owner>/<repo> <pr>` lists them apart from the hits that block. The same mechanism covers `irreversible delete` on SQL strings in test files (case 5 of jongleberry/supervisor#309). Example:
+
+  ```json
+  "alwaysHumanExclusions": [
+    {
+      "repo": "jongleberry/no-mistakes",
+      "rule": "lock or isolation level",
+      "paths": ["fixtures/**", "test-cases/**", "**/tests/**", "**/*_tests/**", "*_tests.rs"]
+    }
+  ]
+  ```
+
 - **`hosts` and `models`** are meant to limit merging to named machines and named models, while a session outside them still runs workers and sweeps. Not enforced yet: nothing in the supervisor reads these two keys.
 - **`attendedOnly`** (deprecated) is accepted for compatibility with older configuration files and ignored, because a merge always needs an attended session.
 
