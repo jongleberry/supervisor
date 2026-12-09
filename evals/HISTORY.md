@@ -4,6 +4,17 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-08: per-phase schedules and update-check acknowledgement (not re-measured)
+
+No run. `phaseSchedules` lets a sweep phase run on its own recurring job. `supervisor-loop` and
+`supervisor-sweep` now describe one job per distinct schedule, the fallback job as a full sweep with
+`--skip-phases`, `--phases` on `sweep-start` and `sweep-done` for a job with its own phases, and
+`supervisor state update-check-done` in place of `remove pendingUpdateChecks`. No sweep replay case
+exercises schedules or the update-check queue, and the fixtures run a dry-run sweep that registers
+no job, so no row in `EVALS.md` changes and no case was re-measured. `MIN_CLI_VERSION` and the
+skills' minimum are now 0.5.23, the release that ships these options; the stand-ins answer the
+synthetic `9.9.9`, so no fixture changes.
+
 ## 2026-12-06: finished routed records are marked done (not re-measured)
 
 No run. `supervisor state annotate-route --done` sets `doneAt` on a routed record, `supervisor wait`

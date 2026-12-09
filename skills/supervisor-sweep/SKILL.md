@@ -16,9 +16,12 @@ loop, it needs an explicit user request, which covers that one pass and adds not
 merge policy allows. Arguments, all optional: `--dry-run` reports every intended mutation and makes
 none (a step marked "never `--dry-run`", such as Phase G3's scheduled prompts, is skipped instead and
 listed as skipped, not reported as intended, unless the step says what a dry run does instead, as
-Stale git locks does by running without `--remove-safe`), and `--owner <owner>`, `--repo <owner>/<repo>`, or `--phase <letter>` narrows the pass.
+Stale git locks does by running without `--remove-safe`), and `--owner <owner>`, `--repo <owner>/<repo>`, or `--phase <letter>` narrows the pass. `--skip-phases <letters>` runs the full sweep without those phases: the
+supervisor-loop fallback job passes it for every phase that `phaseSchedules` gives its own job. It
+still runs scheduled prompts (Phase G3, unless skipped), stale git locks, the ownership and taxonomy
+audit and Phase H.
 
-Requires `@jongleberry/supervisor` 0.5.21 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
+Requires `@jongleberry/supervisor` 0.5.23 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
 
 ## Rules for every phase
 
@@ -29,12 +32,13 @@ Requires `@jongleberry/supervisor` 0.5.21 or newer (`pnpm add -g @jongleberry/su
   error (for example a missing configuration): do nothing more and report the error, not
   `sweep stopped`.
 - **One sweep at a time:** after the stop-switch check, claim the sweep with
-  `supervisor state sweep-start --id <id>` (add `--phases <letters>` for a phase-scoped run, for
-  example `--phases A`), where `<id>` names this run (for example the session
+  `supervisor state sweep-start --id <id>` (add `--phases <letters>` only for a `--phase` run of
+  phases that have their own schedule, for example `--phases A`), where `<id>` names this run (for example the session
   name and the start time). Exit 1 means another sweep holds a claim newer than two hours: do
   nothing and report `sweep skipped: another sweep is running`. Exit 3 means the stop switch is
   set: do nothing. `supervisor state sweep-done`
-  releases the claim and sets `lastSweepAt`; a phase-scoped run ends with
+  releases the claim and sets `lastSweepAt`; this is also how a full sweep or the fallback job (with
+  or without `--skip-phases`) ends. A `--phase` run of phases with their own schedule ends with
   `supervisor state sweep-done --phases <letters>` instead, which sets only `lastPhaseRunAt` for
   those phases and leaves `lastSweepAt` alone, so each phase's staleness is judged by its own last
   run. An interrupted sweep releases the claim with
@@ -200,8 +204,8 @@ Run `supervisor preflight --json` first. It reports the checks `supervisor`, `su
 `pr-shepherd-version` never fail: a detail starting `warning:` means a newer supervisor is published
 or the `pr-shepherd` on `PATH` is not the bundled version, so tell the user and give them the printed
 upgrade command; it has to run outside the sandbox, as its own command. The `supervisor` check compares the CLI against its own minimum, so an
-older CLI can pass it: also check yourself that `supervisor --version` is 0.5.21 or newer. If the
-check fails or `supervisor --version` is older than 0.5.21, stop and upgrade the CLI with
+older CLI can pass it: also check yourself that `supervisor --version` is 0.5.23 or newer. If the
+check fails or `supervisor --version` is older than 0.5.23, stop and upgrade the CLI with
 `pnpm add -g @jongleberry/supervisor` (outside the sandbox, as its own command) before running any
 phase. It checks `hook-harness` only when `eventWait` is configured, verifying the saved or
 environment hook-harness relay URL (`https:`, or `http:` only for loopback) and token without
@@ -296,8 +300,11 @@ configures (by default the `finalReview.label` label; see
   [references/dependency-update-check.md](references/dependency-update-check.md). When
   `phaseSchedules.A` is set, this step also requests the checks queued in `pendingUpdateChecks` (the
   wait leaves them for this run instead of returning `updateCheckDue`): include those repositories
-  in the targets, and after the script runs, clear the queue with
-  `supervisor state remove pendingUpdateChecks`. Record
+  in the targets. Note the time before building the targets. After the script runs, remove only
+  the entries it requested (or found already running) with
+  `supervisor state update-check-done --repo <owner>/<repo>[:<ecosystem>,...] [--repo ...]
+  --through <noted time>`, so a repository the wait queued meanwhile stays queued. Never
+  `remove pendingUpdateChecks` here. Record
   `update check requested` per repository. When `eventWait.updateCheck` is `"off"` (a headless
   host), skip this step and report those repositories as `update check not run`.
 
@@ -536,7 +543,7 @@ first job belongs to supervisor-loop Step 2. Harnesses may expire recurring jobs
 session-only jobs that expire after some days:
 
 1. List the supervisor's recurring jobs.
-2. For each job in `schedules` (the fallback job and every phase-scoped job; this check covers all
+2. For each job in `schedules` (the fallback job and every job with its own phases; this check covers all
    of them whichever job ran this pass), if it is missing, or its expiry falls within its next
    interval plus a margin, register the replacement first, then delete the old job, so a failed create never
    leaves the supervisor with no job. A brief duplicate is harmless: the sweep claim lets
@@ -594,9 +601,9 @@ and repository, and total) so the user knows how much work waits for the next sw
 reported missing `labels.needsHuman`, list the affected repositories in the summary and note any
 escalation sent without it.
 
-Run `supervisor state sweep-done`, which sets `lastSweepAt` and releases the sweep claim (a run
-scoped to phases that have their own schedule runs `sweep-done --phases <letters>` and sets only
-those phases' `lastPhaseRunAt`), except on `--dry-run`, which writes no state. Return the next suggested wake delay to the loop.
+Run `supervisor state sweep-done`, which sets `lastSweepAt` and releases the sweep claim (the
+fallback job with `--skip-phases` still ends this way; only a `--phase` run of phases that have
+their own schedule runs `sweep-done --phases <letters>` and sets just those phases' `lastPhaseRunAt`), except on `--dry-run`, which writes no state. Return the next suggested wake delay to the loop.
 
 The consumer owns nothing beyond the supervisor configuration file, the policy it names, and each
 repository's own `AGENTS.md`.

@@ -110,6 +110,9 @@ Subcommands:
                                           List the watches, acknowledge one, or remove one
   late-review <owner/repo#N>...           Report unresolved threads and late reviews for merged
                                           pull requests (takes no lock; exits 1 on any error)
+  update-check-done --repo <owner/name>[:<ecosystem>,...] [--repo ...] [--through <ISO time>]
+                                          Remove the pendingUpdateChecks entries of those repositories
+                                          (an entry queued after --through stays), keeping the rest
   update-check-script --repo <name>[:<ecosystem>,...] [--repo ...] [--owner <owner>] [--dry]
                                           Print the dependency update-check browser script
                                           (takes no lock; --owner defaults to the only scope owner)

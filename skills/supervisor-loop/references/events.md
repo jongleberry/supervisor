@@ -129,7 +129,9 @@ Never trust `authorAssociation`: it is wrong for private organization members.
   with `supervisor state update-check-script --owner <owner> --repo <repo>[:<ecosystem>,...]` for those
   repositories (repeat `--repo`; one script per owner, from each event's owner), run it as in supervisor-sweep's
   [dependency update check](../../supervisor-sweep/references/dependency-update-check.md), then
-  `supervisor state remove pendingUpdateChecks`. Do this on any return that lists them. When
+  `supervisor state update-check-done --repo <owner>/<repo>[:<ecosystem>,...] [--repo ...]
+  --through <time the script was built>` (it removes only those repositories' entries, so one queued
+  meanwhile stays; never `remove pendingUpdateChecks`). Do this on any return that lists them. When
   `phaseSchedules.A` is set, do not: the wait never returns `updateCheckDue`, the repositories stay
   in `pendingUpdateChecks`, and the Phase A run on its own schedule requests their checks and
   clears the queue (see supervisor-sweep Phase A).

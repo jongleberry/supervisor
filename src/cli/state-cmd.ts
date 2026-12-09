@@ -13,6 +13,7 @@ import {
 import { annotateRoute, reviewed, route, show, sweepDone } from '../state/commands-records.js'
 import { sweepStart } from '../state/commands-sweep.js'
 import { watch } from '../state/commands-watch.js'
+import { updateCheckDone } from '../state/update-check-done.js'
 import { isUsageError, UsageError, type StateContext } from '../state/context.js'
 import { dumps } from '../state/json.js'
 import { refuseWhenStopped, StoppedError, STOPPED_EXIT } from '../state/stop.js'
@@ -38,6 +39,7 @@ const LOCKED: Record<string, Locked> = {
   'sp-next': scheduledPromptNext,
   reviewed,
   watch,
+  'update-check-done': updateCheckDone,
 }
 
 /** The subcommands that read only, call the forge, or take the lock themselves. */
