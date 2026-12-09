@@ -237,9 +237,11 @@ through that mode with this skill as its prompt (in Claude Code, for example, `/
    self-paced wake-up, passing this skill's invocation back as the prompt: about 20-30 minutes. An
    idle tick checks the intake queue and re-checks each open flake's owner (see
    [failures](references/failures.md)). The full sweep runs when the recurring job fires, on demand,
-   or when `lastSweepAt` is older than the fallback interval. A phase with its own schedule is
-   judged only by `lastPhaseRunAt.<phase>`: it is overdue when that entry is missing or older than
-   its schedule's interval, never by `lastSweepAt`; run an overdue phase alone with `--phase`. Stop wake-ups once the wait is
+   or when the fallback job has missed a fire. A job has missed a fire when its cron had a scheduled
+   fire time after its last run, not when an interval has elapsed since that run, because a run
+   records when it finished, not the fire it served. A phase with its own schedule is judged only by
+   `lastPhaseRunAt.<phase>`: it is overdue when that entry is missing or its cron fired after it,
+   never by `lastSweepAt`; run an overdue phase alone with `--phase`. Stop wake-ups once the wait is
    healthy again.
 
 Only one sweep runs at a time, across every job. Each sweep first claims it with
@@ -248,8 +250,8 @@ with `--phase`) and
 skips when that exits 1 (see supervisor-sweep's
 [rules for every phase](../supervisor-sweep/SKILL.md#rules-for-every-phase)). When two jobs come
 due together, the second finds the claim held and skips. After any sweep releases the claim, the loop
-runs every job whose phases became overdue in the meantime (a phase with its own schedule by its
-`lastPhaseRunAt`, the fallback job by `lastSweepAt`), so a refused job runs right after the sweep
+runs every job that missed a fire in the meantime (its cron had a fire time after its last run:
+`lastPhaseRunAt` for a phase with its own schedule, `lastSweepAt` for the fallback job), so a refused job runs right after the sweep
 that held the claim instead of waiting for its next fire. Offset each `phaseSchedules` cron from
 `fallbackCron` (for example `7 */12 * * *` against `0 */6 * * *`) so the jobs rarely collide.
 
