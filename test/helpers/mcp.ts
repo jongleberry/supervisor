@@ -52,6 +52,7 @@ export interface PolicyConfigOptions {
   policy: string
   requiredAlwaysHuman?: Array<{ name: string; samples: string[] }>
   shadowRules?: string[]
+  alwaysHumanExclusions?: Array<Record<string, unknown>>
   scopes?: Array<Record<string, unknown>>
 }
 
@@ -74,6 +75,9 @@ export async function writePolicyConfig(
         ? { requiredAlwaysHuman: options.requiredAlwaysHuman }
         : {}),
       ...(options.shadowRules !== undefined ? { shadowRules: options.shadowRules } : {}),
+      ...(options.alwaysHumanExclusions !== undefined
+        ? { alwaysHumanExclusions: options.alwaysHumanExclusions }
+        : {}),
     },
   }
   const path = join(dir, name)

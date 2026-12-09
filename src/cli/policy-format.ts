@@ -103,6 +103,9 @@ export function formatPullCheck(result: PullCheckResult): string {
   for (const blocker of result.blockers) {
     lines.push(`Blocker: ${blocker}`)
   }
+  for (const hit of result.excludedHits) {
+    lines.push(`Excluded by mergeAuthority.alwaysHumanExclusions: ${hit}`)
+  }
   lines.push(formatNextStep(result))
   return `${lines.join('\n')}\n`
 }

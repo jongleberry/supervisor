@@ -33,6 +33,8 @@ export interface Hit {
   rule: string
   file: string
   answer: HitAnswer
+  /** The path before a rename, when it differs from `file`: a content hit belongs to both paths. */
+  oldFile?: string
   line?: number
   text?: string
   /** An uncertain hit's nearby lines, `+` before the hit line and a space before the rest, comments dropped. */

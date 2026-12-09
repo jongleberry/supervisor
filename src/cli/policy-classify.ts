@@ -1,5 +1,6 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { alwaysHumanExclusionsFromConfig } from '../config/policy.js'
 import { loadClassifierDef, type ClassifierOutput } from '../policy/classifier-def.js'
 import { buildClassifierInput } from '../policy/classifier-input.js'
 import { classifierRoot, findClassifiers, usesCodeReview } from '../policy/classify-find.js'
@@ -133,7 +134,12 @@ async function prepare(args: ClassifyArgs, io: CliIo): Promise<number | string> 
     }
     classifiers.push(entry)
   }
-  classifiers.push(...(await hitEntries(diff, args.out)))
+  classifiers.push(
+    ...(await hitEntries(diff, args.out, {
+      repository,
+      exclusions: await alwaysHumanExclusionsFromConfig(io.env, process.cwd()),
+    })),
+  )
   const manifest: Manifest = {
     pull: { repository, number: pr, head },
     classifiers,

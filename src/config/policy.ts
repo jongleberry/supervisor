@@ -1,5 +1,6 @@
 import { readdir, realpath, stat } from 'node:fs/promises'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
+import type { AlwaysHumanExclusion } from '../diffcheck/index.js'
 import type { AlwaysHumanRequirement } from '../policy/always-human.js'
 import { expandHome } from './defaults.js'
 import { loadConfig, type LoadedConfig } from './load.js'
@@ -53,6 +54,17 @@ export async function shadowRulesFromConfig(
   cwd: string,
 ): Promise<readonly string[]> {
   return (await loadOptionalConfig(env, cwd))?.mergeAuthority.shadowRules ?? []
+}
+
+/**
+ * `mergeAuthority.alwaysHumanExclusions`, or none when it is unset or no config file is present. A
+ * config that is named but missing, or that is unreadable or invalid, throws.
+ */
+export async function alwaysHumanExclusionsFromConfig(
+  env: Record<string, string | undefined>,
+  cwd: string,
+): Promise<readonly AlwaysHumanExclusion[]> {
+  return (await loadOptionalConfig(env, cwd))?.mergeAuthority.alwaysHumanExclusions ?? []
 }
 
 /**

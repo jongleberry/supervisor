@@ -15,6 +15,8 @@ export interface PullCheckResult extends EvaluationResult {
   /** Diff hits a classifier was asked about, and the ones its answers cleared. */
   uncertainHits: UncertainHit[]
   clearedHits: ClearedHit[]
+  /** Always-human hits a configured exclusion dropped, listed so a person can audit them. */
+  excludedHits: string[]
   /** What the policy alone says, before pr-shepherd's answer and the blockers. */
   policyNextStep: NextStep
 }
@@ -39,6 +41,7 @@ function resultOf(
     classifiers: facts.classifiers ?? {},
     uncertainHits: facts.uncertainHits ?? [],
     clearedHits: cleared,
+    excludedHits: facts.excludedHits ?? [],
     policyNextStep: result.nextStep,
   }
 }
