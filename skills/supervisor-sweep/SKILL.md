@@ -33,7 +33,10 @@ Requires `@jongleberry/supervisor` 0.5.23 or newer (`pnpm add -g @jongleberry/su
   `sweep stopped`.
 - **One sweep at a time:** after the stop-switch check, claim the sweep with
   `supervisor state sweep-start --id <id>` (add `--phases <letters>` for every `--phase` run, for
-  example `--phases A`, whether or not that phase has its own schedule), where `<id>` names this run (for example the session
+  example `--phases A`, whether or not that phase has its own schedule; list only lettered phases A
+  to G3, since Phase H runs in every pass and is never listed, and a run narrowed to Phase H alone
+  claims without `--phases` and releases with `supervisor state remove sweep`, so it advances no
+  last-run time), where `<id>` names this run (for example the session
   name and the start time). Exit 1 means another sweep holds a claim newer than two hours: do
   nothing and report `sweep skipped: another sweep is running`. Exit 3 means the stop switch is
   set: do nothing. `supervisor state sweep-done`
