@@ -86,6 +86,14 @@ describe('splitExcluded', () => {
     expect(splitExcluded(hits, 'o/r', exclusions)).toEqual({ hits, excluded: [] })
   })
 
+  it('drops a renamed hit only when every path is covered, by one entry or several', () => {
+    const moved: Hit = { ...hit('test-cases/a.ts'), oldFile: 'fixtures/a.ts' }
+    const fixtures = { repo: 'o/r', rule: LOCK, paths: ['fixtures/**'] }
+    const testCases = { repo: 'o/r', rule: LOCK, paths: ['test-cases/**'] }
+    expect(splitExcluded([moved], 'o/r', [fixtures, testCases]).excluded).toEqual([moved])
+    expect(splitExcluded([moved], 'o/r', [testCases])).toEqual({ hits: [moved], excluded: [] })
+  })
+
   it('does not drop a tradeoff hit', () => {
     const tradeoff: Hit = { ...hit('tests/a.ts'), check: 'tradeoff' }
     expect(splitExcluded([tradeoff], 'o/r', [{ repo: 'o/r', rule: LOCK, paths: ['**'] }])).toEqual({
