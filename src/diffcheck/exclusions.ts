@@ -74,7 +74,11 @@ export function splitExcluded(
       hit.line !== undefined &&
       mine.some(
         (entry) =>
-          entry.rule === hit.rule && entry.paths.some((glob) => pathMatches(hit.file, glob)),
+          entry.rule === hit.rule &&
+          // A moved file's line belongs to both paths: each must be covered.
+          [hit.file, ...(hit.oldFile === undefined ? [] : [hit.oldFile])].every((path) =>
+            entry.paths.some((glob) => pathMatches(path, glob)),
+          ),
       )
     ;(dropped ? excluded : kept).push(hit)
   }

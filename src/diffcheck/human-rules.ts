@@ -139,6 +139,7 @@ function contentHits(file: DiffFile): Hit[] {
         check: 'always-human',
         rule,
         file: file.path,
+        ...(file.oldPath !== file.path ? { oldFile: file.oldPath } : {}),
         answer: 'escalate',
         line: entry.line,
         text: `${sign}${hitLine(entry.text, 120)}`,

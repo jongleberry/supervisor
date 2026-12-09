@@ -100,7 +100,7 @@ export async function runDiffCheck(argv: string[], io: CliIo): Promise<number> {
   let excluded: Hit[]
   try {
     const scope =
-      'repository' in args.target
+      'repository' in args.target && args.checks.includes('always-human')
         ? {
             repository: args.target.repository,
             exclusions: await alwaysHumanExclusionsFromConfig(io.env, process.cwd()),
