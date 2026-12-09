@@ -546,8 +546,11 @@ first job belongs to supervisor-loop Step 2. Harnesses may expire recurring jobs
 session-only jobs that expire after some days:
 
 1. List the supervisor's recurring jobs.
-2. For each job in `schedules` (the fallback job and every job with its own phases; this check covers all
-   of them whichever job ran this pass), if it is missing, or its expiry falls within its next
+2. Reconcile the jobs against the config, not only the recorded jobs: every phase in
+   `phaseSchedules` must have a registered job at its cron, and the fallback job must carry the
+   current `--skip-phases` set. For each job in `schedules` (the fallback job and every job with its
+   own phases; this check covers all of them whichever job ran this pass), if it is missing, if its
+   cron or phases differ from the config, or its expiry falls within its next
    interval plus a margin, register the replacement first, then delete the old job, so a failed create never
    leaves the supervisor with no job. A brief duplicate is harmless: the sweep claim lets
    only one of two concurrent sweeps run.

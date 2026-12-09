@@ -89,7 +89,7 @@ describe('supervisor wait: merged pull requests', () => {
     expect(tracked).toMatchObject({ id: 'm1', tracked: true })
   })
 
-  it('skips a merge already seen and keeps one pending update check per repository', async () => {
+  it('skips a merge already seen, keeps one pending update check per repository and moves its time to the newest merge', async () => {
     const loop = await makeLoop({
       ...ORG_ONLY,
       dependencyBot: { author: 'app/Renovate' },
@@ -128,7 +128,7 @@ describe('supervisor wait: merged pull requests', () => {
     expect(state.quietMerges).toEqual([7])
     expect(state.hookHarness).toEqual({ seen: ['m1', 'm2', 'm3'], cursor: c0 })
     expect(state.pendingUpdateChecks).toEqual([
-      { repo: 'example-org/example-repo', at },
+      { repo: 'example-org/example-repo', at: '2026-01-02T03:04:05Z' },
       'junk',
       { repo: 'example-org/other-repo', at: '2026-01-02T03:04:05Z' },
     ])

@@ -153,8 +153,9 @@ owned lanes are left out unless the user asks.
      loop's sweep maintains the jobs). An older state file's single `schedule` object
      (`{id, registeredAt, cron, expiresAt}`) is still valid and is treated as the fallback job's
      record until the next `set schedules` replaces it (then `remove schedule`)
-   - `lastPhaseRunAt` (phase letter to the time that phase's own scheduled run last finished; a
-     phase not listed is judged by `lastSweepAt`)
+   - `lastPhaseRunAt` (phase letter to the time that phase's own scheduled run last finished; for a
+     phase with its own schedule this is the only baseline: a missing entry means the phase is
+     overdue, and `lastSweepAt` is never used for it)
    - `escalations` (key to first-notified time, used for dedupe)
    - `hookHarness` (`cursor`, one for every owner, and recently `seen` event ids; nothing records
      per-event progress)
@@ -190,7 +191,7 @@ through that mode with this skill as its prompt (in Claude Code, for example, `/
    (default `0 */6 * * *`) and always runs the full sweep: every phase, scheduled prompts (Phase G3),
    stale git locks, the ownership and taxonomy audit and Phase H, except the phases that
    `phaseSchedules` gives their own schedule. Its prompt adds `--skip-phases <letters>` naming
-   those phases (for `{"A": "0 6,18 * * *"}`, `--skip-phases A`); it ends with a plain
+   those phases (for `{"A": "7 */12 * * *"}`, `--skip-phases A`); it ends with a plain
    `sweep-done`, so `lastSweepAt` advances, and it stays registered even when every lettered phase
    has its own schedule. Each distinct cron in `phaseSchedules` is one more job, scoped to the
    phases that share it (for the example, a job at that cron whose prompt adds `--phase A`), and
@@ -201,7 +202,12 @@ through that mode with this skill as its prompt (in Claude Code, for example, `/
    duplicate. Prefer a durable scheduler when the harness has one. Harnesses may expire recurring
    jobs, so every sweep re-checks the job and re-registers it before expiry (see supervisor-sweep
    Phase H); record every job in `schedules` with one
-   `supervisor state set schedules --json '[{...}, ...]'`, each `{id, registeredAt, cron,
+   `supervisor state set schedules --json '[{...}, ...]'`. Reconcile against the config, not only
+   the recorded jobs, at startup and in every Phase H re-check: every phase in `phaseSchedules`
+   needs a registered job at its cron, and the fallback job's prompt must carry the current
+   `--skip-phases` set. Register a missing job, and re-register (new job first, then delete the old)
+   any job whose cron or phases changed, including a fallback job registered before a phase was
+   given its own schedule or after one was removed. Each record is `{id, registeredAt, cron,
    expiresAt}` plus `phases` (the phase letters the job runs) for a job with its own schedule, and
    no `phases` for the fallback job.
    `schemas/state.json` enforces that shape: `id` and `cron` are non-empty strings, `registeredAt`
@@ -231,9 +237,9 @@ through that mode with this skill as its prompt (in Claude Code, for example, `/
    self-paced wake-up, passing this skill's invocation back as the prompt: about 20-30 minutes. An
    idle tick checks the intake queue and re-checks each open flake's owner (see
    [failures](references/failures.md)). The full sweep runs when the recurring job fires, on demand,
-   or when `lastSweepAt` is older than the fallback interval (and, for a phase with its own
-   schedule, when its `lastPhaseRunAt` is older than that schedule's interval; run that phase
-   alone with `--phase`). Stop wake-ups once the wait is
+   or when `lastSweepAt` is older than the fallback interval. A phase with its own schedule is
+   judged only by `lastPhaseRunAt.<phase>`: it is overdue when that entry is missing or older than
+   its schedule's interval, never by `lastSweepAt`; run an overdue phase alone with `--phase`. Stop wake-ups once the wait is
    healthy again.
 
 Only one sweep runs at a time, across every job. Each sweep first claims it with
@@ -241,9 +247,11 @@ Only one sweep runs at a time, across every job. Each sweep first claims it with
 with `--phase`) and
 skips when that exits 1 (see supervisor-sweep's
 [rules for every phase](../supervisor-sweep/SKILL.md#rules-for-every-phase)). When two jobs come
-due together, the second finds the claim held and skips; its phases then wait for the next fire of
-their job, or the loop reruns that job once the first has finished (an idle tick sees the stale
-`lastPhaseRunAt`, or `lastSweepAt` for the fallback job).
+due together, the second finds the claim held and skips. After any sweep releases the claim, the loop
+runs every job whose phases became overdue in the meantime (a phase with its own schedule by its
+`lastPhaseRunAt`, the fallback job by `lastSweepAt`), so a refused job runs right after the sweep
+that held the claim instead of waiting for its next fire. Offset each `phaseSchedules` cron from
+`fallbackCron` (for example `7 */12 * * *` against `0 */6 * * *`) so the jobs rarely collide.
 
 ## Step 3 - Handle a wait result
 
@@ -288,7 +296,10 @@ other.
 
 ## Step 5 - Stop
 
-Stop when the user asks: delete the recurring job, stop the event wait, release a sweep
+Stop when the user asks: cancel every recurring job recorded in `schedules`, and a legacy
+`schedule` job if one exists, removing each record (`supervisor state set schedules --json` without
+it, or `remove schedules` / `remove schedule` once all are gone) only after its cancel succeeds, so a
+failed cancel leaves its record for the next attempt; stop the event wait, release a sweep
 claim this session holds (`supervisor state remove sweep`), and print the last sweep summary.
 
 The consumer owns nothing beyond the configuration file, the supervisor policy it names, and each

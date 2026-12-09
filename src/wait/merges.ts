@@ -150,10 +150,15 @@ export async function sweep(events: Json[], ctx: WaitContext): Promise<Sweep> {
     const log = arrayField(state, 'quietMerges')
     state.quietMerges = [...log, ...quiet].slice(-QUIET_KEEP)
     const pending = arrayField(state, 'pendingUpdateChecks')
-    const waiting = pending.map((entry) => (isObject(entry) ? entry.repo : undefined))
+    const now = timestamp(ctx.now())
     for (const repo of bots) {
-      if (!waiting.includes(repo)) {
-        pending.push({ repo, at: timestamp(ctx.now()) })
+      // One entry per repository; a newer merge moves its time forward, so a check that began
+      // before this merge does not clear it (see `update-check-done --through`).
+      const queued = pending.find((entry) => isObject(entry) && entry.repo === repo)
+      if (isObject(queued)) {
+        queued.at = now
+      } else {
+        pending.push({ repo, at: now })
       }
     }
     dropMarkers(state, merged)

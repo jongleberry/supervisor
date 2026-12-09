@@ -14,6 +14,7 @@ describe('state update-check-done', () => {
         { repo: 'Example-Org/one', at: '2026-01-01T00:00:00Z' },
         { repo: 'example-org/two', at: '2026-01-01T00:00:00Z' },
         { repo: 'example-org/three', at: '2026-01-03T00:00:00Z' },
+        { repo: 'example-org/five', at: '2026-01-02T00:00:00Z' },
         { repo: 'example-org/four' },
         'odd',
       ],
@@ -26,17 +27,20 @@ describe('state update-check-done', () => {
       'example-org/three',
       '--repo',
       'example-org/four',
+      '--repo',
+      'example-org/five',
       '--through',
       '2026-01-02T00:00:00Z',
     )
-    expect(first.stdout).toBe('{"removed": 2, "remaining": 3}\n')
+    expect(first.stdout).toBe('{"removed": 2, "remaining": 4}\n')
     expect((await loop.state()).pendingUpdateChecks.map((e: any) => e.repo ?? e)).toEqual([
       'example-org/two',
       'example-org/three',
+      'example-org/five',
       'odd',
     ])
     expect((await done(loop, '--repo', 'example-org/three')).stdout).toBe(
-      '{"removed": 1, "remaining": 2}\n',
+      '{"removed": 1, "remaining": 3}\n',
     )
   })
 

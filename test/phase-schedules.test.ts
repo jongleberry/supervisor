@@ -14,14 +14,14 @@ const stateSchema = JSON.parse(
 const JOB = {
   id: 'job-a',
   registeredAt: '2026-01-01T00:00:00Z',
-  cron: '0 6,18 * * *',
+  cron: '7 */12 * * *',
   expiresAt: '2026-01-08T00:00:00Z',
   phases: ['A'],
 }
 
 describe('phaseSchedules config', () => {
   it('accepts a cron per sweep phase and rejects an unknown phase or a bad cron', () => {
-    const ok = { ...example(), phaseSchedules: { A: '0 6,18 * * *', G2: '*/30 * * * *' } }
+    const ok = { ...example(), phaseSchedules: { A: '7 */12 * * *', G2: '*/30 * * * *' } }
     expect(validateConfigData(ok)).toEqual({ valid: true })
     expect(validateConfigData({ ...example(), phaseSchedules: { H: '0 * * * *' } }).valid).toBe(
       false,
@@ -107,7 +107,7 @@ describe('update checks with phaseSchedules.A', () => {
   afterEach(cleanupLoops)
 
   it('leaves due checks queued for the Phase A run instead of returning updateCheckDue', async () => {
-    const loop = await makeLoop({ ...ORG_ONLY, phaseSchedules: { A: '0 6,18 * * *' } })
+    const loop = await makeLoop({ ...ORG_ONLY, phaseSchedules: { A: '7 */12 * * *' } })
     loop.env.HH_TIMEOUT = '1m'
     await loop.seed({
       pendingUpdateChecks: [{ repo: 'example-org/example-repo', at: '2020-01-01T00:00:00Z' }],

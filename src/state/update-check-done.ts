@@ -7,7 +7,7 @@ import { arrayField, loadState, saveState } from './store.js'
  * Remove the `pendingUpdateChecks` entries a finished update check covered, and keep the rest, so a
  * repository the wait queued while the check ran is still queued. `--repo` is `<owner>/<name>` with
  * an optional `:<ecosystem>,...` suffix (as given to `update-check-script`, with the owner). With
- * `--through <ISO time>` (when the check began), an entry queued after that time stays too.
+ * `--through <ISO time>` (when the check began), an entry queued at or after that time stays too (times have one-second precision).
  */
 export async function updateCheckDone(args: string[], ctx: StateContext): Promise<void> {
   const { values } = parseArgs({ args, options: { repo: TEXTS, through: TEXT } })
@@ -26,7 +26,7 @@ export async function updateCheckDone(args: string[], ctx: StateContext): Promis
       return true
     }
     // A time that cannot be read counts as old: the entry is as stale as the check that covered it.
-    return through !== undefined && Date.parse(String(entry.at)) > through
+    return through !== undefined && Date.parse(String(entry.at)) >= through
   })
   state.pendingUpdateChecks = kept
   await saveState(ctx.dir, state)
