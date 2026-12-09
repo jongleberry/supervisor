@@ -90,7 +90,9 @@ only through MCP tools, so this is a procedure and not a CLI command. It runs in
 `report` too, because it only reads. Per repository in the scope:
 
 1. Capture the time `T` when Phase E starts. The window is `[previous lastSweepAt, T)`, or the last
-   24 hours before `T` when `lastSweepAt` is unset. Nothing records `T`, so a PR merged between `T`
+   24 hours before `T` when `lastSweepAt` is unset. When `phaseSchedules.E` gives Phase E its own
+   job, use `lastPhaseRunAt.E` in place of `lastSweepAt` (a phase-scoped run does not set
+   `lastSweepAt`). Nothing records `T`, so a PR merged between `T`
    and `sweep-done` falls in neither this window nor the next, which starts at the new
    `lastSweepAt`. Accept that gap at the edge. A sweep scoped with `--repo` also moves
    `lastSweepAt`, so the next sweep's window for the repositories it skipped starts late; the

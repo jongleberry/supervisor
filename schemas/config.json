@@ -301,6 +301,22 @@
       "minLength": 1,
       "default": "0 */6 * * *"
     },
+    "phaseSchedules": {
+      "type": "object",
+      "description": "Sweep phases that run on their own recurring job, as phase letter to a 5-field cron. Phases not listed run on fallbackCron. Phase A on its own schedule also takes over the dependency update checks queued after a dependency-bot merge.",
+      "additionalProperties": false,
+      "properties": {
+        "A": { "$ref": "#/$defs/phaseCron" },
+        "B": { "$ref": "#/$defs/phaseCron" },
+        "C": { "$ref": "#/$defs/phaseCron" },
+        "D": { "$ref": "#/$defs/phaseCron" },
+        "E": { "$ref": "#/$defs/phaseCron" },
+        "F": { "$ref": "#/$defs/phaseCron" },
+        "G": { "$ref": "#/$defs/phaseCron" },
+        "G2": { "$ref": "#/$defs/phaseCron" },
+        "G3": { "$ref": "#/$defs/phaseCron" }
+      }
+    },
     "lateReviewDays": {
       "type": "number",
       "minimum": 0,
@@ -480,6 +496,11 @@
     }
   },
   "$defs": {
+    "phaseCron": {
+      "type": "string",
+      "pattern": "^\\S+( +\\S+){4}$",
+      "description": "A 5-field cron expression."
+    },
     "provenance": {
       "type": "object",
       "additionalProperties": false,

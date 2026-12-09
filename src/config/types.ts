@@ -1,3 +1,5 @@
+import type { SweepPhase } from './phases.js'
+
 export interface Scope {
   owner: string
   kind: 'org' | 'user'
@@ -85,6 +87,8 @@ export interface SupervisorConfig {
   lockfileDedupe?: { author?: string; branch?: string; workflow?: string }
   dispatchTargets?: Record<string, unknown>
   fallbackCron?: string
+  /** A 5-field cron per sweep phase that runs on its own schedule; other phases run on `fallbackCron`. */
+  phaseSchedules?: Partial<Record<SweepPhase, string>>
   lateReviewDays?: number
   fullRescanDays?: number
   layerCap?: number

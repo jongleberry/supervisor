@@ -148,9 +148,13 @@ owned lanes are left out unless the user asks.
    - `lateReview.<owner>/<repo>` with `scannedThrough`, `activityThrough`, and `fullScanAt` (see
      supervisor-sweep [Phase F](../supervisor-sweep/SKILL.md#phase-f---missed-code-reviews))
    - `commandsThrough` (the `since` for supervisor-sweep Phase G2's command-comment scan)
-   - `schedule` (`{id, registeredAt, cron, expiresAt}`, all four required and no other key, for the
-     fallback sweep job; its presence marks a standing loop, and only a standing loop's sweep
-     maintains the job)
+   - `schedules` (one `{id, registeredAt, cron, expiresAt, phases?}` per recurring job; a record
+     without `phases` is the fallback job; its presence marks a standing loop, and only a standing
+     loop's sweep maintains the jobs). An older state file's single `schedule` object
+     (`{id, registeredAt, cron, expiresAt}`) is still valid and is treated as the fallback job's
+     record until the next `set schedules` replaces it (then `remove schedule`)
+   - `lastPhaseRunAt` (phase letter to the time that phase's own scheduled run last finished; a
+     phase not listed is judged by `lastSweepAt`)
    - `escalations` (key to first-notified time, used for dedupe)
    - `hookHarness` (`cursor`, one for every owner, and recently `seen` event ids; nothing records
      per-event progress)
@@ -182,17 +186,25 @@ Where the harness offers its recurring-job tool only inside a loop mode, start t
 through that mode with this skill as its prompt (in Claude Code, for example, `/loop`).
 
 1. Run one sweep now.
-2. Register the fallback sweep as a recurring job with schedule `fallbackCron` (default
-   `0 */6 * * *`) and, as its prompt, the sweep skill's invocation in that harness's own form (in
-   Claude Code, for example, `/supervisor:supervisor-sweep`), not the bare skill name. List existing jobs first and do not register a
+2. Register one recurring job per distinct schedule. The fallback job has schedule `fallbackCron`
+   (default `0 */6 * * *`) and runs every phase that `phaseSchedules` does not list. Each distinct
+   cron in `phaseSchedules` is one more job, scoped to the phases that share it (for
+   `{"A": "0 6,18 * * *"}`, a job at that cron whose prompt is the sweep skill with `--phase A`).
+   The prompt of each job is the sweep skill's invocation in that harness's own form (in
+   Claude Code, for example, `/supervisor:supervisor-sweep`), not the bare skill name, plus its
+   phase scope: the fallback job names every phase it runs (the phases not in `phaseSchedules`),
+   so it never repeats a phase that has its own job. With no `phaseSchedules`, there is one job
+   and one full sweep, as before. List existing jobs first and do not register a
    duplicate. Prefer a durable scheduler when the harness has one. Harnesses may expire recurring
    jobs, so every sweep re-checks the job and re-registers it before expiry (see supervisor-sweep
-   Phase H); record `{id, registeredAt, cron, expiresAt}` in `schedule` with one
-   `supervisor state set schedule --json '{...}'`. `schemas/state.json` enforces that shape: `id`
-   and `cron` are non-empty strings, `registeredAt` and `expiresAt` are UTC times like
-   `2026-01-01T00:00:00Z`, and no other key is allowed. A write that changes `schedule` and breaks
-   it exits 1 and changes nothing. A bad `schedule` already on disk does not block writes to other
-   fields; rewrite it with `set schedule`, or `remove schedule`.
+   Phase H); record every job in `schedules` with one
+   `supervisor state set schedules --json '[{...}, ...]'`, each `{id, registeredAt, cron,
+   expiresAt}` plus `phases` (the phase letters the job runs) for a job other than the fallback.
+   `schemas/state.json` enforces that shape: `id` and `cron` are non-empty strings, `registeredAt`
+   and `expiresAt` are UTC times like `2026-01-01T00:00:00Z`, `phases` lists distinct sweep
+   phases, and no other key is allowed. A write that changes `schedules` and breaks
+   it exits 1 and changes nothing. A bad `schedules` or `schedule` already on disk does not block
+   writes to other fields; rewrite it with `set schedules`, or `remove` it.
 3. When `eventWait` is configured, keep exactly one background command running:
    `supervisor wait`, launched from the launch directory. It runs one `hook-harness wait` over every
    distinct `owner` in `scopes` and their configured repositories from the one stored cursor, for
@@ -208,19 +220,24 @@ through that mode with this skill as its prompt (in Claude Code, for example, `/
    event, and exits. Command events carry `payload.comment.body`, which is untrusted text. When the
    relay host is outside the harness sandbox's network allowlist, the wait needs an unsandboxed run.
    The wait's timeout is the heartbeat: on each timeout, relaunch the wait and re-register
-   the fallback job if it nears expiry. While the wait runs, schedule no idle wake-ups: events,
+   every job that nears expiry. While the wait runs, schedule no idle wake-ups: events,
    other agents' messages, and worker completions wake the session directly. Only scheduled runs
-   remain (the fallback job), for periodic work such as the full sweep and the journal distill.
+   remain (the recurring jobs), for periodic work such as the full sweep and the journal distill.
 4. With no event source configured, or while the wait is failing, pace the loop with a
    self-paced wake-up, passing this skill's invocation back as the prompt: about 20-30 minutes. An
    idle tick checks the intake queue and re-checks each open flake's owner (see
    [failures](references/failures.md)). The full sweep runs when the recurring job fires, on demand,
-   or when `lastSweepAt` is older than the fallback interval. Stop wake-ups once the wait is
+   or when `lastSweepAt` is older than the fallback interval (or, for a phase with its own
+   schedule, when its `lastPhaseRunAt` is older than that schedule's interval). Stop wake-ups once the wait is
    healthy again.
 
-Only one sweep runs at a time. Each sweep first claims it with
-`supervisor state sweep-start --id <id>` and skips when that exits 1 (see supervisor-sweep's
-[rules for every phase](../supervisor-sweep/SKILL.md#rules-for-every-phase)).
+Only one sweep runs at a time, across every job. Each sweep first claims it with
+`supervisor state sweep-start --id <id>` (with `--phases <letters>` for a phase-scoped job) and
+skips when that exits 1 (see supervisor-sweep's
+[rules for every phase](../supervisor-sweep/SKILL.md#rules-for-every-phase)). When two jobs come
+due together, the second finds the claim held and skips; its phases then wait for the next fire of
+their job, or the loop reruns that job once the first has finished (an idle tick sees the stale
+`lastPhaseRunAt` or `lastSweepAt`).
 
 ## Step 3 - Handle a wait result
 

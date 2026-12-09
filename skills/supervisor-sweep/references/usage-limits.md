@@ -22,7 +22,7 @@ launched, so it is checked again before each launch in a fan-out.
    the sweep is never claimed while it waits and no private snapshot remains on disk.
 3. Print a partial summary naming the phases that completed, the subagents and phases that stopped
    on the usage limit, and the reset time if the harness reported one.
-4. In a standing loop, wait until after the reset: if the fallback job is near expiry and the loop
+4. In a standing loop, wait until after the reset: if a recurring job is near expiry and the loop
    session still has quota, refresh the schedule before waiting (see
    [Phase H](../SKILL.md#phase-h---report-and-escalate)), then schedule a self-paced wake-up after
    the reported reset time when known or let the recurring fallback sweep fire.

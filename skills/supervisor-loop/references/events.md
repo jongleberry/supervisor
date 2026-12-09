@@ -129,7 +129,10 @@ Never trust `authorAssociation`: it is wrong for private organization members.
   with `supervisor state update-check-script --owner <owner> --repo <repo>[:<ecosystem>,...]` for those
   repositories (repeat `--repo`; one script per owner, from each event's owner), run it as in supervisor-sweep's
   [dependency update check](../../supervisor-sweep/references/dependency-update-check.md), then
-  `supervisor state remove pendingUpdateChecks`. Do this on any return that lists them.
+  `supervisor state remove pendingUpdateChecks`. Do this on any return that lists them. When
+  `phaseSchedules.A` is set, do not: the wait never returns `updateCheckDue`, the repositories stay
+  in `pendingUpdateChecks`, and the Phase A run on its own schedule requests their checks and
+  clears the queue (see supervisor-sweep Phase A).
 - **`event: "watch"`:** message the `notify` session with `note` (see
   [merge watches](#merge-watches)), then `supervisor state watch remove --id <id>` (or
   `supervisor state watch ack --id <id>`). An unacked complete watch is returned again on every

@@ -17,8 +17,14 @@ export interface WaitSettings {
   advance: boolean
 }
 
-/** Seconds until the oldest pending update check is due; undefined when none is. */
+/**
+ * Seconds until the oldest pending update check is due; undefined when none is. With
+ * `phaseSchedules.A` set, the checks wait for Phase A's own scheduled run and are never due here.
+ */
 async function pendingDeadline(ctx: WaitContext, delay: number): Promise<number | undefined> {
+  if (ctx.loaded.config.phaseSchedules?.A !== undefined) {
+    return undefined
+  }
   const pending = pendingChecks(await loadState(ctx.dir), ctx.loaded)
   if (pending.length === 0) {
     return undefined

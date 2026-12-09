@@ -29,12 +29,16 @@ Requires `@jongleberry/supervisor` 0.5.21 or newer (`pnpm add -g @jongleberry/su
   error (for example a missing configuration): do nothing more and report the error, not
   `sweep stopped`.
 - **One sweep at a time:** after the stop-switch check, claim the sweep with
-  `supervisor state sweep-start --id <id>`, where `<id>` names this run (for example the session
+  `supervisor state sweep-start --id <id>` (add `--phases <letters>` for a phase-scoped run, for
+  example `--phases A`), where `<id>` names this run (for example the session
   name and the start time). Exit 1 means another sweep holds a claim newer than two hours: do
   nothing and report `sweep skipped: another sweep is running`. Exit 3 means the stop switch is
   set: do nothing. `supervisor state sweep-done`
-  releases the claim and sets `lastSweepAt`; an interrupted sweep releases the claim with
-  `supervisor state remove sweep` instead so `lastSweepAt` stays unadvanced (see
+  releases the claim and sets `lastSweepAt`; a phase-scoped run ends with
+  `supervisor state sweep-done --phases <letters>` instead, which sets only `lastPhaseRunAt` for
+  those phases and leaves `lastSweepAt` alone, so each phase's staleness is judged by its own last
+  run. An interrupted sweep releases the claim with
+  `supervisor state remove sweep` instead so the last-run times stay unadvanced (see
   [usage limits](references/usage-limits.md)). A claim left by a crashed sweep expires after two
   hours. A `--dry-run`
   sweep writes no state, so it makes no claim and changes nothing.
@@ -289,7 +293,11 @@ configures (by default the `finalReview.label` label; see
   check for that repository and ecosystem. Merges free slots, so the bot may open new PRs. GitHub
   exposes no REST endpoint, so batch every target of one owner into one in-page script in the host
   browser, with no clicks, following
-  [references/dependency-update-check.md](references/dependency-update-check.md). Record
+  [references/dependency-update-check.md](references/dependency-update-check.md). When
+  `phaseSchedules.A` is set, this step also requests the checks queued in `pendingUpdateChecks` (the
+  wait leaves them for this run instead of returning `updateCheckDue`): include those repositories
+  in the targets, and after the script runs, clear the queue with
+  `supervisor state remove pendingUpdateChecks`. Record
   `update check requested` per repository. When `eventWait.updateCheck` is `"off"` (a headless
   host), skip this step and report those repositories as `update check not run`.
 
@@ -519,23 +527,24 @@ point is not reported, and is never removed.
 
 ## Phase H - Report and escalate
 
-Before exiting, keep the schedule alive (see supervisor-loop
+Before exiting, keep every recurring job alive (see supervisor-loop
 [Step 2](../supervisor-loop/SKILL.md#step-2---schedule-and-event-waits)), but only inside a standing
 loop: the pass was started by supervisor-loop (its recurring job, a wake-up, or its own event
-handling) and the state file's `schedule` field is set. A standalone pass never creates, replaces,
+handling) and the state file's `schedules` field (or an older state file's `schedule`) is set. A standalone pass never creates, replaces,
 or deletes a recurring job; it skips the steps below and says so in its summary. Registering the
 first job belongs to supervisor-loop Step 2. Harnesses may expire recurring jobs, such as
 session-only jobs that expire after some days:
 
 1. List the supervisor's recurring jobs.
-2. If the fallback sweep job is missing, or its expiry falls within the next fallback interval plus
-   a margin, register the replacement first, then delete the old job, so a failed create never
+2. For each job in `schedules` (the fallback job and every phase-scoped job; this check covers all
+   of them whichever job ran this pass), if it is missing, or its expiry falls within its next
+   interval plus a margin, register the replacement first, then delete the old job, so a failed create never
    leaves the supervisor with no job. A brief duplicate is harmless: the sweep claim lets
    only one of two concurrent sweeps run.
-3. Replace the state file's `schedule` field with the new job in one
-   `supervisor state set schedule --json '{"id":...,"registeredAt":...,"cron":...,"expiresAt":...}'`
-   (all four keys, no others; the write is refused otherwise, and an old bad `schedule` is replaced
-   the same way; see
+3. Replace the state file's `schedules` field with the current jobs in one
+   `supervisor state set schedules --json '[{"id":...,"registeredAt":...,"cron":...,"expiresAt":...,"phases":[...]}]'`
+   (`phases` only on a phase-scoped job; no other keys; the write is refused otherwise, and an old
+   bad `schedule` is replaced by writing `schedules` and removing `schedule`; see
    supervisor-loop [Step 2](../supervisor-loop/SKILL.md#step-2---schedule-and-event-waits)). The
    job's prompt is this skill's invocation in the harness's own form, not the bare skill name.
 
@@ -585,8 +594,9 @@ and repository, and total) so the user knows how much work waits for the next sw
 reported missing `labels.needsHuman`, list the affected repositories in the summary and note any
 escalation sent without it.
 
-Run `supervisor state sweep-done`, which sets `lastSweepAt` and releases the sweep claim, except on
-`--dry-run`, which writes no state. Return the next suggested wake delay to the loop.
+Run `supervisor state sweep-done`, which sets `lastSweepAt` and releases the sweep claim (a run
+scoped to phases that have their own schedule runs `sweep-done --phases <letters>` and sets only
+those phases' `lastPhaseRunAt`), except on `--dry-run`, which writes no state. Return the next suggested wake delay to the loop.
 
 The consumer owns nothing beyond the supervisor configuration file, the policy it names, and each
 repository's own `AGENTS.md`.
