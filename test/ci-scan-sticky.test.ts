@@ -52,6 +52,18 @@ describe('a capped scan stays incomplete until the gap ages out', () => {
   })
 })
 
+describe('the gap outlives a run that completes after its boundary', () => {
+  it('stays open past one retention window and clears past two', async () => {
+    const first = await scanned({ main: runs(1005, 5000, 'success', 60_000) })
+    const small = { main: runs(20, 5000, 'success', 60_000) }
+    // The boundary is about 2026-10-31T07:20Z: 20 days later is past one retention window only.
+    const open = await again(first.dir, small, new Date('2026-11-20T00:00:00Z'))
+    expect(open.scan.truncated).toBe(true)
+    const cleared = await again(first.dir, small, new Date('2026-12-20T00:00:00Z'))
+    expect(cleared.scan.truncated).toBe(false)
+  })
+})
+
 describe('a capped listing with no usable runs', () => {
   it('still counts as incomplete', async () => {
     const forks = runs(1000, 5000, 'success', 60_000).map((item) => ({

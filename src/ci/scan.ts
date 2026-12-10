@@ -9,6 +9,7 @@ import {
   type LedgerRow,
   type RepoScan,
 } from './ledger.js'
+import { dropIneligible } from './reconcile.js'
 import { coreRemaining, defaultBranch, listRuns, readAttemptJobs, type ListedRun } from './rest.js'
 
 /** A scan re-lists this far before its cursor, so a run that was still going last time is found. */
@@ -40,6 +41,8 @@ export interface ScanResult {
   greenFromListing: number
   jobReads: number
   rowsAdded: number
+  /** Relayed rows dropped because their run is not an eligible run of the repository. */
+  rowsDropped: number
   /** True when older runs than the page cap let the scan list were left out. */
   truncated: boolean
   /** True when the job-read budget ran out: the next scan carries on. */
@@ -91,6 +94,7 @@ export async function scanRepository(
     greenFromListing: 0,
     jobReads: 0,
     rowsAdded: 0,
+    rowsDropped: 0,
     truncated: false,
     deferred: false,
   }
@@ -113,9 +117,11 @@ export async function scanRepository(
   const listed = [...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   result.runsListed = listed.length
   // Runs older than the oldest one a full last page reached were left out. That gap stays open,
-  // and the answer incomplete, until it ages out of the retention window: a later scan that only
-  // re-lists the overlap does not read it.
-  const cutoff = new Date(now.getTime() - options.retentionDays * 86_400_000).toISOString()
+  // and the answer incomplete, until no omitted run can still be inside the retention window: a
+  // later scan that only re-lists the overlap does not read it. Retention is measured by
+  // completion, and a run created before the boundary can complete (or be re-run, for up to 30
+  // days) after it, so the boundary must be older than twice the retention window.
+  const cutoff = new Date(now.getTime() - 2 * options.retentionDays * 86_400_000).toISOString()
   const omitted = sources
     .filter((source) => source.more)
     .map((source) => source.runs.map((item) => item.createdAt).sort()[0] ?? second(now))
@@ -177,6 +183,12 @@ export async function scanRepository(
       workflows,
       scannedAttempts,
     }
+    result.rowsDropped = dropIneligible(
+      current,
+      repository,
+      listed,
+      new Date(now.getTime() - OVERLAP_MS).toISOString(),
+    )
     return addRows(current, rows)
   }
   result.rowsAdded =
