@@ -121,9 +121,9 @@ export async function checkedForRecord(
     // The check refused: nothing will be recorded, so log it now. An allowed check is logged by the
     // caller once it knows whether the record was written.
     await logCheck(ctx.dir, check, source, ctx.now(), warnOnStderr, false)
-    // The policy allowed the merge and only an active auto-merge request or queue entry held the
-    // layer: also record the hold, so `policy log --outcome held` finds it (the check row stays).
-    if (activeMerge !== undefined && check.policyNextStep.action === 'merge') {
+    // Only when the resolved step is `shepherd` (no blocker, hit or policy refusal came first) and
+    // an active auto-merge request or queue entry held the layer: also record the hold, so `policy log --outcome held` finds it (the check row stays).
+    if (activeMerge !== undefined && check.nextStep.action === 'shepherd') {
       const why = `pr-shepherd holds it at the first check: ${activeMerge.log ?? 'an auto-merge request or merge-queue entry is active'}`
       await logHold(ctx.dir, pr, head, ctx.now(), why, warnOnStderr)
     }

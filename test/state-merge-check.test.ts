@@ -127,6 +127,16 @@ describe('checkedForRecord', () => {
     vi.mocked(ctx.shepherdStatus).mockResolvedValue({ action: 'cancel', activeMerge: true })
     await checkedForRecord(PR, HEAD, undefined, ctx, undefined, 'merge-stack').catch(() => 0)
     expect(vi.mocked(logHold).mock.calls[1]![4]).toContain('merge-queue entry is active')
+    // A blocker that settles the outcome first is not an auto-merge hold.
+    vi.mocked(logHold).mockClear()
+    vi.mocked(pullCheckResult).mockImplementation((async (...args: unknown[]) => {
+      const deps = args[4] as { shepherdStatus: (pull: string, cwd: string) => Promise<unknown> }
+      await deps.shepherdStatus(PR, '/work')
+      const nextStep = { action: 'escalate', reason: 'always-human' }
+      return allowed({ nextStep, policyNextStep: { action: 'merge' }, blockers: ['x'] })
+    }) as never)
+    await checkedForRecord(PR, HEAD, undefined, ctx, undefined, 'merge-stack').catch(() => 0)
+    expect(logHold).not.toHaveBeenCalled()
     vi.mocked(ctx.shepherdStatus).mockReset()
   })
 

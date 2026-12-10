@@ -8,7 +8,7 @@ import { PULL_REF } from './late-review.js'
 import { resolvePolicyFromConfig } from '../config/policy.js'
 import { approvedReviews, trustedReviewer } from './merge-stack-review.js'
 import { checkedForRecord } from './merge-check.js'
-import { stackLayerHold, statusHold } from './merge-stack-hold.js'
+import { stackLayerHold, statusHold, trunkHold } from './merge-stack-hold.js'
 import { refuseOutsideEnforce } from './merge-scope.js'
 import { refuseWhenStopped } from './stop.js'
 import { arrayField, loadState, saveState, StateError, withStateLock } from './store.js'
@@ -63,17 +63,15 @@ async function openLayers(pr: string, ctx: StateContext) {
   const all = [...read.layers].sort((a, b) => a.position - b.position)
   const layers = all.filter((layer) => layer.state === 'OPEN')
   const [bottom] = layers
-  if (bottom === undefined) {
-    refuse(`${pr} is in no open native stack`)
-  }
+  if (bottom === undefined) refuse(`${pr} is in no open native stack`)
   const one = all.every((l) => l.stack === bottom.stack && l.stackBase === bottom.stackBase)
   const listed = layers.some((l) => `${read.repository}#${l.pr}`.toLowerCase() === pr.toLowerCase())
-  if (!one || !listed) {
-    refuse(`${pr} is not one of the open layers of one native stack`)
-  }
-  if (bottom.baseRefName !== bottom.stackBase) {
-    // pr-shepherd's `apply merge` refuses a bottom open layer that is not on the trunk.
-    refuse(`#${bottom.pr} targets ${bottom.baseRefName}, not the trunk ${bottom.stackBase}; wait`)
+  if (!one || !listed) refuse(`${pr} is not one of the open layers of one native stack`)
+  const off = trunkHold(bottom)
+  if (off !== undefined) {
+    const [ref, head] = [`${read.repository}#${bottom.pr}`, bottom.headRefOid.toLowerCase()]
+    await logHold(ctx.dir, ref, head, ctx.now(), off, warnOnStderr)
+    refuse(`${pr} is held, so nothing is recorded: ${off}`)
   }
   if (all.some((l) => l.state !== 'OPEN' && l.state !== 'MERGED')) {
     refuse(`${pr} has a layer closed without merging, which pr-shepherd will not merge past`)
@@ -114,7 +112,7 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
   const records: JsonObject[] = []
   const checks: Array<{ check: PullCheckResult; at: string }> = []
   let recorded = false
-  // A hold is logged after the passing checks it overrules, so the log reads in time order.
+  // A hold is logged after the passing checks it overrules (time order).
   let held: { ref: string; head: string; at: string; reason: string } | undefined
   const holdAtFinalRead = (ref: string, layer: StackLayer, hold: string | undefined): void => {
     if (hold === undefined) return

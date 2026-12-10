@@ -85,6 +85,10 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    - When the policy check's next step is `shepherd`, the policy allows the merge but
      `pr-shepherd` would not merge the head yet, often because a check is pending. Leave the PR
      ready, run `pr-shepherd` on it, and rerun the check on the head it reaches. Do not escalate.
+     Exception: when the result has `stackHandoff` set, the layer is in a native stack that
+     `pr-shepherd` never merges one PR at a time, so rerunning gives the same answer. Do not rerun:
+     go to [Stacks](#stacks) ("Gate every layer"), which sends it to `merge-stack` on CLI 0.5.27 or
+     newer and keeps it a wait for a person on an older CLI.
    - When the policy check's next step is `shadow`, the merge depends on a rule in
      `mergeAuthority.shadowRules`. Do not merge and do not escalate: leave the PR ready and report
      `would have merged`, naming the rules in `nextStep.rules`.

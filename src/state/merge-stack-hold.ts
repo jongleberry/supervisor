@@ -25,6 +25,15 @@ export function stackLayerHold(layer: StackLayer): string | undefined {
 }
 
 /**
+ * pr-shepherd's `apply merge` refuses a bottom open layer that is not on the stack's trunk (a partly
+ * merged stack whose lowest open layer still targets its merged parent), so no record is written.
+ */
+export function trunkHold(bottom: StackLayer): string | undefined {
+  if (bottom.baseRefName === bottom.stackBase) return undefined
+  return `#${bottom.pr} targets ${bottom.baseRefName}, not the trunk ${bottom.stackBase}; wait until it is retargeted`
+}
+
+/**
  * The final read's own status of a layer: pr-shepherd (asked without the one-PR merge guard) must
  * still find it ready at the head that was checked. This is where an auto-merge request turned on
  * since the first check shows, which the stack projection does not carry, as does any CI or review
