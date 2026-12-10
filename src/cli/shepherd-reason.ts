@@ -15,7 +15,16 @@ export interface ReasonSource {
 const MAX_INSTRUCTION = 240
 /** The reason's first words when pr-shepherd refused only because the layer is in a native stack. */
 export const HANDOFF = 'native stack handoff:'
-const STACK_ROUTING = /merge-through|gh pr merge/
+/**
+ * pr-shepherd 3.2.0's two stack-routing instructions (`commands/iterate/merge-state.mjs`), matched
+ * as whole sentences from the start of the text, so a branch name or other repair text that merely
+ * contains `merge-through` or `gh pr merge` never matches.
+ */
+const ROUTING_NOTE =
+  /^PR #\d+ is layer \d+ of \d+ in native stack #\d+; do not run `gh pr merge` for this layer\.$/
+const ROUTING_RUN =
+  /^Run `[^`]+` to merge this layer and the unmerged layers below it, never a layer above it\./
+const isRouting = (text: string): boolean => ROUTING_NOTE.test(text) || ROUTING_RUN.test(text)
 
 function shorten(text: string): string {
   const line = text.replace(/\s+/g, ' ').trim()
@@ -36,7 +45,7 @@ export function shepherdReason(answer: ReasonSource): string | undefined {
       answer.action === 'triage' &&
       answer.triage !== undefined &&
       triageSummary(answer.triage) === undefined &&
-      (answer.triage.instructions ?? []).some((text) => STACK_ROUTING.test(text))
+      (answer.triage.instructions ?? []).some((text) => ROUTING_NOTE.test(text))
     if (handoff) {
       // The one-PR stack guard fires only once everything else passed, so this is the signal the
       // loop reads: it starts with HANDOFF and is never written for any other answer.
@@ -57,7 +66,7 @@ export function shepherdReason(answer: ReasonSource): string | undefined {
     // pr-shepherd's stack-routing instructions repeat the stack sentence above; any other
     // instruction (a held layer's own fix) stays.
     const first = (answer.triage.instructions ?? []).find(
-      (text) => stack === undefined || !STACK_ROUTING.test(text),
+      (text) => stack === undefined || !isRouting(text),
     )
     parts.push(first === undefined ? undefined : `pr-shepherd's instructions: ${shorten(first)}`)
   }

@@ -17,6 +17,9 @@ const { shepherdStatus } = await import('../src/cli/shepherd-status.js')
 const PULL = 'example-org/example-repo#7'
 const stack = { number: 3, size: 3, position: 1 }
 const base = { pr: 7, repo: 'example-org/example-repo', headSha: 'abc', mergeStatus: 'CLEAN' }
+const NOTE = 'PR #7 is layer 1 of 3 in native stack #3; do not run `gh pr merge` for this layer.'
+const URL = 'https://example.test/pull/7'
+const RUN = `Run \`pr-shepherd stack ${URL} --until-terminal --merge-through ${URL}\` to merge this layer and the unmerged layers below it, never a layer above it.`
 const cancel = { ...base, action: 'cancel', reason: 'ready-delay-elapsed', log: 'CANCEL' }
 
 describe('the pr-shepherd status of a native stack layer', () => {
@@ -25,7 +28,7 @@ describe('the pr-shepherd status of a native stack layer', () => {
       ...base,
       action: 'triage',
       mergeRequirements: { stack },
-      triage: { instructions: ['PR #7 is layer 1 of 3; do not run gh pr merge.'] },
+      triage: { instructions: [NOTE, RUN] },
     }
     const answer = await shepherdStatus(PULL, '.')
     expect(answer.action).toBe('triage')
@@ -43,11 +46,7 @@ describe('the pr-shepherd status of a native stack layer', () => {
       action: 'triage',
       mergeRequirements: { stack },
       triage: {
-        instructions: [
-          'PR #7 is layer 1 of 3; do not run `gh pr merge` for this layer.',
-          'Run `pr-shepherd stack --merge-through`.',
-          'Rebase onto the new base first.',
-        ],
+        instructions: [NOTE, RUN, 'Rebase onto the new base first.'],
       },
     }
     const { log } = await shepherdStatus(PULL, '.')
@@ -127,16 +126,24 @@ describe('the pr-shepherd status of a native stack layer', () => {
     expect(answer.log).not.toContain('merge-stack')
   })
 
-  it('does not hand off a triage that has no instruction at all', async () => {
-    answers.next = { ...base, action: 'triage', mergeRequirements: { stack }, triage: {} }
-    expect((await shepherdStatus(PULL, '.')).log).not.toContain('native stack handoff')
+  it.each([
+    [
+      'a stale-ancestry repair naming a merge-through branch',
+      'Rebase fix-merge-through onto main.',
+    ],
+    ['a repair that mentions gh pr merge', 'Push, then run `gh pr merge` for this layer.'],
+    ['no instruction at all', undefined],
+  ])('does not hand off %s', async (_name, repair) => {
+    const triage = repair ? { instructions: [repair] } : {}
+    answers.next = { ...base, action: 'triage', mergeRequirements: { stack }, triage }
+    const { log } = await shepherdStatus(PULL, '.')
+    expect(log).not.toContain('native stack handoff')
+    expect(log).not.toContain('merge-stack')
+    if (repair) expect(log).toContain(`pr-shepherd's instructions: ${repair}`)
   })
 
-  it.each([
-    ['next to the stack-routing note', ['PR #7 is layer 1 of 3; do not run gh pr merge.']],
-    ['with no instructions', undefined],
-  ])('does not hand off when triage items sit %s', async (_name, instructions) => {
-    const triage = { threads: [{ id: 'T1' }], ...(instructions ? { instructions } : {}) }
+  it('does not hand off when triage items sit next to the stack-routing note', async () => {
+    const triage = { threads: [{ id: 'T1' }], instructions: [NOTE] }
     answers.next = { ...base, action: 'triage', mergeRequirements: { stack }, triage }
     const { log } = await shepherdStatus(PULL, '.')
     expect(log).toContain('review threads: T1')
