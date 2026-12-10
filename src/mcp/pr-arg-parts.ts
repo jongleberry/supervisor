@@ -1,4 +1,3 @@
-import { hostname } from 'node:os'
 import { PrToolError } from '../pr/gh-client.js'
 import type { ProvenanceInput } from '../pr/provenance.js'
 import {
@@ -56,7 +55,7 @@ export function withHerdrIds(
   env: Record<string, string | undefined>,
 ): ProvenanceInput {
   if (provenance.ids?.[PANE] !== undefined) return provenance
-  const own = collectSessionIds(env, hostname())
+  const own = collectSessionIds(env)
   const place: SessionIds = {}
   for (const kind of [PANE, WORKSPACE, MACHINE]) {
     if (own[kind] !== undefined) place[kind] = own[kind]

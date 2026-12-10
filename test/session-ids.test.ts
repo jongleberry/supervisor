@@ -4,7 +4,6 @@ import {
   bareKind,
   collectSessionIds,
   formatIds,
-  machineLabel,
   parseIds,
   primarySession,
 } from '../src/pr/session-ids.js'
@@ -21,30 +20,30 @@ const CLAUDE_ENV = {
 
 describe('session ids', () => {
   it('collects the ids of the environment and the machine, only with a pane', () => {
-    expect(collectSessionIds(CLAUDE_ENV, 'host.example')).toEqual({
+    expect(collectSessionIds(CLAUDE_ENV)).toEqual({
       'claude-local': 'local-1',
       'claude-cloud': 'session_01Example',
       'herdr-pane': 'w2R:p2',
       'herdr-workspace': 'w2R',
       machine: 'studio',
     })
-    expect(collectSessionIds({ CODEX_THREAD_ID: 'thread-1' }, 'host')).toEqual({
+    expect(collectSessionIds({ CODEX_THREAD_ID: 'thread-1' })).toEqual({
       'codex-thread': 'thread-1',
     })
-    expect(collectSessionIds({ HERDR_PANE_ID: 'w1:p1' }, 'Host.example')).toEqual({
-      'herdr-pane': 'w1:p1',
-      machine: 'host',
-    })
+    // The hostname is never recorded: without SUPERVISOR_MACHINE a pane has no machine.
+    expect(collectSessionIds({ HERDR_PANE_ID: 'w1:p1' })).toEqual({ 'herdr-pane': 'w1:p1' })
   })
 
   it('leaves out values that cannot be recorded', () => {
-    expect(
-      collectSessionIds({ GROK_SESSION_ID: 'a b', ANTIGRAVITY_CONVERSATION_ID: ' ' }, 'h'),
-    ).toEqual({})
-    expect(collectSessionIds({ HERDR_PANE_ID: 'w1:p1', SUPERVISOR_MACHINE: 'a b' }, 'h')).toEqual({
+    expect(collectSessionIds({ GROK_SESSION_ID: 'a b', ANTIGRAVITY_CONVERSATION_ID: ' ' })).toEqual(
+      {},
+    )
+    expect(collectSessionIds({ HERDR_PANE_ID: 'w1:p1', SUPERVISOR_MACHINE: 'a b' })).toEqual({
       'herdr-pane': 'w1:p1',
     })
-    expect(machineLabel({ SUPERVISOR_MACHINE: ' ' }, 'Box.local')).toBe('box')
+    expect(collectSessionIds({ HERDR_PANE_ID: 'w1:p1', SUPERVISOR_MACHINE: ' ' })).toEqual({
+      'herdr-pane': 'w1:p1',
+    })
   })
 
   it('formats and parses ids lines, and names the kind of a bare id', () => {
@@ -94,7 +93,7 @@ describe('supervisor session-ids', () => {
     const json = await run(['--json'], CLAUDE_ENV)
     expect(JSON.parse(json.stdout)).toEqual({
       session: 'local-1',
-      ids: collectSessionIds(CLAUDE_ENV, ''),
+      ids: collectSessionIds(CLAUDE_ENV),
     })
     expect((await run([], {})).stdout).toBe('No session ids are set.\n')
     expect(JSON.parse((await run(['--json'], {})).stdout)).toEqual({ session: null, ids: {} })

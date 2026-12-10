@@ -70,26 +70,21 @@ export function parseIds(text: string): { ids: SessionIds; error?: string } {
 export const bareKind = (value: string): string =>
   value.startsWith('session_') ? CLOUD : 'session'
 
-/** The machine label herdr panes of this process are qualified by: `SUPERVISOR_MACHINE`, else the short hostname. */
-export function machineLabel(env: Record<string, string | undefined>, hostname: string): string {
-  return (env.SUPERVISOR_MACHINE?.trim() || hostname.split('.')[0]!).toLowerCase()
-}
-
 /**
- * The ids in `env`, plus the machine label when a herdr pane is present, because pane ids repeat
- * across machines. Values that cannot be recorded are left out.
+ * The ids in `env`, plus the machine label (`SUPERVISOR_MACHINE`, never the hostname, which would
+ * leak into public PRs) when a herdr pane is present, because pane ids repeat across machines.
+ * Values that cannot be recorded are left out.
  */
-export function collectSessionIds(
-  env: Record<string, string | undefined>,
-  hostname: string,
-): SessionIds {
+export function collectSessionIds(env: Record<string, string | undefined>): SessionIds {
   const ids: SessionIds = {}
   for (const [name, kind] of Object.entries(ID_ENV)) {
     const value = env[name]?.trim()
     if (value !== undefined && idProblem(kind, value) === undefined) ids[kind] = value
   }
-  const machine = machineLabel(env, hostname)
-  if (ids[PANE] !== undefined && idProblem(MACHINE, machine) === undefined) ids[MACHINE] = machine
+  const machine = env.SUPERVISOR_MACHINE?.trim().toLowerCase()
+  if (ids[PANE] !== undefined && machine && idProblem(MACHINE, machine) === undefined) {
+    ids[MACHINE] = machine
+  }
   return ids
 }
 

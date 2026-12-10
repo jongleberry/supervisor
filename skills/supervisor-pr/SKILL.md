@@ -75,18 +75,18 @@ records all of them. `session` stays required and holds one id (the harness's ow
 one). The optional `ids` line holds every id the session has as `kind=value` entries separated by
 `, `; a value uses only letters, digits and `. _ : -`.
 
-| kind                            | where it comes from                                                                                                             |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `claude-local`                  | `CLAUDE_CODE_SESSION_ID`, the id `herdr agent list` shows for a Claude session                                                  |
-| `claude-cloud`                  | `CLAUDE_CODE_BRIDGE_SESSION_ID`, the `session_01...` id of attribution lines                                                    |
-| `codex-thread`                  | `CODEX_THREAD_ID`                                                                                                               |
-| `agy-conversation`              | `ANTIGRAVITY_CONVERSATION_ID`                                                                                                   |
-| `grok-session`                  | `GROK_SESSION_ID`                                                                                                               |
-| `herdr-pane`, `herdr-workspace` | `HERDR_PANE_ID`, `HERDR_WORKSPACE_ID`                                                                                           |
-| `machine`                       | `SUPERVISOR_MACHINE`, else the short hostname; pane ids repeat across machines, so a pane only counts together with its machine |
+| kind                            | where it comes from                                                                                                                                                                            |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `claude-local`                  | `CLAUDE_CODE_SESSION_ID`, the id `herdr agent list` shows for a Claude session                                                                                                                 |
+| `claude-cloud`                  | `CLAUDE_CODE_BRIDGE_SESSION_ID`, the `session_01...` id of attribution lines                                                                                                                   |
+| `codex-thread`                  | `CODEX_THREAD_ID`                                                                                                                                                                              |
+| `agy-conversation`              | `ANTIGRAVITY_CONVERSATION_ID`                                                                                                                                                                  |
+| `grok-session`                  | `GROK_SESSION_ID`                                                                                                                                                                              |
+| `herdr-pane`, `herdr-workspace` | `HERDR_PANE_ID`, `HERDR_WORKSPACE_ID`                                                                                                                                                          |
+| `machine`                       | `SUPERVISOR_MACHINE` when set (never the hostname, which would leak into public PRs); pane ids repeat across machines, so a pane is matched together with its machine when both sides name one |
 
 `supervisor session-ids --json` prints `{"session": ..., "ids": {...}}` from the shell's own
-environment; pass both on. Where `SUPERVISOR_MACHINE` is unset the hostname is used, so set it to the
+environment; pass both on. Set `SUPERVISOR_MACHINE` on each machine to the
 label the sweep uses for that machine in `herdr --machine <label>`. When you pass no `herdr-pane`,
 `pr_create` and `pr_update` fill `herdr-pane`, `herdr-workspace` and `machine` from the MCP
 server's own environment (these do not change for a session); anything you pass wins.

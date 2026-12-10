@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { sanitizeProvenanceInput } from '../src/pr/provenance-sanitize.js'
+import { resolveProvenanceFields } from '../src/config/provenance.js'
 import { renderProvenanceLines, validateProvenanceSection } from '../src/pr/provenance.js'
 import { sectionClaim } from '../src/pr/provenance-section.js'
 import {
@@ -127,7 +128,21 @@ describe('MCP provenance ids', () => {
     expect(await section(given)).toContain('- ids: herdr-pane=w9:p9, machine=laptop\n')
     const partial = { ...VALID_PROVENANCE, ids: { 'claude-local': 'abc' } }
     expect(await section(partial)).toContain('claude-local=abc, herdr-pane=w2R:p2')
+    // Without SUPERVISOR_MACHINE no machine is recorded, and the hostname never is.
+    const noMachine = { HERDR_PANE_ID: 'w2R:p2' } as unknown as typeof env
+    expect(await section(VALID_PROVENANCE, noMachine)).toContain('- ids: herdr-pane=w2R:p2\n')
     // Without a pane in the environment nothing is added.
     expect(await section(VALID_PROVENANCE, {} as typeof env)).not.toContain('- ids:')
+  })
+})
+
+describe('configured provenance fields', () => {
+  it('reserves ids for the session ids line', async () => {
+    const path = await writePrConfig(temp, 'ids-config.json', {
+      provenance: { fields: ['ids', 'machine'] },
+      scopes: [],
+    })
+    const { extraFields } = await resolveProvenanceFields({ SUPERVISOR_CONFIG: path }, temp, REPO)
+    expect(extraFields).toEqual(['machine'])
   })
 })

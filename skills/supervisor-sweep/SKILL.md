@@ -488,7 +488,7 @@ pass it in:
 1. Run `herdr agent list`, and `herdr --machine <label> agent list` for each other configured
    machine. Make one entry per agent, with every id form the row carries: `pane` (`pane_id`),
    `workspace` (`workspace_id`), `machine` (the `<label>` you passed; for this machine, the label
-   agents here record, which is `SUPERVISOR_MACHINE` or the short hostname), `harness` (`agent`),
+   agents here record in `SUPERVISOR_MACHINE`), `harness` (`agent`),
    and `id` (`agent_session.value`) when `agent_session` is not null. Codex and Antigravity rows
    may have a null `agent_session`: keep them, their pane still identifies them.
 2. Call `ListAgents` for the Claude sessions of this machine and add each as an entry with `id`

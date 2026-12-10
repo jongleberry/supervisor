@@ -43,6 +43,7 @@ function parseEntry(entry: unknown): LiveSession {
   const raw: Record<string, unknown> = isObject(entry) ? entry : { id: entry }
   const id = text(raw.id, 'id')
   const harness = text(raw.harness, 'harness')
+  const place: { pane?: string; machine?: string } = {}
   const kind = id === undefined || harness === undefined ? undefined : HARNESS_KIND[harness]
   if (id !== undefined) {
     live.values.add(id)
@@ -53,15 +54,20 @@ function parseEntry(entry: unknown): LiveSession {
     if (!isObject(raw.ids)) throw new UsageError('a session\'s "ids" must be an object of id kinds')
     for (const [name, value] of Object.entries(raw.ids)) {
       const clean = text(value, `ids.${name}`)!
-      live.values.add(clean)
-      live.typed.set(name, clean)
+      // A pane or machine named in `ids` is a place, matched through the guarded pane path.
+      if (name === PANE) place.pane = clean
+      else if (name === MACHINE) place.machine = clean
+      else if (!isPlace(name)) {
+        live.values.add(clean)
+        live.typed.set(name, clean)
+      }
     }
   }
-  const pane = text(raw.pane, 'pane')
-  const machine = text(raw.machine, 'machine')
+  const pane = text(raw.pane, 'pane') ?? place.pane
+  const machine = text(raw.machine, 'machine') ?? place.machine
   text(raw.workspace, 'workspace')
   if (pane !== undefined) live.pane = pane
-  if (machine !== undefined) live.machine = machine
+  if (machine !== undefined) live.machine = machine.toLowerCase()
   if (live.values.size === 0 && pane === undefined) {
     throw new UsageError(
       'every session must be a non-empty id or an object with an id, ids or pane',
@@ -90,7 +96,7 @@ export function parseSessions(content: string): LiveSession[] {
 function recordedKinds(claim: Claim): Map<string, string> {
   const kinds = new Map<string, string>()
   for (const [kind, value] of Object.entries(claim.ids)) if (!isPlace(kind)) kinds.set(kind, value)
-  if (![...kinds.values()].includes(claim.session))
+  if (!Object.values(claim.ids).includes(claim.session))
     kinds.set(bareKind(claim.session), claim.session)
   return kinds
 }
@@ -103,17 +109,22 @@ function recordedKinds(claim: Claim): Map<string, string> {
  */
 export function matchOwnership(claim: Claim, live: LiveSession[]): Ownership {
   const recorded = recordedKinds(claim)
-  const values = new Set([claim.session, ...Object.values(claim.ids)])
+  const values = new Set([claim.session])
+  for (const [kind, value] of Object.entries(claim.ids)) if (!isPlace(kind)) values.add(value)
+  // A bare local `session` has no kind: any harness id on the pane that is not it means a new session.
+  const bareLocal = recorded.has('session')
   const pane = claim.ids[PANE]
   const machine = claim.ids[MACHINE]
   for (const session of live) {
     if ([...values].some((value) => session.values.has(value))) return 'live'
     const here = pane !== undefined && session.pane === pane
     const sameMachine =
-      machine === undefined || session.machine === undefined || machine === session.machine
+      machine === undefined ||
+      session.machine === undefined ||
+      machine.toLowerCase() === session.machine
     const reused = [...session.typed].some(([kind, value]) => {
       const mine = claim.ids[kind]
-      return mine !== undefined && mine !== value
+      return mine === undefined ? bareLocal && kind !== CLOUD : mine !== value
     })
     if (here && sameMachine && !reused) return 'live'
   }

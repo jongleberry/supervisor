@@ -128,4 +128,47 @@ describe('matchOwnership', () => {
       'unknown',
     )
   })
+
+  it('matches machine labels without regard to case', () => {
+    const list = live([{ harness: 'codex', pane: 'w1:p1', machine: 'Studio' }])
+    expect(matchOwnership(claim('t', { 'herdr-pane': 'w1:p1', machine: 'studio' }), list)).toBe(
+      'live',
+    )
+    expect(matchOwnership(claim('t', { 'herdr-pane': 'w1:p1', machine: 'STUDIO' }), list)).toBe(
+      'live',
+    )
+  })
+
+  it('keeps places named in a live entry out of the id match', () => {
+    const list = live([
+      {
+        id: OTHER,
+        harness: 'claude',
+        ids: { 'herdr-pane': 'w1:p1', machine: 'laptop', 'herdr-workspace': 'w1' },
+      },
+    ])
+    expect(list[0]).toMatchObject({ pane: 'w1:p1', machine: 'laptop' })
+    expect([...list[0]!.values]).toEqual([OTHER])
+    const ids = { 'herdr-pane': 'w1:p1', 'herdr-workspace': 'w1', machine: 'studio' }
+    expect(matchOwnership(claim('t', ids), list)).toBe('stale')
+    expect(matchOwnership(claim('t', { 'herdr-workspace': 'w1' }), list)).toBe('stale')
+  })
+
+  it('treats a bare session on a reused pane as reused when the pane has a harness id', () => {
+    const ids = { 'herdr-pane': 'w2R:p2', machine: 'studio' }
+    const reused = live([{ id: OTHER, harness: 'claude', pane: 'w2R:p2', machine: 'studio' }])
+    expect(matchOwnership(claim(LOCAL, ids), reused)).toBe('stale')
+    // A cloud id in the live entry is not a harness id, and a cloud-only claim is no bare local id.
+    const cloud = live([
+      { pane: 'w2R:p2', machine: 'studio', ids: { 'claude-cloud': 'session_01Z' } },
+    ])
+    expect(matchOwnership(claim(LOCAL, ids), cloud)).toBe('live')
+    expect(matchOwnership(claim(CLOUD, ids), reused)).toBe('live')
+  })
+
+  it('does not call a pane-only owner stale when the list carries no panes', () => {
+    const ids = { 'herdr-pane': 'w2R:p2', machine: 'studio' }
+    expect(matchOwnership(claim('w2R:p2', ids), live([OTHER]))).toBe('unknown')
+    expect(matchOwnership(claim('w2R:p2', ids), live([{ pane: 'w9:p9' }]))).toBe('stale')
+  })
 })

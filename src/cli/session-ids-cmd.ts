@@ -1,4 +1,3 @@
-import { hostname } from 'node:os'
 import { parseArgs } from 'node:util'
 import { collectSessionIds, primarySession } from '../pr/session-ids.js'
 import { FLAG } from '../state/context.js'
@@ -12,8 +11,8 @@ Prints every id this shell's agent session has, read from its own environment:
   agy-conversation             ANTIGRAVITY_CONVERSATION_ID
   grok-session                 GROK_SESSION_ID
   herdr-pane, herdr-workspace  HERDR_PANE_ID, HERDR_WORKSPACE_ID
-  machine                      SUPERVISOR_MACHINE, else the short hostname (only with a herdr pane,
-                               because pane ids repeat across machines)
+  machine                      SUPERVISOR_MACHINE, when set (only with a herdr pane, because pane
+                               ids repeat across machines; set it to the herdr machine label)
 Run it through the shell, not from memory: a /clear or resume changes the harness ids, and each
 shell command sees the current ones. Pass the result to pr_create and pr_update: "session" as
 provenance.session and "ids" as provenance.ids. It exits 0 even when no id is set.
@@ -36,7 +35,7 @@ export async function runSessionIds(args: string[], io: CliIo): Promise<number> 
     io.stderr(`supervisor session-ids: ${(error as Error).message}\n${SESSION_IDS_HELP}`)
     return 2
   }
-  const ids = collectSessionIds(io.env, hostname())
+  const ids = collectSessionIds(io.env)
   if (json) {
     io.stdout(`${JSON.stringify({ session: primarySession(ids), ids })}\n`)
   } else {
