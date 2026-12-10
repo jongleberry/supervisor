@@ -188,7 +188,8 @@ through that mode with this skill as its prompt (in Claude Code, for example, `/
 
 1. Run one sweep now.
 2. Register one recurring job per distinct schedule. The fallback job has schedule `fallbackCron`
-   (default `0 */6 * * *`) and always runs the full sweep: every phase, scheduled prompts (Phase G3),
+   (default `0 */6 * * *`) and always runs the full sweep: every phase, scheduled prompts (Phase G3), the weekly merge policy review (Phase P, only when `lastPhaseRunAt.P` is
+   missing or over 7 days old),
    stale git locks, the ownership and taxonomy audit and Phase H, except the phases that
    `phaseSchedules` gives their own schedule. Its prompt adds `--skip-phases <letters>` naming
    those phases (for `{"A": "7 */12 * * *"}`, `--skip-phases A`); it ends with a plain

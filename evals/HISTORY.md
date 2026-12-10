@@ -4,6 +4,19 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-09: Phase P weekly merge policy review (not re-measured)
+
+No run. `supervisor-sweep` gained Phase P and `references/policy-review.md`: once a week (a full
+sweep runs it when `lastPhaseRunAt.P` is missing or over 7 days old, or on its own `phaseSchedules.P`
+cron) it reads `supervisor policy log`, the merge records and GitHub, writes a private report under
+`<stateDir>/policy-review/` and escalates proposals to tighten or loosen the policy; it never edits
+policy. `supervisor-loop` names the phase in its fallback-job and config text. The sweep replay cases
+run a dry-run sweep, which skips Phase P, and no case reads the new section, so no row in `EVALS.md`
+changes and no case was re-measured; a case for the review itself needs a recorded decision log and
+GitHub history fixture and is left for a later change. `MIN_CLI_VERSION` and the skills' minimum
+stay 0.5.24: the review uses only `policy log` (shipped in 0.5.24) and existing state commands, and
+`P` is accepted by the state schema and `--phases` in this release.
+
 ## 2026-12-09: merge-policy decision log (not re-measured)
 
 No run. `supervisor policy check`, `state merge-record` and `state merge-stack` append each check to

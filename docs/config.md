@@ -84,6 +84,8 @@ Work over either cap waits for the next sweep, the sweep summary reports how muc
 
 ## Scheduled prompts
 
+Phase P, the merge policy review, needs no configuration. A full sweep runs it when `lastPhaseRunAt.P` is missing or over 7 days old; `phaseSchedules.P` gives it its own cron instead. It reads `supervisor policy log` and writes a private report to `<stateDir>/policy-review/<date>.md` with proposals to tighten or loosen the merge policy, and sends one escalation naming it. It never edits the policy.
+
 `scheduledPrompts` (optional) enables Phase G3's round-robin maintenance prompt rotation across selected `enforce`-mode repositories.
 
 - **`quota`** (number >= `0`, default `1`) is the maximum number of prompts selected in one rotation window.

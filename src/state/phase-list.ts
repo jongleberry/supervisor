@@ -9,7 +9,7 @@ export function parsePhases(text: string | undefined): SweepPhase[] | undefined 
   const names = text.split(',').map((name) => name.trim())
   const bad = names.find((name) => !isSweepPhase(name))
   if (bad !== undefined) {
-    throw new UsageError(`--phases: ${JSON.stringify(bad)} is not a sweep phase (A-G, G2, G3)`)
+    throw new UsageError(`--phases: ${JSON.stringify(bad)} is not a sweep phase (A-G, G2, G3, P)`)
   }
   return [...new Set(names as SweepPhase[])]
 }

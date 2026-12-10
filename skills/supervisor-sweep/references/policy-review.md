@@ -1,0 +1,105 @@
+# Phase P - Merge policy review
+
+Review the supervisor's own merge decisions since the last review and propose policy tuning in both
+directions: autonomous merges that should have gone to a person (tighten), and pull requests that
+went to a person but could safely have merged (loosen). The output is proposals for the user. Never
+edit the merge policy, the classifier prompts or the always-human list: those files are always-human
+and a proposal is only a proposal. Make no GitHub write; the one exception is a CLI defect issue
+(step 6).
+
+A subagent may do the reading and grouping. The supervisor session writes the report and sends the
+escalation itself.
+
+## 1. Window and inputs
+
+- `since`: `lastPhaseRunAt.P` from `supervisor state show lastPhaseRunAt`, else 14 days ago for the
+  first review. Name the window in the report.
+- Decisions: `supervisor policy log --since <since> --json`. Each entry is one policy evaluation:
+  `outcome` (`merge`, `person`, `blocked`, `pending`), the rules that matched, overrides, missing
+  classifiers, classifier answers with reasons, seats, blockers and whether it was recorded. The
+  log keeps the newest 1000 entries and never reads GitHub.
+- Merges: `supervisor state merge-records` (one JSON line per autonomous merge) and
+  `supervisor state show routed`.
+- GitHub, read only (`gh pr view`, `gh api` GETs, `gh pr list`), for each PR you examine.
+
+Read the policy file the config names for context only. Do not paste its content into the report
+outside the proposal that quotes the line it would change.
+
+## 2. Tighten signals
+
+For each autonomously merged PR (a `merge` entry with a record), check whether any of these happened:
+
+- It was reverted, or a later PR reverts part of it.
+- A later PR fixes or follows up on it (same files, "fix", "follow-up", "regression" in the title or
+  body, or a closing reference to an issue it opened).
+- The default branch's CI or a downstream or consumer check failed right after it. Use the
+  `routed` entries and Phase G's handled failures in the window; match them to the merge by time and
+  paths.
+- A review thread was left unresolved at merge or opened after it (`supervisor state late-review
+  <owner>/<repo>#<N>`).
+- The merged head differs from the recorded head, or the head lacks the final reviewer's approval.
+- A classifier answer admits a partial read ("could not see", "truncated", "only the first").
+- The diff was very large and merged as routine (a rule meant for small changes).
+- A dependency or lockfile rule carried non-dependency files (source, workflow or config changes
+  riding along).
+
+A PR with no signal stays out of the report. Count a signal once per PR.
+
+## 3. Loosen signals
+
+For each `person` or `blocked` entry, record what the PR changed, which rule, override or blocker
+held it (`rules`, `blockers`, missing classifiers), and how it ended on GitHub:
+
+- Merged unchanged by a person: a candidate to loosen.
+- Changed before merging, or closed: the person was needed. Not a candidate.
+- Still open: unknown. Leave it out.
+
+Look for patterns that recur: the same hard path rule holding dependency-only manifest changes, or
+a content rule firing on moved text, fixtures or temporary files. Treat `pending` entries as
+neither; they only mean nobody was needed yet.
+
+## 4. Group into proposals
+
+Group findings into patterns with a count and up to three example PR links. Each pattern gets one
+proposal and what it adds:
+
+| Part      | Content                                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------ |
+| Direction | tighten or loosen                                                                                                  |
+| Evidence  | pattern, count, example links                                                                                      |
+| Proposal  | one concrete change: a glob, an override condition, classifier prompt wording, or a supervisor CLI issue           |
+| Risk      | what the change could newly let merge (loosen) or newly hold (tighten), stated as a case, not as a general warning |
+
+Prefer the narrowest change that covers the pattern. Rank by count, then by the harm of a tighten
+signal (a revert or red default branch outranks a nit). One occurrence is an anecdote: list it
+under "single cases" without a proposal unless it was a revert or a red default branch.
+
+## 5. Limits
+
+State in the report what the review could not see:
+
+- Entries before the decision log existed (the first review after upgrading has a short window) and
+  entries the 1000-entry cap dropped.
+- A policy or classifier change inside the window: findings from before it may no longer apply.
+  Say which decisions straddle it.
+- Pull requests the log never saw (merged by hand, or evaluated outside the supervisor).
+- A GitHub read that failed or was rate-limited: name the PRs left unchecked.
+
+## 6. Report and escalation
+
+1. Write the report to `<stateDir>/policy-review/<YYYY-MM-DD>.md` (create the directory; suffix
+   `-2` for a second run on the same date). It holds the window, the counts per outcome, the
+   proposals grouped by direction, the single cases and the limits. It stays in `stateDir`: never
+   commit it, attach it to a pull request or issue, or paste it into a comment.
+2. A proposal that is a supervisor CLI defect (the log lacks a field the review needed, a
+   command's answer was wrong) goes to the CLI's own repository as an issue through `github-issue`,
+   deduplicated against open issues, counted against `sweepCap.issues`, with a generic title and
+   no private repository names, owners, hostnames or logins in it. Never file an issue for a
+   policy or classifier proposal: those are for the user.
+3. Send one notification through the Phase H escalation path: the top three to five proposals,
+   one line each with direction and count, and the report path. Dedupe on `escalations` under
+   `policy-review:<YYYY-MM-DD>`. No label or comment, since no pull request or issue is the
+   subject. In a `report` scope the notification is a summary line only. With no signals at all,
+   send nothing: say "merge policy review: no proposals" in the summary and still record the run.
+4. Record the run as the cadence rules in the
+   [sweep skill](../SKILL.md#phase-p---merge-policy-review) say, once the report is written.
