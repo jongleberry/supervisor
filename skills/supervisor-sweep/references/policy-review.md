@@ -52,9 +52,10 @@ A PR with no signal stays out of the report. Count a signal once per PR.
 
 Group the entries by pull request, recorded head, outcome and the same `rules` and `blockers` first:
 the log holds every check, so repeated identical checks of one head are one decision, and count the PR
-once toward a pattern. A blocker that cleared while a rule still held the PR is a separate decision. Judge a head by its
-last decision: when a later check of the same head allowed the merge, the earlier hold was cleared
-and is no evidence to loosen anything. For each
+once toward a pattern. A blocker that cleared while a rule still held the PR is a separate decision. Ignore `pending` entries
+when deciding whether a hold was cleared: discard an earlier hold only when a later `merge` decision
+for the same PR and head supersedes it, and no other check clears it (a person merging unchanged
+is the loosen signal). For each
 resulting `person` or `blocked` decision, record what the PR changed, which rule, override or blocker
 held it (`rules`, `blockers`, missing classifiers), and how it ended on GitHub:
 
