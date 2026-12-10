@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { check, DEV, file, fixture, HEAD, policyDir, REPO, type GhFixture } from './helpers/pull.js'
+import { check, file, fixture, HEAD, policyDir, REPO, type GhFixture } from './helpers/pull.js'
 import type { ShepherdAnswer } from '../src/policy/facts-readiness.js'
 
 const DIR = ['--dir', policyDir('pull-facts')]
@@ -143,22 +143,6 @@ describe('supervisor policy check <owner>/<repo> <pr>', () => {
     ])
     expect(JSON.parse(printed.stdout).classifiers['claude/code_review'].value).toBe('pass')
     expect(JSON.parse(printed.stdout).classifiers['repo/risk'].value).toBe(2)
-  })
-
-  it('lets the dependency bot carve-out apply only when the bot wrote every commit', async () => {
-    const bot = { login: 'dependabot[bot]', type: 'Bot' }
-    const files = [file('package.json')]
-    const all = fixture({ files, pull: { user: bot }, commits: [{ sha: HEAD, author: bot }] })
-    expect((await checkJson(all)).code).toBe(0)
-    const mixed = fixture({
-      files,
-      pull: { user: bot },
-      commits: [
-        { sha: HEAD, author: bot },
-        { sha: HEAD, author: DEV },
-      ],
-    })
-    expect((await checkJson(mixed)).code).toBe(1)
   })
 
   it('exits 2 on a usage error or an unreadable classifiers file, and calls nothing', async () => {

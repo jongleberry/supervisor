@@ -44,7 +44,12 @@ export const file = (filename: string, status = 'modified', previous: string | n
   previous,
   status,
 })
-export const commit = (author: unknown, sha = HEAD) => ({ sha, author })
+/** A commit as the commits filter prints it; by default GitHub signed it, as for a Dependabot update. */
+export const commit = (
+  author: unknown,
+  sha = HEAD,
+  signature: { committer?: string | null; verified?: boolean | null } = {},
+) => ({ sha, author, committer: 'web-flow', verified: true, ...signature })
 export const review = (reviewer: unknown, state: string, commitId = HEAD) => ({
   user: reviewer,
   state,
