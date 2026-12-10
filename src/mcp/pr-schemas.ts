@@ -16,7 +16,17 @@ const PROVENANCE_SCHEMA = {
       items: { type: 'string' },
       description: 'Model or models used.',
     },
-    session: { type: 'string', description: 'Agent session identifier.' },
+    session: {
+      type: 'string',
+      description:
+        "Agent session identifier: the harness's own id (from `supervisor session-ids`, its `session`).",
+    },
+    ids: {
+      type: 'object',
+      additionalProperties: { type: 'string' },
+      description:
+        'Every other id the session has, by kind (the `ids` of `supervisor session-ids --json`, run in your shell: claude-local, claude-cloud, codex-thread, agy-conversation, grok-session, herdr-pane, herdr-workspace, machine). Optional; the herdr pane, workspace and machine default from the MCP server environment.',
+    },
     role: {
       type: 'string',
       enum: [...PROVENANCE_ROLES],

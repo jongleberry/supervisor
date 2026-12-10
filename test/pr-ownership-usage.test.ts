@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSessions } from '../src/cli/pr-ownership-cmd.js'
+import { parseSessions } from '../src/pr/session-match.js'
 import { REPO, runPrCli } from './helpers/pr-list.js'
 import { sessionsFile, unexpected } from './helpers/pr-ownership.js'
 
@@ -16,6 +16,8 @@ describe('supervisor pr ownership usage', () => {
       ['pr', 'ownership', REPO, '--sessions', await sessionsFile('{"sessions": 1}')],
       ['pr', 'ownership', REPO, '--sessions', await sessionsFile([' '])],
       ['pr', 'ownership', REPO, '--sessions', await sessionsFile([{ name: 'x' }])],
+      ['pr', 'ownership', REPO, '--sessions', await sessionsFile([{ pane: 5 }])],
+      ['pr', 'ownership', REPO, '--sessions', await sessionsFile([{ ids: ['a'] }])],
       ['pr', 'ownership', REPO, '--sessions', good, '--bogus'],
       ['pr', 'ownership', REPO, '--sessions', good, '--apply-taxonomy'],
       ['pr', 'ownership', REPO, '--sessions', good, '--pr', '5'],
@@ -35,6 +37,6 @@ describe('supervisor pr ownership usage', () => {
       expect(res.stdout).toContain('Usage: supervisor pr ownership')
     }
     expect((await runPrCli(['--help'], unexpected)).stdout).toContain('pr ownership')
-    expect([...parseSessions('[" a ", {"id": "b"}]')]).toEqual(['a', 'b'])
+    expect(parseSessions('[" a ", {"id": "b"}]').map((s) => [...s.values])).toEqual([['a'], ['b']])
   })
 })

@@ -4,7 +4,7 @@ import { hasProvenanceMarker } from './comments.js'
 import { PrToolError } from './gh-client.js'
 import { parsePageInfo, runGraphql } from './list.js'
 import { readProjectPage } from './ownership-projects.js'
-import { bodyClaim, sectionField } from './provenance-section.js'
+import { bodyClaim, sectionClaim, type PullOwner } from './provenance-section.js'
 
 const OPEN_PULLS_QUERY = [
   'query($owner: String!, $repo: String!, $cursor: String) {',
@@ -30,12 +30,6 @@ const OLDER_COMMENTS_QUERY = [
   '  }',
   '}',
 ].join('\n')
-
-/** The session a provenance section (or an older provenance comment) names as holding the pull request. */
-export interface PullOwner {
-  session: string
-  role: string
-}
 
 export interface OpenPull {
   repository: string
@@ -67,9 +61,8 @@ function ownerOf(comments: unknown[], prAuthor: string): PullOwner | null {
     const login = isObject(node.author) ? node.author.login : undefined
     if (typeof login !== 'string' || login.toLowerCase() !== prAuthor) continue
     if (!hasProvenanceMarker(node.body)) continue
-    const role = sectionField(node.body, 'role')
-    const session = sectionField(node.body, 'session')
-    if ((role === 'author' || role === 'shepherd') && session !== '') return { session, role }
+    const claim = sectionClaim(node.body)
+    if (claim !== null) return claim
   }
   return null
 }

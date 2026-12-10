@@ -1,5 +1,5 @@
 import { CORE_PROVENANCE_FIELDS } from '../config/provenance.js'
-import { stripCredentials } from './redact.js'
+import { formatIds, parseIds, type SessionIds } from './session-ids.js'
 import type { ValidationError } from './validate.js'
 
 export const PROVENANCE_MARKER = '<!-- supervisor:provenance v1 -->'
@@ -8,7 +8,7 @@ export const PROVENANCE_ROLES = ['author', 'shepherd'] as const
 export type ProvenanceRole = (typeof PROVENANCE_ROLES)[number]
 
 const ROLE_SET = new Set<string>(PROVENANCE_ROLES)
-const CORE_SET = new Set<string>(CORE_PROVENANCE_FIELDS)
+const CORE_SET = new Set<string>([...CORE_PROVENANCE_FIELDS, 'ids'])
 const FIELD_LINE_RE = /^- ([a-zA-Z0-9_-]+):(?: (.*))?$/
 
 export interface ProvenanceInput {
@@ -16,6 +16,8 @@ export interface ProvenanceInput {
   version: string
   models: string[]
   session: string
+  /** Every other id the session has, by kind; rendered as the optional `ids` line. */
+  ids?: SessionIds
   role: string
   fields?: Record<string, string>
 }
@@ -25,37 +27,9 @@ export interface ParsedProvenance {
   version: string
   models: string[]
   session: string
+  ids: SessionIds
   role: ProvenanceRole
   fields: Record<string, string>
-}
-
-export function sanitizeProvenanceInput(input: ProvenanceInput): {
-  input: ProvenanceInput
-  redacted: boolean
-} {
-  let redacted = false
-  const clean = (value: string): string => {
-    const res = stripCredentials(value)
-    if (res.redacted) redacted = true
-    return res.text
-  }
-  const fields: Record<string, string> = {}
-  if (input.fields !== undefined) {
-    for (const [key, value] of Object.entries(input.fields)) {
-      fields[key] = clean(value)
-    }
-  }
-  return {
-    input: {
-      harness: clean(input.harness),
-      version: clean(input.version),
-      models: input.models.map(clean),
-      session: clean(input.session),
-      role: clean(input.role),
-      ...(input.fields !== undefined ? { fields } : {}),
-    },
-    redacted,
-  }
 }
 
 /**
@@ -73,6 +47,7 @@ export function renderProvenanceLines(
     `- version: ${input.version}`,
     `- models: ${input.models.join(', ')}`,
     `- session: ${input.session}`,
+    ...(Object.keys(input.ids ?? {}).length > 0 ? [`- ids: ${formatIds(input.ids!)}`] : []),
     `- role: ${input.role}`,
   ]
   const provided = input.fields ?? {}
@@ -154,6 +129,14 @@ export function validateProvenanceSection(
   if (session === '') {
     errors.push({ rule: 'provenance-session', message: 'Provenance `session` must be non-empty.' })
   }
+  const idsText = values.get('ids')
+  const ids = idsText === undefined ? { ids: {} } : parseIds(idsText)
+  if (ids.error !== undefined) {
+    errors.push({
+      rule: 'provenance-ids',
+      message: `Provenance \`ids\` must be comma-separated \`kind=value\` entries: ${ids.error}.`,
+    })
+  }
   const role = values.get('role') ?? ''
   if (!ROLE_SET.has(role)) {
     const note = role === 'reviewer' ? ' The reviewer role is no longer supported.' : ''
@@ -192,6 +175,7 @@ export function validateProvenanceSection(
       version,
       models: models!,
       session,
+      ids: ids.ids,
       role: role as ProvenanceRole,
       fields,
     },

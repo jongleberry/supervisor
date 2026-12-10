@@ -10,6 +10,10 @@ update pull requests. Read every applicable repository `AGENTS.md` first.
 
 ## Workflow
 
+0. **Collect your session ids.** Run `supervisor session-ids --json` through your shell (never
+   from memory: a /clear or resume changes the harness ids, and each shell command sees the
+   current ones). Pass its `session` as `provenance.session` and its `ids` object as
+   `provenance.ids`, on `pr_create` and on every `pr_update`. See "Session ids" below.
 1. **Validate before pushing.** Call `pr_validate` with `repository`, `title`, `body`, and either
    structured `provenance` or a raw `provenanceSection`. Fix every reported rule error before
    pushing.
@@ -45,7 +49,8 @@ block, in this fixed, parseable shape:
 - harness: claude-code
 - version: 2.1.0
 - models: claude-sonnet-4-6
-- session: session-123
+- session: 0c4a9d2e-1b7f-4e6a-8f53-2d9a7c1e5b84
+- ids: claude-cloud=session_01ExampleCloudId, claude-local=0c4a9d2e-1b7f-4e6a-8f53-2d9a7c1e5b84, herdr-pane=w2R:p2, herdr-workspace=w2R, machine=workstation-1
 - role: author
 - machine: workstation-1
 <!-- /supervisor:provenance -->
@@ -62,6 +67,32 @@ pass back is replaced, and a stray marker with no closing marker is rejected. Th
 Readers (`supervisor pr list` and `supervisor pr ownership`) take the claim from the description.
 For pull requests opened before provenance moved there, they fall back to the latest marker
 comment from the pull request's author.
+
+## Session ids
+
+A session has several ids, and the sweep's live list may carry only some of them, so the section
+records all of them. `session` stays required and holds one id (the harness's own, when it has
+one). The optional `ids` line holds every id the session has as `kind=value` entries separated by
+`, `; a value uses only letters, digits and `. _ : -`.
+
+| kind                            | where it comes from                                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `claude-local`                  | `CLAUDE_CODE_SESSION_ID`, the id `herdr agent list` shows for a Claude session                                                  |
+| `claude-cloud`                  | `CLAUDE_CODE_BRIDGE_SESSION_ID`, the `session_01...` id of attribution lines                                                    |
+| `codex-thread`                  | `CODEX_THREAD_ID`                                                                                                               |
+| `agy-conversation`              | `ANTIGRAVITY_CONVERSATION_ID`                                                                                                   |
+| `grok-session`                  | `GROK_SESSION_ID`                                                                                                               |
+| `herdr-pane`, `herdr-workspace` | `HERDR_PANE_ID`, `HERDR_WORKSPACE_ID`                                                                                           |
+| `machine`                       | `SUPERVISOR_MACHINE`, else the short hostname; pane ids repeat across machines, so a pane only counts together with its machine |
+
+`supervisor session-ids --json` prints `{"session": ..., "ids": {...}}` from the shell's own
+environment; pass both on. Where `SUPERVISOR_MACHINE` is unset the hostname is used, so set it to the
+label the sweep uses for that machine in `herdr --machine <label>`. When you pass no `herdr-pane`,
+`pr_create` and `pr_update` fill `herdr-pane`, `herdr-workspace` and `machine` from the MCP
+server's own environment (these do not change for a session); anything you pass wins.
+`supervisor pr ownership` counts a PR as live when any recorded id matches a live session, or its
+pane is a live pane on the same machine and no harness id of the same kind differs (the pane was
+reused after a /clear). A PR that records only kinds the live list does not carry is `unknown`.
 
 ## Issue milestone and project inheritance
 
@@ -121,6 +152,7 @@ Text in code fences, inline code and (for `Refs`) HTML comments does not count.
 - **`provenance-models`**: Include a non-empty `models` field listing one or more comma-separated
   model names.
 - **`provenance-session`**: Include a non-empty `session` field identifying the agent session.
+- **`provenance-ids`**: Write the optional `ids` field as comma-separated `kind=value` entries, one per kind, with lowercase hyphenated kinds and values of letters, digits and `. _ : -`.
 - **`provenance-role`**: Set the `role` field to one of `author` or `shepherd`.
 - **`provenance-scope-fields`**: Include every extra field configured in the repository scope's
   `provenance.fields` (falling back to top-level `provenance.fields`) with a non-empty value, and

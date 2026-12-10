@@ -2,15 +2,18 @@ import { readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { REPOSITORY } from '../policy/facts-gh.js'
 import { listOpenPulls } from '../pr/ownership.js'
+import type { PullOwner } from '../pr/provenance-section.js'
+import { matchOwnership, parseSessions, type LiveSession } from '../pr/session-match.js'
 import { pullDrift, type Drift } from '../pr/taxonomy-drift.js'
 import { FLAG, TEXT, TEXTS, UsageError } from '../state/context.js'
-import { isObject } from '../state/json.js'
 import type { CliIo } from './run.js'
 
 export const OWNERSHIP_HELP = `Usage: supervisor pr ownership <owner>/<repo> --sessions <file> [--apply-taxonomy --pr <N>...] [--json]
 
 Reads every open pull request in <owner>/<repo> live and reports, without storing anything:
-  stale     its provenance section names a session that is not in the live session list
+  stale     none of the ids its provenance section records matches a live session
+  unknown   every id it records is of a kind the live list does not carry (for example only a
+            Claude cloud id), so it cannot be judged live or gone: report it, never route it
   unowned   it has no usable provenance section, so nobody is known to own it
             (no owner is guessed)
   drift     its milestone or open projects differ from those of the issues it closes
@@ -19,8 +22,13 @@ findings, 1 when GitHub cannot be read, and 2 on a bad command line or session f
 
 --sessions <file> is the live session list, written by the agent from herdr (agent list, with
 --machine <label> for each other configured machine) and its own session list (ListAgents):
-  a JSON array of session ids, or of objects with an "id", or {"sessions": [...]}.
-An empty list is refused: it would report every claim stale.
+  a JSON array of session ids, or of objects, or {"sessions": [...]}. An object may carry
+  "id" (with "harness", the herdr agent name, it is that harness's session id), "ids" (an object
+  of id kinds such as {"claude-local": "...", "claude-cloud": "..."}), and "pane" with "machine"
+  (a herdr pane; pane ids repeat across machines). "workspace" is accepted and not matched.
+A claim is live when any id it records equals a live id, or its recorded pane is a live pane on
+the same machine, unless both carry a harness session id of the same kind and they differ (the
+pane was reused by a new session). An empty list is refused: it would report every claim stale.
 
 --apply-taxonomy --pr <N> writes to GitHub, only to the named pull requests: it adds the missing
 milestone (only when the pull request has none) and the missing open projects of its closing
@@ -38,42 +46,22 @@ export interface OwnershipFinding {
   number: number
   title: string
   url: string
-  ownership: 'stale' | 'unowned' | 'live'
-  owner: { session: string; role: string } | null
+  ownership: 'stale' | 'unknown' | 'unowned' | 'live'
+  owner: PullOwner | null
   drift: Drift[]
   applied: { milestone: string | null; projects: string[] } | null
-}
-
-/** The session ids in a live session list file; throws a UsageError for any other shape. */
-export function parseSessions(text: string): Set<string> {
-  let raw: unknown
-  try {
-    raw = JSON.parse(text)
-  } catch {
-    throw new UsageError('--sessions file is not valid JSON')
-  }
-  const list = isObject(raw) ? raw.sessions : raw
-  if (!Array.isArray(list)) throw new UsageError('--sessions file must hold a list of sessions')
-  const ids = new Set<string>()
-  for (const entry of list) {
-    const id = isObject(entry) ? entry.id : entry
-    if (typeof id !== 'string' || id.trim() === '') {
-      throw new UsageError('every session must be a non-empty id or an object with an "id"')
-    }
-    ids.add(id.trim())
-  }
-  if (ids.size === 0)
-    throw new UsageError('--sessions lists no sessions; every claim would be stale')
-  return ids
 }
 
 export function formatOwnership(findings: OwnershipFinding[], warnings: string[]): string {
   const lines = findings.flatMap((f) => {
     const head = `#${f.number}  ${f.title.replace(/[\r\n]+/g, ' ')}`
-    const claim =
-      f.ownership === 'unowned'
-        ? 'unowned: no usable provenance'
-        : `stale: ${f.owner!.role} session ${f.owner!.session} is not live`
+    const who = f.owner === null ? '' : `${f.owner.role} session ${f.owner.session}`
+    const claim = {
+      unowned: 'unowned: no usable provenance',
+      unknown: `unknown: ${who} records only ids the live list does not carry`,
+      stale: `stale: ${who} is not live`,
+      live: '',
+    }[f.ownership]
     return [
       head,
       ...(f.ownership === 'live' ? [] : [`  ${claim}`]),
@@ -99,7 +87,7 @@ export async function runOwnership(args: string[], io: CliIo): Promise<number> {
     return 0
   }
   let repository: string
-  let live: Set<string>
+  let live: LiveSession[]
   let json: boolean
   let applyTo: Set<number>
   try {
@@ -144,8 +132,7 @@ export async function runOwnership(args: string[], io: CliIo): Promise<number> {
         )
       }
       const report = await pullDrift(io.runProcess, pull, applyTo.has(pull.number))
-      const ownership =
-        pull.owner === null ? 'unowned' : live.has(pull.owner.session) ? 'live' : 'stale'
+      const ownership = pull.owner === null ? 'unowned' : matchOwnership(pull.owner, live)
       warnings.push(...report.warnings)
       if (ownership === 'live' && report.drift.length === 0) continue
       const { number, title, url, owner } = pull

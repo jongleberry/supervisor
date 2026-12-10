@@ -1,5 +1,6 @@
 import { fenceMask } from './body-text.js'
 import { PROVENANCE_END_MARKER, PROVENANCE_MARKER } from './provenance.js'
+import { parseIds, type SessionIds } from './session-ids.js'
 
 const SUMMARY_RE = /<summary>\s*Provenance\s*<\/summary>/i
 const DETAILS_END_RE = /<\/details>/i
@@ -90,11 +91,24 @@ export function sectionField(section: string, name: string): string {
   return new RegExp(`^- ${name}:[ \\t]*(.*?)[ \\t]*$`, 'm').exec(section)?.[1] ?? ''
 }
 
-/** The session and role a body's provenance section claims, when it names an author or shepherd. */
-export function bodyClaim(body: string): { session: string; role: string } | null {
-  const section = extractProvenanceSection(body)
-  if (section === undefined) return null
+/** The session a provenance section names as holding the pull request. */
+export interface PullOwner {
+  session: string
+  ids: SessionIds
+  role: string
+}
+
+/** The session, other ids and role a provenance section claims, when it names an author or shepherd. */
+export function sectionClaim(section: string): PullOwner | null {
   const role = sectionField(section, 'role')
   const session = sectionField(section, 'session')
-  return (role === 'author' || role === 'shepherd') && session !== '' ? { session, role } : null
+  if ((role !== 'author' && role !== 'shepherd') || session === '') return null
+  // A malformed `ids` line is reported by validation; here its readable entries still count.
+  return { session, role, ids: parseIds(sectionField(section, 'ids')).ids }
+}
+
+/** The claim a body's provenance section makes, if any. */
+export function bodyClaim(body: string): PullOwner | null {
+  const section = extractProvenanceSection(body)
+  return section === undefined ? null : sectionClaim(section)
 }

@@ -116,6 +116,13 @@ describe('PR description skill and pr_validate contract', () => {
         provenanceSection: VALID_SECTION.replace('- session: session-123', '- session: '),
       },
       {
+        rule: 'provenance-ids',
+        provenanceSection: VALID_SECTION.replace(
+          '- role: author',
+          '- ids: no spaces here\n- role: author',
+        ),
+      },
+      {
         rule: 'provenance-role',
         provenanceSection: VALID_SECTION.replace('- role: author', '- role: admin'),
       },

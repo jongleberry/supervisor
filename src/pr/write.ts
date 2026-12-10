@@ -1,11 +1,7 @@
 import { PrToolError } from './gh-client.js'
 import { readPull, updatePull, type PullDetails, type PullRef } from './github.js'
-import {
-  PROVENANCE_END_MARKER,
-  renderProvenanceLines,
-  sanitizeProvenanceInput,
-  type ProvenanceInput,
-} from './provenance.js'
+import { PROVENANCE_END_MARKER, renderProvenanceLines, type ProvenanceInput } from './provenance.js'
+import { sanitizeProvenanceInput } from './provenance-sanitize.js'
 import { applyProvenanceSection, removeProvenanceSection } from './provenance-section.js'
 import { stripCredentials } from './redact.js'
 import { applyIssueTaxonomy, readIssueTaxonomy, type IssueTaxonomy } from './taxonomy.js'
