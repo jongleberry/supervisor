@@ -56,6 +56,7 @@ const ENTRIES = [
       { count: 1, from: ['humans'], filledBy: [], remaining: 1 },
       { count: 1, from: ['bots'], filledBy: ['one', 'two'], remaining: 0 },
     ],
+    uncoveredFiles: ['c.ts', 'd.ts'],
     blockers: ['draft', 'bad\u001b[2Jtext\nnext'],
     authorOnlyWarnings: ['author only'],
     readiness: { action: 'wait', ready: false, summary: 'pending' },
@@ -124,6 +125,7 @@ describe('supervisor policy log', () => {
         '  cleared hit s at g.ts',
         '  seat 1 from [humans]: nobody, 1 remaining',
         '  seat 1 from [bots]: one, two, 0 remaining',
+        '  uncovered: c.ts, d.ts',
         '  blocker: draft',
         '  blocker: bad\\u001b[2Jtext\\u000anext',
         '  author-only: author only',
@@ -147,6 +149,14 @@ describe('supervisor policy log', () => {
     const plain = await read('--pr', 'example-org/example-repo#7', '--outcome', 'merge')
     expect(plain.stdout).toContain('(policy-check)\n  next step: merge\n')
     expect(plain.stdout).not.toContain('policy alone')
+  })
+
+  it('names the classifier results a step waits for', async () => {
+    await writeFile(
+      join(loop.stateDir, 'policy-log.jsonl'),
+      `${JSON.stringify(entry({ nextStep: { action: 'collect_classifiers', missing: ['repo/a', 'repo/b'] } }))}\n`,
+    )
+    expect((await read()).stdout).toContain('  waiting for classifier results: repo/a, repo/b\n')
   })
 
   it('prints nothing when no entry matches', async () => {

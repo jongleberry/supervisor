@@ -52,6 +52,22 @@ describe('policy log entry', () => {
     expect(classifiers['repo/plain']).toEqual({ status: 'complete', value: 'yes' })
   })
 
+  it('clips a long next-step reason and blocker', () => {
+    const long = 'y'.repeat(600)
+    const entry = buildEntry(
+      checkOf({ nextStep: { action: 'escalate', reason: long }, blockers: [long, 'short'] }),
+      'policy-check',
+      AT,
+    )
+    expect(entry.nextStep).toEqual({ action: 'escalate', reason: `${'y'.repeat(500)}...` })
+    expect(entry.blockers).toEqual([`${'y'.repeat(500)}...`, 'short'])
+    expect(
+      buildEntry(checkOf({ nextStep: { action: 'merge' } }), 'policy-check', AT).nextStep,
+    ).toEqual({
+      action: 'merge',
+    })
+  })
+
   it('leaves out recorded and the readiness summary when there are none', () => {
     const entry = buildEntry(
       checkOf({ readiness: { ready: true, action: 'merge' }, files: [] }),

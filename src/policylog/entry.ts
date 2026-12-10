@@ -108,13 +108,17 @@ export function buildEntry(
     seats.set(dumps([count, from]), { count, from, filledBy, remaining })
   }
   const { readiness } = check
+  const nextStep =
+    'reason' in check.nextStep && check.nextStep.reason
+      ? { ...check.nextStep, reason: clip(check.nextStep.reason) }
+      : check.nextStep
   return {
     at,
     source,
     pr: `${check.pull.repository}#${check.pull.number}`,
     head: check.pull.head,
     outcome: outcomeOf(check),
-    nextStep: check.nextStep,
+    nextStep,
     policyAction: check.policyNextStep.action,
     rules: rulesOf(check.files),
     classifiers: classifiersOf(check.classifiers),
@@ -126,7 +130,7 @@ export function buildEntry(
       ...(reason ? { reason: clip(reason) } : {}),
     })),
     seats: [...seats.values()],
-    blockers: check.blockers,
+    blockers: check.blockers.map(clip),
     authorOnlyWarnings: check.authorOnlyWarnings,
     uncoveredFiles: check.uncoveredFiles,
     readiness: {

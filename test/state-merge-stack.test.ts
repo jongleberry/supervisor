@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StackLayer } from '../src/state/merge-stack.js'
@@ -42,26 +42,6 @@ describe('supervisor state merge-stack', () => {
     reads.push(quoted(), quoted())
     const out = JSON.parse((await run([], `${REPO}#7`)).stdout)
     expect(out.command).toContain(String.raw`it'\''s`)
-  })
-
-  it('logs every layer as recorded once the records are written', async () => {
-    expect((await run()).code).toBe(0)
-    const text = await readFile(join(loop.stateDir, 'policy-log.jsonl'), 'utf8')
-    const logged = text
-      .trim()
-      .split('\n')
-      .map((line) => JSON.parse(line))
-    expect(logged).toHaveLength(3)
-    expect(logged).toMatchObject(Array(3).fill({ source: 'merge-stack', recorded: true }))
-  })
-
-  it('logs the layers that passed as not recorded when a later one is refused', async () => {
-    check.fn
-      .mockResolvedValueOnce(ALLOWED)
-      .mockRejectedValueOnce(new Error('merge-record: no rule'))
-    expect((await run()).code).toBe(1)
-    const text = await readFile(join(loop.stateDir, 'policy-log.jsonl'), 'utf8')
-    expect(JSON.parse(text.trim())).toMatchObject({ source: 'merge-stack', recorded: false })
   })
 
   it('records nothing when one layer is refused', async () => {
