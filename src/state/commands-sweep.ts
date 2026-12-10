@@ -1,8 +1,8 @@
 import { parseArgs } from 'node:util'
 import { need, TEXT, UsageError, type StateContext } from './context.js'
-import { isObject } from './json.js'
+import { isObject, type JsonObject } from './json.js'
 import { parsePhases } from './phase-list.js'
-import { loadState, saveState, StateError } from './store.js'
+import { loadState, objectField, saveState, StateError } from './store.js'
 
 /** A sweep that has not finished after this long is taken to have crashed. */
 const DEFAULT_TTL_MINUTES = 120
@@ -37,4 +37,60 @@ export async function sweepStart(args: string[], ctx: StateContext): Promise<voi
   state.sweep = sweep
   await saveState(ctx.dir, state)
   ctx.print({ sweep })
+}
+
+const NO_ID_WARNING =
+  'no --id: released the claim without checking its owner; pass the --id given to sweep-start'
+
+/**
+ * Drop the claim only while `id` still holds it. A sweep that outlived the limit may have lost its
+ * claim to a newer one, and clearing that would let a third sweep start under the successor.
+ * Without an id the claim is cleared as before, so skill text that predates `--id` keeps working.
+ */
+function release(state: JsonObject, id: string | undefined): JsonObject {
+  const held = state.sweep
+  if (id === undefined) {
+    delete state.sweep
+    return { warning: NO_ID_WARNING }
+  }
+  if (isObject(held) && held.id !== id) {
+    return { sweepClaim: 'taken-over', heldBy: held.id ?? null }
+  }
+  delete state.sweep
+  return {}
+}
+
+/**
+ * Finish a sweep: release its claim when it still holds it and set the last-run time, `lastSweepAt`
+ * or, with `--phases`, only those phases' `lastPhaseRunAt`. A taken-over claim stays with its new
+ * owner but the finished run still advances the times.
+ */
+export async function sweepDone(args: string[], ctx: StateContext): Promise<void> {
+  const { values } = parseArgs({ args, options: { id: TEXT, phases: TEXT } })
+  const phases = parsePhases(values.phases)
+  const state = await loadState(ctx.dir)
+  const now = ctx.now()
+  const claim = release(state, values.id)
+  if (phases === undefined) {
+    state.lastSweepAt = now
+    await saveState(ctx.dir, state)
+    ctx.print({ lastSweepAt: now, ...claim })
+    return
+  }
+  // A phase-scoped run advances only its own phases' last-run time, never `lastSweepAt`.
+  const lastPhaseRunAt = objectField(state, 'lastPhaseRunAt')
+  for (const phase of phases) {
+    lastPhaseRunAt[phase] = now
+  }
+  await saveState(ctx.dir, state)
+  ctx.print({ lastPhaseRunAt: Object.fromEntries(phases.map((phase) => [phase, now])), ...claim })
+}
+
+/** Release the claim of an interrupted sweep, if `--id` still holds it; no last-run time moves. */
+export async function sweepRelease(args: string[], ctx: StateContext): Promise<void> {
+  const { values } = parseArgs({ args, options: { id: TEXT } })
+  const state = await loadState(ctx.dir)
+  const claim = release(state, need(values.id, 'id'))
+  await saveState(ctx.dir, state)
+  ctx.print({ sweep: state.sweep ?? null, ...claim })
 }

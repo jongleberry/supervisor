@@ -10,8 +10,8 @@ import {
   scheduledPromptPlan,
   scheduledPromptRecord,
 } from '../state/commands-prompts.js'
-import { annotateRoute, reviewed, route, show, sweepDone } from '../state/commands-records.js'
-import { sweepStart } from '../state/commands-sweep.js'
+import { annotateRoute, reviewed, route, show } from '../state/commands-records.js'
+import { sweepDone, sweepRelease, sweepStart } from '../state/commands-sweep.js'
 import { watch } from '../state/commands-watch.js'
 import { updateCheckDone } from '../state/update-check-done.js'
 import { isUsageError, UsageError, type StateContext } from '../state/context.js'
@@ -32,6 +32,7 @@ const LOCKED: Record<string, Locked> = {
   remove: removeValue,
   'sweep-start': sweepStart,
   'sweep-done': sweepDone,
+  'sweep-release': sweepRelease,
   'advance-hh': advanceHookHarness,
   route,
   'annotate-route': annotateRoute,

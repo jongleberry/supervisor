@@ -43,7 +43,8 @@ describe('supervisor state record subcommands', () => {
 
   it('marks a sweep done', async () => {
     const loop = await makeLoop()
-    expect((await loop.cli(['state', 'sweep-done'])).stdout).toBe(`{"lastSweepAt": "${NOW}"}\n`)
+    const done = await loop.cli(['state', 'sweep-done', '--id', 'a'])
+    expect(done.stdout).toBe(`{"lastSweepAt": "${NOW}"}\n`)
     expect((await loop.state()).lastSweepAt).toBe(NOW)
     expect((await loop.cli(['state', 'sweep-done', 'extra'])).code).toBe(2)
   })
@@ -58,7 +59,7 @@ describe('supervisor state record subcommands', () => {
     expect(refused.code).toBe(1)
     expect((await loop.state()).sweep.id).toBe('a')
 
-    await loop.cli(['state', 'sweep-done'])
+    await loop.cli(['state', 'sweep-done', '--id', 'a'])
     expect((await loop.state()).sweep).toBeUndefined()
     expect((await start('b')).code).toBe(0)
 

@@ -14,7 +14,7 @@ owns and makes sure agents are unblocked. It is a long-lived session that reacts
 demand. It runs from a parent directory (for example `~`), not inside one repository, and covers
 every repository its configuration selects, across every configured owner.
 
-Requires `@jongleberry/supervisor` 0.5.23 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
+Requires `@jongleberry/supervisor` 0.5.24 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
 
 ## Configuration
 
@@ -192,10 +192,10 @@ through that mode with this skill as its prompt (in Claude Code, for example, `/
    stale git locks, the ownership and taxonomy audit and Phase H, except the phases that
    `phaseSchedules` gives their own schedule. Its prompt adds `--skip-phases <letters>` naming
    those phases (for `{"A": "7 */12 * * *"}`, `--skip-phases A`); it ends with a plain
-   `sweep-done`, so `lastSweepAt` advances, and it stays registered even when every lettered phase
+   `sweep-done --id <id>`, so `lastSweepAt` advances, and it stays registered even when every lettered phase
    has its own schedule. Each distinct cron in `phaseSchedules` is one more job, scoped to the
    phases that share it (for the example, a job at that cron whose prompt adds `--phase A`), and
-   that job, like any on-demand `--phase` run, uses `--phases` on `sweep-start` and `sweep-done`. The prompt of each job is the
+   that job, like any on-demand `--phase` run, uses `--phases` on `sweep-start` and `sweep-done` (and `--id` on both). The prompt of each job is the
    sweep skill's invocation in that harness's own form (in
    Claude Code, for example, `/supervisor:supervisor-sweep`), not the bare skill name, plus those
    arguments. With no `phaseSchedules`, there is one job and one full sweep, as before. List existing jobs first and do not register a
@@ -302,7 +302,7 @@ Stop when the user asks: cancel every recurring job recorded in `schedules`, and
 `schedule` job if one exists, removing each record (`supervisor state set schedules --json` without
 it, or `remove schedules` / `remove schedule` once all are gone) only after its cancel succeeds, so a
 failed cancel leaves its record for the next attempt; stop the event wait, release a sweep
-claim this session holds (`supervisor state remove sweep`), and print the last sweep summary.
+claim this session holds (`supervisor state sweep-release --id <id>`, with the id it claimed under, so a newer sweep's claim is left alone), and print the last sweep summary.
 
 The consumer owns nothing beyond the configuration file, the supervisor policy it names, and each
 repository's own `AGENTS.md`. Delegation rules live in `state.json`.

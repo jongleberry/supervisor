@@ -86,7 +86,7 @@ describe('phase-scoped state', () => {
     )
     // A second job that comes due meanwhile is refused and reruns after the first finishes.
     expect((await loop.cli(['state', 'sweep-start', '--id', 'b'])).code).toBe(1)
-    const done = await loop.cli(['state', 'sweep-done', '--phases', 'A,G2'])
+    const done = await loop.cli(['state', 'sweep-done', '--id', 'a', '--phases', 'A,G2'])
     expect(done.stdout).toBe(`{"lastPhaseRunAt": {"A": "${NOW}", "G2": "${NOW}"}}\n`)
     const state = await loop.state()
     expect(state.lastPhaseRunAt).toEqual({ A: NOW, G2: NOW })
