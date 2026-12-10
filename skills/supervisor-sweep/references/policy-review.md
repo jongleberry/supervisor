@@ -12,17 +12,24 @@ escalation itself.
 
 ## 1. Window and inputs
 
-- `since`: `lastPhaseRunAt.P` from `supervisor state show lastPhaseRunAt`, else 14 days ago for the
-  first review. Name the window in the report. Also read the newest earlier report in
-  `<stateDir>/policy-review/`: its "open" list (step 3) is re-checked this run.
-- Decisions: `supervisor policy log --since <since> --json`. Each entry is one policy evaluation:
+- `cutoff`: capture the current UTC time before reading anything. The window is the previous
+  report's `cutoff` line (the newest file in `<stateDir>/policy-review/`) up to this `cutoff`, so a
+  decision logged while the review runs falls in the next window and none is lost. With no earlier
+  report, the window starts 14 days ago. `lastPhaseRunAt.P` only paces the weekly cadence; it is
+  not the window start. Name the window in the report.
+- Carried items: the newest earlier report's "open" (held, still open), "unlanded" (recorded
+  merges not yet landed) and "unchecked" (GitHub reads that failed) lists are re-examined this run
+  with the decisions they came from, whatever their age.
+- Decisions: `supervisor policy log --since <window start> --json`; drop entries recorded after
+  `cutoff`. Each entry is one policy evaluation:
   `outcome` (`merge`, `person`, `blocked`, `pending`), the rules that matched, overrides, missing
   classifiers, classifier answers with reasons, seats, blockers and whether it was recorded. The
   log keeps the newest 1000 entries and never reads GitHub.
 - Merges: `supervisor state merge-records` (one JSON line per autonomous merge). A record is
   written before the merge or enqueue, so confirm each on GitHub (`mergedAt` set, merge commit on
   the default branch) before treating it as a merge; a PR ejected from the queue or still open is
-  not one. Also read `supervisor state show routed`.
+  not one yet: list it under "unlanded" and carry it, and when it lands later it gets the tighten
+  checks in that later review. Also read `supervisor state show routed`.
 - GitHub, read only (`gh pr view`, `gh api` GETs, `gh pr list`), for each PR you examine.
 
 Read the policy file the config names for context only. Do not paste its content into the report
@@ -93,13 +100,16 @@ State in the report what the review could not see:
 - A policy or classifier change inside the window: findings from before it may no longer apply.
   Say which decisions straddle it.
 - Pull requests the log never saw (merged by hand, or evaluated outside the supervisor).
-- A GitHub read that failed or was rate-limited: name the PRs left unchecked.
+- A GitHub read that failed or was rate-limited: list the PRs under "unchecked" so the next review
+  retries them.
 
 ## 6. Report and escalation
 
-1. Write the report to `<stateDir>/policy-review/<YYYY-MM-DD>.md` (create the directory; suffix
-   `-2` for a second run on the same date). It holds the window, the counts per outcome, the
-   proposals grouped by direction, the single cases, the "open" list and the limits. It stays in `stateDir`: never
+1. Always write the report, even with no proposals, to `<stateDir>/policy-review/<YYYY-MM-DD>.md`
+   (create the directory with mode `0700` and the file with mode `0600`; suffix `-2` for a second
+   run on the same date). Its first lines are `cutoff: <UTC time>` (the next window starts there)
+   and the window. It holds the counts per outcome, the proposals grouped by direction, the single
+   cases, the "open", "unlanded" and "unchecked" lists and the limits. It stays in `stateDir`: never
    commit it, attach it to a pull request or issue, or paste it into a comment.
 2. A proposal that is a supervisor CLI defect (the log lacks a field the review needed, a
    command's answer was wrong) goes to the CLI's own repository as an issue through `github-issue`,
@@ -108,8 +118,9 @@ State in the report what the review could not see:
    policy or classifier proposal: those are for the user.
 3. Send one notification through the Phase H escalation path: the top three to five proposals,
    one line each with direction and count, and the report path. Dedupe on `escalations` under
-   `policy-review:<YYYY-MM-DD>`. No label or comment, since no pull request or issue is the
+   `policy-review:<report file name>` (for example `policy-review:<YYYY-MM-DD>-2`), so a second
+   report on the same date still notifies. No label or comment, since no pull request or issue is the
    subject. In a `report` scope the notification is a summary line only. With no signals at all,
-   send nothing: say "merge policy review: no proposals" in the summary and still record the run.
+   send nothing: say "merge policy review: no proposals" in the summary; the report still holds the cutoff.
 4. Record the run as the cadence rules in the
    [sweep skill](../SKILL.md#phase-p---merge-policy-review) say, once the report is written.

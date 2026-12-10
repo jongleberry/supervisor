@@ -494,7 +494,9 @@ always-human list, and it makes no GitHub write. Follow
   job at that cron runs it with `--phase P`; any `--phase P` run always runs it and ends with
   `sweep-done --id <id> --phases P`, which records the run. A full sweep that ran it records the
   run itself, after the report is written, with
-  `supervisor state set lastPhaseRunAt.P --json '"<now, UTC>"'` (a plain `sweep-done` does not).
+  `supervisor state set lastPhaseRunAt.P --json '"<now, UTC>"'` (a plain `sweep-done` does not). `lastPhaseRunAt.P` only paces the weekly
+  cadence; the review's log window comes from the previous report's `cutoff`, captured before the
+  log is read, so no decision is lost.
 - **Whole-supervisor only:** the review covers every scope and repository, since one timestamp
   records it. A pass narrowed with `--owner` or `--repo` skips it and says so, unless it is run
   as `--phase P`, which ignores those narrowings.
