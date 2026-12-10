@@ -9,7 +9,6 @@ import {
   type LedgerRow,
   type RepoScan,
 } from './ledger.js'
-import { dropIneligible } from './reconcile.js'
 import { coreRemaining, defaultBranch, listRuns, readAttemptJobs, type ListedRun } from './rest.js'
 
 /** A scan re-lists this far before its cursor, so a run that was still going last time is found. */
@@ -41,8 +40,6 @@ export interface ScanResult {
   greenFromListing: number
   jobReads: number
   rowsAdded: number
-  /** Relayed rows dropped because their run is not an eligible run of the repository. */
-  rowsDropped: number
   /** True when older runs than the page cap let the scan list were left out. */
   truncated: boolean
   /** True when the job-read budget ran out: the next scan carries on. */
@@ -94,7 +91,6 @@ export async function scanRepository(
     greenFromListing: 0,
     jobReads: 0,
     rowsAdded: 0,
-    rowsDropped: 0,
     truncated: false,
     deferred: false,
   }
@@ -183,12 +179,6 @@ export async function scanRepository(
       workflows,
       scannedAttempts,
     }
-    result.rowsDropped = dropIneligible(
-      current,
-      repository,
-      listed,
-      new Date(now.getTime() - OVERLAP_MS).toISOString(),
-    )
     return addRows(current, rows)
   }
   result.rowsAdded =

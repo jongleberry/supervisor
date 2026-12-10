@@ -25,7 +25,6 @@ export async function ciSettings(io: CliIo) {
 function describe(scan: ScanResult): string {
   if (scan.held) return heldNote(scan)
   const more = [scan.truncated ? 'older runs exist beyond the page cap' : '']
-  if (scan.rowsDropped > 0) more.push(`${scan.rowsDropped} relayed rows of ineligible runs dropped`)
   if (scan.deferred) more.push('job-read budget used up: the next scan carries on')
   return (
     `${scan.repository}: ${scan.runsListed} runs listed, ${scan.greenFromListing} recorded green ` +

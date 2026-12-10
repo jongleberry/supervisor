@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { addRows, updateLedger } from '../src/ci/ledger.js'
-import { ciSettings } from '../src/cli/ci-cmd.js'
 import { runCli } from '../src/cli/run.js'
-import { flakeIo, runs, SHA } from './helpers/flake.js'
+import { flakeIo, runs } from './helpers/flake.js'
 import { cleanupLoops } from './helpers/loop.js'
 
 afterEach(cleanupLoops)
@@ -52,29 +50,6 @@ describe('supervisor ci scan', () => {
     const failing = await flakeIo({ main: runs(5, 10, 'failure'), remaining: 1001 })
     expect(await runCli(['ci', 'scan', 'o/r'], failing.io)).toBe(0)
     expect(failing.stdout()).toContain('; job-read budget used up: the next scan carries on')
-  })
-
-  it('says how many relayed rows of ineligible runs it dropped', async () => {
-    const forks = runs(1, 30).map((item) => ({ ...item, event: 'pull_request' }))
-    const t = await flakeIo({ main: [...runs(3, 10), ...forks] })
-    const { dir, retentionDays } = await ciSettings(t.io)
-    await updateLedger(dir, new Date('2026-11-02T00:00:00Z'), retentionDays, (ledger) =>
-      addRows(ledger, [
-        {
-          repository: 'o/r',
-          workflow: 'CI',
-          job: 'test',
-          runId: 20,
-          runAttempt: 1,
-          headSha: SHA,
-          branch: 'main',
-          conclusion: 'failure',
-          completedAt: '2026-10-31T00:00:00Z',
-        },
-      ]),
-    )
-    expect(await runCli(['ci', 'scan', 'o/r'], t.io)).toBe(0)
-    expect(t.stdout()).toContain('; 1 relayed rows of ineligible runs dropped')
   })
 
   it('exits 1 on a gh failure, a bad config and a bad ledger', async () => {

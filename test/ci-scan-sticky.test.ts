@@ -64,6 +64,21 @@ describe('the gap outlives a run that completes after its boundary', () => {
   })
 })
 
+describe('a run retried between scans keeps its failed attempt', () => {
+  it('still reports a pass on retry after the retry is omitted, then passes', async () => {
+    const failed = { id: 10, at: '2026-11-01T00:00:00.000Z', job: 'failure' }
+    const first = await scanned({ main: [failed] })
+    expect(first.ledger.rows).toMatchObject([{ runId: 10, job: 'test', conclusion: 'failure' }])
+    // The retry is still running, so the completed-only listing omits the run.
+    const omitted = await again(first.dir, { main: [] }, new Date('2026-11-02T12:00:00Z'))
+    expect(omitted.ledger.rows).toHaveLength(1)
+    const passed = { ...failed, attempt: 2, job: 'success', earlier: [{ job: 'failure' }] }
+    const done = await again(first.dir, { main: [passed] }, new Date('2026-11-02T13:00:00Z'))
+    const status = flakeStatus(done.ledger, query)
+    expect(status.passOnRetry).toMatchObject([{ runId: 10 }])
+  })
+})
+
 describe('a capped listing with no usable runs', () => {
   it('still counts as incomplete', async () => {
     const forks = runs(1000, 5000, 'success', 60_000).map((item) => ({
