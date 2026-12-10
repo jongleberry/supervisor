@@ -14,6 +14,7 @@ import { runPreflightCommand } from './preflight-cmd.js'
 import { runPrepushCommand } from './prepush-cmd.js'
 import { runPrCommand } from './pr-cmd.js'
 import { runReposCommand } from './repos-cmd.js'
+import { runSessionIds } from './session-ids-cmd.js'
 import { shepherdStatus } from './shepherd-status.js'
 import { runStateCommand } from './state-cmd.js'
 import type { BundledShepherdVersion, LatestVersion } from './preflight-versions.js'
@@ -101,9 +102,10 @@ Commands:
   repos [--owner <owner>] [--json]     List the repositories the config selects (archived ones dropped)
   repos --check <owner>/<repo>         Check live that a repository is not archived; exit 1 if it is
   git-locks [--remove-safe] [--json]   List .git/*.lock files in configured checkouts; remove stale ones
+  session-ids [--json]                 Print this session's ids (harness, herdr pane, machine) for pr_create/pr_update
   pr list <owner>/<repo> [--json]      List open PRs carrying a supervisor provenance section
   pr ownership <owner>/<repo> --sessions <f> [--apply-taxonomy --pr <N>...] [--json]
-                                       Report PRs whose owner session is not live or unknown, and
+                                       Report PRs whose owner session is stale, unknown or unowned, and
                                        milestone/project drift from the closing issue
   mcp                                  Start the stdio MCP server
 
@@ -152,6 +154,7 @@ const COMMANDS = new Map<string, (args: string[], io: CliIo) => Promise<number>>
   ['repos', runReposCommand],
   ['git-locks', runGitLocksCommand],
   ['pr', runPrCommand],
+  ['session-ids', runSessionIds],
 ])
 
 export async function runCli(argv: string[], io: CliIo = defaultCliIo): Promise<number> {

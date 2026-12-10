@@ -24,6 +24,7 @@ export const VALIDATOR_RULE_IDS = [
   'provenance-version',
   'provenance-models',
   'provenance-session',
+  'provenance-ids',
   'provenance-role',
   'provenance-scope-fields',
 ] as const

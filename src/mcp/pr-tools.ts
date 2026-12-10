@@ -9,6 +9,7 @@ import { removeProvenanceSection } from '../pr/provenance-section.js'
 import { validatePr } from '../pr/validate.js'
 import { finishPrWrite, preparePrWrite, writeDescription } from '../pr/write.js'
 import type { RunProcess } from '../state/process.js'
+import { withHerdrIds } from './pr-arg-parts.js'
 import { parsePrCreateArgs, parsePrUpdateArgs, parsePrValidateArgs } from './pr-args.js'
 
 export { PR_CREATE_TOOL, PR_UPDATE_TOOL, PR_VALIDATE_TOOL } from './pr-schemas.js'
@@ -52,7 +53,8 @@ export async function handlePrValidate(
     const args = parsePrValidateArgs(rawArgs)
     const { extraFields } = await resolveProvenanceFields(deps.env, deps.cwd, args.repository)
     const provenanceSection =
-      args.provenanceSection ?? renderProvenanceLines(args.provenance!, extraFields)
+      args.provenanceSection ??
+      renderProvenanceLines(withHerdrIds(args.provenance!, deps.env), extraFields)
     const body = removeProvenanceSection(args.body)
     const result = validatePr({
       title: args.title,
@@ -89,7 +91,7 @@ export async function handlePrCreate(
         title: args.title,
         body: args.body,
         ...(args.issue !== undefined ? { issue: args.issue } : {}),
-        provenance: args.provenance,
+        provenance: withHerdrIds(args.provenance, deps.env),
         extraFields,
       },
       deps.runProcess,
@@ -153,7 +155,7 @@ export async function handlePrUpdate(
         title: args.title ?? existing!.title,
         body: args.body ?? existing!.body,
         ...(args.issue !== undefined ? { issue: args.issue } : {}),
-        provenance: args.provenance,
+        provenance: withHerdrIds(args.provenance, deps.env),
         extraFields,
       },
       deps.runProcess,

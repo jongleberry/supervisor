@@ -488,20 +488,32 @@ reads GitHub live. The CLI cannot call `ListAgents`, so build the live session l
 pass it in:
 
 1. Run `herdr agent list`, and `herdr --machine <label> agent list` for each other configured
-   machine, and take each worker's session id.
-2. Call `ListAgents` for the Claude sessions of this machine.
-3. Write the ids as one JSON array to a file in the scratchpad (strings, or objects with an
-   `id`). The ids must be in the form a provenance section's `session` field records. If a source
-   could not be read, stop here and report that: a list missing a machine would make its claims
-   look stale. An empty list is refused. agent-blackboard records only friction, so it is never a
-   session source.
+   machine. Make one entry per agent, with every id form the row carries: `pane` (`pane_id`),
+   `workspace` (`workspace_id`), `machine` (the `<label>` you passed; for this machine, the label
+   agents here record in `SUPERVISOR_MACHINE`), `harness` (`agent`),
+   and `id` (`agent_session.value`) when `agent_session` is not null. Codex and Antigravity rows
+   may have a null `agent_session`: keep them, their pane still identifies them.
+2. Call `ListAgents` for the Claude sessions of this machine and add each as an entry with `id`
+   and `harness: "claude"`, plus its cloud id as `"ids": {"claude-cloud": "session_01..."}` when
+   the tool returns one. A session that is already an entry from step 1 (same `id`) gets the
+   extra ids merged into it, not a second entry.
+3. Write the entries as one JSON array to a file in the scratchpad, for example
+   `[{"id": "<uuid>", "harness": "claude", "pane": "w2R:p2", "workspace": "w2R", "machine": "studio", "ids": {"claude-cloud": "session_01..."}}]`.
+   Plain strings and `{"id": ...}` objects are still accepted. If a source could not be read,
+   stop here and report that: a list missing a machine would make its claims look stale. An empty
+   list is refused. agent-blackboard records only friction, so it is never a session source.
 4. Run `supervisor pr ownership <owner>/<repo> --sessions <file> --json`.
 
-- `stale`: the PR's provenance section (for an older PR, its latest author or shepherd provenance comment)
-  names a session that is not live. Before routing it, reread the description's provenance section
+- `stale`: none of the ids the PR's provenance section (for an older PR, its latest author or
+  shepherd provenance comment) records matches a live session, and the list does carry the kinds
+  it records. Before routing it, reread the description's provenance section
   and, when it has no usable section, the latest author or shepherd provenance comment too, then
   the live session list: a session that started after the list was written may now own it. Only if no live session does,
   route it as unowned work, to the owner of its area if there is one.
+- `unknown`: every id the PR records is of a kind the live list does not carry (for example only
+  a `session_01...` cloud id while the list has local ids and panes), so the sweep cannot tell
+  whether the owner is live. Report it; never route it as unowned work and never message its
+  owner as if it were gone.
 - `unowned`: no provenance section (or older author comment), so no owner is known. Report it and never
   guess one; pick it up only under the loop's rules for unowned work.
 - `drift`: the PR's milestone or open projects differ from those of the issues it closes. Add

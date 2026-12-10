@@ -4,7 +4,8 @@ import type { Scope } from './types.js'
 /** Core claim fields always present in every provenance section, in fixed order. */
 export const CORE_PROVENANCE_FIELDS = ['harness', 'version', 'models', 'session', 'role'] as const
 
-const CORE_FIELD_SET = new Set<string>(CORE_PROVENANCE_FIELDS)
+/** `ids` is the optional session ids line, so a scope cannot configure it as an extra field. */
+const CORE_FIELD_SET = new Set<string>([...CORE_PROVENANCE_FIELDS, 'ids'])
 const VALID_FIELD_NAME = /^[a-zA-Z0-9_-]+$/
 
 export interface ResolvedProvenanceConfig {

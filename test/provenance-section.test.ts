@@ -47,7 +47,7 @@ describe('provenance section in a description', () => {
     const body = `${BODY}\n\n${VALID_BLOCK}`.replace(/\n/g, '\r\n')
     expect(extractProvenanceSection(body)).toBe(VALID_SECTION)
     expect(removeProvenanceSection(body)).not.toContain('supervisor:provenance')
-    expect(bodyClaim(body)).toEqual({ session: 'session-123', role: 'author' })
+    expect(bodyClaim(body)).toEqual({ session: 'session-123', ids: {}, role: 'author' })
     expect(sectionField(VALID_SECTION, 'machine')).toBe('workstation-1')
     expect(sectionField(VALID_SECTION, 'absent')).toBe('')
   })

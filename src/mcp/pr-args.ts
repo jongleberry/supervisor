@@ -1,7 +1,7 @@
 import { PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
-import { PrToolError } from '../pr/gh-client.js'
 import type { ProvenanceInput } from '../pr/provenance.js'
 import { isObject } from '../state/json.js'
+import { invalid, parseFieldsArg, parseIdsArg, requireSingleLine } from './pr-arg-parts.js'
 
 const VALIDATE_ARGS = new Set([
   'repository',
@@ -22,15 +22,19 @@ const CREATE_ARGS = new Set([
   'provenance',
 ])
 const UPDATE_ARGS = new Set(['repository', 'pr', 'title', 'body', 'issue', 'provenance'])
-const PROVENANCE_KEYS = new Set(['harness', 'version', 'models', 'session', 'role', 'fields'])
+const PROVENANCE_KEYS = new Set([
+  'harness',
+  'version',
+  'models',
+  'session',
+  'ids',
+  'role',
+  'fields',
+])
 
 function checkAllowedKeys(raw: Record<string, unknown>, allowed: ReadonlySet<string>): void {
   const unknown = Object.keys(raw).filter((key) => !allowed.has(key))
   if (unknown.length > 0) throw invalid(`Unknown argument: ${unknown.join(', ')}.`)
-}
-
-function invalid(message: string): PrToolError {
-  return new PrToolError('invalid-argument', message)
 }
 
 function requireRepository(value: unknown): string {
@@ -46,12 +50,6 @@ function requirePositiveInt(value: unknown, name: string): number {
   if (!Number.isSafeInteger(value) || !PULL_NUMBER.test(String(value))) {
     throw invalid(`'${value}' must be a positive integer for ${name}.`)
   }
-  return value
-}
-
-function requireSingleLine(value: unknown, name: string): string {
-  if (typeof value !== 'string') throw invalid(`${name} must be a string.`)
-  if (/[\r\n]/.test(value)) throw invalid(`${name} must be a single line.`)
   return value
 }
 
@@ -71,21 +69,15 @@ function parseProvenanceArg(raw: unknown): ProvenanceInput {
   }
   const session = requireSingleLine(raw.session, 'provenance.session')
   const role = requireSingleLine(raw.role, 'provenance.role')
-  let fields: Record<string, string> | undefined
-  if (raw.fields !== undefined) {
-    if (!isObject(raw.fields)) throw invalid('provenance.fields must be an object.')
-    fields = {}
-    for (const [key, value] of Object.entries(raw.fields)) {
-      if (/[\r\n]/.test(key)) throw invalid('provenance.fields keys must be single-line.')
-      fields[key] = requireSingleLine(value, `provenance.fields.${key}`)
-    }
-  }
+  const fields = parseFieldsArg(raw.fields)
+  const ids = parseIdsArg(raw.ids)
   return {
     harness,
     version,
     models: raw.models,
     session,
     role,
+    ...(ids !== undefined ? { ids } : {}),
     ...(fields !== undefined ? { fields } : {}),
   }
 }
