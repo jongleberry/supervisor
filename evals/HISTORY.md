@@ -19,6 +19,10 @@ No run. The `supervisor-classifier` instructions moved to `skills/supervisor-cla
 ## 2026-12-10: close empty milestones (not re-measured)
 
 No run. `supervisor-sweep` Phase D (`references/issue-triage.md`, `SKILL.md`) closes a milestone
+(Review follow-up) The verification read and its retry check the milestone's `state` before any
+write: only `closed` with open work is reopened; an `open` milestone is left alone, reported as still
+open and not as a conflict. Still not re-measured.
+
 with no open issue or PR, at least one closed item, no future due date and no change in the last 24
 hours, at most one per repository per sweep (#311). It rereads the milestone immediately before the
 PATCH, reads it back and reports `milestone closed` only when it is closed with no open work (else a

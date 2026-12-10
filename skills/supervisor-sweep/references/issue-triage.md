@@ -50,18 +50,23 @@ sorted.
   Work can land after the read (a PR opened into the milestone), so read the milestone again
   immediately before the PATCH (`gh api repos/<owner>/<repo>/milestones/<number>`) and skip it,
   with no close, unless `open_issues` is still 0 and `updated_at` is unchanged. After the PATCH, read
-  it once more: report `milestone closed` only when `state` is `closed` and `open_issues` is 0. If
-  `open_issues` is above 0, work joined the milestone between that read and the PATCH (GitHub has no
-  conditional PATCH, so this read is the safety net): reopen it at once with
+  it once more and judge it by its `state` first. `closed` with `open_issues` 0: report
+  `milestone closed`. `open`: the close did not take effect, or something reopened it, so write
+  nothing and never reopen it; report only that the milestone is still open, as a note and not a
+  conflict, since no close was left standing. `closed` with `open_issues` above 0: work joined the
+  milestone
+  between that read and the PATCH (GitHub has no conditional PATCH, so this read is the safety
+  net): reopen it at once with
   `gh api --method PATCH repos/<owner>/<repo>/milestones/<number> -f state=open`, read it back
   again, and report a conflict in the summary naming the repository (`<owner>/<repo>`), the
   milestone, and its open issues or PRs, and whether it is open again. If the reopen fails or the
   second read does not say `open`, report that failure with the same names, so a person can reopen
-  it. If the PATCH response or the read-back fails, read the milestone once more. If that read shows
-  open work, apply the same reopen-and-report recovery. If verification still fails, report
-  `unverified close` naming the repository and milestone, so a person checks it: the next sweep
-  lists only open milestones and will not catch it. If the close PATCH fails outright or the read
-  says anything else, report an error, not a close.
+  it. If the PATCH response or the read-back fails, read the milestone once more and apply the same
+  state check to that read: reopen only when it confirms `closed` with open work, and for an
+  already `open` milestone skip the write. If verification still fails, report `unverified close`
+  naming the repository and milestone, so a person checks it: the next sweep lists only open
+  milestones and will not catch it. If the close PATCH fails outright or the read says anything
+  else, report an error, not a close.
   In a `report` scope or on `--dry-run`, close nothing and list each qualifying milestone as
   `would close`.
 - **Close** an issue already fixed on the default branch, and a duplicate (`Duplicate of #N`). Look
