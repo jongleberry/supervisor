@@ -36,6 +36,24 @@ describe('the pr-shepherd status of a native stack layer', () => {
     expect(calls.status.at(-1)).toMatchObject({ merge: true })
   })
 
+  it('keeps an instruction that is not the stack routing, and drops the routing ones', async () => {
+    answers.next = {
+      ...base,
+      action: 'triage',
+      mergeRequirements: { stack },
+      triage: {
+        instructions: [
+          'PR #7 is layer 1 of 3; do not run `gh pr merge` for this layer.',
+          'Run `pr-shepherd stack --merge-through`.',
+          'Rebase onto the new base first.',
+        ],
+      },
+    }
+    const { log } = await shepherdStatus(PULL, '.')
+    expect(log).toContain("pr-shepherd's instructions: Rebase onto the new base first.")
+    expect(log).not.toContain('do not run')
+  })
+
   it('counts an unblocked layer whose ready delay elapsed as ready, asking without merge', async () => {
     answers.next = { ...cancel, mergeRequirements: { stack } }
     expect(await shepherdStatus(PULL, '.', { stackMerge: true })).toEqual({

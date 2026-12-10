@@ -222,8 +222,10 @@ supervisor's own:
   the policy names `claude/code_review`; each record's `review` comes from that check, so there is
   no `--review`. It then runs the `merge-record` check on every open
   layer at its live head (pr-shepherd's one-PR "merge through the stack" hold does not refuse a
-  layer here, but its CI, review-thread and draft checks and GitHub's BLOCKED state still do; the
-  one-PR `merge-record` still refuses a stack layer), writes one record per layer only when all pass, and prints one
+  layer here, but its CI, review-thread and draft checks, GitHub's BLOCKED state, a merge-queue
+  entry or unacknowledged removal, and a missing or stale READY receipt still do; after a final
+  review a stale receipt needs a normal non-merge `pr-shepherd` pass first; the one-PR
+  `merge-record` still refuses a stack layer), writes one record per layer only when all pass, and prints one
   `pr-shepherd apply merge ... --expected-stack <json>` command that pins exactly those heads.
   The attended session runs that printed command itself, never a subagent, as one chain with the
   stop check, outside the harness sandbox (see

@@ -7,6 +7,7 @@ import { classifierFile, mergeCommand, quote, shape } from './merge-stack-comman
 import { PULL_REF } from './late-review.js'
 import { approvedReviews, trustedReviewer } from './merge-stack-review.js'
 import { checkedForRecord } from './merge-check.js'
+import { stackLayerHold } from './merge-stack-hold.js'
 import { refuseOutsideEnforce } from './merge-scope.js'
 import { refuseWhenStopped } from './stop.js'
 import { arrayField, loadState, saveState, StateError, withStateLock } from './store.js'
@@ -23,6 +24,12 @@ export interface StackLayer {
   /** The stack's number and its trunk. */
   stack: number
   stackBase: string
+  /** pr-shepherd verified a current READY receipt for this head. */
+  readyReceipt: boolean
+  /** The layer is in the merge queue now. */
+  inMergeQueue: boolean
+  /** The layer carries a merge-queue removal that no one-PR session has acknowledged. */
+  queueRemoval: boolean
 }
 
 /** Reads the layers of the stack of `owner/repo#N`, with `cwd` a checkout of that repository. */
@@ -100,6 +107,10 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
       const head = layer.headRefOid.toLowerCase()
       const file = await classifierFile(values.classifiers, layer.pr)
       try {
+        const hold = stackLayerHold(layer)
+        if (hold !== undefined) {
+          throw new StateError(hold)
+        }
         const { rules, classifiers, clearedHits, seats, readiness, check } = await checkedForRecord(
           ref,
           head,

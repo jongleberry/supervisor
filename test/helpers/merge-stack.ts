@@ -15,6 +15,9 @@ export const layer = (
   baseRefName: position === 1 ? 'main' : `branch-${pr - 1}`,
   stack: 3,
   stackBase: 'main',
+  readyReceipt: true,
+  inMergeQueue: false,
+  queueRemoval: false,
   ...extra,
 })
 export const STACK = () => [layer(7, 1), layer(8, 2), layer(9, 3)]

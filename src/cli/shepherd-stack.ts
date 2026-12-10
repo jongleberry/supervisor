@@ -24,6 +24,9 @@ export const shepherdStack: ShepherdStack = async (pull, cwd) => {
             baseRefName: item.baseRefName,
             stack: item.stack.number,
             stackBase: item.stack.baseRefName,
+            readyReceipt: item.readyReceipt === true,
+            inMergeQueue: item.isInMergeQueue === true,
+            queueRemoval: item.queueRemoval !== undefined,
           },
         ],
   )

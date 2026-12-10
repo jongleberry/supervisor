@@ -48,6 +48,9 @@ describe('the default pr-shepherd stack read', () => {
           baseRefName: 'main',
           stack: 3,
           stackBase: 'main',
+          readyReceipt: false,
+          inMergeQueue: false,
+          queueRemoval: false,
         },
       ],
     })
@@ -55,5 +58,26 @@ describe('the default pr-shepherd stack read', () => {
     expect(calls.stack).toEqual([
       { refs: ['example-org/example-repo#7'], noAutoMarkReady: true, readyDelaySeconds: 0 },
     ])
+  })
+
+  it('carries the receipt, queue and queue-removal evidence of a layer', async () => {
+    calls.next = {
+      repo: 'example-org/example-repo',
+      prs: [
+        {
+          pr: 7,
+          state: 'OPEN',
+          headRefName: 'a',
+          headRefOid: 'x',
+          baseRefName: 'main',
+          readyReceipt: true,
+          isInMergeQueue: true,
+          queueRemoval: { reason: 'checks failed' },
+          stack: { number: 3, position: 1, size: 1, baseRefName: 'main' },
+        },
+      ],
+    }
+    const { layers } = await shepherdStack('example-org/example-repo#7', '/work')
+    expect(layers[0]).toMatchObject({ readyReceipt: true, inMergeQueue: true, queueRemoval: true })
   })
 })

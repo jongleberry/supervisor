@@ -10,6 +10,7 @@ export interface ReasonSource {
 }
 
 const MAX_INSTRUCTION = 240
+const STACK_ROUTING = /merge-through|gh pr merge/
 
 function shorten(text: string): string {
   const line = text.replace(/\s+/g, ' ').trim()
@@ -32,8 +33,11 @@ export function shepherdReason(answer: ReasonSource): string | undefined {
   }
   if (answer.triage) {
     parts.push(triageSummary(answer.triage))
-    // A stack layer's triage instruction is the stack sentence above, so it is not repeated.
-    const [first] = stack === undefined ? (answer.triage.instructions ?? []) : []
+    // pr-shepherd's stack-routing instructions repeat the stack sentence above; any other
+    // instruction (a held layer's own fix) stays.
+    const first = (answer.triage.instructions ?? []).find(
+      (text) => stack === undefined || !STACK_ROUTING.test(text),
+    )
     parts.push(first === undefined ? undefined : `pr-shepherd's instructions: ${shorten(first)}`)
   }
   const text = parts.filter((part) => part !== undefined && part !== '').join('; ')
