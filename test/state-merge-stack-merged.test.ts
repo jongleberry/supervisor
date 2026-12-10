@@ -88,6 +88,7 @@ describe('supervisor state merge-stack on a partly merged stack', () => {
     const { mergeStack } = await import('../src/state/merge-stack.js')
     const ctx = {
       dir: loop.stateDir,
+      env: loop.env,
       loaded: await loadConfig(loop.env, process.cwd()),
       shepherdStack: async () => ({ repository: REPO, layers: STACK() }),
     }

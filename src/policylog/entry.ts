@@ -141,3 +141,29 @@ export function buildEntry(
     ...(recorded === undefined ? {} : { recorded }),
   }
 }
+
+/**
+ * The entry for a layer `merge-stack` held before or after its check, so it never got a check: the
+ * layer, its head and the hold that stopped the operation. Nothing was recorded for it.
+ */
+export function buildHoldEntry(pr: string, head: string, at: string, reason: string): LogEntry {
+  const why = clip(reason)
+  return {
+    at,
+    source: 'merge-stack',
+    pr,
+    head,
+    outcome: 'blocked',
+    nextStep: { action: 'escalate', reason: why },
+    policyAction: 'escalate',
+    rules: [],
+    classifiers: {},
+    clearedHits: [],
+    seats: [],
+    blockers: [why],
+    authorOnlyWarnings: [],
+    uncoveredFiles: [],
+    readiness: { action: 'hold', ready: false, summary: why },
+    recorded: false,
+  }
+}

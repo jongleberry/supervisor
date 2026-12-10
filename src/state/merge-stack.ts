@@ -1,10 +1,11 @@
 import { parseArgs } from 'node:util'
 import { need, TEXT, UsageError, type StateContext } from './context.js'
 import type { JsonObject } from './json.js'
-import { logCheck, warnOnStderr } from '../policylog/store.js'
+import { logCheck, logHold, warnOnStderr } from '../policylog/store.js'
 import type { PullCheckResult } from '../policy/pull-check.js'
 import { classifierFile, mergeCommand, quote, shape } from './merge-stack-command.js'
 import { PULL_REF } from './late-review.js'
+import { resolvePolicyFromConfig } from '../config/policy.js'
 import { approvedReviews, trustedReviewer } from './merge-stack-review.js'
 import { checkedForRecord } from './merge-check.js'
 import { stackLayerHold } from './merge-stack-hold.js'
@@ -54,7 +55,10 @@ function refuse(message: string, cause?: unknown): never {
  * `pr` is an open layer, the layers are one stack, and none is closed without merging.
  */
 async function openLayers(pr: string, ctx: StateContext) {
-  const read = await ctx.shepherdStack(pr, process.cwd())
+  // pr-shepherd reads its config from the target checkout, as the per-layer check does.
+  const [, owner, repo] = PULL_REF.exec(pr)!
+  const { repoDir } = await resolvePolicyFromConfig(ctx.env, process.cwd(), `${owner}/${repo}`)
+  const read = await ctx.shepherdStack(pr, repoDir ?? process.cwd())
   const all = [...read.layers].sort((a, b) => a.position - b.position)
   const layers = all.filter((layer) => layer.state === 'OPEN')
   const [bottom] = layers
@@ -113,6 +117,7 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
       try {
         const hold = stackLayerHold(layer)
         if (hold !== undefined) {
+          await logHold(ctx.dir, ref, head, ctx.now(), hold, warnOnStderr)
           throw new StateError(hold)
         }
         const { rules, classifiers, clearedHits, seats, readiness, check } = await checkedForRecord(
@@ -155,9 +160,9 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
     for (const layer of final.layers) {
       const hold = stackLayerHold(layer)
       if (hold !== undefined) {
-        refuse(
-          `${repository}#${layer.pr} is held at the final read, so no layer is recorded: ${hold}`,
-        )
+        const ref = `${repository}#${layer.pr}`
+        await logHold(ctx.dir, ref, layer.headRefOid.toLowerCase(), ctx.now(), hold, warnOnStderr)
+        refuse(`${ref} is held at the final read, so no layer is recorded: ${hold}`)
       }
     }
     await withStateLock(ctx.dir, async () => {

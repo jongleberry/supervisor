@@ -58,8 +58,10 @@ describe('the pr-shepherd status of a native stack layer', () => {
   it('counts an unblocked layer whose ready delay elapsed as ready, asking without merge', async () => {
     answers.next = { ...cancel, mergeRequirements: { stack } }
     expect(await shepherdStatus(PULL, '.', { stackMerge: true })).toEqual({
-      action: 'merge',
+      action: 'cancel',
+      stackReady: true,
       headSha: 'abc',
+      log: expect.stringContaining('native stack layer'),
     })
     expect(calls.status.at(-1)).toEqual({ pr: PULL, merge: false, readyDelaySeconds: 0 })
   })
@@ -76,7 +78,43 @@ describe('the pr-shepherd status of a native stack layer', () => {
   ])('does not count %s as ready', async (_name, next) => {
     answers.next = next
     const answer = await shepherdStatus(PULL, '.', { stackMerge: true })
-    expect(answer.action).not.toBe('merge')
+    expect(answer).not.toHaveProperty('stackReady')
+  })
+
+  it.each([
+    ['in the merge queue', { mergeQueue: { enabled: true, inQueue: true } }],
+    [
+      'with an auto-merge request',
+      {
+        mergeQueue: { enabled: true, inQueue: false, autoMergeRequest: { mergeMethod: 'SQUASH' } },
+      },
+    ],
+  ])('holds a layer %s that is otherwise ready', async (_name, extra) => {
+    answers.next = { ...cancel, mergeRequirements: { stack }, ...extra }
+    const answer = await shepherdStatus(PULL, '.', { stackMerge: true })
+    expect(answer).not.toHaveProperty('stackReady')
+    expect(answer.log).toContain('already active')
+  })
+
+  it('counts a layer ready when its auto-merge removal was acknowledged', async () => {
+    answers.next = {
+      ...cancel,
+      mergeRequirements: { stack },
+      mergeQueue: {
+        enabled: true,
+        inQueue: false,
+        autoMergeRequest: { mergeMethod: 'SQUASH' },
+        removalAcknowledged: true,
+      },
+    }
+    expect(await shepherdStatus(PULL, '.', { stackMerge: true })).toMatchObject({
+      stackReady: true,
+    })
+  })
+
+  it('never marks a one-PR answer ready', async () => {
+    answers.next = { ...cancel, mergeRequirements: { stack } }
+    expect(await shepherdStatus(PULL, '.')).not.toHaveProperty('stackReady')
   })
 
   it("keeps pr-shepherd's log for a waiting stack layer next to the stack note", async () => {
@@ -98,8 +136,8 @@ describe('the reason of an escalation', () => {
     expect(answer.log).toBe('pr-shepherd escalated: Required checks never reported: build, lint')
   })
 
-  it('has no reason for an escalation without a suggestion', async () => {
-    answers.next = { ...base, action: 'escalate', escalate: {} }
+  it('has no reason for an escalation whose suggestion is empty', async () => {
+    answers.next = { ...base, action: 'escalate', escalate: { suggestion: '' } }
     expect((await shepherdStatus(PULL, '.')).log).toBeUndefined()
   })
 })

@@ -8,6 +8,11 @@ export interface ShepherdAnswer {
   headSha?: string
   /** pr-shepherd's one-line account of why it chose the action, when it gave one. */
   log?: string
+  /**
+   * Only `merge-stack` can get this: asked without the one-PR merge guard, pr-shepherd found
+   * nothing holding this native stack layer. `action` stays what pr-shepherd answered.
+   */
+  stackReady?: true
 }
 
 /**
@@ -65,7 +70,7 @@ export async function collectReadiness(
     throw new FactsError(`${pull} got a new head while pr-shepherd read it`)
   }
   return {
-    ready: answer.action === 'merge',
+    ready: answer.action === 'merge' || answer.stackReady === true,
     action: answer.action,
     ...(answer.log ? { summary: answer.log } : {}),
   }

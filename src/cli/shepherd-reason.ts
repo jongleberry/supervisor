@@ -7,7 +7,7 @@ export interface ReasonSource {
   log?: string
   mergeRequirements?: { stack?: { number: number; size: number; position: number } }
   triage?: TriageItems & { instructions?: string[] }
-  escalate?: { suggestion?: string }
+  escalate?: { suggestion: string }
 }
 
 const MAX_INSTRUCTION = 240

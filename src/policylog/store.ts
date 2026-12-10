@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { loadConfig } from '../config/load.js'
 import type { PullCheckResult } from '../policy/pull-check.js'
 import { withLock } from '../state/lock.js'
-import { buildEntry, type LogEntry, type LogSource } from './entry.js'
+import { buildEntry, buildHoldEntry, type LogEntry, type LogSource } from './entry.js'
 
 /** The log keeps this many of the newest entries; an append past it drops the oldest. */
 export const MAX_ENTRIES = 1000
@@ -60,6 +60,22 @@ export async function logCheck(
 ): Promise<void> {
   try {
     await appendEntry(dir, buildEntry(check, source, at, recorded))
+  } catch (error) {
+    warn(`supervisor: policy log not written to ${logPath(dir)}: ${(error as Error).message}\n`)
+  }
+}
+
+/** Log a layer `merge-stack` held, with the reason; a failure to write is a warning, as for a check. */
+export async function logHold(
+  dir: string,
+  pr: string,
+  head: string,
+  at: string,
+  reason: string,
+  warn: (text: string) => void,
+): Promise<void> {
+  try {
+    await appendEntry(dir, buildHoldEntry(pr, head, at, reason))
   } catch (error) {
     warn(`supervisor: policy log not written to ${logPath(dir)}: ${(error as Error).message}\n`)
   }

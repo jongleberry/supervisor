@@ -7,6 +7,7 @@ import {
   appendEntry,
   configuredStateDir,
   logCheck,
+  logHold,
   logPath,
   MAX_ENTRIES,
   readEntries,
@@ -68,6 +69,13 @@ describe('policy log file', () => {
     const warn = vi.fn()
     await logCheck(dir, checkOf(), 'policy-check', AT, warn)
     expect(warn).toHaveBeenCalledOnce()
+    expect(warn.mock.calls[0]![0]).toMatch(/^supervisor: policy log not written to .*\n$/)
+  })
+
+  it('warns instead of throwing when it cannot write a hold', async () => {
+    await mkdir(logPath(dir))
+    const warn = vi.fn()
+    await logHold(dir, 'example-org/example-repo#8', 'abc', AT, 'held', warn)
     expect(warn.mock.calls[0]![0]).toMatch(/^supervisor: policy log not written to .*\n$/)
   })
 

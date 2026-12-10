@@ -1,6 +1,10 @@
+import { mkdir, mkdtemp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StackLayer } from '../src/state/merge-stack.js'
 import { cleanupLoops, makeLoop, type Loop } from './helpers/loop.js'
+import { readEntries } from '../src/policylog/store.js'
 import { ALLOWED, layer, REPO, STACK, WHO } from './helpers/merge-stack.js'
 
 const check = vi.hoisted(() => ({ fn: vi.fn() }))
@@ -60,5 +64,47 @@ describe('supervisor state merge-stack', () => {
     expect(refused.stderr).toContain(`${REPO}#8 is held at the final read`)
     expect(refused.stderr).toContain(message)
     await expect(loop.state()).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
+  it('logs the layer, head and reason of an initial hold', async () => {
+    reads.push([layer(7, 1), layer(8, 2, { inMergeQueue: true }), layer(9, 3)])
+    await run()
+    const [entry] = await readEntries(loop.stateDir)
+    expect(entry).toMatchObject({
+      source: 'merge-stack',
+      pr: `${REPO}#8`,
+      head: layer(8, 2).headRefOid.toLowerCase(),
+      outcome: 'blocked',
+      recorded: false,
+      readiness: { action: 'hold', ready: false },
+    })
+    expect(entry!.readiness.summary).toContain('already in the merge queue')
+  })
+
+  it('logs the layer and reason of a hold seen only at the final read', async () => {
+    reads.push(STACK(), [layer(7, 1), layer(8, 2), layer(9, 3, { readyReceipt: false })])
+    await run()
+    const entries = await readEntries(loop.stateDir)
+    const held = entries.find((e) => e.readiness.action === 'hold')!
+    expect(held).toMatchObject({ pr: `${REPO}#9`, recorded: false, outcome: 'blocked' })
+    expect(held.readiness.summary).toContain('no current READY receipt')
+  })
+
+  it('reads the stack from the configured checkout, else from the working directory', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'supervisor-stack-root-'))
+    await mkdir(join(root, 'example-repo'))
+    const scoped = await makeLoop({
+      scopes: [{ owner: 'example-org', kind: 'org', repos: '*', checkoutRoot: root }],
+    })
+    const seen: string[] = []
+    const read = async (_pull: string, cwd: string) => {
+      seen.push(cwd)
+      return { repository: REPO, layers: STACK() }
+    }
+    const args = ['state', 'merge-stack', '--pr', `${REPO}#8`, ...WHO]
+    await scoped.cli(args, undefined, undefined, { shepherdStack: read })
+    await loop.cli(args, undefined, undefined, { shepherdStack: read })
+    expect(seen[0]).toBe(join(root, 'example-repo'))
+    expect(seen.at(-1)).toBe(process.cwd())
   })
 })

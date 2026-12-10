@@ -10,7 +10,10 @@ const read = vi.hoisted(() => ({ fn: vi.fn() }))
 vi.mock('../src/policy/classify-gh.js', () => ({ readReviews: read.fn }))
 
 const config = vi.hoisted(() => ({ fn: vi.fn() }))
-vi.mock('../src/config/policy.js', () => ({ reviewerFromConfig: config.fn }))
+vi.mock('../src/config/policy.js', async (original) => ({
+  ...(await original<typeof import('../src/config/policy.js')>()),
+  reviewerFromConfig: config.fn,
+}))
 
 const review = (head: string, verdict = 'Approve', state = 'COMMENTED'): PullReview => ({
   author: 'Reviewer',
