@@ -24,7 +24,7 @@
         "references/stop-switch.md",
         "references/unblocking.md"
       ],
-      "version": "b4386ce6a904df48"
+      "version": "1dd5b023c74bed1c"
     },
     {
       "name": "supervisor-merge-check",
