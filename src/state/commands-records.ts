@@ -12,7 +12,6 @@ import {
   saveState,
   StateError,
 } from './store.js'
-import { parsePhases } from './phase-list.js'
 import { pruneDone } from './routed.js'
 
 export async function route(args: string[], ctx: StateContext): Promise<void> {
@@ -69,27 +68,6 @@ export async function annotateRoute(args: string[], ctx: StateContext): Promise<
   pruneDone(state, now)
   await saveState(ctx.dir, state)
   ctx.print(hit)
-}
-
-export async function sweepDone(args: string[], ctx: StateContext): Promise<void> {
-  const { values } = parseArgs({ args, options: { phases: TEXT } })
-  const phases = parsePhases(values.phases)
-  const state = await loadState(ctx.dir)
-  const now = ctx.now()
-  delete state.sweep
-  if (phases === undefined) {
-    state.lastSweepAt = now
-    await saveState(ctx.dir, state)
-    ctx.print({ lastSweepAt: now })
-    return
-  }
-  // A phase-scoped run advances only its own phases' last-run time, never `lastSweepAt`.
-  const lastPhaseRunAt = objectField(state, 'lastPhaseRunAt')
-  for (const phase of phases) {
-    lastPhaseRunAt[phase] = now
-  }
-  await saveState(ctx.dir, state)
-  ctx.print({ lastPhaseRunAt: Object.fromEntries(phases.map((phase) => [phase, now])) })
 }
 
 function commentId(value: Json): number {
