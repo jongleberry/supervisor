@@ -8,7 +8,7 @@ import { formatPoliciesOverview, formatRuleSummary } from './policy-format.js'
 import type { CliIo } from './run.js'
 
 const POLICY_HELP = `Usage:
-  supervisor policy explain <dir> [path] [--repo-dir <checkout>]
+  supervisor policy explain <dir> [path] [--supervisor-policy] [--repo-dir <checkout>]
   supervisor policy check <owner>/<repo> <pr> [--dir <dir>] [--supervisor-policy] [--json]
                           [--classifiers <json>] [--print-input] [--repo-dir <checkout>]
                           [--fields <names>]
@@ -76,6 +76,9 @@ the configured checkout when --dir was omitted, else the current directory).
                         --json; classify-prepare prints the manifest this way (the file stays
                         whole). An unknown field is an error naming it.
   --input <json>        Evaluate a written input file instead of a pull request.
+  --supervisor-policy   Load the policy directory as the supervisor policy: facts such as
+                        pr/repository are allowed, and the config's requiredAlwaysHuman floor
+                        applies (check, classify-prepare and explain).
   --repo-dir <checkout> Treat the policy directory as the supervisor policy and add the
                         repository's own .supervisor/approvals.yml files from a default-branch
                         checkout. Also the directory pr-shepherd reads its config from (default
@@ -86,9 +89,22 @@ Exit codes: 0 the next step is merge (or --print-input printed the input), 1 it 
 2 the pull request, the policies or the input could not be read.
 `
 
+async function loadExplained(
+  dir: string,
+  repoDir: string | undefined,
+  io: CliIo,
+): Promise<PolicyFile[]> {
+  const requiredAlwaysHuman = await requiredAlwaysHumanFromConfig(io.env, process.cwd())
+  return repoDir
+    ? await loadLayeredPolicies(dir, repoDir, { requiredAlwaysHuman })
+    : await discoverPolicies(dir, { supervisorPolicy: true, requiredAlwaysHuman })
+}
+
 async function runExplain(args: string[], io: CliIo): Promise<number> {
   const flag = args.indexOf('--repo-dir')
   const repoDir = flag === -1 ? undefined : args.splice(flag, 2)[1]
+  const supervisorFlag = args.indexOf('--supervisor-policy')
+  if (supervisorFlag !== -1) args.splice(supervisorFlag, 1)
   if (args.length < 1 || args.length > 2 || (flag !== -1 && !repoDir)) {
     io.stderr(POLICY_HELP)
     return 2
@@ -96,11 +112,11 @@ async function runExplain(args: string[], io: CliIo): Promise<number> {
   const [dir, targetPath] = args as [string, string | undefined]
   let policies: PolicyFile[]
   try {
-    policies = repoDir
-      ? await loadLayeredPolicies(dir, repoDir, {
-          requiredAlwaysHuman: await requiredAlwaysHumanFromConfig(io.env, process.cwd()),
-        })
-      : await discoverPolicies(dir)
+    // As for check: --supervisor-policy loads <dir> as the supervisor policy, with the config's floor.
+    policies =
+      repoDir || supervisorFlag !== -1
+        ? await loadExplained(dir, repoDir, io)
+        : await discoverPolicies(dir)
   } catch (err) {
     io.stderr(`${(err as Error).message}\n`)
     return 2

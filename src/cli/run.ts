@@ -70,7 +70,8 @@ Commands:
   auth check <owner>/<repo> <login> [--json]
                                        Check live whether a user may run comment commands on a repo
   config validate [path]               Validate a config JSON file (defaults to $SUPERVISOR_CONFIG)
-  policy explain <dir> [path]          Explain policy rules for a repo or path
+  policy explain <dir> [path] [--supervisor-policy]
+                                       Explain policy rules for a repo or path
   policy check <owner>/<repo> <pr> [--dir <d>]
                                        Read a PR from GitHub and evaluate it against policies
   policy check [--dir <d>] --input <f> Evaluate a written input file against policies
