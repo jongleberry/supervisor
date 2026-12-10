@@ -39,7 +39,7 @@ sorted.
   `taxonomy.projectByRepo` joins that project. Sensitive issues go in `taxonomy.sensitiveIssueRepo`.
 - **Create a milestone** when several open issues share one theme and its name is clear (for
   example a multi-issue refactor split into steps). Report it as `milestone created`. Never create a
-  milestone for one issue, never create a project, and never reopen a closed milestone.
+  milestone for one issue, never create a project, and never reopen a closed milestone (except to undo a close that raced with new work, below).
 - **Close a milestone** only when nothing is left in it: 0 open issues and 0 open PRs, at least
   one closed item, no due date in the future, and neither created nor updated in the last 24 hours.
   Read each repository's open milestones with
@@ -51,10 +51,14 @@ sorted.
   immediately before the PATCH (`gh api repos/<owner>/<repo>/milestones/<number>`) and skip it,
   with no close, unless `open_issues` is still 0 and `updated_at` is unchanged. After the PATCH, read
   it once more: report `milestone closed` only when `state` is `closed` and `open_issues` is 0. If
-  `open_issues` is above 0, work appeared during the close: report a conflict in the summary naming
-  the repository (`<owner>/<repo>`), the milestone, and the open issues or PRs that slipped in (list
-  the milestone's open items), and leave it for its owner (never reopen it yourself). If the PATCH fails or the read says anything
-  else, report an error (or `unverified` when the read itself failed), not a close.
+  `open_issues` is above 0, work joined the milestone between that read and the PATCH (GitHub has no
+  conditional PATCH, so this read is the safety net): reopen it at once with
+  `gh api --method PATCH repos/<owner>/<repo>/milestones/<number> -f state=open`, read it back
+  again, and report a conflict in the summary naming the repository (`<owner>/<repo>`), the
+  milestone, and its open issues or PRs, and whether it is open again. If the reopen fails or the
+  second read does not say `open`, report that failure with the same names, so a person can reopen
+  it. If the close PATCH fails or the read says anything else, report an error (or `unverified` when
+  the read itself failed), not a close.
   In a `report` scope or on `--dry-run`, close nothing and list each qualifying milestone as
   `would close`.
 - **Close** an issue already fixed on the default branch, and a duplicate (`Duplicate of #N`). Look
