@@ -14,8 +14,8 @@ policy. `supervisor-loop` names the phase in its fallback-job and config text. T
 run a dry-run sweep, which skips Phase P, and no case reads the new section, so no row in `EVALS.md`
 changes and no case was re-measured; a case for the review itself needs a recorded decision log and
 GitHub history fixture and is left for a later change. `MIN_CLI_VERSION` and the skills' minimum
-are now 0.5.25, the release that accepts `P` in `--phases`, `phaseSchedules` and `lastPhaseRunAt`
-(0.5.24 rejects it); no fixture changes, since the stand-ins answer the synthetic `9.9.9`.
+are now 0.5.26, the release that accepts `P` in `--phases`, `phaseSchedules` and `lastPhaseRunAt`
+(0.5.25 and older reject it); no fixture changes, since the stand-ins answer the synthetic `9.9.9`.
 
 ## 2026-12-09: merge-policy decision log (not re-measured)
 
