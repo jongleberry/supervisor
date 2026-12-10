@@ -91,7 +91,29 @@ describe('mapFinalReview', () => {
       pullReview(reviewBody('Approve', 'high'), { state: 'PENDING' }),
       pullReview('Looks good to me!'),
     ]
-    expect(mapFinalReview(spoofed, HEAD, TRUSTED)).toBe(`no final review from ${TRUSTED}`)
+    expect(mapFinalReview(spoofed, HEAD, TRUSTED)).toBe(
+      `no final review from ${TRUSTED}; found one from pr-author (reviewer is bot:<app slug> or <login>)`,
+    )
+    expect(mapFinalReview(spoofed.slice(2), HEAD, TRUSTED)).toBe(`no final review from ${TRUSTED}`)
+  })
+
+  it('reads <slug>[bot] as bot:<slug> but never a bare slug', () => {
+    const reviews = [pullReview(reviewBody('Approve', 'high'))]
+    const approved = { status: 'complete', value: 'pass', level: 'deep', severity: 'none' }
+    expect(mapFinalReview(reviews, HEAD, 'example-reviewer[bot]')).toEqual(approved)
+    expect(mapFinalReview(reviews, HEAD, 'Example-Reviewer[BOT]')).toEqual(approved)
+    expect(mapFinalReview(reviews, HEAD, 'example-reviewer')).toBe(
+      'no final review from example-reviewer; found one from bot:example-reviewer ' +
+        '(reviewer is bot:<app slug> or <login>)',
+    )
+  })
+
+  it('names the stored form of another author when a [bot] reviewer matches nothing', () => {
+    const reviews = [pullReview(reviewBody('Approve', 'high'), { author: 'bot:other-app' })]
+    expect(mapFinalReview(reviews, HEAD, 'example-reviewer[bot]')).toBe(
+      'no final review from example-reviewer[bot]; found one from bot:other-app ' +
+        '(reviewer is bot:<app slug> or <login>)',
+    )
   })
 
   it('returns no result for skipped, dismissed, stale, malformed, or prototype-named markers', () => {

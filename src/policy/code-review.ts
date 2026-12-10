@@ -48,6 +48,12 @@ function parseSeverity(body: string, head: string, effort: string): SeverityLeve
   return highest
 }
 
+/** A reviewer written as a GitHub App login, `<slug>[bot]`, is the stored `bot:<slug>`. */
+function storedAccount(reviewer: string): string {
+  const name = reviewer.toLowerCase()
+  return name.endsWith('[bot]') ? `bot:${name.slice(0, -5)}` : name
+}
+
 /**
  * Maps the newest final review of `head` by `reviewer` to a `claude/code_review` classifier result.
  * Returns a string reason when there is no usable result so the caller omits it and fails closed.
@@ -57,16 +63,18 @@ export function mapFinalReview(
   head: string,
   reviewer: string,
 ): ClassifierResult | string {
-  const wanted = reviewer.toLowerCase()
-  const latest = reviews
-    .filter(
-      (review) =>
-        review.state !== 'PENDING' &&
-        review.author.toLowerCase() === wanted &&
-        CANDIDATE_RE.test(review.body),
-    )
-    .at(-1)
-  if (!latest) return `no final review from ${reviewer}`
+  const wanted = storedAccount(reviewer)
+  const marked = reviews.filter(
+    (review) => review.state !== 'PENDING' && CANDIDATE_RE.test(review.body),
+  )
+  const latest = marked.filter((review) => review.author.toLowerCase() === wanted).at(-1)
+  if (!latest) {
+    const other = marked.at(-1)
+    return other
+      ? `no final review from ${reviewer}; found one from ${other.author} ` +
+          '(reviewer is bot:<app slug> or <login>)'
+      : `no final review from ${reviewer}`
+  }
   if (latest.state === 'DISMISSED') {
     return `the latest final review from ${reviewer} was dismissed`
   }
