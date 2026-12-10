@@ -39,7 +39,36 @@ sorted.
   `taxonomy.projectByRepo` joins that project. Sensitive issues go in `taxonomy.sensitiveIssueRepo`.
 - **Create a milestone** when several open issues share one theme and its name is clear (for
   example a multi-issue refactor split into steps). Report it as `milestone created`. Never create a
-  milestone for one issue, never create a project, and never reopen a closed milestone.
+  milestone for one issue, never create a project, and never reopen a closed milestone (except to undo a close that raced with new work, below).
+- **Close a milestone** only when nothing is left in it: 0 open issues and 0 open PRs, at least
+  one closed item, no due date in the future, and neither created nor updated in the last 24 hours.
+  Read each repository's open milestones with
+  `gh api 'repos/<owner>/<repo>/milestones?state=open&per_page=100' --paginate --jq '.[] | {repo: "<owner>/<repo>", number, title, open_issues, closed_issues, due_on, created_at, updated_at}'`
+  (`open_issues` counts open PRs too). Close one with
+  `gh api --method PATCH repos/<owner>/<repo>/milestones/<number> -f state=closed`. Close at most one
+  per repository per sweep; report the rest as `would close` and leave them for the next sweep.
+  Work can land after the read (a PR opened into the milestone), so read the milestone again
+  immediately before the PATCH (`gh api repos/<owner>/<repo>/milestones/<number>`) and skip it,
+  with no close, unless `open_issues` is still 0 and `updated_at` is unchanged. After the PATCH, read
+  it once more and judge it by its `state` first. `closed` with `open_issues` 0: report
+  `milestone closed`. `open`: the close did not take effect, or something reopened it, so write
+  nothing and never reopen it; report only that the milestone is still open, as a note and not a
+  conflict, since no close was left standing. `closed` with `open_issues` above 0: work joined the
+  milestone
+  between that read and the PATCH (GitHub has no conditional PATCH, so this read is the safety
+  net): reopen it at once with
+  `gh api --method PATCH repos/<owner>/<repo>/milestones/<number> -f state=open`, read it back
+  again, and report a conflict in the summary naming the repository (`<owner>/<repo>`), the
+  milestone, and its open issues or PRs, and whether it is open again. If the reopen fails or the
+  second read does not say `open`, report that failure with the same names, so a person can reopen
+  it. If the PATCH response or the read-back fails, read the milestone once more and apply the same
+  state check to that read: reopen only when it confirms `closed` with open work, and for an
+  already `open` milestone skip the write. If verification still fails, report `unverified close`
+  naming the repository and milestone, so a person checks it: the next sweep lists only open
+  milestones and will not catch it. If the close PATCH fails outright or the read says anything
+  else, report an error, not a close.
+  In a `report` scope or on `--dry-run`, close nothing and list each qualifying milestone as
+  `would close`.
 - **Close** an issue already fixed on the default branch, and a duplicate (`Duplicate of #N`). Look
   for a duplicate only when a title or body suggests one. An implementation-tier subagent verifies
   each against the current default branch first. Close with a comment and the right `state_reason`.
