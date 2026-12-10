@@ -21,6 +21,8 @@ export interface LogRule {
   sourceFile: string
   /** The override that applied, counted from 0; null when the rule's own verdict stood. */
   overrideIndex: number | null
+  /** What the rule asked of the Claude review: approves, comments or blocks. */
+  verdict?: string
   /** The override a missing classifier result stopped the rule at, counted from 1. */
   stoppedAtOverride?: number
   /** The classifier results missing for that override or for the rule's own `if`. */
@@ -52,8 +54,11 @@ export interface LogEntry {
 export function outcomeOf(check: PullCheckResult): Outcome {
   const { action } = check.nextStep
   if (action === 'merge') return 'merge'
-  if (check.blockers.length > 0) return 'blocked'
-  return action === 'escalate' ? 'person' : 'pending'
+  // A blocker, or a diff hit a classifier confirmed (which escalates without a blocker), forced a
+  // step the policy alone did not give.
+  const forced = check.blockers.length > 0 || check.policyNextStep.action !== action
+  if (action === 'escalate') return forced ? 'blocked' : 'person'
+  return 'pending'
 }
 
 const clip = (text: string): string =>
@@ -65,11 +70,12 @@ function rulesOf(files: FileEvaluation[]): LogRule[] {
     rules.set(dumps(rule as unknown as Json), rule)
   }
   for (const file of files) {
-    for (const { purpose, sourceFile, overrideIndex, stoppedAt } of file.rules) {
+    for (const { purpose, sourceFile, overrideIndex, stoppedAt, verdict } of file.rules) {
       add({
         purpose,
         sourceFile,
         overrideIndex,
+        verdict: verdict.claude,
         ...(stoppedAt
           ? { stoppedAtOverride: stoppedAt.override, missingClassifiers: stoppedAt.missing }
           : {}),

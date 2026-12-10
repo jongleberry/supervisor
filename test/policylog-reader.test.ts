@@ -33,7 +33,7 @@ const ENTRIES = [
     nextStep: { action: 'escalate', reason: 'a person must approve' },
     policyAction: 'escalate',
     rules: [
-      { purpose: 'Docs', sourceFile: 'a.yml', overrideIndex: 0 },
+      { purpose: 'Docs', sourceFile: 'a.yml', overrideIndex: 0, verdict: 'blocks' },
       {
         purpose: 'Big',
         sourceFile: 'b.yml',
@@ -56,7 +56,7 @@ const ENTRIES = [
       { count: 1, from: ['humans'], filledBy: [], remaining: 1 },
       { count: 1, from: ['bots'], filledBy: ['one', 'two'], remaining: 0 },
     ],
-    blockers: ['draft'],
+    blockers: ['draft', 'bad\u001b[2Jtext\nnext'],
     authorOnlyWarnings: ['author only'],
     readiness: { action: 'wait', ready: false, summary: 'pending' },
   }),
@@ -114,7 +114,7 @@ describe('supervisor policy log', () => {
       [
         `2026-01-03T00:00:00Z person Example-Org/other#8 ${'a'.repeat(40)} (merge-record, not recorded)`,
         '  next step: escalate: a person must approve',
-        '  rule: Docs (a.yml) [override 1]',
+        '  rule: Docs (a.yml) -> blocks [override 1]',
         '  rule: Big (b.yml) [stopped at override 2: no result for repo/size]',
         '  rule: Infra (c.yml) [rule condition not read: no result for x]',
         '  classifier repo/a: small: few lines',
@@ -125,6 +125,7 @@ describe('supervisor policy log', () => {
         '  seat 1 from [humans]: nobody, 1 remaining',
         '  seat 1 from [bots]: one, two, 0 remaining',
         '  blocker: draft',
+        '  blocker: bad\\u001b[2Jtext\\u000anext',
         '  author-only: author only',
         '  pr-shepherd: wait (not ready): pending',
         '',

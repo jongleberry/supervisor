@@ -92,7 +92,7 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
   const reviewer = await trustedReviewer(values.reviewer?.trim(), ctx)
   const reviews = await approvedReviews(repository, layers, reviewer, ctx)
   const records: JsonObject[] = []
-  const checks: PullCheckResult[] = []
+  const checks: Array<{ check: PullCheckResult; at: string }> = []
   let recorded = false
   try {
     for (const layer of layers) {
@@ -109,8 +109,8 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
           'merge-stack',
         )
         const at = ctx.now()
+        checks.push({ check, at })
         const review = reviews.get(layer.pr)!
-        checks.push(check)
         records.push({
           pr: ref,
           head,
@@ -143,8 +143,8 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
     })
     recorded = true
   } finally {
-    for (const check of checks) {
-      await logCheck(ctx.dir, check, 'merge-stack', ctx.now(), warnOnStderr, recorded)
+    for (const { check, at } of checks) {
+      await logCheck(ctx.dir, check, 'merge-stack', at, warnOnStderr, recorded)
     }
   }
   const merge = mergeCommand(repository, all)

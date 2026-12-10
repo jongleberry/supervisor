@@ -9,8 +9,18 @@ export function checkOf(changes: Record<string, unknown> = {}): PullCheckResult 
       {
         file: 'a.ts',
         rules: [
-          { purpose: 'Source', sourceFile: 'approvals.yml', overrideIndex: 1 },
-          { purpose: 'Source', sourceFile: 'approvals.yml', overrideIndex: 1 },
+          {
+            purpose: 'Source',
+            sourceFile: 'approvals.yml',
+            overrideIndex: 1,
+            verdict: { claude: 'approves' },
+          },
+          {
+            purpose: 'Source',
+            sourceFile: 'approvals.yml',
+            overrideIndex: 1,
+            verdict: { claude: 'approves' },
+          },
         ],
       },
       {
@@ -20,6 +30,7 @@ export function checkOf(changes: Record<string, unknown> = {}): PullCheckResult 
             purpose: 'Docs',
             sourceFile: 'approvals.yml',
             overrideIndex: null,
+            verdict: { claude: 'blocks' },
             stoppedAt: { override: 2, missing: ['repo/size'] },
           },
         ],
@@ -34,7 +45,7 @@ export function checkOf(changes: Record<string, unknown> = {}): PullCheckResult 
     uncoveredFiles: ['c.ts'],
     authorOnlyWarnings: ['only the author'],
     nextStep: { action: 'escalate', reason: 'a seat needs a person' },
-    policyNextStep: { action: 'merge' },
+    policyNextStep: { action: 'escalate', reason: 'a seat needs a person' },
     pull: { repository: 'example-org/example-repo', number: 7, head: HEAD },
     readiness: { ready: false, action: 'wait', summary: 'checks pending' },
     blockers: [],

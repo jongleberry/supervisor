@@ -14,7 +14,16 @@ function ruleText(rule: LogRule): string {
   let note = ''
   if (rule.stoppedAtOverride) note = ` [stopped at override ${rule.stoppedAtOverride}: ${missing}]`
   else if (rule.missingClassifiers) note = ` [rule condition not read: ${missing}]`
-  return `${rule.purpose} (${rule.sourceFile})${override}${note}`
+  const verdict = rule.verdict ? ` -> ${rule.verdict}` : ''
+  return `${rule.purpose} (${rule.sourceFile})${verdict}${override}${note}`
+}
+
+/**
+ * Text from a pull request (a diff line in a blocker, a classifier reason) is shown with every
+ * control character escaped, so it cannot move the cursor or recolor an operator's terminal.
+ */
+function visible(line: string): string {
+  return line.replace(/\p{Cc}/gu, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)
 }
 
 /** One entry as a few lines of text. */
@@ -51,5 +60,5 @@ export function formatEntry(entry: LogEntry): string {
   lines.push(
     `  pr-shepherd: ${shepherd}${entry.readiness.summary ? `: ${entry.readiness.summary}` : ''}`,
   )
-  return `${lines.join('\n')}\n`
+  return `${lines.map(visible).join('\n')}\n`
 }

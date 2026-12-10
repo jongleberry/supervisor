@@ -12,7 +12,7 @@ describe('policy log entry', () => {
       head: HEAD,
       outcome: 'person',
       nextStep: { action: 'escalate', reason: 'a seat needs a person' },
-      policyAction: 'merge',
+      policyAction: 'escalate',
       blockers: [],
       authorOnlyWarnings: ['only the author'],
       uncoveredFiles: ['c.ts'],
@@ -20,11 +20,12 @@ describe('policy log entry', () => {
       readiness: { action: 'wait', ready: false, summary: 'checks pending' },
     })
     expect(entry.rules).toEqual([
-      { purpose: 'Source', sourceFile: 'approvals.yml', overrideIndex: 1 },
+      { purpose: 'Source', sourceFile: 'approvals.yml', overrideIndex: 1, verdict: 'approves' },
       {
         purpose: 'Docs',
         sourceFile: 'approvals.yml',
         overrideIndex: null,
+        verdict: 'blocks',
         stoppedAtOverride: 2,
         missingClassifiers: ['repo/size'],
       },
@@ -63,11 +64,13 @@ describe('policy log entry', () => {
   })
 
   it('names the outcome of each next step', () => {
-    const step = (nextStep: unknown, blockers: string[] = []) =>
-      outcomeOf(checkOf({ nextStep, blockers }))
+    const step = (nextStep: unknown, blockers: string[] = [], policyNextStep: unknown = nextStep) =>
+      outcomeOf(checkOf({ nextStep, blockers, policyNextStep }))
     expect(step({ action: 'merge' })).toBe('merge')
     expect(step({ action: 'escalate', reason: 'r' })).toBe('person')
     expect(step({ action: 'escalate', reason: 'draft' }, ['draft'])).toBe('blocked')
+    // A confirmed diff hit escalates a head the policy allowed, with no blocker listed.
+    expect(step({ action: 'escalate', reason: 'hit' }, [], { action: 'merge' })).toBe('blocked')
     expect(step({ action: 'shepherd', reason: 'r' })).toBe('pending')
     expect(step({ action: 'request_review', depth: 'quick' })).toBe('pending')
     expect(step({ action: 'collect_classifiers', missing: [] })).toBe('pending')
