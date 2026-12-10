@@ -39,7 +39,7 @@ No run. `supervisor-loop`'s ready-and-merge reference said `merge-stack --classi
 that `merge-stack` no longer meets pr-shepherd's one-PR stack-layer hold, and that CLI 0.5.26 and
 older still refuse every native stack (the reference tells the agent to leave it and say why). The stack
 section's "Gate every layer" bullet now counts a layer whose policy check answers `shepherd` with the
-stack-routing reason as passing step 5, so the stack reaches `merge-stack` (the cue is the reason text `native stack handoff:`, which the CLI writes only for pr-shepherd's one-PR stack refusal, never for a CI or review wait), but only after the agent reads `supervisor --version` and finds
+stack-routing reason as passing step 5, so the stack reaches `merge-stack` (the cue is the policy check's structured `stackHandoff` field, set only for pr-shepherd's one-PR stack refusal alone, never read from reason text, so a CI check named like the old text cannot trigger it; `supervisor-merge-check` points that answer to the same version-gated procedure instead of rerunning the check), but only after the agent reads `supervisor --version` and finds
 CLI 0.5.27 or newer; on 0.5.26 and older the stack stays a wait and the summary says why (the same
 wording as the G4 gate). It also says `merge-stack` needs a GraphQL stack read, so a REST-only session holds every layer. No case reads these
 passages, so no row in `EVALS.md` changes and no case was re-measured. `MIN_CLI_VERSION` and the

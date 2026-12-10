@@ -76,6 +76,18 @@ describe('supervisor state merge-stack on a partly merged stack', () => {
     expect(check.fn).toHaveBeenCalledTimes(3)
   })
 
+  it('holds a stack whose bottom open layer still targets its merged parent', async () => {
+    reads.push([
+      layer(6, 0, { state: 'MERGED' }),
+      layer(7, 1, { baseRefName: 'branch-6' }),
+      layer(8, 2),
+    ])
+    const refused = await run()
+    expect(refused.stderr).toContain('#7 targets branch-6, not the trunk main')
+    expect(check.fn).not.toHaveBeenCalled()
+    await expect(loop.state()).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
   it('refuses a stack with a layer closed without merging', async () => {
     reads.push([layer(6, 0, { state: 'CLOSED' }), ...STACK()])
     const refused = await run()

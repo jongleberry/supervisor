@@ -1,5 +1,5 @@
 import { evaluatePolicies } from './evaluate.js'
-import type { Readiness } from './facts-readiness.js'
+import type { Readiness, StackHandoff } from './facts-readiness.js'
 import type { PullFacts } from './facts.js'
 import { hitStep, judgeHits, type ClearedHit, type UncertainHit } from './hit-classifier.js'
 import { appliedShadowRules, markShadowRules } from './shadow.js'
@@ -17,6 +17,12 @@ export interface PullCheckResult extends EvaluationResult {
   clearedHits: ClearedHit[]
   /** Always-human hits a configured exclusion dropped, listed so a person can audit them. */
   excludedHits: string[]
+  /**
+   * Set only when the next step is `shepherd` because pr-shepherd handed a native stack layer to
+   * `supervisor state merge-stack` and nothing else was pending. The loop routes on this field,
+   * never on the reason text.
+   */
+  stackHandoff?: StackHandoff
   /** What the policy alone says, before pr-shepherd's answer and the blockers. */
   policyNextStep: NextStep
 }
@@ -32,9 +38,11 @@ function resultOf(
   facts: PullFacts,
   cleared: ClearedHit[],
 ): PullCheckResult {
+  const handoff = nextStep.action === 'shepherd' ? facts.readiness.stackHandoff : undefined
   return {
     ...result,
     nextStep,
+    ...(handoff === undefined ? {} : { stackHandoff: handoff }),
     pull: facts.pull,
     readiness: facts.readiness,
     blockers: facts.blockers,

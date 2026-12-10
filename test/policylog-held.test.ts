@@ -1,32 +1,22 @@
-import { mkdir, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { logHold, warnOnStderr } from '../src/policylog/store.js'
 import { cleanupLoops, makeLoop, type Loop } from './helpers/loop.js'
-
-const held = {
-  at: '2026-01-06T00:00:00Z',
-  source: 'merge-stack',
-  pr: 'example-org/example-repo#7',
-  head: 'a'.repeat(40),
-  outcome: 'held',
-  hold: 'its merge-queue state is unknown',
-  rules: [],
-  classifiers: {},
-  clearedHits: [],
-  seats: [],
-  blockers: [],
-  authorOnlyWarnings: [],
-  uncoveredFiles: [],
-  readiness: { action: 'hold', ready: false, summary: 'its merge-queue state is unknown' },
-  recorded: false,
-}
 
 describe('supervisor policy log of a held stack layer', () => {
   let loop: Loop
   beforeEach(async () => {
     loop = await makeLoop()
-    await mkdir(loop.stateDir, { recursive: true })
-    await writeFile(join(loop.stateDir, 'policy-log.jsonl'), `${JSON.stringify(held)}\n`)
+    // Seed through the production writer, so the hold lands where merge-stack puts it.
+    const at = '2026-01-06T00:00:00Z'
+    const reason = 'its merge-queue state is unknown'
+    await logHold(
+      loop.stateDir,
+      'example-org/example-repo#7',
+      'a'.repeat(40),
+      at,
+      reason,
+      warnOnStderr,
+    )
   })
   afterEach(cleanupLoops)
 

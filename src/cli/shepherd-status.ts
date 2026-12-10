@@ -1,6 +1,6 @@
 import { createPrShepherd } from 'pr-shepherd'
 import type { ShepherdStatus } from '../policy/facts-readiness.js'
-import { shepherdReason } from './shepherd-reason.js'
+import { shepherdReason, stackHandoff } from './shepherd-reason.js'
 
 /**
  * pr-shepherd's read-only `status`: one tick that makes no GitHub mutation and writes no local
@@ -31,11 +31,15 @@ export const shepherdStatus: ShepherdStatus = async (pull, cwd, options) => {
     (queue.inQueue || (queue.autoMergeRequest !== undefined && queue.removalAcknowledged !== true))
   const stackReady = asked && result.mergeStatus !== 'BLOCKED' && !activeMerge
   const held = asked && activeMerge ? ACTIVE_MERGE : undefined
-  const reason = stackReady ? STACK_READY : shepherdReason(reasonSource(result))
+  const source = reasonSource(result)
+  const reason = stackReady ? STACK_READY : shepherdReason(source)
   const log = held === undefined ? reason : [held, reason].filter(Boolean).join('; ')
+  const handoff = stackHandoff(source)
   return {
     action: result.action,
+    ...(handoff === undefined ? {} : { stackHandoff: handoff }),
     ...(stackReady ? { stackReady: true as const } : {}),
+    ...(held === undefined ? {} : { activeMerge: true as const }),
     ...(result.headSha === undefined ? {} : { headSha: result.headSha }),
     ...(log === undefined ? {} : { log }),
   }

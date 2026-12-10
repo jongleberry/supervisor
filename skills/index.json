@@ -25,14 +25,14 @@
         "references/stop-switch.md",
         "references/unblocking.md"
       ],
-      "version": "b521ea197b97a1d4"
+      "version": "b77d6e12d776e8eb"
     },
     {
       "name": "supervisor-merge-check",
       "files": [
         "SKILL.md"
       ],
-      "version": "c8d786fe8c5e0ba5"
+      "version": "5fdef3d48fa86566"
     },
     {
       "name": "supervisor-pr",

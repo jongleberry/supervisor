@@ -68,7 +68,7 @@ describe('supervisor state merge-stack', () => {
 
   it.each([
     ['number', { stack: 4 }],
-    ['base', { stackBase: 'release' }],
+    ['base', { stackBase: 'release', baseRefName: 'release' }],
   ])(
     'refuses a stack whose %s changed between the reads, and records nothing',
     async (_, extra) => {

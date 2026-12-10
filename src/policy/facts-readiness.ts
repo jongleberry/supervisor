@@ -1,5 +1,12 @@
 import { FactsError } from './facts-gh.js'
 
+/** A native stack layer pr-shepherd handed to the stack merge: the stack PR, the layer and the size. */
+export interface StackHandoff {
+  stack: number
+  layer: number
+  of: number
+}
+
 /** The part of pr-shepherd's `status` answer that the policy reads. */
 export interface ShepherdAnswer {
   /** What pr-shepherd would do next: `merge`, `wait`, `triage`, `escalate` and so on. */
@@ -13,6 +20,16 @@ export interface ShepherdAnswer {
    * nothing holding this native stack layer. `action` stays what pr-shepherd answered.
    */
   stackReady?: true
+  /**
+   * Set only when pr-shepherd answered the one-PR stack refusal by itself (nothing else pending):
+   * the layer belongs to `supervisor state merge-stack`. Never set from `log` text.
+   */
+  stackHandoff?: StackHandoff
+  /**
+   * Only `merge-stack` can get this: the layer would be ready but an auto-merge request or a
+   * merge-queue entry is already active on it, so `stackReady` is not set.
+   */
+  activeMerge?: true
 }
 
 /**
@@ -44,6 +61,8 @@ export interface Readiness {
   action: string
   /** Why pr-shepherd chose it, or why its answer cannot count as ready. */
   summary?: string
+  /** Set when the layer is only waiting on the stack merge (see {@link ShepherdAnswer}). */
+  stackHandoff?: StackHandoff
 }
 
 /** Ask pr-shepherd whether `head` can merge. A failed call is a failed read, never "ready". */
@@ -73,5 +92,6 @@ export async function collectReadiness(
     ready: answer.action === 'merge' || answer.stackReady === true,
     action: answer.action,
     ...(answer.log ? { summary: answer.log } : {}),
+    ...(answer.stackHandoff ? { stackHandoff: answer.stackHandoff } : {}),
   }
 }

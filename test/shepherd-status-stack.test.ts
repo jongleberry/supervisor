@@ -93,6 +93,7 @@ describe('the pr-shepherd status of a native stack layer', () => {
     const answer = await shepherdStatus(PULL, '.', { stackMerge: true })
     expect(answer).not.toHaveProperty('stackReady')
     expect(answer.log).toContain('already active')
+    expect(answer.activeMerge).toBe(true)
   })
 
   it('counts a layer ready when its auto-merge removal was acknowledged', async () => {

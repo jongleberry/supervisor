@@ -1,14 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { pullCheckResult } from '../src/cli/policy-check.js'
 import type { StateContext } from '../src/state/context.js'
-import { logCheck } from '../src/policylog/store.js'
+import { logCheck, logHold } from '../src/policylog/store.js'
 import { checkedForRecord } from '../src/state/merge-check.js'
 
 vi.mock('../src/cli/policy-check.js', () => ({
   pullCheckResult: vi.fn(),
   readClassifiers: vi.fn(async () => ({ results: {} })),
 }))
-vi.mock('../src/policylog/store.js', () => ({ logCheck: vi.fn(), warnOnStderr: vi.fn() }))
+vi.mock('../src/policylog/store.js', () => ({
+  logCheck: vi.fn(),
+  logHold: vi.fn(),
+  warnOnStderr: vi.fn(),
+}))
 vi.mock('../src/config/policy.js', () => ({ reviewerFromConfig: vi.fn(async () => undefined) }))
 
 const HEAD = 'a'.repeat(40)
@@ -83,7 +87,7 @@ describe('checkedForRecord', () => {
 
   it('asks pr-shepherd for the stack-merge answer only for merge-stack', async () => {
     vi.mocked(pullCheckResult).mockResolvedValue(allowed() as never)
-    vi.mocked(ctx.shepherdStatus).mockClear()
+    vi.mocked(ctx.shepherdStatus).mockReset().mockResolvedValue({ action: 'merge' })
     await checkedForRecord(PR, HEAD, undefined, ctx, undefined, 'merge-stack')
     const deps = vi.mocked(pullCheckResult).mock.calls[0]![4] as {
       shepherdStatus: (pull: string, cwd: string) => Promise<unknown>
@@ -93,6 +97,37 @@ describe('checkedForRecord', () => {
     expect(ctx.shepherdStatus).toHaveBeenCalledWith('example-org/example-repo#7', '/work', {
       stackMerge: true,
     })
+  })
+
+  it('also logs a hold when only an active auto-merge request kept an allowed merge from ready', async () => {
+    const answer = { action: 'cancel', activeMerge: true as const, log: 'auto-merge is on' }
+    vi.mocked(ctx.shepherdStatus).mockResolvedValue(answer)
+    vi.mocked(pullCheckResult).mockImplementation((async (...args: unknown[]) => {
+      const deps = args[4] as { shepherdStatus: (pull: string, cwd: string) => Promise<unknown> }
+      await deps.shepherdStatus(PR, '/work')
+      const readiness = { ready: false, action: 'cancel' }
+      const nextStep = { action: 'shepherd', reason: 'r' }
+      return allowed({ readiness, nextStep, policyNextStep: { action: 'merge' } })
+    }) as never)
+    vi.mocked(logHold).mockClear()
+    const message = await checkedForRecord(PR, HEAD, undefined, ctx, undefined, 'merge-stack').then(
+      () => 'recorded',
+      (error: Error) => error.message,
+    )
+    expect(message).toContain('"shepherd"')
+    expect(logHold).toHaveBeenCalledWith(
+      '/state',
+      PR,
+      HEAD,
+      '2026-01-02T03:04:05Z',
+      'pr-shepherd holds it at the first check: auto-merge is on',
+      expect.any(Function),
+    )
+    // Without a log line the reason still says what held it.
+    vi.mocked(ctx.shepherdStatus).mockResolvedValue({ action: 'cancel', activeMerge: true })
+    await checkedForRecord(PR, HEAD, undefined, ctx, undefined, 'merge-stack').catch(() => 0)
+    expect(vi.mocked(logHold).mock.calls[1]![4]).toContain('merge-queue entry is active')
+    vi.mocked(ctx.shepherdStatus).mockReset()
   })
 
   it('checks the pull request against the reviewer the caller resolved, not the configured one', async () => {

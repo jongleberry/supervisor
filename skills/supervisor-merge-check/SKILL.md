@@ -43,7 +43,12 @@ escalate it; never work around the prompt.
      [ready and merge](../supervisor-loop/references/ready-and-merge.md) step 5 says (the
      `final-review:requested` label first; `code-reviewer run` or a message to the code-reviewer
      session as fallbacks). Leave the PR ready; do not wait.
-   - `shepherd`: run `pr-shepherd` on the PR, then rerun the check.
+   - `shepherd`: when the result has `stackHandoff` set, the PR is a layer of a native stack that
+     `pr-shepherd` will not merge one PR at a time: do not run `pr-shepherd` and rerun the check,
+     it answers the same. Follow the loop's version-gated
+     [stack procedure](../supervisor-loop/references/ready-and-merge.md#stacks) (CLI 0.5.27 or
+     newer routes it to `supervisor state merge-stack`; older keeps a wait for a person). Otherwise
+     (a CI wait, open threads) run `pr-shepherd` on the PR, then rerun the check.
    - `merge`: only with `authorOnlyWarnings` empty, no [judgment below](#judgments-no-check-makes)
      sending it to a person, and `finalReview.status`, when configured, exiting 0 for the head (no
      code runs it for you). Merge through the [one merge chain](#one-merge-chain).

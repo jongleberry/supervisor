@@ -71,6 +71,10 @@ async function openLayers(pr: string, ctx: StateContext) {
   if (!one || !listed) {
     refuse(`${pr} is not one of the open layers of one native stack`)
   }
+  if (bottom.baseRefName !== bottom.stackBase) {
+    // pr-shepherd's `apply merge` refuses a bottom open layer that is not on the trunk.
+    refuse(`#${bottom.pr} targets ${bottom.baseRefName}, not the trunk ${bottom.stackBase}; wait`)
+  }
   if (all.some((l) => l.state !== 'OPEN' && l.state !== 'MERGED')) {
     refuse(`${pr} has a layer closed without merging, which pr-shepherd will not merge past`)
   }

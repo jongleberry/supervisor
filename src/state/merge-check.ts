@@ -1,13 +1,13 @@
 import { pullCheckResult, readClassifiers } from '../cli/policy-check.js'
 import { reviewerFromConfig } from '../config/policy.js'
-import type { ShepherdStatus } from '../policy/facts-readiness.js'
+import type { ShepherdAnswer, ShepherdStatus } from '../policy/facts-readiness.js'
 import type { ClassifiersInput } from '../policy/run-check.js'
 import type { PullCheckResult } from '../policy/pull-check.js'
 import type { StateContext } from './context.js'
 import { dumps, type Json } from './json.js'
 import { PULL_REF } from './late-review.js'
 import { StateError } from './store.js'
-import { logCheck, warnOnStderr } from '../policylog/store.js'
+import { logCheck, logHold, warnOnStderr } from '../policylog/store.js'
 
 export function refuse(message: string): never {
   throw new StateError(`merge-record: ${message}`)
@@ -93,9 +93,14 @@ export async function checkedForRecord(
   const reviewer = reviewerOverride ?? (await reviewerFromConfig(ctx.env, process.cwd()))
   // Only merge-stack lands a native stack layer, so only it asks for the layer without the one-PR
   // merge guard; `merge-record` keeps pr-shepherd's stack-layer refusal.
+  let activeMerge: ShepherdAnswer | undefined
   const shepherdStatus: ShepherdStatus =
     source === 'merge-stack'
-      ? (pull, cwd) => ctx.shepherdStatus(pull, cwd, { stackMerge: true })
+      ? async (pull, cwd) => {
+          const answer = await ctx.shepherdStatus(pull, cwd, { stackMerge: true })
+          if (answer.activeMerge === true) activeMerge = answer
+          return answer
+        }
       : ctx.shepherdStatus
   const check = await pullCheckResult(
     `${owner}/${repo}`,
@@ -116,6 +121,12 @@ export async function checkedForRecord(
     // The check refused: nothing will be recorded, so log it now. An allowed check is logged by the
     // caller once it knows whether the record was written.
     await logCheck(ctx.dir, check, source, ctx.now(), warnOnStderr, false)
+    // The policy allowed the merge and only an active auto-merge request or queue entry held the
+    // layer: also record the hold, so `policy log --outcome held` finds it (the check row stays).
+    if (activeMerge !== undefined && check.policyNextStep.action === 'merge') {
+      const why = `pr-shepherd holds it at the first check: ${activeMerge.log ?? 'an auto-merge request or merge-queue entry is active'}`
+      await logHold(ctx.dir, pr, head, ctx.now(), why, warnOnStderr)
+    }
     throw error
   }
   const seats = check.seats.map(({ count, from, filledBy }) => ({ count, from, filledBy }))
