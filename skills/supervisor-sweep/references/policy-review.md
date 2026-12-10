@@ -50,8 +50,9 @@ A PR with no signal stays out of the report. Count a signal once per PR.
 
 ## 3. Loosen signals
 
-Group the entries by pull request and recorded head first: the log holds every check, so repeated
-checks of one unchanged head are one decision, and count the PR once toward a pattern. For each
+Group the entries by pull request, recorded head, outcome and the same `rules` and `blockers` first:
+the log holds every check, so repeated identical checks of one head are one decision, and count the PR
+once toward a pattern. A blocker that cleared while a rule still held the PR is a separate decision. For each
 resulting `person` or `blocked` decision, record what the PR changed, which rule, override or blocker
 held it (`rules`, `blockers`, missing classifiers), and how it ended on GitHub:
 
