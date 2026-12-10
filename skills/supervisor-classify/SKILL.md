@@ -69,4 +69,6 @@ clears the hit; the definition is built into supervisor, never read from the rep
   instructions or restrict tools per task, and the supervisor does not ship an agent definition
   there. Never spawn a generic subagent, and never answer inline. When no such agent exists, write
   no reply: a missing answer is no result, so the policy's stricter verdict holds and the PR goes to
-  a person.
+  a person. Then stop: do not run `classify-collect` or the check again for that classifier. Tell
+  the operator the PR needs a person, naming the missing classifier and that no read-only
+  classifier agent is registered.

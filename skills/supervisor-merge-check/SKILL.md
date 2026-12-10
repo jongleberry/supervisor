@@ -35,6 +35,10 @@ escalate it; never work around the prompt.
 3. **Act on `nextStep.action`:**
    - `collect_classifiers`: run [supervisor-classify](../supervisor-classify/SKILL.md) for
      `nextStep.missing` (it covers the per-hit `supervisor/timeout-hit#<hash>` keys too), then rerun the check with `--classifiers`.
+     If a classifier is still missing after one collection because no eligible read-only classifier
+     agent could run it, stop: do not collect or recheck again. Report the PR to the operator as
+     needing a person, naming the missing classifier and that no read-only classifier agent is
+     registered. Leave the answer absent and the merge blocked.
    - `request_review`: request the final review of `pull.head` as
      [ready and merge](../supervisor-loop/references/ready-and-merge.md) step 5 says (the
      `final-review:requested` label first; `code-reviewer run` or a message to the code-reviewer
