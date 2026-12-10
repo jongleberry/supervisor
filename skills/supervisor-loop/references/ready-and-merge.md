@@ -85,10 +85,13 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    - When the policy check's next step is `shepherd`, the policy allows the merge but
      `pr-shepherd` would not merge the head yet, often because a check is pending. Leave the PR
      ready, run `pr-shepherd` on it, and rerun the check on the head it reaches. Do not escalate.
-     Exception: when the result has `stackHandoff` set, the layer is in a native stack that
-     `pr-shepherd` never merges one PR at a time, so rerunning gives the same answer. Do not rerun:
-     go to [Stacks](#stacks) ("Gate every layer"), which sends it to `merge-stack` on CLI 0.5.27 or
-     newer and keeps it a wait for a person on an older CLI.
+     Exception: first tell whether the PR is a layer of a native stack (`stackHandoff` is set, the
+     reason names `layer P of N in native stack #S`, or the stack membership the loop reads). Such a
+     layer is never merged one PR at a time, so rerunning gives the same answer, and on a CLI older
+     than 0.5.27 (which never sets `stackHandoff`) it would repeat forever. Do not rerun: apply the
+     CLI gate in [Stacks](#stacks) ("Gate every layer"), which on 0.5.27 or newer sends a layer with
+     `stackHandoff` to `merge-stack`, and on an older CLI leaves the stack for a person with a
+     report that it needs an upgrade. Rerun only for a PR outside a stack.
    - When the policy check's next step is `shadow`, the merge depends on a rule in
      `mergeAuthority.shadowRules`. Do not merge and do not escalate: leave the PR ready and report
      `would have merged`, naming the rules in `nextStep.rules`.
@@ -239,7 +242,11 @@ supervisor's own:
   entry or unacknowledged removal, and a missing or stale READY receipt still do; after a final
   review a stale receipt needs a normal non-merge `pr-shepherd` pass first; the one-PR
   `merge-record` still refuses a stack layer), writes one record per layer only when all pass, and prints one
-  `pr-shepherd apply merge ... --expected-stack <json>` command that pins exactly those heads.
+  `pr-shepherd apply merge ... --expected-stack <json>` command. pr-shepherd checks those heads
+  before it submits, but the GitHub request it creates is bound only to the top head, so a push to a
+  lower layer after the last check can still be merged (a pr-shepherd limit, tracked in
+  [ratchet-stack#267](https://github.com/jongleberry/ratchet-stack/issues/267)). After running it,
+  push nothing to a lower layer until the stack has merged.
   The attended session runs that printed command itself, never a subagent, as one chain with the
   stop check, outside the harness sandbox (see
   [one merge chain](../../supervisor-merge-check/SKILL.md#one-merge-chain)):

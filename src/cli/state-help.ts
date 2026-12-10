@@ -74,8 +74,11 @@ Subcommands:
                                           threads and drafts pass, and it is not in the merge
                                           queue, has a known queue state (a GraphQL read) and a
                                           current READY receipt, then print the one "pr-shepherd apply
-                                          merge --expected-stack" command that pins those heads,
-                                          for the attended session to run (it merges nothing).
+                                          merge --expected-stack" command, which
+                                          checks those heads before submitting; the merge request is
+                                          bound only to the top head, so push nothing to a lower layer
+                                          until the stack merges (ratchet-stack#267). The attended
+                                          session runs it (this merges nothing).
                                           A stack merges only this way, never "gh stack merge".
                                           <dir> holds <PR number>.json classifier files. Exits
                                           1, recording nothing, unless every layer passes and the
