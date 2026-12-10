@@ -16,6 +16,18 @@ in CLI 0.5.27 (the CLI reads `<slug>[bot]` as `bot:<slug>`), so the text says ol
 
 No run. The `supervisor-classifier` instructions moved to `skills/supervisor-classify/references/classifier.md`, so the OpenCode skills index makes `references/classifier.md` available for configuring a registered read-only agent with it as standing instructions, and classification needs such an agent (never a generic subagent). `agents/supervisor-classifier.md` keeps a copy for Claude Code and a test pins the two identical. The skill's fallback fails closed: it dispatches only to a registered read-only agent that carries the in-folder file as its standing instructions, never a generic subagent or an inline answer, and writes no reply when none exists (a missing answer is no result, so the policy's stricter verdict holds); it then stops, and `supervisor-merge-check` stops after one collection and reports the PR to the operator as needing a person, naming the missing classifier, instead of rerunning `collect_classifiers` forever. OpenCode cannot attach instructions or restrict tools per task, and the supervisor ships no OpenCode agent definition. The four hit-classifier cases give the agent the input file directly and never read this text, so no row in `EVALS.md` changes and no case was re-measured.
 
+## 2026-12-10: close empty milestones (not re-measured)
+
+No run. `supervisor-sweep` Phase D (`references/issue-triage.md`, `SKILL.md`) closes a milestone
+with no open issue or PR, at least one closed item, no future due date and no change in the last 24
+hours, at most one per repository per sweep (#311). It rereads the milestone immediately before the
+PATCH, reads it back and reports `milestone closed` only when it is closed with no open work (else a
+conflict, error or `unverified`); rows carry the repository; a `report` scope or `--dry-run` lists
+`would close` and closes nothing. `docs/claims-and-taxonomy.md` and `docs/maintenance.md` say the
+sweep closes eligible milestones. The user confirmed these defaults on 2026-12-10. The Phase D replay
+fixture has no eligible milestone and no case reads this rule, so no row was re-measured; the cases
+(eligible, ineligible, dry-run and report scope) are tracked in #341. No CLI change.
+
 ## 2026-12-09: Phase P weekly merge policy review (not re-measured)
 
 No run. `supervisor-sweep` gained Phase P and `references/policy-review.md`: once a week (a full

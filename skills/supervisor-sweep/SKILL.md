@@ -348,6 +348,10 @@ repositories ends in a milestone or project, closed, worked on now (a one-off, o
 loop's [failures](../supervisor-loop/references/failures.md)), or listed once as `needs decision`.
 A milestone groups several issues that share a theme: it creates one only for such a theme, never
 for a one-off issue, and never creates a project.
+It closes a milestone only when it has no open issue or PR, at least one closed item, no future
+due date, and no creation or update in the last 24 hours (see [issue-triage](references/issue-triage.md)):
+at most one per repository per sweep, never in a `report` scope or on `--dry-run`, where it lists it
+as `would close`.
 
 **Completion audit.** Before a PR it owns merges, run
 `supervisor pr audit <owner>/<repo> <pr> --json`. It reads GitHub live, writes nothing and exits 0
@@ -631,6 +635,7 @@ these actions, each prefixed with `would` in a `report` scope:
 - update check requested
 - scheduled run
 - milestone created
+- milestone closed
 - needs decision
 - held back
 - removed stale git lock (path, size, and mtime in the reason)

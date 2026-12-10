@@ -40,6 +40,22 @@ sorted.
 - **Create a milestone** when several open issues share one theme and its name is clear (for
   example a multi-issue refactor split into steps). Report it as `milestone created`. Never create a
   milestone for one issue, never create a project, and never reopen a closed milestone.
+- **Close a milestone** only when nothing is left in it: 0 open issues and 0 open PRs, at least
+  one closed item, no due date in the future, and neither created nor updated in the last 24 hours.
+  Read each repository's open milestones with
+  `gh api 'repos/<owner>/<repo>/milestones?state=open&per_page=100' --paginate --jq '.[] | {repo: "<owner>/<repo>", number, title, open_issues, closed_issues, due_on, created_at, updated_at}'`
+  (`open_issues` counts open PRs too). Close one with
+  `gh api --method PATCH repos/<owner>/<repo>/milestones/<number> -f state=closed`. Close at most one
+  per repository per sweep; report the rest as `would close` and leave them for the next sweep.
+  Work can land after the read (a PR opened into the milestone), so read the milestone again
+  immediately before the PATCH (`gh api repos/<owner>/<repo>/milestones/<number>`) and skip it,
+  with no close, unless `open_issues` is still 0 and `updated_at` is unchanged. After the PATCH, read
+  it once more: report `milestone closed` only when `state` is `closed` and `open_issues` is 0. If
+  `open_issues` is above 0, work appeared during the close: report a conflict naming the milestone
+  and leave it for its owner (never reopen it yourself). If the PATCH fails or the read says anything
+  else, report an error (or `unverified` when the read itself failed), not a close.
+  In a `report` scope or on `--dry-run`, close nothing and list each qualifying milestone as
+  `would close`.
 - **Close** an issue already fixed on the default branch, and a duplicate (`Duplicate of #N`). Look
   for a duplicate only when a title or body suggests one. An implementation-tier subagent verifies
   each against the current default branch first. Close with a comment and the right `state_reason`.
