@@ -14,7 +14,7 @@ owns and makes sure agents are unblocked. It is a long-lived session that reacts
 demand. It runs from a parent directory (for example `~`), not inside one repository, and covers
 every repository its configuration selects, across every configured owner.
 
-Requires `@jongleberry/supervisor` 0.5.24 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
+Requires `@jongleberry/supervisor` 0.5.26 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
 
 ## Configuration
 
@@ -188,7 +188,8 @@ through that mode with this skill as its prompt (in Claude Code, for example, `/
 
 1. Run one sweep now.
 2. Register one recurring job per distinct schedule. The fallback job has schedule `fallbackCron`
-   (default `0 */6 * * *`) and always runs the full sweep: every phase, scheduled prompts (Phase G3),
+   (default `0 */6 * * *`) and always runs the full sweep: every phase, scheduled prompts (Phase G3), the weekly merge policy review (Phase P, only when `lastPhaseRunAt.P` is
+   missing or over 7 days old),
    stale git locks, the ownership and taxonomy audit and Phase H, except the phases that
    `phaseSchedules` gives their own schedule. Its prompt adds `--skip-phases <letters>` naming
    those phases (for `{"A": "7 */12 * * *"}`, `--skip-phases A`); it ends with a plain

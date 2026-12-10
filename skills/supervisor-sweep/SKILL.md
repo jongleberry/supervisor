@@ -1,6 +1,6 @@
 ---
 name: supervisor-sweep
-description: Use when asked to run a sweep, a triage pass, or one phase of it across the supervisor's repositories, and as the supervisor loop's scheduled fallback. Runs one pass per scope - dependency-bot PRs, automation PRs, intake, issue triage, journal distill, late reviews, CI failures, missed commands, scheduled prompts - hands owned work to its owner, picks up only unowned work, unblocks stalled agents, then reports blockers and escalates.
+description: Use when asked to run a sweep, a triage pass, or one phase of it across the supervisor's repositories, and as the supervisor loop's scheduled fallback. Runs one pass per scope - dependency-bot PRs, automation PRs, intake, issue triage, journal distill, late reviews, CI failures, missed commands, scheduled prompts, a weekly merge-policy review - hands owned work to its owner, picks up only unowned work, unblocks stalled agents, then reports blockers and escalates.
 ---
 
 # Supervisor sweep
@@ -21,7 +21,7 @@ supervisor-loop fallback job passes it for every phase that `phaseSchedules` giv
 still runs scheduled prompts (Phase G3, unless skipped), stale git locks, the ownership and taxonomy
 audit and Phase H.
 
-Requires `@jongleberry/supervisor` 0.5.24 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
+Requires `@jongleberry/supervisor` 0.5.26 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
 
 ## Rules for every phase
 
@@ -34,7 +34,7 @@ Requires `@jongleberry/supervisor` 0.5.24 or newer (`pnpm add -g @jongleberry/su
 - **One sweep at a time:** after the stop-switch check, claim the sweep with
   `supervisor state sweep-start --id <id>` (add `--phases <letters>` for every `--phase` run, for
   example `--phases A`, whether or not that phase has its own schedule; list only lettered phases A
-  to G3, since Phase H runs in every pass and is never listed, and a run narrowed to Phase H alone
+  to G3 and P, since Phase H runs in every pass and is never listed, and a run narrowed to Phase H alone
   claims without `--phases` and releases with `supervisor state sweep-release --id <id>`, so it advances no
   last-run time), where `<id>` names this run (for example the session
   name and the start time). Exit 1 means another sweep holds a claim newer than two hours: do
@@ -209,8 +209,8 @@ Run `supervisor preflight --json` first. It reports the checks `supervisor`, `su
 `pr-shepherd-version` never fail: a detail starting `warning:` means a newer supervisor is published
 or the `pr-shepherd` on `PATH` is not the bundled version, so tell the user and give them the printed
 upgrade command; it has to run outside the sandbox, as its own command. The `supervisor` check compares the CLI against its own minimum, so an
-older CLI can pass it: also check yourself that `supervisor --version` is 0.5.24 or newer. If the
-check fails or `supervisor --version` is older than 0.5.24, stop and upgrade the CLI with
+older CLI can pass it: also check yourself that `supervisor --version` is 0.5.26 or newer. If the
+check fails or `supervisor --version` is older than 0.5.26, stop and upgrade the CLI with
 `pnpm add -g @jongleberry/supervisor` (outside the sandbox, as its own command) before running any
 phase. It checks `hook-harness` only when `eventWait` is configured, verifying the saved or
 environment hook-harness relay URL (`https:`, or `http:` only for loopback) and token without
@@ -479,6 +479,30 @@ scheduled prompts (default exactly one), following
 scheduled prompt, dispatches no worker for one and records no run; its summary says "scheduled
 prompts: skipped (dry run)". A prompt aimed at an area with
 an owner goes to that owner as one routed message.
+
+## Phase P - Merge policy review
+
+Once a week the sweep reviews its own merge decisions and proposes policy tuning in both directions:
+autonomous merges that should have gone to a person, and pull requests held for a person that could
+safely have merged. It only proposes: it never edits the policy, the classifier prompts or the
+always-human list, and it makes no GitHub write. Follow
+[references/policy-review.md](references/policy-review.md).
+
+- **Cadence:** a full sweep runs it only when `lastPhaseRunAt.P` (`supervisor state show
+  lastPhaseRunAt`) is missing or more than 7 days old; otherwise it says "merge policy review: not
+  due". When `phaseSchedules.P` is set, the fallback job skips it (`--skip-phases P`) and the
+  job at that cron runs it with `--phase P`; any `--phase P` run always runs it and ends with
+  `sweep-done --id <id> --phases P`, which records the run. A full sweep that ran it records the
+  run itself, after the report is written, with
+  `supervisor state set lastPhaseRunAt.P --json '"<now, UTC>"'` (a plain `sweep-done` does not). `lastPhaseRunAt.P` only paces the weekly
+  cadence; the review's log window comes from the previous report's `cutoff`, captured before the
+  log is read, so no decision is lost.
+- **Whole-supervisor only:** the review covers every scope and repository, since one timestamp
+  records it. A pass narrowed with `--owner` or `--repo` skips it and says so, unless it is run
+  as `--phase P`, which ignores those narrowings.
+- **Never `--dry-run`:** it writes a report file, so a dry run skips it and lists it as skipped.
+- **Output:** one report under `<stateDir>/policy-review/`, never committed, and one escalation
+  through Phase H summarizing the top proposals with the report path.
 
 ## Stale ownership and taxonomy drift
 

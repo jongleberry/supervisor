@@ -39,6 +39,7 @@ describe('phaseSchedules config', () => {
     expect(Object.keys(stateSchema.properties.lastPhaseRunAt.properties)).toEqual(names)
     expect(stateSchema.properties.schedules.items.properties.phases.items.enum).toEqual(names)
     expect(isSweepPhase('G3')).toBe(true)
+    expect(isSweepPhase('P')).toBe(true)
     expect(isSweepPhase('H')).toBe(false)
   })
 })
