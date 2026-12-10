@@ -12,6 +12,10 @@ so no row in `EVALS.md` or `README.md` changes. The skill text depends on CLI be
 in CLI 0.5.27 (the CLI reads `<slug>[bot]` as `bot:<slug>`), so the text says older CLIs need
 `bot:<slug>`; the minimums are not bumped here (#281 bumps them).
 
+## 2026-12-10: classifier instructions live in the skill folder (not re-measured)
+
+No run. The `supervisor-classifier` instructions moved to `skills/supervisor-classify/references/classifier.md`, so OpenCode, which loads only what `skills/index.json` lists, can give a generic read-only subagent the same text. `agents/supervisor-classifier.md` keeps a copy for Claude Code and a test pins the two identical. The skill's no-named-agent fallback now points at the in-folder file. The four hit-classifier cases give the agent the input file directly and never read this text, so no row in `EVALS.md` changes and no case was re-measured.
+
 ## 2026-12-09: Phase P weekly merge policy review (not re-measured)
 
 No run. `supervisor-sweep` gained Phase P and `references/policy-review.md`: once a week (a full
