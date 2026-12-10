@@ -37,9 +37,11 @@ fixture has no eligible milestone and no case reads this rule, so no row was re-
 No run. `supervisor-loop`'s ready-and-merge reference said `merge-stack --classifiers <dir>` holds
 `<layer number>.json`; the code reads `<PR number>.json`, and the text now says so. It also notes
 that `merge-stack` no longer meets pr-shepherd's one-PR stack-layer hold, and that CLI 0.5.26 and
-older still refuse every native stack (the reference tells the agent to upgrade first). The stack
+older still refuse every native stack (the reference tells the agent to leave it and say why). The stack
 section's "Gate every layer" bullet now counts a layer whose policy check answers `shepherd` with the
-stack-routing reason as passing step 5, so the stack reaches `merge-stack`. No case reads these
+stack-routing reason as passing step 5, so the stack reaches `merge-stack`, but only after the agent reads `supervisor --version` and finds
+CLI 0.5.27 or newer; on 0.5.26 and older the stack stays a wait and the summary says why (the same
+wording as the G4 gate). It also says `merge-stack` needs a GraphQL stack read, so a REST-only session holds every layer. No case reads these
 passages, so no row in `EVALS.md` changes and no case was re-measured. `MIN_CLI_VERSION` and the
 skills' minimum are unchanged; the `merge-stack` behavior needs the CLI release that carries this
 change.

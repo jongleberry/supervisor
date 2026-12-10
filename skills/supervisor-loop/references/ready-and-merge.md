@@ -210,10 +210,15 @@ Who may change the GitHub merge queue:
 The `pr-shepherd` skill owns stack mechanics, ordering, and the merge commands. These rules are the
 supervisor's own:
 
-- **Needs a newer CLI than 0.5.26.** CLI 0.5.26 and older run the one-PR check on each stack
-  layer, which pr-shepherd always holds, so `merge-stack` refuses every native stack there. On
-  one of those, upgrade the CLI first; until then leave the stack for a person and report why, and
-  do not merge it another way.
+- **Needs CLI 0.5.27 or newer.** Read `supervisor --version` before routing a native stack layer.
+  CLI 0.5.26 and older run the one-PR check on each stack layer, which pr-shepherd always holds,
+  and lack the `merge-stack` holds below (active auto-merge or queue entry, final-read holds, hold
+  logging), so there a native stack stays a wait: do not route it to `merge-stack`, leave it for a
+  person, say in the summary that the stack waits on a CLI older than 0.5.27 (upgrade with
+  `pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command), and do not
+  merge it another way. `merge-stack` and stack readiness also need a GraphQL stack read: a session
+  that can only read over REST holds every layer (REST omits the merge-queue state), and retrying
+  on REST cannot clear that hold, so retry where GraphQL is available.
 - **Merge only through `merge-stack`.** Never run `gh stack merge`, `pr-shepherd stack --merge`,
   `--merge-ready` or `--merge-through` as the merge: none of them pins the heads the merge
   record checked. Once every layer is ready and passes step 5, run
@@ -246,7 +251,8 @@ supervisor's own:
   layer reach `merge`. Do not send that layer back through `pr-shepherd` and the policy check: it
   answers the same. When the policy is otherwise met (no blockers, every seat filled, the
   classifier files collected, the trusted reviewer's approval on the current head, the always-human
-  check made), count the layer as passing step 5 and let `merge-stack` decide its readiness. Any
+  check made), on CLI 0.5.27 or newer count the layer as passing step 5 and let `merge-stack` decide its
+  readiness; on an older CLI it is a wait (above). Any
   other `shepherd` reason (CI pending, threads open) is a real wait.
 - **Merge only what this run reviewed.** Never shepherd or merge a layer the merge authority does
   not cover. Report such layers with their number and state.
