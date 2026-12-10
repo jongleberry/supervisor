@@ -84,6 +84,7 @@ describe('rm of a temp path the script made', () => {
     ['rm -f "$tmp"', ['+rm -f "$tmp"']],
     ['a trap', ['+trap \'rm -f "$tmp"\' EXIT']],
     ['braces and several targets', ['+rm -rf "${tmp}" $tmp/sub']],
+    ['the option terminator', ['+rm -rf -- "$tmp"']],
   ])('stays clean for %s', (_name, lines) => {
     expect(human({ path: 'scripts/run.sh', lines: [made, ...lines] })).toEqual([])
   })
@@ -104,6 +105,7 @@ describe('rm of a temp path the script made', () => {
     ['a trap with a quoted extra target', ['+trap \'rm -rf "$tmp" "/srv/data"\' EXIT']],
     ['a trap whose handler is not quoted as expected', ['+trap rm -rf "$tmp" /srv/data EXIT']],
     ['no target', ['+rm -f']],
+    ['a dash-named operand after the option terminator', ['+rm -rf -- "$tmp" -cache']],
     ['a delete next to it', ['+rm -f "$tmp"; psql -c "DELETE FROM users"']],
   ])('still fires for %s', (_name, lines) => {
     expect(human({ path: 'scripts/run.sh', lines: [made, ...lines] })).toEqual([

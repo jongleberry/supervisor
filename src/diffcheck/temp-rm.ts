@@ -38,7 +38,11 @@ function isTempTarget(token: string, vars: ReadonlySet<string>): boolean {
 
 /** Whether every operand of one `rm` is a temp path; an operand that is not one, in any quoting, fails. */
 function onlyTemp(rest: string, vars: ReadonlySet<string>): boolean {
-  const tokens = rest.split(/\s+/).filter((token) => token !== '' && !token.startsWith('-'))
+  const all = rest.split(/\s+/).filter((token) => token !== '')
+  const end = all.indexOf('--')
+  // After `--` every word is an operand, even one that starts with a dash.
+  const tokens = all.slice(0, end < 0 ? all.length : end).filter((t) => !t.startsWith('-'))
+  if (end >= 0) tokens.push(...all.slice(end + 1))
   return tokens.length > 0 && tokens.every((token) => isTempTarget(token, vars))
 }
 
