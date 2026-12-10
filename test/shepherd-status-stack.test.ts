@@ -1,0 +1,95 @@
+import { describe, expect, it, vi } from 'vitest'
+
+const answers = vi.hoisted(() => ({ next: {} as Record<string, unknown> }))
+const calls = vi.hoisted(() => ({ status: [] as unknown[] }))
+
+vi.mock('pr-shepherd', () => ({
+  createPrShepherd: () => ({
+    status: async (input: unknown) => {
+      calls.status.push(input)
+      return answers.next
+    },
+  }),
+}))
+
+const { shepherdStatus } = await import('../src/cli/shepherd-status.js')
+
+const PULL = 'example-org/example-repo#7'
+const stack = { number: 3, size: 3, position: 1 }
+const base = { pr: 7, repo: 'example-org/example-repo', headSha: 'abc', mergeStatus: 'CLEAN' }
+const cancel = { ...base, action: 'cancel', reason: 'ready-delay-elapsed', log: 'CANCEL' }
+
+describe('the pr-shepherd status of a native stack layer', () => {
+  it('names the stack and the stack merge when the one-PR check holds the layer', async () => {
+    answers.next = {
+      ...base,
+      action: 'triage',
+      mergeRequirements: { stack },
+      triage: { instructions: ['PR #7 is layer 1 of 3; do not run gh pr merge.'] },
+    }
+    const answer = await shepherdStatus(PULL, '.')
+    expect(answer.action).toBe('triage')
+    expect(answer.log).toContain('layer 1 of 3 in native stack #3')
+    expect(answer.log).toContain('supervisor state merge-stack --pr example-org/example-repo#7')
+    expect(answer.log).toContain('--merge-through')
+    expect(answer.log).not.toContain('instructions')
+    expect(calls.status.at(-1)).toMatchObject({ merge: true })
+  })
+
+  it('counts an unblocked layer whose ready delay elapsed as ready, asking without merge', async () => {
+    answers.next = { ...cancel, mergeRequirements: { stack } }
+    expect(await shepherdStatus(PULL, '.', { stackMerge: true })).toEqual({
+      action: 'merge',
+      headSha: 'abc',
+    })
+    expect(calls.status.at(-1)).toEqual({ pr: PULL, merge: false, readyDelaySeconds: 0 })
+  })
+
+  it.each([
+    ['a BLOCKED layer', { ...cancel, mergeStatus: 'BLOCKED', mergeRequirements: { stack } }],
+    ['a PR outside a stack', { ...cancel, mergeRequirements: {} }],
+    ['a PR with no merge requirements', cancel],
+    ['another cancel reason', { ...cancel, reason: 'merged', mergeRequirements: { stack } }],
+    [
+      'a layer that is waiting',
+      { ...base, action: 'wait', log: 'WAIT: ci', mergeRequirements: { stack } },
+    ],
+  ])('does not count %s as ready', async (_name, next) => {
+    answers.next = next
+    const answer = await shepherdStatus(PULL, '.', { stackMerge: true })
+    expect(answer.action).not.toBe('merge')
+  })
+
+  it("keeps pr-shepherd's log for a waiting stack layer next to the stack note", async () => {
+    answers.next = { ...base, action: 'wait', log: 'WAIT: ci', mergeRequirements: { stack } }
+    const answer = await shepherdStatus(PULL, '.', { stackMerge: true })
+    expect(answer.log).toContain('WAIT: ci')
+  })
+})
+
+describe('the reason of a held PR outside a stack', () => {
+  it('carries the log, the triage items and the first instruction, shortened', async () => {
+    const long = `Fix the thread.${' x'.repeat(200)}`
+    answers.next = {
+      ...base,
+      action: 'triage',
+      mergeRequirements: {},
+      triage: { threads: [{ id: 'T1' }], instructions: [long, 'second'] },
+    }
+    const { log } = await shepherdStatus(PULL, '.')
+    expect(log).toContain('triage items: review threads: T1')
+    expect(log).toContain("pr-shepherd's instructions: Fix the thread.")
+    expect(log).toContain('...')
+    expect(log).not.toContain('second')
+  })
+
+  it('has no reason when pr-shepherd gave none', async () => {
+    answers.next = { ...base, action: 'triage', triage: {} }
+    expect((await shepherdStatus(PULL, '.')).log).toBeUndefined()
+  })
+
+  it('keeps a short instruction whole', async () => {
+    answers.next = { ...base, action: 'triage', triage: { instructions: ['Resolve   it.'] } }
+    expect((await shepherdStatus(PULL, '.')).log).toBe("pr-shepherd's instructions: Resolve it.")
+  })
+})

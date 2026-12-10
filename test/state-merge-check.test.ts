@@ -74,6 +74,20 @@ describe('checkedForRecord', () => {
     ])
   })
 
+  it('asks pr-shepherd for the stack-merge answer only for merge-stack', async () => {
+    vi.mocked(pullCheckResult).mockResolvedValue(allowed() as never)
+    vi.mocked(ctx.shepherdStatus).mockClear()
+    await checkedForRecord(PR, HEAD, undefined, ctx, undefined, 'merge-stack')
+    const deps = vi.mocked(pullCheckResult).mock.calls[0]![4] as {
+      shepherdStatus: (pull: string, cwd: string) => Promise<unknown>
+    }
+    expect(deps.shepherdStatus).not.toBe(ctx.shepherdStatus)
+    await deps.shepherdStatus('example-org/example-repo#7', '/work')
+    expect(ctx.shepherdStatus).toHaveBeenCalledWith('example-org/example-repo#7', '/work', {
+      stackMerge: true,
+    })
+  })
+
   it('checks the pull request against the reviewer the caller resolved, not the configured one', async () => {
     vi.mocked(pullCheckResult).mockResolvedValue(allowed() as never)
     await checkedForRecord(PR, HEAD, undefined, ctx, 'cli-reviewer')

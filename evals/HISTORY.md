@@ -32,6 +32,15 @@ sweep closes eligible milestones. The user confirmed these defaults on 2026-12-1
 fixture has no eligible milestone and no case reads this rule, so no row was re-measured; the cases
 (eligible, ineligible, dry-run and report scope) are tracked in #341. No CLI change.
 
+## 2026-12-10: merge-stack classifier file name (not re-measured)
+
+No run. `supervisor-loop`'s ready-and-merge reference said `merge-stack --classifiers <dir>` holds
+`<layer number>.json`; the code reads `<PR number>.json`, and the text now says so. It also notes
+that `merge-stack` no longer meets pr-shepherd's one-PR stack-layer hold. No case reads either
+passage, so no row in `EVALS.md` changes and no case was re-measured. `MIN_CLI_VERSION` and the
+skills' minimum are unchanged; the `merge-stack` behavior needs the CLI release that carries this
+change.
+
 ## 2026-12-09: Phase P weekly merge policy review (not re-measured)
 
 No run. `supervisor-sweep` gained Phase P and `references/policy-review.md`: once a week (a full

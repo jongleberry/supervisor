@@ -215,12 +215,15 @@ supervisor's own:
   record checked. Once every layer is ready and passes step 5, run
   `supervisor state merge-stack --pr <owner>/<repo>#<N> --always-human '<text>'
   [--reviewer <account>] [--classifiers <dir>]` (`<N>` is any layer; `<dir>` holds
-  `<layer number>.json`, one `classify-collect` file per layer that needs one). It first requires
+  `<PR number>.json`, named by the layer's pull request number such as `412.json`, not its position
+  in the stack; one `classify-collect` file per layer that needs one). It first requires
   the trusted reviewer (`finalReview.reviewer`, or `--reviewer`) to have approved every open
   layer's live head, naming each layer with no review, a stale head, or no approval, whether or not
   the policy names `claude/code_review`; each record's `review` comes from that check, so there is
   no `--review`. It then runs the `merge-record` check on every open
-  layer at its live head, writes one record per layer only when all pass, and prints one
+  layer at its live head (pr-shepherd's one-PR "merge through the stack" hold does not refuse a
+  layer here, but its CI, review-thread and draft checks and GitHub's BLOCKED state still do; the
+  one-PR `merge-record` still refuses a stack layer), writes one record per layer only when all pass, and prints one
   `pr-shepherd apply merge ... --expected-stack <json>` command that pins exactly those heads.
   The attended session runs that printed command itself, never a subagent, as one chain with the
   stop check, outside the harness sandbox (see

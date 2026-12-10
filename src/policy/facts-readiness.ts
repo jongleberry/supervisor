@@ -14,7 +14,20 @@ export interface ShepherdAnswer {
  * Asks pr-shepherd, read-only, about one pull request: `owner/repo#N`, with `cwd` a checkout
  * of that repository, where pr-shepherd reads its config. Tests replace it so nothing is read.
  */
-export type ShepherdStatus = (pull: string, cwd: string) => Promise<ShepherdAnswer>
+export type ShepherdStatus = (
+  pull: string,
+  cwd: string,
+  options?: ShepherdStatusOptions,
+) => Promise<ShepherdAnswer>
+
+export interface ShepherdStatusOptions {
+  /**
+   * Only `merge-stack` sets this: judge a native stack layer on everything but the one-PR merge
+   * guard, answering `merge` when the layer is otherwise ready. A PR outside a stack never answers
+   * `merge` this way.
+   */
+  stackMerge?: boolean
+}
 
 /**
  * Whether pr-shepherd would merge this head now. The supervisor reads no check and no merge

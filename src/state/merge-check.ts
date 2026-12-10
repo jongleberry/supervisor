@@ -1,5 +1,6 @@
 import { pullCheckResult, readClassifiers } from '../cli/policy-check.js'
 import { reviewerFromConfig } from '../config/policy.js'
+import type { ShepherdStatus } from '../policy/facts-readiness.js'
 import type { ClassifiersInput } from '../policy/run-check.js'
 import type { PullCheckResult } from '../policy/pull-check.js'
 import type { StateContext } from './context.js'
@@ -90,12 +91,18 @@ export async function checkedForRecord(
   const [, owner, repo, number] = PULL_REF.exec(pr)!
   const given = await fileClassifiers(classifiers, head)
   const reviewer = reviewerOverride ?? (await reviewerFromConfig(ctx.env, process.cwd()))
+  // Only merge-stack lands a native stack layer, so only it asks for the layer without the one-PR
+  // merge guard; `merge-record` keeps pr-shepherd's stack-layer refusal.
+  const shepherdStatus: ShepherdStatus =
+    source === 'merge-stack'
+      ? (pull, cwd) => ctx.shepherdStatus(pull, cwd, { stackMerge: true })
+      : ctx.shepherdStatus
   const check = await pullCheckResult(
     `${owner}/${repo}`,
     number!,
     given,
     { supervisorPolicy: false },
-    { env: ctx.env, cwd: process.cwd(), runProcess: ctx.run, shepherdStatus: ctx.shepherdStatus },
+    { env: ctx.env, cwd: process.cwd(), runProcess: ctx.run, shepherdStatus },
     reviewer,
   )
   samePull(check, pr, head)
