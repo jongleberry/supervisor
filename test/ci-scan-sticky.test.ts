@@ -46,9 +46,43 @@ describe('a capped scan stays incomplete until the gap ages out', () => {
     const later = await again(
       first.dir,
       { main: runs(20, 5000, 'success', 60_000) },
-      new Date('2026-12-30T00:00:00Z'),
+      new Date('2027-02-01T00:00:00Z'),
     )
     expect(later.scan.truncated).toBe(false)
+  })
+})
+
+describe('the gap outlives a run that completes after its boundary', () => {
+  it('stays open until 30 days of re-runs plus the retention window have passed', async () => {
+    const first = await scanned({ main: runs(1005, 5000, 'success', 60_000) })
+    const small = { main: runs(20, 5000, 'success', 60_000) }
+    // The boundary is about 2026-10-31T07:20Z. A retry requested up to 30 days later can run for
+    // up to 35 more days, and its completion stays in retention for 14: the gap clears after 79
+    // days, about 2027-01-18T07:20Z.
+    const open = await again(first.dir, small, new Date('2026-11-20T00:00:00Z'))
+    expect(open.scan.truncated).toBe(true)
+    // About 50 days after the boundary: past 30 + 14, still before 79.
+    const late = await again(first.dir, small, new Date('2026-12-20T00:00:00Z'))
+    expect(late.scan.truncated).toBe(true)
+    const justBefore = await again(first.dir, small, new Date('2027-01-18T00:00:00Z'))
+    expect(justBefore.scan.truncated).toBe(true)
+    const justAfter = await again(first.dir, small, new Date('2027-01-19T00:00:00Z'))
+    expect(justAfter.scan.truncated).toBe(false)
+  })
+})
+
+describe('a run retried between scans keeps its failed attempt', () => {
+  it('still reports a pass on retry after the retry is omitted, then passes', async () => {
+    const failed = { id: 10, at: '2026-11-01T00:00:00.000Z', job: 'failure' }
+    const first = await scanned({ main: [failed] })
+    expect(first.ledger.rows).toMatchObject([{ runId: 10, job: 'test', conclusion: 'failure' }])
+    // The retry is still running, so the completed-only listing omits the run.
+    const omitted = await again(first.dir, { main: [] }, new Date('2026-11-02T12:00:00Z'))
+    expect(omitted.ledger.rows).toHaveLength(1)
+    const passed = { ...failed, attempt: 2, job: 'success', earlier: [{ job: 'failure' }] }
+    const done = await again(first.dir, { main: [passed] }, new Date('2026-11-02T13:00:00Z'))
+    const status = flakeStatus(done.ledger, query)
+    expect(status.passOnRetry).toMatchObject([{ runId: 10 }])
   })
 })
 
