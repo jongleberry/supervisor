@@ -157,7 +157,8 @@ Classify the outcome:
 - **The policy check asks for a final review, or `finalReview.status` exits non-zero:** the review
   was requested; leave the PR ready, report `awaiting-final-review`, and never merge it.
 - **The merge authority does not allow the head:** leave the PR ready and report it as escalated,
-  with the check's reason. The supervisor session escalates it.
+  with the check's reason, and name `supervisor policy log --pr <owner>/<repo>#<N>` as where the
+  full reasons are logged. The supervisor session escalates it.
 - **Steered:** leave the PR ready; a later sweep merges it through `pr-shepherd`, or a human
   inspects the eventual state first.
 - **Native GitHub stack:** follow the `pr-shepherd` skill and the supervisor's

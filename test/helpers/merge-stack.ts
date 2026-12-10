@@ -24,5 +24,19 @@ export const ALLOWED = {
   clearedHits: [],
   seats: [],
   readiness: { ready: true, action: 'merge' },
+  /** The check itself, as the policy log keeps it. */
+  check: {
+    pull: { repository: REPO, number: 7, head: 'a'.repeat(40) },
+    nextStep: { action: 'merge' },
+    policyNextStep: { action: 'merge' },
+    files: [],
+    seats: [],
+    classifiers: {},
+    clearedHits: [],
+    blockers: [],
+    authorOnlyWarnings: [],
+    uncoveredFiles: [],
+    readiness: { ready: true, action: 'merge' },
+  },
 }
 export const WHO = ['--reviewer', 'reviewer', '--always-human', 'clear, checker']

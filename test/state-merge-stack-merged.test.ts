@@ -44,8 +44,9 @@ describe('supervisor state merge-stack on a partly merged stack', () => {
       [`${REPO}#8`, sha('b')],
       [`${REPO}#9`, sha('c')],
     ])
+    const { check: _check, ...rest } = ALLOWED
     expect(stored[0]).toEqual({
-      ...ALLOWED,
+      ...rest,
       pr: `${REPO}#7`,
       head: sha('a'),
       at: NOW,

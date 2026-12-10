@@ -1,8 +1,9 @@
-import { access } from 'node:fs/promises'
-import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { need, TEXT, UsageError, type StateContext } from './context.js'
-import { dumps, type JsonObject } from './json.js'
+import type { JsonObject } from './json.js'
+import { logCheck, warnOnStderr } from '../policylog/store.js'
+import type { PullCheckResult } from '../policy/pull-check.js'
+import { classifierFile, mergeCommand, quote, shape } from './merge-stack-command.js'
 import { PULL_REF } from './late-review.js'
 import { approvedReviews, trustedReviewer } from './merge-stack-review.js'
 import { checkedForRecord } from './merge-check.js'
@@ -60,64 +61,6 @@ async function openLayers(pr: string, ctx: StateContext) {
   return { repository: read.repository, layers, all }
 }
 
-/** The layers' identity, to tell whether the stack changed between two reads. */
-function shape(layers: StackLayer[]): string {
-  return dumps(
-    layers.map((l) => [
-      l.pr,
-      l.state,
-      l.headRefOid.toLowerCase(),
-      l.headRefName,
-      l.baseRefName,
-      l.stack,
-      l.stackBase,
-    ]),
-  )
-}
-
-/** `<dir>/<N>.json` holds the classifier results of layer N, when the directory has one. */
-async function classifierFile(dir: string | undefined, pr: number): Promise<string | undefined> {
-  if (dir === undefined) {
-    return undefined
-  }
-  const path = join(dir, `${pr}.json`)
-  return await access(path).then(
-    () => path,
-    () => undefined,
-  )
-}
-
-function quote(arg: string): string {
-  return /^[\w./:#=@-]+$/.test(arg) ? arg : `'${arg.replaceAll("'", `'\\''`)}'`
-}
-
-/** The `pr-shepherd apply merge` that lands the stack only while every layer is at its recorded head. */
-function mergeCommand(repository: string, all: StackLayer[]): string[] {
-  const top = all.at(-1)!
-  const guard = {
-    number: top.stack,
-    baseRefName: top.stackBase,
-    prefix: all.map((l) => ({
-      pr: l.pr,
-      headRefName: l.headRefName,
-      headRefOid: l.headRefOid.toLowerCase(),
-      baseRefName: l.baseRefName,
-    })),
-  }
-  const target = `${repository}#${top.pr}`
-  const sha = top.headRefOid.toLowerCase()
-  return [
-    'pr-shepherd',
-    'apply',
-    'merge',
-    target,
-    '--require-sha',
-    sha,
-    '--merge-action',
-    'default',
-  ].concat(['--expected-stack', JSON.stringify(guard), '--transport', 'rest'])
-}
-
 /**
  * Record every open layer of one native stack, each at its live head, once the trusted reviewer has
  * approved every layer's head, with the check `merge-record` runs, then print the one `pr-shepherd apply merge` that lands the stack only while every layer is
@@ -149,50 +92,61 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
   const reviewer = await trustedReviewer(values.reviewer?.trim(), ctx)
   const reviews = await approvedReviews(repository, layers, reviewer, ctx)
   const records: JsonObject[] = []
-  for (const layer of layers) {
-    const ref = `${repository}#${layer.pr}`
-    const head = layer.headRefOid.toLowerCase()
-    const file = await classifierFile(values.classifiers, layer.pr)
-    try {
-      const { rules, classifiers, clearedHits, seats, readiness } = await checkedForRecord(
-        ref,
-        head,
-        file,
-        ctx,
-        reviewer,
+  const checks: Array<{ check: PullCheckResult; at: string }> = []
+  let recorded = false
+  try {
+    for (const layer of layers) {
+      const ref = `${repository}#${layer.pr}`
+      const head = layer.headRefOid.toLowerCase()
+      const file = await classifierFile(values.classifiers, layer.pr)
+      try {
+        const { rules, classifiers, clearedHits, seats, readiness, check } = await checkedForRecord(
+          ref,
+          head,
+          file,
+          ctx,
+          reviewer,
+          'merge-stack',
+        )
+        const at = ctx.now()
+        checks.push({ check, at })
+        const review = reviews.get(layer.pr)!
+        records.push({
+          pr: ref,
+          head,
+          at,
+          rules,
+          classifiers,
+          clearedHits,
+          seats,
+          readiness,
+          review,
+          alwaysHuman,
+        })
+      } catch (error) {
+        refuse(`${ref} is refused, so no layer is recorded: ${(error as Error).message}`, error)
+      }
+    }
+    // A review dismissed since the first read must not be recorded: read the approvals again.
+    await approvedReviews(repository, layers, reviewer, ctx)
+    // Last await before persisting: the stack must still be the one whose approvals were just read.
+    if (shape((await openLayers(pr, ctx)).all) !== shape(all)) {
+      refuse(
+        'the stack changed (a layer added, removed or pushed) during the check; nothing recorded',
       )
-      const at = ctx.now()
-      const review = reviews.get(layer.pr)!
-      records.push({
-        pr: ref,
-        head,
-        at,
-        rules,
-        classifiers,
-        clearedHits,
-        seats,
-        readiness,
-        review,
-        alwaysHuman,
-      })
-    } catch (error) {
-      refuse(`${ref} is refused, so no layer is recorded: ${(error as Error).message}`, error)
+    }
+    await withStateLock(ctx.dir, async () => {
+      await refuseWhenStopped(ctx.dir, command)
+      const state = await loadState(ctx.dir)
+      arrayField(state, 'mergeRecords').push(...records)
+      await saveState(ctx.dir, state)
+    })
+    recorded = true
+  } finally {
+    for (const { check, at } of checks) {
+      await logCheck(ctx.dir, check, 'merge-stack', at, warnOnStderr, recorded)
     }
   }
-  // A review dismissed since the first read must not be recorded: read the approvals again.
-  await approvedReviews(repository, layers, reviewer, ctx)
-  // Last await before persisting: the stack must still be the one whose approvals were just read.
-  if (shape((await openLayers(pr, ctx)).all) !== shape(all)) {
-    refuse(
-      'the stack changed (a layer added, removed or pushed) during the check; nothing recorded',
-    )
-  }
-  await withStateLock(ctx.dir, async () => {
-    await refuseWhenStopped(ctx.dir, command)
-    const state = await loadState(ctx.dir)
-    arrayField(state, 'mergeRecords').push(...records)
-    await saveState(ctx.dir, state)
-  })
   const merge = mergeCommand(repository, all)
   ctx.print({ stack: layers.at(-1)!.stack, records, merge, command: merge.map(quote).join(' ') })
   return 0

@@ -1,3 +1,5 @@
+import { configuredStateDir, logCheck } from '../policylog/store.js'
+import { timestamp } from '../state/store.js'
 import { shadowRulesFromConfig } from '../config/policy.js'
 import { evaluatePolicies } from '../policy/evaluate.js'
 import { PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
@@ -141,6 +143,10 @@ async function checkPullRequest(args: CheckArgs, io: CliIo): Promise<number> {
     return 0
   }
   const result = await pullCheckResult(repository, number, classifiers, args, deps)
+  const stateDir = await configuredStateDir(io.env, deps.cwd)
+  if (stateDir !== undefined) {
+    await logCheck(stateDir, result, 'policy-check', timestamp(io.now()), io.stderr)
+  }
   io.stdout(wantsJson(args) ? jsonText(result, args.fields) : formatPullCheck(result))
   return result.nextStep.action === 'merge' ? 0 : 1
 }

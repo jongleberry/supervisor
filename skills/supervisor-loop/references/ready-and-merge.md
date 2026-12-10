@@ -88,7 +88,10 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    - When the policy check's next step is `shadow`, the merge depends on a rule in
      `mergeAuthority.shadowRules`. Do not merge and do not escalate: leave the PR ready and report
      `would have merged`, naming the rules in `nextStep.rules`.
-   - Any other outcome than "may merge" leaves the PR ready and escalated.
+   - Any other outcome than "may merge" leaves the PR ready and escalated. Each check logged its
+     reasons (matched rules, classifier answers, seats, blockers) as one entry in the policy decision
+     log: tell the person `supervisor policy log --pr <owner>/<repo>#<N>` shows what held the head,
+     and do not re-derive it.
 
    This gate is procedural: GitHub enforces a review only through a required status check, or
    branch protection that dismisses stale approvals, which the consuming repository owns.

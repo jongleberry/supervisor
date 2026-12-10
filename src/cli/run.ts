@@ -75,6 +75,8 @@ Commands:
   policy check <owner>/<repo> <pr> [--dir <d>]
                                        Read a PR from GitHub and evaluate it against policies
   policy check [--dir <d>] --input <f> Evaluate a written input file against policies
+  policy log [--since <iso>] [--repo <o/r>] [--pr <o/r#N>] [--outcome <o>] [--json]
+                                       Print the merge-policy decision log
   policy classify-prepare <owner>/<repo> <pr> --dir <d> --out <o>
                                        Write the input file for each repo/<name> classifier
   policy classify-answer --out <o> --name <n> --reply-file <f>

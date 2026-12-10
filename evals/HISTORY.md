@@ -4,6 +4,16 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-09: merge-policy decision log (not re-measured)
+
+No run. `supervisor policy check`, `state merge-record` and `state merge-stack` append each check to
+`<stateDir>/policy-log.jsonl`, and `supervisor policy log` reads it. `supervisor-merge-check`,
+`supervisor-triage-prs` and the loop's ready-and-merge reference now tell the person where a held
+head's reasons are logged instead of asking the agent to re-derive them. No replay case reads the
+escalation wording or runs `policy log`, so no row in `EVALS.md` changes and no case was
+re-measured. `MIN_CLI_VERSION` and the skills' minimum stay 0.5.24, the unreleased version these
+commands ship in; no fixture changes.
+
 ## 2026-12-09: sweep claim release checks its owner (not re-measured)
 
 No run. `supervisor state sweep-done` takes `--id` and clears the sweep claim only while that id holds

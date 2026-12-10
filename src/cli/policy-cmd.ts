@@ -1,6 +1,7 @@
 import { discoverPolicies, selectRulesForFile } from '../policy/discover.js'
 import { loadLayeredPolicies } from '../policy/layers.js'
 import type { PolicyFile } from '../policy/types.js'
+import { runPolicyLog } from '../policylog/cmd.js'
 import { runCheck } from './policy-check.js'
 import { runClassify } from './policy-classify.js'
 import { requiredAlwaysHumanFromConfig } from '../config/policy.js'
@@ -14,6 +15,8 @@ const POLICY_HELP = `Usage:
                           [--fields <names>]
   supervisor policy check [--dir <dir>] --input <json> [--supervisor-policy] [--json]
                           [--repo-dir <checkout>] [--fields <names>]
+  supervisor policy log [--since <iso>] [--repo <owner/repo>] [--pr <owner/repo#N>]
+                          [--outcome merge|person|blocked|pending] [--json]
   supervisor policy classify-prepare <owner>/<repo> <pr> [--dir <dir>] --out <out dir>
                           [--supervisor-policy] [--repo-dir <checkout>] [--fields <names>]
   supervisor policy classify-answer --out <out dir> --name <classifier> --reply-file <file>
@@ -85,6 +88,14 @@ the configured checkout when --dir was omitted, else the current directory).
                         when --dir is omitted: <checkoutRoot>/<repo> from config when present,
                         else current directory).
 
+log prints the decision log, <stateDir>/policy-log.jsonl: one entry for every check of a real pull
+request that check, state merge-record or state merge-stack ran, with the head, next step and
+outcome (merge, person, blocked or pending), the rules that applied (and the overrides), the
+classifier answers and reasons, the seats and who filled them, the blockers and pr-shepherd's answer.
+The log keeps the newest 1000 entries; a write failure warns on stderr and never changes the
+check's result. check --input and the MCP policy_check tool write no entry. Without stateDir in the
+config, check logs nothing.
+
 Exit codes: 0 the next step is merge (or --print-input printed the input), 1 it is not,
 2 the pull request, the policies or the input could not be read.
 `
@@ -141,6 +152,7 @@ async function runExplain(args: string[], io: CliIo): Promise<number> {
 export async function runPolicyCommand(args: string[], io: CliIo): Promise<number> {
   const [subcommand, ...rest] = args
   if (subcommand === 'explain') return await runExplain(rest, io)
+  if (subcommand === 'log') return await runPolicyLog(rest, io)
   if (subcommand === 'check') return await runCheck(rest, io, POLICY_HELP)
   if (subcommand === 'classify-prepare') return await runClassify('prepare', rest, io, POLICY_HELP)
   if (subcommand === 'classify-collect') return await runClassify('collect', rest, io, POLICY_HELP)
