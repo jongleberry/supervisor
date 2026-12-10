@@ -81,6 +81,37 @@ describe('tests moved across files', () => {
     ).toEqual([])
   })
 
+  it('reads the title after a table, not the rows', () => {
+    const each = (title: string, rows = "[['a'], ['b']]") =>
+      `  it.each(${rows})('${title}', () => {`
+    expect(
+      trade(
+        { path: 'test/a.test.ts', lines: [`-${each('one')}`] },
+        { path: 'test/b.test.ts', lines: [`+${each('two')}`] },
+      ),
+    ).toEqual(['removes a test test/a.test.ts:1'])
+    expect(
+      trade(
+        { path: 'test/a.test.ts', lines: [`-${each('one')}`] },
+        { path: 'test/b.test.ts', lines: [`+${each('one', "[['c']]")}`] },
+      ),
+    ).toEqual([])
+  })
+
+  it.each([
+    '  it.each`a|b`(',
+    '  it.each([1, 2',
+    '  it.each(rows)',
+    '  it.each(rows)(name, () => {',
+  ])('never matches a table opener without a readable title: %s', (opener) => {
+    expect(
+      trade(
+        { path: 'test/a.test.ts', lines: [`-${opener}`] },
+        { path: 'test/b.test.ts', lines: [`+${opener}`] },
+      ),
+    ).toEqual(['removes a test test/a.test.ts:1'])
+  })
+
   it('never matches bare attributes across files', () => {
     expect(
       trade(

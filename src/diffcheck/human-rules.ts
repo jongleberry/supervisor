@@ -125,11 +125,15 @@ function pathHits(file: DiffFile): Hit[] {
   return hits
 }
 
-/** Secret rules still fire on a moved line: a secret copied into a new file is a new exposure. */
+/**
+ * A line moved within its own file is net zero for code rules, except secrets. A workflow line
+ * (permissions, secrets) can change meaning by moving to another job, so CI rules always count it.
+ */
 const SECRET_RULES = new Set(['private key', 'secret token', 'secret literal', 'secret assignment'])
 
-function contentHits(file: DiffFile, moved: ReadonlySet<DiffLine>): Hit[] {
+function contentHits(file: DiffFile): Hit[] {
   const temp = tempVars(file)
+  const moved: ReadonlySet<DiffLine> = movedLines(file)
   const ci = CI_FILE.test(file.path)
   const doc = DOC_FILE.test(file.path)
   const hits: Hit[] = []
@@ -142,7 +146,7 @@ function contentHits(file: DiffFile, moved: ReadonlySet<DiffLine>): Hit[] {
     for (const { rule, scope, pattern, also, removed } of CONTENT_RULES) {
       if (scope === 'ci' ? !ci : doc) continue
       if (entry.kind === 'remove' && !removed) continue
-      if (moved.has(entry) && !SECRET_RULES.has(rule)) continue
+      if (moved.has(entry) && scope === 'code' && !SECRET_RULES.has(rule)) continue
       const text = rule === 'irreversible delete' ? withoutTempRm(entry.text, temp) : entry.text
       if (!pattern.test(text) || (also && !also.test(text))) continue
       hits.push({
@@ -161,8 +165,7 @@ function contentHits(file: DiffFile, moved: ReadonlySet<DiffLine>): Hit[] {
 
 /** Every path and content rule the diff trips; one hit per rule and place. */
 export function alwaysHumanHits(files: readonly DiffFile[]): Hit[] {
-  const moved = movedLines(files)
-  const hits = files.flatMap((file) => [...pathHits(file), ...contentHits(file, moved)])
+  const hits = files.flatMap((file) => [...pathHits(file), ...contentHits(file)])
   const seen = new Set<string>()
   return hits.filter((hit) => {
     const key = `${hit.rule}\0${hit.file}\0${hit.line ?? ''}\0${hit.text ?? ''}`

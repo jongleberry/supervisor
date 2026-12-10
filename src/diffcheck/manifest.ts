@@ -18,14 +18,20 @@ const SECTIONS = new Set([
   'overrides',
   'resolutions',
 ])
-/** Runtime requirements, which `engines` holds: a new Node version is no dependency bump. */
-const RUNTIMES = new Set(['node', 'npm', 'pnpm', 'yarn', 'bun', 'deno'])
 
-/** The object a changed line sits in, when its opening line is among the hunk's lines. */
+/**
+ * The key of the object a changed line sits in, when its opening line is among the hunk's lines.
+ * Closed objects above the line are skipped; an opener with no key, or none in view, is unknown.
+ */
 function sectionOf(line: DiffLine): string | undefined {
+  let closed = 0
   for (let i = line.at - 1; i >= 0; i -= 1) {
-    const header = /^\s*"([^"]+)"\s*:\s*\{\s*$/.exec(line.side[i]!)
-    if (header) return header[1]
+    const text = line.side[i]!
+    if (/^\s*\},?\s*$/.test(text)) closed += 1
+    const open = /^\s*(?:"([^"]+)"\s*:\s*)?\{\s*$/.exec(text)
+    if (!open) continue
+    if (closed > 0) closed -= 1
+    else return open[1]
   }
   return undefined
 }
@@ -38,7 +44,8 @@ function entryOf(text: string): { key: string; value: string } | undefined {
 /**
  * A `package.json` edit whose only changes are version strings: each run of changes pairs removed
  * and added lines in order, with the same key and a different version value on both sides. The
- * package's own `version` is a release, not a dependency, and does not count.
+ * package's own `version` is a release, not a dependency, and does not count. Every changed line
+ * must sit in a dependency section that is in view; an unknown section is not a dependency.
  */
 export function isDependencyVersionBump(file: DiffFile): boolean {
   if (!MANIFEST.test(file.path) || file.status !== 'modified' || file.lines.length === 0) {
@@ -47,7 +54,7 @@ export function isDependencyVersionBump(file: DiffFile): boolean {
   return [...Map.groupBy(file.lines, (line) => line.block).values()].every((lines) => {
     const inDependencies = lines.every((line) => {
       const section = sectionOf(line)
-      return section === undefined || SECTIONS.has(section)
+      return section !== undefined && SECTIONS.has(section)
     })
     if (!inDependencies) return false
     const removed = lines.filter((line) => line.kind === 'remove').map((l) => entryOf(l.text))
@@ -61,7 +68,6 @@ export function isDependencyVersionBump(file: DiffFile): boolean {
           now !== undefined &&
           was.key === now.key &&
           was.key !== 'version' &&
-          !RUNTIMES.has(was.key) &&
           was.value !== now.value &&
           VERSION.test(was.value) &&
           VERSION.test(now.value)

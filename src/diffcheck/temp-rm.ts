@@ -1,20 +1,31 @@
 import type { DiffFile } from './types.js'
 
 /** `name=$(mktemp ...)` or `` name=`mktemp ...` ``: a variable the script itself points at a new temp path. */
-const MKTEMP = /\b([A-Za-z_]\w*)=["']?(?:\$\(|`)\s*mktemp\b/g
+const MKTEMP = /^[A-Za-z_]\w*=["']?(?:\$\(|`)\s*mktemp\b/
+const ASSIGN = /(?<![\w$-])([A-Za-z_]\w*)\+?=(?!=)/g
 const RM = /\brm\s+([^;&|)`]*)/g
+/** `trap '<commands>' SIGNAL...`: the commands run later, so their `rm` is read apart from the rest of the line. */
+const TRAP = /(\btrap\s+')([^']*)('\s+[A-Z0-9]+(?:\s+[A-Z0-9]+)*\s*(?:#.*)?$)/
 
-/** Names the file's own text assigns from `mktemp`, including the context around each added line. */
+/**
+ * Names the file's own text assigns from `mktemp`, including the context around each added line. A
+ * name that is assigned anything else anywhere in that text no longer proves a temp path.
+ */
 export function tempVars(file: DiffFile): Set<string> {
   const sides = new Set<readonly string[]>()
   for (const line of file.lines) if (line.kind === 'add') sides.add(line.side)
-  const names = new Set<string>()
+  const made = new Set<string>()
+  const other = new Set<string>()
   for (const side of sides) {
     for (const text of side) {
-      for (const match of text.matchAll(MKTEMP)) names.add(match[1]!)
+      for (const match of text.matchAll(ASSIGN)) {
+        const name = match[1]!
+        if (MKTEMP.test(text.slice(match.index))) made.add(name)
+        else other.add(name)
+      }
     }
   }
-  return names
+  return new Set([...made].filter((name) => !other.has(name)))
 }
 
 const TARGET = /^"?\$(?:\{(\w+)\}|(\w+))((?:\/[\w.-]+)*)"?$/
@@ -25,25 +36,23 @@ function isTempTarget(token: string, vars: ReadonlySet<string>): boolean {
   return vars.has(match[1] ?? match[2]!)
 }
 
-/**
- * Whether every target of one `rm` is a temp path. A target that ends in a single quote closes a
- * `trap 'rm ...'` string: it must itself be a temp path, and what follows it is the trap's own text.
- */
+/** Whether every operand of one `rm` is a temp path; an operand that is not one, in any quoting, fails. */
 function onlyTemp(rest: string, vars: ReadonlySet<string>): boolean {
   const tokens = rest.split(/\s+/).filter((token) => token !== '' && !token.startsWith('-'))
-  if (tokens.length === 0) return false
-  for (const token of tokens) {
-    if (isTempTarget(token, vars)) continue
-    return token.endsWith("'") && isTempTarget(token.slice(0, -1), vars)
-  }
-  return true
+  return tokens.length > 0 && tokens.every((token) => isTempTarget(token, vars))
 }
 
+const stripRm = (text: string, vars: ReadonlySet<string>): string =>
+  text.replace(RM, (whole, rest: string) => (onlyTemp(rest, vars) ? '' : whole))
+
 /**
- * The line without its `rm` commands whose every target is a `mktemp` variable of this file (or a
+ * The line without its `rm` commands whose every operand is a `mktemp` variable of this file (or a
  * plain path below one), so they cannot be what trips a delete rule. Any other `rm` stays.
  */
 export function withoutTempRm(text: string, vars: ReadonlySet<string>): string {
   if (vars.size === 0) return text
-  return text.replace(RM, (whole, rest: string) => (onlyTemp(rest, vars) ? '' : whole))
+  const body = text.replace(TRAP, (_whole, open: string, cmd: string, close: string) =>
+    [open, stripRm(cmd, vars), close].join(''),
+  )
+  return stripRm(body, vars)
 }
