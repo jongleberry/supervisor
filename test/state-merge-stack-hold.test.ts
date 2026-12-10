@@ -38,7 +38,7 @@ describe('supervisor state merge-stack', () => {
     ['has no current receipt', { readyReceipt: false }, 'no current READY receipt'],
     ['is already queued', { inMergeQueue: true }, 'already in the merge queue'],
     ['was removed from the queue', { queueRemoval: true }, 'removal is not acknowledged'],
-    ['has unknown queue state', { queueKnown: false }, 'merge-queue state could not be read'],
+    ['has unknown queue state', { queueKnown: false }, 'merge-queue state is unknown'],
   ])('refuses a layer that %s, naming it, and records nothing', async (_name, extra, message) => {
     reads.push([layer(7, 1), layer(8, 2, extra), layer(9, 3)])
     check.fn.mockResolvedValue(ALLOWED)

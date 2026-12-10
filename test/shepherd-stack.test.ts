@@ -43,7 +43,7 @@ describe('the default pr-shepherd stack read', () => {
     calls.stack.length = 0
   })
 
-  it('reads the stack through the typed API and keeps only the stacked layers', async () => {
+  it('reads the stack once through the typed API and keeps only the stacked layers', async () => {
     calls.answer = () =>
       result([
         item({ readyReceipt: true }),
@@ -86,9 +86,21 @@ describe('the default pr-shepherd stack read', () => {
     expect(layers[0]).toMatchObject({ readyReceipt: true, inMergeQueue: true, queueRemoval: true })
   })
 
-  it('does not read again for a layer that is merged or has a receipt', async () => {
-    calls.answer = () => result([item({ readyReceipt: true }), item({ pr: 8, state: 'MERGED' })])
-    await shepherdStack(PULL, '/work')
+  it.each([
+    ['the result marks REST', result([item({ readyReceipt: true })], { transport: 'rest' })],
+    ['its rows mark REST', result([item({ readyReceipt: true, transport: 'rest' })])],
+  ])('leaves queue state unknown, with no second read, when %s', async (_name, answer) => {
+    calls.answer = () => answer
+    const { layers } = await shepherdStack(PULL, '/work')
+    expect(layers[0]).toMatchObject({ queueKnown: false, receiptRead: 'rest', readyReceipt: true })
     expect(calls.stack).toHaveLength(1)
+  })
+
+  it('never reads again for a missing receipt, which a second tick could mutate GitHub to find', async () => {
+    calls.answer = () => result([item()])
+    const { layers } = await shepherdStack(PULL, '/work')
+    expect(layers[0]).toMatchObject({ readyReceipt: false, receiptRead: 'graphql' })
+    expect(calls.stack).toHaveLength(1)
+    expect(calls.stack[0]).not.toHaveProperty('transport')
   })
 })
