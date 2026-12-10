@@ -10,6 +10,7 @@ import {
   saveState,
   StateError,
 } from './store.js'
+import { refuseReportRegression } from './miss-rate-guard.js'
 import { FIELDS } from './schema.js'
 
 /**
@@ -93,6 +94,7 @@ export async function setValue(args: string[], ctx: StateContext): Promise<void>
   }
   notUnderArray(checked(keys), 'set')
   const state = await loadState(ctx.dir)
+  refuseReportRegression(state, keys, value)
   put(parentOf(state, keys, true), last, value)
   await saveState(ctx.dir, state)
   ctx.print({ [path]: value })
@@ -119,6 +121,7 @@ export async function removeValue(args: string[], ctx: StateContext): Promise<vo
   const { path, keys, last } = onePath(args, {})
   notUnderArray(keys, 'remove')
   const state = await loadState(ctx.dir)
+  refuseReportRegression(state, keys, undefined)
   let removed = false
   if (Object.hasOwn(state, keys[0]!)) {
     const parent = parentOf(state, keys, false)

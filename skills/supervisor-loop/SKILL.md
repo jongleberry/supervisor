@@ -160,6 +160,9 @@ owned lanes are left out unless the user asks.
    - `hookHarness` (`cursor`, one for every owner, and recently `seen` event ids; nothing records
      per-event progress)
    - `handledFailures` (default-branch run ids already diagnosed, and the fix PR or issue each got)
+   - `missRateReports` per `<owner>/<repo>` (the weekly miss-rate report cursor: `through` and any
+     `pending` period; see
+     [Feedback loops](references/default-branch-failures.md#feedback-loops))
    - `intake` (queued agent reports)
    - `scheduledPrompts` (`next` rotation position, and a bounded `runs` history)
    - `delegations` and `routed` (where items were sent)
