@@ -8,7 +8,7 @@ import { PULL_REF } from './late-review.js'
 import { resolvePolicyFromConfig } from '../config/policy.js'
 import { approvedReviews, trustedReviewer } from './merge-stack-review.js'
 import { checkedForRecord } from './merge-check.js'
-import { stackLayerHold } from './merge-stack-hold.js'
+import { stackLayerHold, statusHold } from './merge-stack-hold.js'
 import { refuseOutsideEnforce } from './merge-scope.js'
 import { refuseWhenStopped } from './stop.js'
 import { arrayField, loadState, saveState, StateError, withStateLock } from './store.js'
@@ -58,7 +58,8 @@ async function openLayers(pr: string, ctx: StateContext) {
   // pr-shepherd reads its config from the target checkout, as the per-layer check does.
   const [, owner, repo] = PULL_REF.exec(pr)!
   const { repoDir } = await resolvePolicyFromConfig(ctx.env, process.cwd(), `${owner}/${repo}`)
-  const read = await ctx.shepherdStack(pr, repoDir ?? process.cwd())
+  const cwd = repoDir ?? process.cwd()
+  const read = await ctx.shepherdStack(pr, cwd)
   const all = [...read.layers].sort((a, b) => a.position - b.position)
   const layers = all.filter((layer) => layer.state === 'OPEN')
   const [bottom] = layers
@@ -73,7 +74,7 @@ async function openLayers(pr: string, ctx: StateContext) {
   if (all.some((l) => l.state !== 'OPEN' && l.state !== 'MERGED')) {
     refuse(`${pr} has a layer closed without merging, which pr-shepherd will not merge past`)
   }
-  return { repository: read.repository, layers, all }
+  return { repository: read.repository, layers, all, cwd }
 }
 
 /**
@@ -160,9 +161,11 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
     }
     // Readiness can change without a push (a dequeue, a CI rerun): hold on what the final read says.
     for (const layer of final.layers) {
-      const hold = stackLayerHold(layer)
+      const ref = `${repository}#${layer.pr}`
+      // The stack projection has no auto-merge request, so ask pr-shepherd (read-only) again.
+      const answer = await ctx.shepherdStatus(ref, final.cwd, { stackMerge: true })
+      const hold = stackLayerHold(layer) ?? statusHold(answer, layer.headRefOid)
       if (hold !== undefined) {
-        const ref = `${repository}#${layer.pr}`
         held = { ref, head: layer.headRefOid.toLowerCase(), at: ctx.now(), reason: hold }
         refuse(`${ref} is held at the final read, so no layer is recorded: ${hold}`)
       }

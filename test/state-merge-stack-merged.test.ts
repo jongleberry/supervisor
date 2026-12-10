@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadConfig } from '../src/config/load.js'
 import type { StackLayer } from '../src/state/merge-stack.js'
 import { cleanupLoops, makeLoop, NOW, type Loop } from './helpers/loop.js'
-import { ALLOWED, layer, REPO, sha, STACK, WHO } from './helpers/merge-stack.js'
+import { ALLOWED, layer, REPO, sha, STACK, WHO, stackReady } from './helpers/merge-stack.js'
 
 const check = vi.hoisted(() => ({ fn: vi.fn() }))
 vi.mock('../src/state/merge-check.js', () => ({
@@ -23,6 +23,7 @@ describe('supervisor state merge-stack on a partly merged stack', () => {
   const reads: StackLayer[][] = []
   const run = async (extra: string[] = [], pr = `${REPO}#8`) =>
     await loop.cli(['state', 'merge-stack', '--pr', pr, ...WHO, ...extra], undefined, undefined, {
+      shepherdStatus: stackReady,
       shepherdStack: async () => ({ repository: REPO, layers: reads.shift() ?? STACK() }),
     })
 
@@ -90,6 +91,7 @@ describe('supervisor state merge-stack on a partly merged stack', () => {
       dir: loop.stateDir,
       env: loop.env,
       loaded: await loadConfig(loop.env, process.cwd()),
+      shepherdStatus: stackReady,
       shepherdStack: async () => ({ repository: REPO, layers: STACK() }),
     }
     const error = await mergeStack(['--pr', `${REPO}#8`, ...WHO], ctx as never).catch((e) => e)

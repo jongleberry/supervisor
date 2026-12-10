@@ -127,13 +127,17 @@ describe('the pr-shepherd status of a native stack layer', () => {
     expect(answer.log).not.toContain('merge-stack')
   })
 
-  it('does not hand off a triage held for its own work, even in a stack', async () => {
-    answers.next = {
-      ...base,
-      action: 'triage',
-      mergeRequirements: { stack },
-      triage: { threads: [{ id: 'T1' }] },
-    }
+  it('does not hand off a triage that has no instruction at all', async () => {
+    answers.next = { ...base, action: 'triage', mergeRequirements: { stack }, triage: {} }
+    expect((await shepherdStatus(PULL, '.')).log).not.toContain('native stack handoff')
+  })
+
+  it.each([
+    ['next to the stack-routing note', ['PR #7 is layer 1 of 3; do not run gh pr merge.']],
+    ['with no instructions', undefined],
+  ])('does not hand off when triage items sit %s', async (_name, instructions) => {
+    const triage = { threads: [{ id: 'T1' }], ...(instructions ? { instructions } : {}) }
+    answers.next = { ...base, action: 'triage', mergeRequirements: { stack }, triage }
     const { log } = await shepherdStatus(PULL, '.')
     expect(log).toContain('review threads: T1')
     expect(log).not.toContain('native stack handoff')

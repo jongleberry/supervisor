@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanupLoops, makeLoop, type Loop } from './helpers/loop.js'
-import { ALLOWED, REPO, sha, STACK, WHO } from './helpers/merge-stack.js'
+import { ALLOWED, REPO, sha, STACK, WHO, stackReady } from './helpers/merge-stack.js'
 
 const check = vi.hoisted(() => ({ fn: vi.fn() }))
 vi.mock('../src/state/merge-check.js', () => ({
@@ -21,6 +21,7 @@ describe('supervisor state merge-stack decision log', () => {
   let loop: Loop
   const run = async () =>
     await loop.cli(['state', 'merge-stack', '--pr', `${REPO}#8`, ...WHO], undefined, undefined, {
+      shepherdStatus: stackReady,
       shepherdStack: async () => ({ repository: REPO, layers: STACK() }),
     })
 

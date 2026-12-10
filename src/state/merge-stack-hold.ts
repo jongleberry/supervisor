@@ -1,3 +1,4 @@
+import type { ShepherdAnswer } from '../policy/facts-readiness.js'
 import type { StackLayer } from './merge-stack.js'
 
 /**
@@ -21,4 +22,19 @@ export function stackLayerHold(layer: StackLayer): string | undefined {
     return `pr-shepherd holds no current READY receipt for it, looked for over ${layer.receiptRead} (a review or check changed since its last pass, or the pass ran over the other transport, which merge-stack does not read); run a normal non-merge pr-shepherd pass on it first, over ${layer.receiptRead}`
   }
   return undefined
+}
+
+/**
+ * The final read's own status of a layer: pr-shepherd (asked without the one-PR merge guard) must
+ * still find it ready at the head that was checked. This is where an auto-merge request turned on
+ * since the first check shows, which the stack projection does not carry, as does any CI or review
+ * change. Undefined when it still does.
+ */
+export function statusHold(answer: ShepherdAnswer, head: string): string | undefined {
+  if (answer.headSha !== undefined && answer.headSha.toLowerCase() !== head.toLowerCase()) {
+    return `pr-shepherd read it at ${answer.headSha}, not the checked head ${head}`
+  }
+  if (answer.stackReady === true) return undefined
+  const why = answer.log ? `: ${answer.log}` : ''
+  return `pr-shepherd no longer finds it ready at the final read (its action is ${answer.action}${why}); an active auto-merge request, a CI or review change can cause this`
 }

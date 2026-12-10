@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StackLayer } from '../src/state/merge-stack.js'
 import { cleanupLoops, makeLoop, type Loop } from './helpers/loop.js'
 import { readAllEntries, readEntries } from '../src/policylog/store.js'
-import { ALLOWED, layer, REPO, STACK, WHO } from './helpers/merge-stack.js'
+import { ALLOWED, layer, REPO, STACK, WHO, stackReady } from './helpers/merge-stack.js'
 
 const check = vi.hoisted(() => ({ fn: vi.fn() }))
 vi.mock('../src/state/merge-check.js', () => ({
@@ -28,6 +28,7 @@ describe('supervisor state merge-stack', () => {
   const reads: StackLayer[][] = []
   const run = async (extra: string[] = [], pr = `${REPO}#8`) =>
     await loop.cli(['state', 'merge-stack', '--pr', pr, ...WHO, ...extra], undefined, undefined, {
+      shepherdStatus: stackReady,
       shepherdStack: async () => ({ repository: REPO, layers: reads.shift() ?? STACK() }),
     })
 
@@ -110,10 +111,44 @@ describe('supervisor state merge-stack', () => {
       return { repository: REPO, layers: STACK() }
     }
     const args = ['state', 'merge-stack', '--pr', `${REPO}#8`, ...WHO]
-    await scoped.cli(args, undefined, undefined, { shepherdStack: read })
-    await loop.cli(args, undefined, undefined, { shepherdStack: read })
+    await scoped.cli(args, undefined, undefined, {
+      shepherdStack: read,
+      shepherdStatus: stackReady,
+    })
+    await loop.cli(args, undefined, undefined, { shepherdStack: read, shepherdStatus: stackReady })
     expect(seen[0]).toBe(join(root, 'example-repo'))
     expect(seen.at(-1)).toBe(process.cwd())
+  })
+
+  it.each([
+    [
+      'an auto-merge request turned on since the first check',
+      { action: 'cancel', log: 'WAIT: auto-merge' },
+      'no longer finds it ready',
+    ],
+    ['a layer with no reason given', { action: 'wait' }, 'its action is wait)'],
+    [
+      'a layer pr-shepherd read at another head',
+      { action: 'cancel', stackReady: true, headSha: 'f'.repeat(40) },
+      'not the checked head',
+    ],
+  ])('refuses %s at the final read, and records nothing', async (_name, answer, message) => {
+    reads.push(STACK(), STACK())
+    // The per-layer check is mocked, so this is the only status read: the one at the final read.
+    const status = async () => answer
+    const refused = await loop.cli(
+      ['state', 'merge-stack', '--pr', `${REPO}#8`, ...WHO],
+      undefined,
+      undefined,
+      {
+        shepherdStatus: status as never,
+        shepherdStack: async () => ({ repository: REPO, layers: reads.shift() ?? STACK() }),
+      },
+    )
+    expect(refused).toMatchObject({ code: 1, stdout: '' })
+    expect(refused.stderr).toContain(`${REPO}#7 is held at the final read`)
+    expect(refused.stderr).toContain(message)
+    await expect(loop.state()).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
   it('keeps holds out of the policy log file an older CLI reads', async () => {

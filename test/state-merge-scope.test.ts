@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanupLoops, makeLoop, type Loop } from './helpers/loop.js'
-import { ALLOWED, REPO, sha, STACK } from './helpers/merge-stack.js'
+import { ALLOWED, REPO, sha, STACK, stackReady } from './helpers/merge-stack.js'
 
 const check = vi.hoisted(() => ({ fn: vi.fn() }))
 vi.mock('../src/state/merge-check.js', () => ({
@@ -43,7 +43,7 @@ describe('merge-record and merge-stack refuse a repository outside an enforce sc
       ['state', 'merge-stack', '--pr', `${repo}#8`, '--always-human', 'clear, checker'],
       undefined,
       undefined,
-      { shepherdStack: stacks },
+      { shepherdStack: stacks, shepherdStatus: stackReady },
     )
 
   beforeEach(() => {

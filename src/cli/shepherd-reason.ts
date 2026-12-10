@@ -31,9 +31,12 @@ export function shepherdReason(answer: ReasonSource): string | undefined {
   const parts = [answer.log]
   if (stack !== undefined) {
     const place = `layer ${stack.position} of ${stack.size} in native stack #${stack.number}`
+    // Only the one-PR stack refusal by itself: any triage item next to it is work to do first.
     const handoff =
       answer.action === 'triage' &&
-      (answer.triage?.instructions ?? []).some((text) => STACK_ROUTING.test(text))
+      answer.triage !== undefined &&
+      triageSummary(answer.triage) === undefined &&
+      (answer.triage.instructions ?? []).some((text) => STACK_ROUTING.test(text))
     if (handoff) {
       // The one-PR stack guard fires only once everything else passed, so this is the signal the
       // loop reads: it starts with HANDOFF and is never written for any other answer.

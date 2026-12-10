@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StackLayer } from '../src/state/merge-stack.js'
 import { cleanupLoops, makeLoop, type Loop } from './helpers/loop.js'
-import { ALLOWED, layer, REPO, sha, STACK, WHO } from './helpers/merge-stack.js'
+import { ALLOWED, layer, REPO, sha, STACK, WHO, stackReady } from './helpers/merge-stack.js'
 
 const check = vi.hoisted(() => ({ fn: vi.fn() }))
 vi.mock('../src/state/merge-check.js', () => ({
@@ -27,6 +27,7 @@ describe('supervisor state merge-stack', () => {
   const reads: StackLayer[][] = []
   const run = async (extra: string[] = [], pr = `${REPO}#8`) =>
     await loop.cli(['state', 'merge-stack', '--pr', pr, ...WHO, ...extra], undefined, undefined, {
+      shepherdStatus: stackReady,
       shepherdStack: async () => ({ repository: REPO, layers: reads.shift() ?? STACK() }),
     })
 
@@ -160,7 +161,8 @@ describe('supervisor state merge-stack', () => {
 
   it('reads the stack through the default pr-shepherd read when none is given', async () => {
     dflt.fn.mockResolvedValue({ repository: REPO, layers: [layer(7, 1)] })
-    const done = await loop.cli(['state', 'merge-stack', '--pr', `${REPO}#7`, ...WHO])
+    const args = ['state', 'merge-stack', '--pr', `${REPO}#7`, ...WHO]
+    const done = await loop.cli(args, undefined, undefined, { shepherdStatus: stackReady })
     expect(done.code).toBe(0)
     expect(dflt.fn).toHaveBeenCalledWith(`${REPO}#7`, process.cwd())
   })

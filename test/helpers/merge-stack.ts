@@ -45,3 +45,6 @@ export const ALLOWED = {
   },
 }
 export const WHO = ['--reviewer', 'reviewer', '--always-human', 'clear, checker']
+
+/** pr-shepherd's read-only answer for a layer that is still ready, as merge-stack asks at the final read. */
+export const stackReady = async () => ({ action: 'cancel', stackReady: true as const })
