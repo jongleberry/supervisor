@@ -46,7 +46,7 @@ describe('a capped scan stays incomplete until the gap ages out', () => {
     const later = await again(
       first.dir,
       { main: runs(20, 5000, 'success', 60_000) },
-      new Date('2026-12-30T00:00:00Z'),
+      new Date('2027-02-01T00:00:00Z'),
     )
     expect(later.scan.truncated).toBe(false)
   })
@@ -56,14 +56,18 @@ describe('the gap outlives a run that completes after its boundary', () => {
   it('stays open until 30 days of re-runs plus the retention window have passed', async () => {
     const first = await scanned({ main: runs(1005, 5000, 'success', 60_000) })
     const small = { main: runs(20, 5000, 'success', 60_000) }
-    // The boundary is about 2026-10-31T07:20Z, so the gap clears after about 2026-12-14.
+    // The boundary is about 2026-10-31T07:20Z. A retry requested up to 30 days later can run for
+    // up to 35 more days, and its completion stays in retention for 14: the gap clears after 79
+    // days, about 2027-01-18T07:20Z.
     const open = await again(first.dir, small, new Date('2026-11-20T00:00:00Z'))
     expect(open.scan.truncated).toBe(true)
-    // About 35 days after the boundary: past twice the retention window, before 30 + 14 days.
-    const late = await again(first.dir, small, new Date('2026-12-05T12:00:00Z'))
+    // About 50 days after the boundary: past 30 + 14, still before 79.
+    const late = await again(first.dir, small, new Date('2026-12-20T00:00:00Z'))
     expect(late.scan.truncated).toBe(true)
-    const cleared = await again(first.dir, small, new Date('2026-12-20T00:00:00Z'))
-    expect(cleared.scan.truncated).toBe(false)
+    const justBefore = await again(first.dir, small, new Date('2027-01-18T00:00:00Z'))
+    expect(justBefore.scan.truncated).toBe(true)
+    const justAfter = await again(first.dir, small, new Date('2027-01-19T00:00:00Z'))
+    expect(justAfter.scan.truncated).toBe(false)
   })
 })
 

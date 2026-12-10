@@ -15,6 +15,8 @@ import { coreRemaining, defaultBranch, listRuns, readAttemptJobs, type ListedRun
 const OVERLAP_MS = 6 * 3_600_000
 /** GitHub allows a re-run of a workflow run this many days after the run. */
 const RERUN_LIMIT_DAYS = 30
+/** GitHub cancels a workflow run after this many days, waiting and approval time included. */
+const RUN_LIMIT_DAYS = 35
 /** Job reads in one scan; what is left waits for the next one. */
 export const MAX_JOB_READS = 100
 /** Scanned run attempts remembered per repository; the oldest are forgotten first. */
@@ -117,11 +119,12 @@ export async function scanRepository(
   // Runs older than the oldest one a full last page reached were left out. That gap stays open,
   // and the answer incomplete, until no omitted run can still be inside the retention window: a
   // later scan that only re-lists the overlap does not read it. Retention is measured by
-  // completion, and a run created before the boundary can be re-run for up to 30 days after it,
-  // then stay in retention for the retention window, so the boundary must be older than both.
-  const cutoff = new Date(
-    now.getTime() - (RERUN_LIMIT_DAYS + options.retentionDays) * 86_400_000,
-  ).toISOString()
+  // completion, and a run created before the boundary can be re-run up to RERUN_LIMIT_DAYS after
+  // it, that retry can run up to RUN_LIMIT_DAYS (whether GitHub counts it from the retry or from
+  // the original run, this is an upper bound), and its completion then stays in retention for the
+  // retention window. The boundary must be older than all three.
+  const days = RERUN_LIMIT_DAYS + RUN_LIMIT_DAYS + options.retentionDays
+  const cutoff = new Date(now.getTime() - days * 86_400_000).toISOString()
   const omitted = sources
     .filter((source) => source.more)
     .map((source) => source.runs.map((item) => item.createdAt).sort()[0] ?? second(now))
