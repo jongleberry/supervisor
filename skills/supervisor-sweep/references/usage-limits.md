@@ -16,7 +16,7 @@ launched, so it is checked again before each launch in a fan-out.
 ## When subagents stop on a usage limit
 
 1. Stop spawning or retrying subagents while the account is exhausted.
-2. Release the sweep claim (`supervisor state remove sweep`, except on `--dry-run`) and clean up
+2. Release the sweep claim (`supervisor state sweep-release --id <id>`, except on `--dry-run`) and clean up
    temporary local files, including any Phase E snapshot and partitions (see
    [What to release and what to keep](#what-to-release-and-what-to-keep) below), before waiting, so
    the sweep is never claimed while it waits and no private snapshot remains on disk.
@@ -29,10 +29,10 @@ launched, so it is checked again before each launch in a fan-out.
 
 ## What to release and what to keep
 
-- **Release the sweep claim** with `supervisor state remove sweep`, never
+- **Release the sweep claim** with `supervisor state sweep-release --id <id>`, never
   `supervisor state sweep-done`. `sweep-done` sets `lastSweepAt` to now, which makes the loop skip
-  the next fallback sweep until the fallback interval elapses; `remove sweep` releases only the
-  claim so the sweep can resume or rerun as soon as quota resets. On `--dry-run`, no claim was
+  the next fallback sweep until the fallback interval elapses; `sweep-release` releases only the
+  claim, and only while `<id>` still holds it, so the sweep can resume or rerun as soon as quota resets. On `--dry-run`, no claim was
   written, so skip this step.
 - **Clean up temporary local files** left by an interrupted phase — in particular, remove any local
   snapshot and partitions created by [Phase E](journal-distill.md) before stopping.
@@ -62,8 +62,8 @@ Before continuing after the reset:
    - **Resume the stopped subagents** when the harness supports resuming them, the session is still
      alive, and the wait was short enough that earlier listings are still current. Let them finish
      their phases, continue through the remaining phases, and finish Phase H with
-     the same completion the original run would have used: `supervisor state sweep-done --phases
-     <letters>` for a resumed `--phase` run, plain `supervisor state sweep-done` for a resumed full or
+     the same completion the original run would have used: `supervisor state sweep-done --id <id> --phases
+     <letters>` for a resumed `--phase` run, plain `supervisor state sweep-done --id <id>` for a resumed full or
      fallback sweep. Before acting on or merging any PR listed before the wait, still
      re-read its current head per the [reviewed-head](../SKILL.md#rules-for-every-phase) rule.
      Exception: if [Phase E](journal-distill.md) was interrupted, its local snapshot and partitions

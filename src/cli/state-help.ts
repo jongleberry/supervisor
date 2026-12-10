@@ -33,8 +33,14 @@ Subcommands:
                                           claim is newer than the limit (default 120 minutes), and
                                           ${STOPPED_EXIT} while the stop switch is set; --phases records the
                                           phases this job runs in the claim
-  sweep-done [--phases <A,G2,...>]        Release the sweep claim and set lastSweepAt to now, or with
-                                          --phases only lastPhaseRunAt for those phases
+  sweep-done --id <id> [--phases <A,G2,...>]
+                                          Release the sweep claim and set lastSweepAt to now, or with
+                                          --phases only lastPhaseRunAt for those phases. The claim is
+                                          released only while <id> holds it; if a newer sweep took it
+                                          over, it stays and the output says "taken-over". Without
+                                          --id the claim is released unchecked, with a warning
+  sweep-release --id <id>                 Release the claim of an interrupted sweep, only while <id>
+                                          holds it; no last-run time moves
   merge-record --pr <owner/repo#N> --head <sha> --review <text> --always-human <text>
                [--classifiers <file>]
                                           Record one autonomous merge before it is made. It runs

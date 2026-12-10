@@ -4,6 +4,16 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-09: sweep claim release checks its owner (not re-measured)
+
+No run. `supervisor state sweep-done` takes `--id` and clears the sweep claim only while that id holds
+it, and the new `supervisor state sweep-release --id` replaces `remove sweep` for an interrupted
+sweep. `supervisor-sweep`, `supervisor-loop` and the usage-limits reference pass `--id` to both. No
+sweep replay case finishes or releases a claim (the fixtures run a dry-run sweep, which claims
+nothing), so no row in `EVALS.md` changes and no case was re-measured. `MIN_CLI_VERSION` and the
+skills' minimum are now 0.5.24, the release that ships these commands; the stand-ins answer the
+synthetic `9.9.9`, so no fixture changes.
+
 ## 2026-12-08: per-phase schedules and update-check acknowledgement (not re-measured)
 
 No run. `phaseSchedules` lets a sweep phase run on its own recurring job. `supervisor-loop` and
