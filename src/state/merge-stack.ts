@@ -26,6 +26,8 @@ export interface StackLayer {
   stackBase: string
   /** pr-shepherd verified a current READY receipt for this head. */
   readyReceipt: boolean
+  /** The transport or transports the receipt was looked for over, for the refusal's account. */
+  receiptRead: string
   /** The layer is in the merge queue now. */
   inMergeQueue: boolean
   /** The layer carries a merge-queue removal that no one-PR session has acknowledged. */

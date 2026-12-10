@@ -16,6 +16,7 @@ export const layer = (
   stack: 3,
   stackBase: 'main',
   readyReceipt: true,
+  receiptRead: 'graphql',
   inMergeQueue: false,
   queueRemoval: false,
   ...extra,

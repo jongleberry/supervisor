@@ -15,7 +15,7 @@ export function stackLayerHold(layer: StackLayer): string | undefined {
     return 'it was removed from the merge queue and the removal is not acknowledged; run a normal pr-shepherd pass on it first'
   }
   if (!layer.readyReceipt) {
-    return 'pr-shepherd holds no current READY receipt for it (a review or check changed since its last pass); run a normal non-merge pr-shepherd pass on it first'
+    return `pr-shepherd holds no current READY receipt for it, looked for over ${layer.receiptRead} (a review or check changed since its last pass, or the pass ran over another transport); run a normal non-merge pr-shepherd pass on it first, over that transport`
   }
   return undefined
 }
