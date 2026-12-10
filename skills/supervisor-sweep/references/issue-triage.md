@@ -51,8 +51,9 @@ sorted.
   immediately before the PATCH (`gh api repos/<owner>/<repo>/milestones/<number>`) and skip it,
   with no close, unless `open_issues` is still 0 and `updated_at` is unchanged. After the PATCH, read
   it once more: report `milestone closed` only when `state` is `closed` and `open_issues` is 0. If
-  `open_issues` is above 0, work appeared during the close: report a conflict naming the milestone
-  and leave it for its owner (never reopen it yourself). If the PATCH fails or the read says anything
+  `open_issues` is above 0, work appeared during the close: report a conflict in the summary naming
+  the repository (`<owner>/<repo>`), the milestone, and the open issues or PRs that slipped in (list
+  the milestone's open items), and leave it for its owner (never reopen it yourself). If the PATCH fails or the read says anything
   else, report an error (or `unverified` when the read itself failed), not a close.
   In a `report` scope or on `--dry-run`, close nothing and list each qualifying milestone as
   `would close`.

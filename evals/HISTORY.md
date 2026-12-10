@@ -22,7 +22,7 @@ No run. `supervisor-sweep` Phase D (`references/issue-triage.md`, `SKILL.md`) cl
 with no open issue or PR, at least one closed item, no future due date and no change in the last 24
 hours, at most one per repository per sweep (#311). It rereads the milestone immediately before the
 PATCH, reads it back and reports `milestone closed` only when it is closed with no open work (else a
-conflict, error or `unverified`); rows carry the repository; a `report` scope or `--dry-run` lists
+conflict naming the repository, milestone and open items that slipped in, error or `unverified`); rows carry the repository; a `report` scope or `--dry-run` lists
 `would close` and closes nothing. `docs/claims-and-taxonomy.md` and `docs/maintenance.md` say the
 sweep closes eligible milestones. The user confirmed these defaults on 2026-12-10. The Phase D replay
 fixture has no eligible milestone and no case reads this rule, so no row was re-measured; the cases
