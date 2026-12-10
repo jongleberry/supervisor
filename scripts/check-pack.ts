@@ -10,6 +10,7 @@ const REQUIRED_FILES = [
   'schemas/state.json',
   'agents/supervisor-classifier.md',
   'skills/supervisor-classify/SKILL.md',
+  'skills/supervisor-classify/references/classifier.md',
   'skills/supervisor-loop/SKILL.md',
   'skills/supervisor-loop/references/config.md',
   'skills/supervisor-merge-check/SKILL.md',

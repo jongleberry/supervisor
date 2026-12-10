@@ -3,9 +3,10 @@
     {
       "name": "supervisor-classify",
       "files": [
-        "SKILL.md"
+        "SKILL.md",
+        "references/classifier.md"
       ],
-      "version": "2a055a3367545a04"
+      "version": "121273bfc4aa1864"
     },
     {
       "name": "supervisor-loop",
@@ -31,7 +32,7 @@
       "files": [
         "SKILL.md"
       ],
-      "version": "5f47c1e4df6f477c"
+      "version": "c8d786fe8c5e0ba5"
     },
     {
       "name": "supervisor-pr",
