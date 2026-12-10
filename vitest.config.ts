@@ -26,6 +26,7 @@ function usableCpus(): number {
 export default defineConfig({
   test: {
     maxWorkers: usableCpus(),
+    setupFiles: ['./test/setup-home.ts'],
     exclude: [...configDefaults.exclude, 'dist/**'],
     coverage: {
       provider: 'v8',

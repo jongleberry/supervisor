@@ -1,0 +1,133 @@
+import type { PullCheckResult } from '../policy/pull-check.js'
+import type { ClassifierResult, FileEvaluation, NextStep } from '../policy/types.js'
+import { dumps, type Json } from '../state/json.js'
+
+/** Which command ran the check. */
+export type LogSource = 'policy-check' | 'merge-record' | 'merge-stack'
+
+/**
+ * merge: the next step is merge. blocked: a blocker (a draft, a closed pull request, a diff hit)
+ * forced it to a person. person: the policy needs a person, such as an unmet seat a person can fill.
+ * pending: nobody is needed yet (run pr-shepherd, request a review, collect classifiers) or only a
+ * shadow rule would merge it.
+ */
+export type Outcome = 'merge' | 'person' | 'blocked' | 'pending'
+export const OUTCOMES: readonly Outcome[] = ['merge', 'person', 'blocked', 'pending']
+
+const REASON_MAX = 500
+
+export interface LogRule {
+  purpose: string
+  sourceFile: string
+  /** The override that applied, counted from 0; null when the rule's own verdict stood. */
+  overrideIndex: number | null
+  /** The override a missing classifier result stopped the rule at, counted from 1. */
+  stoppedAtOverride?: number
+  /** The classifier results missing for that override or for the rule's own `if`. */
+  missingClassifiers?: string[]
+}
+
+export interface LogEntry {
+  at: string
+  source: LogSource
+  /** owner/repo#N */
+  pr: string
+  head: string
+  outcome: Outcome
+  nextStep: NextStep
+  /** What the policy alone said, before pr-shepherd and the blockers. */
+  policyAction: NextStep['action']
+  rules: LogRule[]
+  classifiers: Record<string, ClassifierResult>
+  clearedHits: Array<{ key: string; rule: string; file: string; line?: number; reason?: string }>
+  seats: Array<{ count: number; from: string[]; filledBy: string[]; remaining: number }>
+  blockers: string[]
+  authorOnlyWarnings: string[]
+  uncoveredFiles: string[]
+  readiness: { action: string; ready: boolean; summary?: string }
+  /** Set by merge-record and merge-stack: whether this head's merge record was written. */
+  recorded?: boolean
+}
+
+export function outcomeOf(check: PullCheckResult): Outcome {
+  const { action } = check.nextStep
+  if (action === 'merge') return 'merge'
+  if (check.blockers.length > 0) return 'blocked'
+  return action === 'escalate' ? 'person' : 'pending'
+}
+
+const clip = (text: string): string =>
+  text.length > REASON_MAX ? `${text.slice(0, REASON_MAX)}...` : text
+
+function rulesOf(files: FileEvaluation[]): LogRule[] {
+  const rules = new Map<string, LogRule>()
+  const add = (rule: LogRule): void => {
+    rules.set(dumps(rule as unknown as Json), rule)
+  }
+  for (const file of files) {
+    for (const { purpose, sourceFile, overrideIndex, stoppedAt } of file.rules) {
+      add({
+        purpose,
+        sourceFile,
+        overrideIndex,
+        ...(stoppedAt
+          ? { stoppedAtOverride: stoppedAt.override, missingClassifiers: stoppedAt.missing }
+          : {}),
+      })
+    }
+    for (const { purpose, sourceFile, missing } of file.ifNotRead ?? []) {
+      add({ purpose, sourceFile, overrideIndex: null, missingClassifiers: missing })
+    }
+  }
+  return [...rules.values()]
+}
+
+function classifiersOf(results: Record<string, ClassifierResult>): LogEntry['classifiers'] {
+  const kept: LogEntry['classifiers'] = {}
+  for (const [name, result] of Object.entries(results)) {
+    kept[name] = { ...result, ...(result.reason ? { reason: clip(result.reason) } : {}) }
+  }
+  return kept
+}
+
+/** The entry for one check of one pull request at one head; no more than the check itself holds. */
+export function buildEntry(
+  check: PullCheckResult,
+  source: LogSource,
+  at: string,
+  recorded?: boolean,
+): LogEntry {
+  const seats = new Map<string, LogEntry['seats'][number]>()
+  for (const { count, from, filledBy, remaining } of check.seats) {
+    seats.set(dumps([count, from]), { count, from, filledBy, remaining })
+  }
+  const { readiness } = check
+  return {
+    at,
+    source,
+    pr: `${check.pull.repository}#${check.pull.number}`,
+    head: check.pull.head,
+    outcome: outcomeOf(check),
+    nextStep: check.nextStep,
+    policyAction: check.policyNextStep.action,
+    rules: rulesOf(check.files),
+    classifiers: classifiersOf(check.classifiers),
+    clearedHits: check.clearedHits.map(({ key, rule, file, line, reason }) => ({
+      key,
+      rule,
+      file,
+      ...(line === undefined ? {} : { line }),
+      ...(reason ? { reason: clip(reason) } : {}),
+    })),
+    seats: [...seats.values()],
+    blockers: check.blockers,
+    authorOnlyWarnings: check.authorOnlyWarnings,
+    uncoveredFiles: check.uncoveredFiles,
+    readiness: {
+      action: readiness.action,
+      ready: readiness.ready,
+      ...(readiness.summary ? { summary: clip(readiness.summary) } : {}),
+    },
+    ...(recorded === undefined ? {} : { recorded }),
+  }
+}

@@ -45,7 +45,10 @@ escalate it; never work around the prompt.
      code runs it for you). Merge through the [one merge chain](#one-merge-chain).
    - `escalate` or `shadow`: do not merge. Take the PR to the person with `nextStep.reason` (or the
      rule in `nextStep.rules` for `shadow`). When `policyNextStep.action` is `merge` but `nextStep`
-     is not, a blocker or pr-shepherd holds the PR, not the policy: report that reason.
+     is not, a blocker or pr-shepherd holds the PR, not the policy: report that reason. The check
+     already logged why (rules, overrides, classifier answers, seats, blockers) as one line of the
+     decision log: when you tell the person, point at it with
+     `supervisor policy log --pr <owner>/<repo>#<N>` instead of re-deriving the reason.
 4. **`authorOnlyWarnings` is not empty:** do not merge, whatever the step says. Escalate with the
    warning.
 

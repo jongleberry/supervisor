@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util'
 import { need, REPOSITORY, TEXT, UsageError, type StateContext } from './context.js'
 import { dumps, get, isObject, type JsonObject } from './json.js'
 import { PULL_REF } from './late-review.js'
+import { logCheck, warnOnStderr } from '../policylog/store.js'
 import { checkedForRecord, refuse } from './merge-check.js'
 import { refuseOutsideEnforce } from './merge-scope.js'
 import { refuseWhenStopped } from './stop.js'
@@ -52,12 +53,18 @@ export async function mergeRecord(args: string[], ctx: StateContext): Promise<nu
     review,
     alwaysHuman,
   }
-  await withStateLock(ctx.dir, async () => {
-    await refuseWhenStopped(ctx.dir, command)
-    const state = await loadState(ctx.dir)
-    arrayField(state, 'mergeRecords').push(record)
-    await saveState(ctx.dir, state)
-  })
+  let recorded = false
+  try {
+    await withStateLock(ctx.dir, async () => {
+      await refuseWhenStopped(ctx.dir, command)
+      const state = await loadState(ctx.dir)
+      arrayField(state, 'mergeRecords').push(record)
+      await saveState(ctx.dir, state)
+    })
+    recorded = true
+  } finally {
+    await logCheck(ctx.dir, allowed.check, 'merge-record', ctx.now(), warnOnStderr, recorded)
+  }
   ctx.print(record)
   return 0
 }

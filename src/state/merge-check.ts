@@ -6,6 +6,7 @@ import type { StateContext } from './context.js'
 import { dumps, type Json } from './json.js'
 import { PULL_REF } from './late-review.js'
 import { StateError } from './store.js'
+import { logCheck, warnOnStderr } from '../policylog/store.js'
 
 export function refuse(message: string): never {
   throw new StateError(`merge-record: ${message}`)
@@ -84,6 +85,7 @@ export async function checkedForRecord(
   classifiers: string | undefined,
   ctx: StateContext,
   reviewerOverride?: string,
+  source: 'merge-record' | 'merge-stack' = 'merge-record',
 ) {
   const [, owner, repo, number] = PULL_REF.exec(pr)!
   const given = await fileClassifiers(classifiers, head)
@@ -97,10 +99,17 @@ export async function checkedForRecord(
     reviewer,
   )
   samePull(check, pr, head)
-  allows(check)
   const rules = appliedRules(check)
-  if (rules.length === 0) {
-    refuse('the check names no rule that allowed the merge')
+  try {
+    allows(check)
+    if (rules.length === 0) {
+      refuse('the check names no rule that allowed the merge')
+    }
+  } catch (error) {
+    // The check refused: nothing will be recorded, so log it now. An allowed check is logged by the
+    // caller once it knows whether the record was written.
+    await logCheck(ctx.dir, check, source, ctx.now(), warnOnStderr, false)
+    throw error
   }
   const seats = check.seats.map(({ count, from, filledBy }) => ({ count, from, filledBy }))
   const readiness = { ready: true, action: check.readiness.action }
@@ -111,5 +120,8 @@ export async function checkedForRecord(
     clearedHits,
     seats,
     readiness,
-  } as unknown as Record<'rules' | 'classifiers' | 'clearedHits' | 'seats' | 'readiness', Json>
+    check,
+  } as unknown as Record<'rules' | 'classifiers' | 'clearedHits' | 'seats' | 'readiness', Json> & {
+    check: PullCheckResult
+  }
 }

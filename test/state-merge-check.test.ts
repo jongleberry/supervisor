@@ -1,18 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { pullCheckResult } from '../src/cli/policy-check.js'
 import type { StateContext } from '../src/state/context.js'
+import { logCheck } from '../src/policylog/store.js'
 import { checkedForRecord } from '../src/state/merge-check.js'
 
 vi.mock('../src/cli/policy-check.js', () => ({
   pullCheckResult: vi.fn(),
   readClassifiers: vi.fn(async () => ({ results: {} })),
 }))
+vi.mock('../src/policylog/store.js', () => ({ logCheck: vi.fn(), warnOnStderr: vi.fn() }))
 vi.mock('../src/config/policy.js', () => ({ reviewerFromConfig: vi.fn(async () => undefined) }))
 
 const HEAD = 'a'.repeat(40)
 const PR = 'example-org/example-repo#7'
 const rule = { purpose: 'Docs merge', sourceFile: 'approvals.yml' }
-const ctx = { env: {}, run: vi.fn(), shepherdStatus: vi.fn() } as unknown as StateContext
+const ctx = {
+  dir: '/state',
+  now: () => '2026-01-02T03:04:05Z',
+  env: {},
+  run: vi.fn(),
+  shepherdStatus: vi.fn(),
+} as unknown as StateContext
 
 /** A check result that allows the merge, with `changes` laid over it. */
 function allowed(changes: Record<string, unknown> = {}) {
@@ -46,9 +54,11 @@ describe('checkedForRecord', () => {
   })
 
   it('keeps each rule once and the seats, and checks the pull request from the config alone', async () => {
-    vi.mocked(pullCheckResult).mockResolvedValue(allowed() as never)
+    const result = allowed()
+    vi.mocked(pullCheckResult).mockResolvedValue(result as never)
     const kept = await checkedForRecord(PR, HEAD, '/c.json', ctx)
     expect(kept).toEqual({
+      check: result,
       rules: [rule],
       classifiers: {},
       seats: [{ count: 1, from: ['humans'], filledBy: ['someone'] }],
@@ -83,7 +93,22 @@ describe('checkedForRecord', () => {
       [{ files: [{ file: 'a', rules: [] }] }, 'names no rule that allowed the merge'],
     ]
     for (const [changes, message] of cases) {
+      vi.mocked(logCheck).mockClear()
       expect(await refusal(changes)).toContain(message)
+      // A refusal of the head's allowance is logged as not recorded; a check of another pull
+      // request or head is not this pull request's decision and is not.
+      const logged = vi.mocked(logCheck).mock.calls
+      expect(logged.length).toBe(message.includes('not --') ? 0 : 1)
+      if (logged.length > 0) {
+        expect(logged[0]).toEqual([
+          '/state',
+          expect.anything(),
+          'merge-record',
+          '2026-01-02T03:04:05Z',
+          expect.any(Function),
+          false,
+        ])
+      }
     }
   })
 })
