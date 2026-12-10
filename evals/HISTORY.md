@@ -36,7 +36,8 @@ fixture has no eligible milestone and no case reads this rule, so no row was re-
 
 No run. `supervisor-loop`'s ready-and-merge reference said `merge-stack --classifiers <dir>` holds
 `<layer number>.json`; the code reads `<PR number>.json`, and the text now says so. It also notes
-that `merge-stack` no longer meets pr-shepherd's one-PR stack-layer hold. No case reads either
+that `merge-stack` no longer meets pr-shepherd's one-PR stack-layer hold, and that CLI 0.5.26 and
+older still refuse every native stack (the reference tells the agent to upgrade first). No case reads either
 passage, so no row in `EVALS.md` changes and no case was re-measured. `MIN_CLI_VERSION` and the
 skills' minimum are unchanged; the `merge-stack` behavior needs the CLI release that carries this
 change.

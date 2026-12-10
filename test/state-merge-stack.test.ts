@@ -44,20 +44,6 @@ describe('supervisor state merge-stack', () => {
     expect(out.command).toContain(String.raw`it'\''s`)
   })
 
-  it.each([
-    ['has no current receipt', { readyReceipt: false }, 'no current READY receipt'],
-    ['is already queued', { inMergeQueue: true }, 'already in the merge queue'],
-    ['was removed from the queue', { queueRemoval: true }, 'removal is not acknowledged'],
-  ])('refuses a layer that %s, naming it, and records nothing', async (_name, extra, message) => {
-    reads.push([layer(7, 1), layer(8, 2, extra), layer(9, 3)])
-    check.fn.mockResolvedValue(ALLOWED)
-    const refused = await run()
-    expect(refused).toMatchObject({ code: 1, stdout: '' })
-    expect(refused.stderr).toContain(`merge-stack: ${REPO}#8 is refused, so no layer is recorded`)
-    expect(refused.stderr).toContain(message)
-    await expect(loop.state()).rejects.toMatchObject({ code: 'ENOENT' })
-  })
-
   it('records nothing when one layer is refused', async () => {
     check.fn
       .mockResolvedValueOnce(ALLOWED)

@@ -7,6 +7,7 @@ export interface ReasonSource {
   log?: string
   mergeRequirements?: { stack?: { number: number; size: number; position: number } }
   triage?: TriageItems & { instructions?: string[] }
+  escalate?: { suggestion?: string }
 }
 
 const MAX_INSTRUCTION = 240
@@ -25,11 +26,15 @@ export function shepherdReason(answer: ReasonSource): string | undefined {
   const { stack } = answer.mergeRequirements ?? {}
   const parts = [answer.log]
   if (stack !== undefined) {
-    const command = `supervisor state merge-stack --pr ${answer.repo}#${answer.pr}`
+    const command = `supervisor state merge-stack --pr ${answer.repo}#${answer.pr} --always-human '<text>'`
     parts.unshift(
       `layer ${stack.position} of ${stack.size} in native stack #${stack.number}: it merges with ` +
-        `its stack through \`${command}\` (pr-shepherd stack ... --merge-through), never a one-PR merge`,
+        `its stack through the supervisor's stack procedure (\`${command}\`), never a one-PR merge`,
     )
+  }
+  // A missing required check escalates with its names here, not in a log.
+  if (answer.escalate?.suggestion) {
+    parts.push(`pr-shepherd escalated: ${shorten(answer.escalate.suggestion)}`)
   }
   if (answer.triage) {
     parts.push(triageSummary(answer.triage))

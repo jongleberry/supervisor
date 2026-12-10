@@ -4,9 +4,11 @@ import type { ShepherdStack, StackLayer } from '../state/merge-stack.js'
 type Result = Awaited<ReturnType<ReturnType<typeof createPrShepherd>['stack']>>
 type Transport = 'rest' | 'graphql'
 
-/** The transport a stack read used: pr-shepherd marks only a REST read. */
+/** The transport a stack read used. A REST read is marked on the result, or, when REST was configured, on its rows. */
 const transportOf = (result: Result): Transport =>
-  result.transport === 'rest' ? 'rest' : 'graphql'
+  result.transport === 'rest' || result.prs.some((item) => item.transport === 'rest')
+    ? 'rest'
+    : 'graphql'
 
 function layersOf(result: Result, transport: Transport): StackLayer[] {
   return result.prs.flatMap((item) =>
@@ -25,6 +27,8 @@ function layersOf(result: Result, transport: Transport): StackLayer[] {
             readyReceipt: item.readyReceipt === true,
             inMergeQueue: item.isInMergeQueue === true,
             queueRemoval: item.queueRemoval !== undefined,
+            // A REST row omits queue membership and removal, so only GraphQL knows them.
+            queueKnown: transport === 'graphql',
             receiptRead: transport,
           },
         ],
@@ -55,6 +59,7 @@ function combine(first: StackLayer[], second: StackLayer[], other: Transport): S
       readyReceipt: layer.readyReceipt || match.readyReceipt,
       inMergeQueue: layer.inMergeQueue || match.inMergeQueue,
       queueRemoval: layer.queueRemoval || match.queueRemoval,
+      queueKnown: layer.queueKnown || match.queueKnown,
       receiptRead: `${layer.receiptRead} and ${other}`,
     }
   })
@@ -76,7 +81,9 @@ export const shepherdStack: ShepherdStack = async (pull, cwd) => {
   const first = await read()
   const used = transportOf(first)
   const layers = layersOf(first, used)
-  if (!layers.some((layer) => layer.state === 'OPEN' && !layer.readyReceipt)) {
+  const unproven = (layer: StackLayer) =>
+    layer.state === 'OPEN' && (!layer.readyReceipt || !layer.queueKnown)
+  if (!layers.some(unproven)) {
     return { repository: first.repo, layers }
   }
   const other: Transport = used === 'rest' ? 'graphql' : 'rest'

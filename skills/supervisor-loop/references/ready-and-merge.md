@@ -210,6 +210,10 @@ Who may change the GitHub merge queue:
 The `pr-shepherd` skill owns stack mechanics, ordering, and the merge commands. These rules are the
 supervisor's own:
 
+- **Needs a newer CLI than 0.5.26.** CLI 0.5.26 and older run the one-PR check on each stack
+  layer, which pr-shepherd always holds, so `merge-stack` refuses every native stack there. On
+  one of those, upgrade the CLI first; until then leave the stack for a person and report why, and
+  do not merge it another way.
 - **Merge only through `merge-stack`.** Never run `gh stack merge`, `pr-shepherd stack --merge`,
   `--merge-ready` or `--merge-through` as the merge: none of them pins the heads the merge
   record checked. Once every layer is ready and passes step 5, run

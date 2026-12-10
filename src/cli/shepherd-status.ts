@@ -41,6 +41,7 @@ function reasonSource(result: Awaited<ReturnType<ReturnType<typeof createPrSheph
     repo: result.repo,
     ...('log' in result ? { log: result.log } : {}),
     ...('triage' in result ? { triage: result.triage } : {}),
+    ...('escalate' in result ? { escalate: result.escalate } : {}),
     ...(result.mergeRequirements ? { mergeRequirements: result.mergeRequirements } : {}),
   }
 }

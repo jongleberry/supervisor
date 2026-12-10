@@ -31,7 +31,8 @@ describe('the pr-shepherd status of a native stack layer', () => {
     expect(answer.action).toBe('triage')
     expect(answer.log).toContain('layer 1 of 3 in native stack #3')
     expect(answer.log).toContain('supervisor state merge-stack --pr example-org/example-repo#7')
-    expect(answer.log).toContain('--merge-through')
+    expect(answer.log).toContain("--always-human '<text>'")
+    expect(answer.log).not.toContain('--merge-through')
     expect(answer.log).not.toContain('instructions')
     expect(calls.status.at(-1)).toMatchObject({ merge: true })
   })
@@ -82,6 +83,24 @@ describe('the pr-shepherd status of a native stack layer', () => {
     answers.next = { ...base, action: 'wait', log: 'WAIT: ci', mergeRequirements: { stack } }
     const answer = await shepherdStatus(PULL, '.', { stackMerge: true })
     expect(answer.log).toContain('WAIT: ci')
+  })
+})
+
+describe('the reason of an escalation', () => {
+  it('carries what pr-shepherd suggests, such as the checks that never reported', async () => {
+    answers.next = {
+      ...base,
+      action: 'escalate',
+      escalate: { suggestion: 'Required checks never reported: build, lint' },
+    }
+    const answer = await shepherdStatus(PULL, '.')
+    expect(answer.action).toBe('escalate')
+    expect(answer.log).toBe('pr-shepherd escalated: Required checks never reported: build, lint')
+  })
+
+  it('has no reason for an escalation without a suggestion', async () => {
+    answers.next = { ...base, action: 'escalate', escalate: {} }
+    expect((await shepherdStatus(PULL, '.')).log).toBeUndefined()
   })
 })
 

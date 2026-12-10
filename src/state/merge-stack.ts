@@ -28,6 +28,8 @@ export interface StackLayer {
   readyReceipt: boolean
   /** The transport or transports the receipt was looked for over, for the refusal's account. */
   receiptRead: string
+  /** Queue membership and removal were read from a source that has them (GraphQL, not REST). */
+  queueKnown: boolean
   /** The layer is in the merge queue now. */
   inMergeQueue: boolean
   /** The layer carries a merge-queue removal that no one-PR session has acknowledged. */
@@ -143,10 +145,20 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
     // A review dismissed since the first read must not be recorded: read the approvals again.
     await approvedReviews(repository, layers, reviewer, ctx)
     // Last await before persisting: the stack must still be the one whose approvals were just read.
-    if (shape((await openLayers(pr, ctx)).all) !== shape(all)) {
+    const final = await openLayers(pr, ctx)
+    if (shape(final.all) !== shape(all)) {
       refuse(
         'the stack changed (a layer added, removed or pushed) during the check; nothing recorded',
       )
+    }
+    // Readiness can change without a push (a dequeue, a CI rerun): hold on what the final read says.
+    for (const layer of final.layers) {
+      const hold = stackLayerHold(layer)
+      if (hold !== undefined) {
+        refuse(
+          `${repository}#${layer.pr} is held at the final read, so no layer is recorded: ${hold}`,
+        )
+      }
     }
     await withStateLock(ctx.dir, async () => {
       await refuseWhenStopped(ctx.dir, command)
