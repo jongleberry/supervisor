@@ -3,6 +3,7 @@ import type { RunProcess } from '../state/process.js'
 import { pullReviews } from './classify-gh.js'
 import { mapFinalReview } from './code-review.js'
 import { accountName, commitSha, count, FactsError, ghObjects, text } from './facts-gh.js'
+import { COMMITS_JQ, commitAuthors } from './facts-authors.js'
 import { readDiffFindings } from './facts-diff.js'
 import { collectReadiness, type Readiness, type ShepherdStatus } from './facts-readiness.js'
 import { collectTeams } from './facts-teams.js'
@@ -20,7 +21,6 @@ const PULL_JQ =
 /** The closing read: the head, and whether the repository was archived while facts were read. */
 const AFTER_JQ = '{head: .head.sha, archived: .base.repo.archived}'
 const FILES_JQ = '.[] | {filename, previous: .previous_filename, status}'
-const COMMITS_JQ = '.[] | {sha, author: (.author | {login, type})}'
 /** Bodies are read only to map a final review, which needs the marker in one. */
 const REVIEWS_JQ = '.[] | {user: (.user | {login, type}), state, commit: .commit_id}'
 const REVIEWS_WITH_BODY_JQ =
@@ -131,18 +131,10 @@ export async function collectPullFacts(
   if (commits.length !== commitCount) {
     throw new FactsError(`GitHub listed ${commits.length} of ${commitCount} commits`)
   }
-  const authors = new Set([openedBy])
-  let everyAuthorKnown = true
-  for (const commit of commits) {
-    const author = accountName(commit.author)
-    if (author !== undefined) {
-      authors.add(author)
-      continue
-    }
-    everyAuthorKnown = false
-    const sha = commitSha(commit.sha, 'commit SHA').slice(0, 12)
-    blockers.push(`Commit ${sha} has an author with no GitHub login`)
-  }
+  const fromCommits = commitAuthors(commits)
+  blockers.push(...fromCommits.blockers)
+  const authors = new Set([openedBy, ...fromCommits.authors])
+  const everyAuthorKnown = fromCommits.blockers.length === 0
   const reviewsJq = options.reviewer ? REVIEWS_WITH_BODY_JQ : REVIEWS_JQ
   const reviews = await ghObjects(run, `${endpoint}/reviews?per_page=100`, reviewsJq, true)
 
