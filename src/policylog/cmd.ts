@@ -3,15 +3,16 @@ import { loadConfig, requireStateDir } from '../config/load.js'
 import type { CliIo } from '../cli/run.js'
 import { OUTCOMES, type LogEntry, type Outcome } from './entry.js'
 import { formatEntry } from './format.js'
-import { readEntries } from './store.js'
+import { readAllEntries } from './store.js'
 
 export const LOG_HELP = `Usage:
   supervisor policy log [--since <iso>] [--repo <owner/repo>] [--pr <owner/repo#N>]
-                        [--outcome merge|person|blocked|pending] [--json]
+                        [--outcome merge|person|blocked|pending|held] [--json]
 
 Prints the merge-policy decision log, <stateDir>/policy-log.jsonl, oldest first: one entry for each
 policy check that ran against a real pull request (policy check, state merge-record, state
-merge-stack). It never reads GitHub. The log keeps the newest 1000 entries.
+merge-stack), and the stack layers merge-stack held, which <stateDir>/policy-holds.jsonl keeps apart.
+It never reads GitHub. Each file keeps the newest 1000 entries.
 
   --since <iso>     Only entries at or after this time.
   --repo <o/r>      Only this repository.
@@ -19,6 +20,8 @@ merge-stack). It never reads GitHub. The log keeps the newest 1000 entries.
   --outcome <o>     merge: the next step was merge. blocked: a blocker forced it to a person.
                     person: the policy needs a person. pending: nobody is needed yet (run
                     pr-shepherd, request a review, collect classifiers, or only a shadow rule).
+                    held: merge-stack held a stack layer on a stack readiness check (not a policy
+                    decision).
   --json            Print a JSON array of the entries.
 
 Exit codes: 0 printed (possibly nothing), 2 bad arguments or no stateDir in the config.
@@ -88,7 +91,7 @@ export async function runPolicyLog(args: string[], io: CliIo): Promise<number> {
   }
   let entries: LogEntry[]
   try {
-    entries = await readEntries(requireStateDir(await loadConfig(io.env, process.cwd())))
+    entries = await readAllEntries(requireStateDir(await loadConfig(io.env, process.cwd())))
   } catch (error) {
     io.stderr(`${(error as Error).message}\n`)
     return 2

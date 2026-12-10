@@ -34,9 +34,13 @@ export function formatEntry(entry: LogEntry): string {
   const lines = [
     `${entry.at} ${entry.outcome} ${entry.pr} ${entry.head} (${entry.source}${recorded})`,
   ]
-  const reason = 'reason' in nextStep && nextStep.reason ? `: ${nextStep.reason}` : ''
-  lines.push(`  next step: ${nextStep.action}${reason}`)
-  if (entry.policyAction !== nextStep.action) lines.push(`  policy alone: ${entry.policyAction}`)
+  if (nextStep === undefined) {
+    lines.push(`  held by a stack readiness check (not a policy decision): ${entry.hold}`)
+  } else {
+    const reason = 'reason' in nextStep && nextStep.reason ? `: ${nextStep.reason}` : ''
+    lines.push(`  next step: ${nextStep.action}${reason}`)
+    if (entry.policyAction !== nextStep.action) lines.push(`  policy alone: ${entry.policyAction}`)
+  }
   for (const rule of entry.rules) lines.push(`  rule: ${ruleText(rule)}`)
   for (const [name, result] of Object.entries(entry.classifiers)) {
     const why = result.reason ? `: ${result.reason}` : ''
@@ -54,7 +58,7 @@ export function formatEntry(entry: LogEntry): string {
       `  seat ${seat.count} from [${seat.from.join(', ')}]: ${filled}, ${seat.remaining} remaining`,
     )
   }
-  if (nextStep.action === 'collect_classifiers') {
+  if (nextStep?.action === 'collect_classifiers') {
     lines.push(`  waiting for classifier results: ${nextStep.missing.join(', ')}`)
   }
   if (entry.uncoveredFiles.length > 0) lines.push(`  uncovered: ${entry.uncoveredFiles.join(', ')}`)

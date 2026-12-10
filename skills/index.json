@@ -25,14 +25,14 @@
         "references/stop-switch.md",
         "references/unblocking.md"
       ],
-      "version": "f5a0ac0541df7923"
+      "version": "55f6df62a8e73247"
     },
     {
       "name": "supervisor-merge-check",
       "files": [
         "SKILL.md"
       ],
-      "version": "c8d786fe8c5e0ba5"
+      "version": "726b4c44e41e92d3"
     },
     {
       "name": "supervisor-pr",
@@ -55,7 +55,7 @@
         "references/scheduled-prompts.md",
         "references/usage-limits.md"
       ],
-      "version": "1483317fe0941873"
+      "version": "3a2d3f1acaebb657"
     },
     {
       "name": "supervisor-triage-prs",
@@ -65,7 +65,7 @@
         "references/feedback.md",
         "references/rubric.md"
       ],
-      "version": "5c5cf9c50fb716ec"
+      "version": "2b6aefe24864f30c"
     }
   ]
 }

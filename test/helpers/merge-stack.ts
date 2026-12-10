@@ -15,6 +15,11 @@ export const layer = (
   baseRefName: position === 1 ? 'main' : `branch-${pr - 1}`,
   stack: 3,
   stackBase: 'main',
+  readyReceipt: true,
+  receiptRead: 'graphql',
+  queueKnown: true,
+  inMergeQueue: false,
+  queueRemoval: false,
   ...extra,
 })
 export const STACK = () => [layer(7, 1), layer(8, 2), layer(9, 3)]
@@ -40,3 +45,6 @@ export const ALLOWED = {
   },
 }
 export const WHO = ['--reviewer', 'reviewer', '--always-human', 'clear, checker']
+
+/** pr-shepherd's read-only answer for a layer that is still ready, as merge-stack asks at the final read. */
+export const stackReady = async () => ({ action: 'cancel', stackReady: true as const })

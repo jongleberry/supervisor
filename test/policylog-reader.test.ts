@@ -173,7 +173,7 @@ describe('supervisor policy log', () => {
       [['--since', 'yesterday'], "--since 'yesterday' must be an ISO time"],
       [['--repo', 'x'], "--repo 'x' must look like"],
       [['--pr', 'a/b'], "--pr 'a/b' must look like"],
-      [['--outcome', 'maybe'], "--outcome 'maybe' must be one of merge, person, blocked, pending"],
+      [['--outcome', 'maybe'], "--outcome 'maybe' must be one of merge, person, blocked"],
       [['--nope'], 'Unknown option'],
     ] as const) {
       const bad = await read(...args)

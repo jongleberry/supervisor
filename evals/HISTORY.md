@@ -32,6 +32,28 @@ sweep closes eligible milestones. The user confirmed these defaults on 2026-12-1
 fixture has no eligible milestone and no case reads this rule, so no row was re-measured; the cases
 (eligible, ineligible, dry-run and report scope) are tracked in #341. No CLI change.
 
+## 2026-12-10: merge-stack classifier file name (not re-measured)
+
+No run. `supervisor-loop`'s ready-and-merge reference said `merge-stack --classifiers <dir>` holds
+`<layer number>.json`; the code reads `<PR number>.json`, and the text now says so. It also notes
+that `merge-stack` no longer meets pr-shepherd's one-PR stack-layer hold, and that CLI 0.5.26 and
+older still refuse every native stack (the reference tells the agent to leave it and say why). The stack
+section's "Gate every layer" bullet now counts a layer whose policy check answers `shepherd` with the
+stack-routing reason as passing step 5, so the stack reaches `merge-stack` (the cue is the policy check's structured `stackHandoff` field, set only for pr-shepherd's one-PR stack refusal alone, never read from reason text, so a CI check named like the old text cannot trigger it; `supervisor-merge-check` (which now identifies a native stack layer first and then applies the CLI gate, so a CLI older than 0.5.27 leaves the stack for a person instead of rerunning forever; the merge-stack text also says the apply request is bound only to the top head, ratchet-stack#267), the policy-check step of the ready-and-merge reference and the merge walkthrough in `docs/merge-policy.md` point that answer to the same version-gated procedure instead of rerunning the check; no case exercises a ready stack or a pending-check control, so none was added or re-measured), but only after the agent reads `supervisor --version` and finds
+CLI 0.5.27 or newer; on 0.5.26 and older the stack stays a wait and the summary says why (the same
+wording as the G4 gate). It also says `merge-stack` needs a GraphQL stack read, so a REST-only session holds every layer. No case reads these
+passages, so no row in `EVALS.md` changes and no case was re-measured. `MIN_CLI_VERSION` and the
+skills' minimum are unchanged; the `merge-stack` behavior needs the CLI release that carries this
+change.
+
+## 2026-12-10: Phase P ignores held stack entries (not re-measured)
+
+No run. `supervisor-sweep`'s policy-review reference now tells Phase P to drop policy-log entries
+whose `outcome` is `held` (`merge-stack` stopped on a stack readiness hold), so an
+operational hold is never a tighten or loosen signal or an outcome count. No case reads the
+passage, so no row in `EVALS.md` changes and nothing was re-measured. The CLI writes `held` from
+the release that carries this change, into `policy-holds.jsonl` (not `policy-log.jsonl`, so an older CLI's `policy log` still reads the log); an older CLI never writes one.
+
 ## 2026-12-09: Phase P weekly merge policy review (not re-measured)
 
 No run. `supervisor-sweep` gained Phase P and `references/policy-review.md`: once a week (a full

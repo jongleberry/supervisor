@@ -85,6 +85,13 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    - When the policy check's next step is `shepherd`, the policy allows the merge but
      `pr-shepherd` would not merge the head yet, often because a check is pending. Leave the PR
      ready, run `pr-shepherd` on it, and rerun the check on the head it reaches. Do not escalate.
+     Exception: first tell whether the PR is a layer of a native stack (`stackHandoff` is set, the
+     reason names `layer P of N in native stack #S`, or the stack membership the loop reads). Such a
+     layer is never merged one PR at a time, so rerunning gives the same answer, and on a CLI older
+     than 0.5.27 (which never sets `stackHandoff`) it would repeat forever. Do not rerun: apply the
+     CLI gate in [Stacks](#stacks) ("Gate every layer"), which on 0.5.27 or newer sends a layer with
+     `stackHandoff` to `merge-stack`, and on an older CLI leaves the stack for a person with a
+     report that it needs an upgrade. Rerun only for a PR outside a stack.
    - When the policy check's next step is `shadow`, the merge depends on a rule in
      `mergeAuthority.shadowRules`. Do not merge and do not escalate: leave the PR ready and report
      `would have merged`, naming the rules in `nextStep.rules`.
@@ -210,18 +217,36 @@ Who may change the GitHub merge queue:
 The `pr-shepherd` skill owns stack mechanics, ordering, and the merge commands. These rules are the
 supervisor's own:
 
+- **Needs CLI 0.5.27 or newer.** Read `supervisor --version` before routing a native stack layer.
+  CLI 0.5.26 and older run the one-PR check on each stack layer, which pr-shepherd always holds,
+  and lack the `merge-stack` holds below (active auto-merge or queue entry, final-read holds, hold
+  logging), so there a native stack stays a wait: do not route it to `merge-stack`, leave it for a
+  person, say in the summary that the stack waits on a CLI older than 0.5.27 (upgrade with
+  `pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command), and do not
+  merge it another way. `merge-stack` and stack readiness also need a GraphQL stack read: a session
+  that can only read over REST holds every layer (REST omits the merge-queue state), and retrying
+  on REST cannot clear that hold, so retry where GraphQL is available.
 - **Merge only through `merge-stack`.** Never run `gh stack merge`, `pr-shepherd stack --merge`,
   `--merge-ready` or `--merge-through` as the merge: none of them pins the heads the merge
   record checked. Once every layer is ready and passes step 5, run
   `supervisor state merge-stack --pr <owner>/<repo>#<N> --always-human '<text>'
   [--reviewer <account>] [--classifiers <dir>]` (`<N>` is any layer; `<dir>` holds
-  `<layer number>.json`, one `classify-collect` file per layer that needs one). It first requires
+  `<PR number>.json`, named by the layer's pull request number such as `412.json`, not its position
+  in the stack; one `classify-collect` file per layer that needs one). It first requires
   the trusted reviewer (`finalReview.reviewer`, or `--reviewer`) to have approved every open
   layer's live head, naming each layer with no review, a stale head, or no approval, whether or not
   the policy names `claude/code_review`; each record's `review` comes from that check, so there is
   no `--review`. It then runs the `merge-record` check on every open
-  layer at its live head, writes one record per layer only when all pass, and prints one
-  `pr-shepherd apply merge ... --expected-stack <json>` command that pins exactly those heads.
+  layer at its live head (pr-shepherd's one-PR "merge through the stack" hold does not refuse a
+  layer here, but its CI, review-thread and draft checks, GitHub's BLOCKED state, a merge-queue
+  entry or unacknowledged removal, and a missing or stale READY receipt still do; after a final
+  review a stale receipt needs a normal non-merge `pr-shepherd` pass first; the one-PR
+  `merge-record` still refuses a stack layer), writes one record per layer only when all pass, and prints one
+  `pr-shepherd apply merge ... --expected-stack <json>` command. pr-shepherd checks those heads
+  before it submits, but the GitHub request it creates is bound only to the top head, so a push to a
+  lower layer after the last check can still be merged (a pr-shepherd limit, tracked in
+  [ratchet-stack#267](https://github.com/jongleberry/ratchet-stack/issues/267)). After running it,
+  push nothing to a lower layer until the stack has merged.
   The attended session runs that printed command itself, never a subagent, as one chain with the
   stop check, outside the harness sandbox (see
   [one merge chain](../../supervisor-merge-check/SKILL.md#one-merge-chain)):
@@ -231,7 +256,18 @@ supervisor's own:
   nothing; exit 3 means the stop switch is set. It lands the whole stack at once, so a stack with a
   layer that is not ready waits, and the report says why; there is no prefix drain.
 - **Gate every layer.** Each layer a merge would land passes step 5 on its own current head. When
-  one layer does not, none of the layers above it merge.
+  one layer does not, none of the layers above it merge. One answer is not a failure: for a layer
+  of a native stack, `supervisor policy check` returns `nextStep.action: shepherd` with a reason
+  and the structured field `stackHandoff: {stack, layer, of}` set (the reason also names the stack
+  and `supervisor state merge-stack`, for display only), because the one-PR check never lets a stack
+  layer reach `merge`. Route on the field, never on the reason's text: a pending check's name can
+  appear in that text. Do not send that layer back through `pr-shepherd` and the policy check: it
+  answers the same. When the policy is otherwise met (no blockers, every seat filled, the
+  classifier files collected, the trusted reviewer's approval on the current head, the always-human
+  check made), on CLI 0.5.27 or newer count the layer as passing step 5 and let `merge-stack` decide its
+  readiness; on an older CLI it is a wait (above). Any
+  `shepherd` answer without `stackHandoff` (CI pending, threads open) is a real wait, even
+  for a stack layer: act on it, do not route it to `merge-stack`.
 - **Merge only what this run reviewed.** Never shepherd or merge a layer the merge authority does
   not cover. Report such layers with their number and state.
 - **Derive the ledger.** Which stacks and layers exist, their order, and their state are read from

@@ -24,7 +24,10 @@ escalation itself.
   `cutoff`. Each entry is one policy evaluation:
   `outcome` (`merge`, `person`, `blocked`, `pending`), the rules that matched, overrides, missing
   classifiers, classifier answers with reasons, seats, blockers and whether it was recorded. The
-  log keeps the newest 1000 entries and never reads GitHub.
+  log keeps the newest 1000 entries and never reads GitHub. Drop every entry whose `outcome` is
+  `held` (`merge-stack` stopped on a stack hold such as an unknown queue state or a missing READY
+  receipt): it is not a policy decision, so it is no tighten or loosen
+  signal and does not count toward the counts per outcome. It may explain why a stack did not merge.
 - Merges: `supervisor state merge-records` (one JSON line per autonomous merge). A record is
   written before the merge or enqueue, so confirm each on GitHub (`mergedAt` set, merge commit on
   the default branch) before treating it as a merge; a PR ejected from the queue or still open is

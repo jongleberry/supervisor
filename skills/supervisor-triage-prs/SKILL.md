@@ -165,7 +165,7 @@ Classify the outcome:
   [Stacks](../supervisor-loop/references/ready-and-merge.md#stacks) rules, within explicit human
   approval and only as far as this run's decisions cover. Resolve the full stack against the Step 1
   scope and Step 3 decisions first. Merge the stack only through
-  `supervisor state merge-stack --pr <owner>/<repo>#<N>`, which records and pins every open layer
+  `supervisor state merge-stack --pr <owner>/<repo>#<N>`, which records every open layer
   and prints the merge for this attended session to run; never `pr-shepherd stack --merge-through`
   or `gh stack merge`. It lands the whole stack, so a layer this run did not review holds the
   stack.

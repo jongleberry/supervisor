@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PullReview } from '../src/policy/code-review.js'
 import { cleanupLoops, makeLoop, type Loop } from './helpers/loop.js'
-import { ALLOWED, REPO, sha, STACK, WHO } from './helpers/merge-stack.js'
+import { ALLOWED, REPO, sha, STACK, WHO, stackReady } from './helpers/merge-stack.js'
 
 const check = vi.hoisted(() => ({ fn: vi.fn() }))
 vi.mock('../src/state/merge-check.js', () => ({ checkedForRecord: check.fn }))
@@ -10,7 +10,10 @@ const read = vi.hoisted(() => ({ fn: vi.fn() }))
 vi.mock('../src/policy/classify-gh.js', () => ({ readReviews: read.fn }))
 
 const config = vi.hoisted(() => ({ fn: vi.fn() }))
-vi.mock('../src/config/policy.js', () => ({ reviewerFromConfig: config.fn }))
+vi.mock('../src/config/policy.js', async (original) => ({
+  ...(await original<typeof import('../src/config/policy.js')>()),
+  reviewerFromConfig: config.fn,
+}))
 
 const review = (head: string, verdict = 'Approve', state = 'COMMENTED'): PullReview => ({
   author: 'Reviewer',
@@ -24,6 +27,7 @@ describe('supervisor state merge-stack review gate', () => {
   const byPr = new Map<number, PullReview[]>()
   const run = async (args = WHO) =>
     await loop.cli(['state', 'merge-stack', '--pr', `${REPO}#8`, ...args], undefined, undefined, {
+      shepherdStatus: stackReady,
       shepherdStack: async () => ({ repository: REPO, layers: STACK() }),
     })
   const approveAll = () => {
@@ -98,6 +102,7 @@ describe('supervisor state merge-stack review gate', () => {
       undefined,
       undefined,
       {
+        shepherdStatus: stackReady,
         shepherdStack: async () => ({
           repository: REPO,
           layers: STACK().map((l) => (moved && l.pr === 9 ? { ...l, headRefOid: sha('e') } : l)),

@@ -20,6 +20,40 @@ describe('asking pr-shepherd whether the head can merge', () => {
     expect(result.code).toBe(0)
   })
 
+  it('counts a stack-ready answer as ready, with pr-shepherd action kept, only when it says so', async () => {
+    const ready = { action: 'cancel', headSha: HEAD, stackReady: true as const }
+    const stackReady = await check(fixture({ shepherd: ready }), [...DIR, '--json'])
+    expect(stackReady.code).toBe(0)
+    expect(JSON.parse(stackReady.stdout)).toMatchObject({
+      readiness: { ready: true, action: 'cancel' },
+      nextStep: { action: 'merge' },
+    })
+    const plain = await check(fixture({ shepherd: { action: 'cancel', headSha: HEAD } }), [
+      ...DIR,
+      '--json',
+    ])
+    expect(JSON.parse(plain.stdout)).toMatchObject({ readiness: { ready: false } })
+    expect(plain.code).not.toBe(0)
+  })
+
+  it('reports a stack handoff as its own field of the shepherd next step, only when pr-shepherd gave one', async () => {
+    const stackHandoff = { stack: 3, layer: 1, of: 3 }
+    const handed = { action: 'triage', headSha: HEAD, stackHandoff }
+    const result = await check(fixture({ shepherd: handed }), [...DIR, '--json'])
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      nextStep: { action: 'shepherd' },
+      stackHandoff,
+      readiness: { stackHandoff },
+    })
+    const log = 'native stack handoff: a check by that name is pending'
+    const waiting = await check(fixture({ shepherd: { action: 'wait', headSha: HEAD, log } }), [
+      ...DIR,
+      '--json',
+    ])
+    expect(JSON.parse(waiting.stdout)).toMatchObject({ nextStep: { action: 'shepherd' } })
+    expect(JSON.parse(waiting.stdout)).not.toHaveProperty('stackHandoff')
+  })
+
   it('fails closed when pr-shepherd throws, and never reports the head ready', async () => {
     const result = await check(fixture({ shepherd: new Error('GitHub is down') }), [
       ...DIR,

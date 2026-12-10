@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadConfig } from '../src/config/load.js'
 import type { StackLayer } from '../src/state/merge-stack.js'
 import { cleanupLoops, makeLoop, NOW, type Loop } from './helpers/loop.js'
-import { ALLOWED, layer, REPO, sha, STACK, WHO } from './helpers/merge-stack.js'
+import { ALLOWED, layer, REPO, sha, STACK, WHO, stackReady } from './helpers/merge-stack.js'
 
 const check = vi.hoisted(() => ({ fn: vi.fn() }))
 vi.mock('../src/state/merge-check.js', () => ({
@@ -23,6 +23,7 @@ describe('supervisor state merge-stack on a partly merged stack', () => {
   const reads: StackLayer[][] = []
   const run = async (extra: string[] = [], pr = `${REPO}#8`) =>
     await loop.cli(['state', 'merge-stack', '--pr', pr, ...WHO, ...extra], undefined, undefined, {
+      shepherdStatus: stackReady,
       shepherdStack: async () => ({ repository: REPO, layers: reads.shift() ?? STACK() }),
     })
 
@@ -75,6 +76,27 @@ describe('supervisor state merge-stack on a partly merged stack', () => {
     expect(check.fn).toHaveBeenCalledTimes(3)
   })
 
+  it.each([
+    ['first', 0],
+    ['final', 1],
+  ])('holds and logs a bottom open layer off the trunk on the %s read', async (_name, at) => {
+    const off = () => [
+      layer(6, 0, { state: 'MERGED' }),
+      layer(7, 1, { baseRefName: 'branch-6' }),
+      layer(8, 2),
+    ]
+    const ok = [layer(6, 0, { state: 'MERGED' }), layer(7, 1), layer(8, 2)]
+    reads.push(...(at === 0 ? [off()] : [ok, off()]))
+    const refused = await run()
+    expect(refused.stderr).toContain('#7 targets branch-6, not the trunk main')
+    await expect(loop.state()).rejects.toMatchObject({ code: 'ENOENT' })
+    const held = JSON.parse(
+      (await loop.cli(['policy', 'log', '--json', '--outcome', 'held'])).stdout,
+    )
+    expect(held).toMatchObject([{ pr: `${REPO}#7`, outcome: 'held', source: 'merge-stack' }])
+    expect(held[0].hold).toContain('targets branch-6')
+  })
+
   it('refuses a stack with a layer closed without merging', async () => {
     reads.push([layer(6, 0, { state: 'CLOSED' }), ...STACK()])
     const refused = await run()
@@ -88,7 +110,9 @@ describe('supervisor state merge-stack on a partly merged stack', () => {
     const { mergeStack } = await import('../src/state/merge-stack.js')
     const ctx = {
       dir: loop.stateDir,
+      env: loop.env,
       loaded: await loadConfig(loop.env, process.cwd()),
+      shepherdStatus: stackReady,
       shepherdStack: async () => ({ repository: REPO, layers: STACK() }),
     }
     const error = await mergeStack(['--pr', `${REPO}#8`, ...WHO], ctx as never).catch((e) => e)
