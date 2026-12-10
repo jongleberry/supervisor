@@ -1,4 +1,4 @@
-import type { DiffFile } from './types.js'
+import type { DiffFile, DiffLine } from './types.js'
 
 const LOCKFILE =
   /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|Cargo\.lock|Gemfile\.lock|poetry\.lock|uv\.lock|go\.sum|composer\.lock)$/
@@ -9,6 +9,26 @@ const VERSION = /^(?:\*|[~^<>=v\s]*\d[\w.*+\-<>=~^|\s]*)$/
 
 /** A lockfile records resolved versions only, so it is never a path hit. */
 export const isLockfile = (path: string): boolean => LOCKFILE.test(path)
+
+const SECTIONS = new Set([
+  'dependencies',
+  'devDependencies',
+  'peerDependencies',
+  'optionalDependencies',
+  'overrides',
+  'resolutions',
+])
+/** Runtime requirements, which `engines` holds: a new Node version is no dependency bump. */
+const RUNTIMES = new Set(['node', 'npm', 'pnpm', 'yarn', 'bun', 'deno'])
+
+/** The object a changed line sits in, when its opening line is among the hunk's lines. */
+function sectionOf(line: DiffLine): string | undefined {
+  for (let i = line.at - 1; i >= 0; i -= 1) {
+    const header = /^\s*"([^"]+)"\s*:\s*\{\s*$/.exec(line.side[i]!)
+    if (header) return header[1]
+  }
+  return undefined
+}
 
 function entryOf(text: string): { key: string; value: string } | undefined {
   const match = ENTRY.exec(text)
@@ -25,6 +45,11 @@ export function isDependencyVersionBump(file: DiffFile): boolean {
     return false
   }
   return [...Map.groupBy(file.lines, (line) => line.block).values()].every((lines) => {
+    const inDependencies = lines.every((line) => {
+      const section = sectionOf(line)
+      return section === undefined || SECTIONS.has(section)
+    })
+    if (!inDependencies) return false
     const removed = lines.filter((line) => line.kind === 'remove').map((l) => entryOf(l.text))
     const added = lines.filter((line) => line.kind === 'add').map((l) => entryOf(l.text))
     return (
@@ -36,6 +61,7 @@ export function isDependencyVersionBump(file: DiffFile): boolean {
           now !== undefined &&
           was.key === now.key &&
           was.key !== 'version' &&
+          !RUNTIMES.has(was.key) &&
           was.value !== now.value &&
           VERSION.test(was.value) &&
           VERSION.test(now.value)

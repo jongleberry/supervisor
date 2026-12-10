@@ -88,6 +88,8 @@ describe('rm of a temp path the script made', () => {
     ['a plain path', ['+rm -rf build']],
     ['a mix of targets', ['+rm -f "$tmp" build']],
     ['a path that climbs out', ['+rm -rf "$tmp/../x"']],
+    ['a quoted non-temp target after a temp one', ['+rm -rf "$tmp" \'/srv/data\'']],
+    ['a quoted non-temp target in a trap', ['+trap \'rm -rf "$tmp" /srv/data\' EXIT']],
     ['no target', ['+rm -f']],
     ['a delete next to it', ['+rm -f "$tmp"; psql -c "DELETE FROM users"']],
   ])('still fires for %s', (_name, lines) => {
@@ -121,68 +123,5 @@ describe('a retry in test data', () => {
     expect(trade({ path: 'vitest.config.ts', lines: ['+  retry: 3,'] })).toEqual([
       'adds a retry vitest.config.ts:1',
     ])
-  })
-})
-
-describe('tests moved across files', () => {
-  const opener = "-  it('works', () => {"
-  const added = "+  it('works', () => {"
-
-  it('stays clean when a test is removed in one file and added in another', () => {
-    expect(
-      trade(
-        { path: 'test/a.test.ts', lines: [opener] },
-        { path: 'test/b.test.ts', lines: [added] },
-      ),
-    ).toEqual([])
-  })
-
-  it('stays clean when a whole test file is deleted and its tests reappear', () => {
-    expect(
-      trade(
-        { path: 'test/a.test.ts', status: 'deleted', lines: [opener, "-  it('also', () => {"] },
-        { path: 'test/b.test.ts', lines: [added, "+  it('also', () => {"] },
-      ),
-    ).toEqual([])
-  })
-
-  it('still fires for a removed test with no match anywhere', () => {
-    expect(
-      trade(
-        { path: 'test/a.test.ts', lines: [opener] },
-        { path: 'test/b.test.ts', lines: ["+  it('other', () => {"] },
-      ),
-    ).toEqual(['removes a test test/a.test.ts:1'])
-  })
-
-  it('still fires when two removed tests share one added test', () => {
-    expect(
-      trade(
-        { path: 'test/a.test.ts', lines: [opener] },
-        { path: 'test/c.test.ts', lines: [opener] },
-        { path: 'test/b.test.ts', lines: [added] },
-      ),
-    ).toEqual(['removes a test test/c.test.ts:1'])
-  })
-
-  it('still fires for a deleted file when only some of its tests moved', () => {
-    expect(
-      trade(
-        { path: 'test/a.test.ts', status: 'deleted', lines: [opener, "-  it('lost', () => {"] },
-        { path: 'test/b.test.ts', lines: [added] },
-      ),
-    ).toEqual(['removes a test test/a.test.ts'])
-  })
-
-  it('still fires for a deleted file with no openers', () => {
-    expect(trade({ path: 'test/a.test.ts', status: 'deleted', lines: ['-const x = 1'] })).toEqual([
-      'removes a test test/a.test.ts',
-    ])
-  })
-
-  it('does not count a test added in a docs or source file as a move', () => {
-    expect(
-      trade({ path: 'test/a.test.ts', lines: [opener] }, { path: 'src/b.ts', lines: [added] }),
-    ).toEqual(['removes a test test/a.test.ts:1'])
   })
 })

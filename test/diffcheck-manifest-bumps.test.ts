@@ -19,6 +19,15 @@ describe('manifests and lockfiles are not path hits for a version change', () =>
     ).toEqual([])
   })
 
+  it('stays clean when the dependencies header is in view', () => {
+    expect(
+      human({
+        path: 'payments/package.json',
+        lines: ['   "dependencies": {', ...dep('1.0.0', '1.0.1')],
+      }),
+    ).toEqual([])
+  })
+
   it('stays clean for a lockfile under a payments path', () => {
     expect(human({ path: 'payments/pnpm-lock.yaml', lines: ['-  a: 1', '+  a: 2'] })).toEqual([])
   })
@@ -29,6 +38,11 @@ describe('manifests and lockfiles are not path hits for a version change', () =>
     ['a renamed key', ['-    "a": "^1.0.0",', '+    "b": "^1.1.0",']],
     ['a script', ['-    "test": "vitest",', '+    "test": "vitest run",']],
     ['the package version', ['-  "version": "1.0.0",', '+  "version": "1.0.1",']],
+    ['a runtime requirement', ['-    "node": ">=20",', '+    "node": ">=24",']],
+    [
+      'a section that is not dependencies',
+      ['   "engines": {', '-    "foo": ">=20",', '+    "foo": ">=24",'],
+    ],
     ['a non-entry line', ['-  "files": [', '+  "files": ["x"]']],
     ['a git url', ['-    "a": "1.0.0",', '+    "a": "github:x/y",']],
     ['an unchanged value', ['-    "a": "1.0.0",', '+    "a": "1.0.0",']],

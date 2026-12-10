@@ -15,6 +15,16 @@ const OPENER = new RegExp(
 const TITLED = /^[^'"`]*(['"`])(?:\\.|(?!\1).)*\1/
 const keyOf = (text: string) => TITLED.exec(text)?.[0].trim() ?? text.trim()
 
+/**
+ * What identifies a test across files: its title text whatever the quotes, or the whole line for a
+ * named function. A bare attribute (`#[test]`, `@Test`, `[Fact]`) names nothing, so it never matches.
+ */
+function crossKey(text: string): string | undefined {
+  if (/^\s*(?:#\[|@|\[)/.test(text)) return undefined
+  const title = /^[^'"`]*(['"`])((?:\\.|(?!\1).)*)\1/.exec(text)
+  return title ? title[2] : text.trim()
+}
+
 function removed(rule: string, file: DiffFile, line?: { line: number; text: string }): Hit {
   const where = line ? { line: line.line, text: `-${hitLine(line.text, 120)}` } : {}
   return { check: 'tradeoff', rule, file: file.path, answer: 'escalate', ...where }
@@ -49,7 +59,8 @@ export function removalHits(files: readonly DiffFile[], isTest: (path: string) =
   const left = new Map(tests.map((file) => [file, unpairedIn(file)]))
   const elsewhere = [...left.values()].flatMap((entry) => entry.added)
   const moved = (line: DiffLine) => {
-    const at = elsewhere.findIndex((added) => keyOf(added.text) === keyOf(line.text))
+    const key = crossKey(line.text)
+    const at = key === undefined ? -1 : elsewhere.findIndex((a) => crossKey(a.text) === key)
     if (at >= 0) elsewhere.splice(at, 1)
     return at >= 0
   }
