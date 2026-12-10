@@ -21,7 +21,7 @@ supervisor-loop fallback job passes it for every phase that `phaseSchedules` giv
 still runs scheduled prompts (Phase G3, unless skipped), stale git locks, the ownership and taxonomy
 audit and Phase H.
 
-Requires `@jongleberry/supervisor` 0.5.23 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
+Requires `@jongleberry/supervisor` 0.5.24 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
 
 ## Rules for every phase
 
@@ -209,8 +209,8 @@ Run `supervisor preflight --json` first. It reports the checks `supervisor`, `su
 `pr-shepherd-version` never fail: a detail starting `warning:` means a newer supervisor is published
 or the `pr-shepherd` on `PATH` is not the bundled version, so tell the user and give them the printed
 upgrade command; it has to run outside the sandbox, as its own command. The `supervisor` check compares the CLI against its own minimum, so an
-older CLI can pass it: also check yourself that `supervisor --version` is 0.5.23 or newer. If the
-check fails or `supervisor --version` is older than 0.5.23, stop and upgrade the CLI with
+older CLI can pass it: also check yourself that `supervisor --version` is 0.5.24 or newer. If the
+check fails or `supervisor --version` is older than 0.5.24, stop and upgrade the CLI with
 `pnpm add -g @jongleberry/supervisor` (outside the sandbox, as its own command) before running any
 phase. It checks `hook-harness` only when `eventWait` is configured, verifying the saved or
 environment hook-harness relay URL (`https:`, or `http:` only for loopback) and token without
