@@ -4,6 +4,14 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-10: reviewer written as <slug>[bot] (not re-measured)
+
+No run. The `finalReview.reviewer` text in `skills/supervisor-loop/references/config.md` now says a
+`<slug>[bot]` login is read as `bot:<slug>` and a bare `<slug>` is not. No case reads that sentence,
+so no row in `EVALS.md` or `README.md` changes. The skill text depends on CLI behaviour that is new
+in CLI 0.5.27 (the CLI reads `<slug>[bot]` as `bot:<slug>`), so the text says older CLIs need
+`bot:<slug>`; the minimums are not bumped here (#281 bumps them).
+
 ## 2026-12-09: Phase P weekly merge policy review (not re-measured)
 
 No run. `supervisor-sweep` gained Phase P and `references/policy-review.md`: once a week (a full
