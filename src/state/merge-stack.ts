@@ -104,7 +104,7 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
     refuse(`--pr '${pr}' must look like owner/repo#N`)
   }
   refuseOutsideEnforce(ctx.loaded, `${ref[1]}/${ref[2]}`, 'merge-stack')
-  const { repository, layers, all } = await openLayers(pr, ctx)
+  const { repository, layers, all, cwd } = await openLayers(pr, ctx)
   const reviewer = await trustedReviewer(values.reviewer?.trim(), ctx)
   const reviews = await approvedReviews(repository, layers, reviewer, ctx)
   const records: JsonObject[] = []
@@ -112,6 +112,11 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
   let recorded = false
   // A hold is logged after the passing checks it overrules, so the log reads in time order.
   let held: { ref: string; head: string; at: string; reason: string } | undefined
+  const holdAtFinalRead = (ref: string, layer: StackLayer, hold: string | undefined): void => {
+    if (hold === undefined) return
+    held = { ref, head: layer.headRefOid.toLowerCase(), at: ctx.now(), reason: hold }
+    refuse(`${ref} is held at the final read, so no layer is recorded: ${hold}`)
+  }
   try {
     for (const layer of layers) {
       const ref = `${repository}#${layer.pr}`
@@ -152,7 +157,14 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
     }
     // A review dismissed since the first read must not be recorded: read the approvals again.
     await approvedReviews(repository, layers, reviewer, ctx)
-    // Last await before persisting: the stack must still be the one whose approvals were just read.
+    // The stack projection has no auto-merge request, so ask pr-shepherd (read-only) again for each
+    // layer. These polls come first: the stack read after them is what proves no layer moved.
+    for (const layer of layers) {
+      const ref = `${repository}#${layer.pr}`
+      const answer = await ctx.shepherdStatus(ref, cwd, { stackMerge: true })
+      holdAtFinalRead(ref, layer, statusHold(answer, layer.headRefOid))
+    }
+    // Last forge read before persisting: the stack must still be the one that was checked.
     const final = await openLayers(pr, ctx)
     if (shape(final.all) !== shape(all)) {
       refuse(
@@ -161,14 +173,7 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
     }
     // Readiness can change without a push (a dequeue, a CI rerun): hold on what the final read says.
     for (const layer of final.layers) {
-      const ref = `${repository}#${layer.pr}`
-      // The stack projection has no auto-merge request, so ask pr-shepherd (read-only) again.
-      const answer = await ctx.shepherdStatus(ref, final.cwd, { stackMerge: true })
-      const hold = stackLayerHold(layer) ?? statusHold(answer, layer.headRefOid)
-      if (hold !== undefined) {
-        held = { ref, head: layer.headRefOid.toLowerCase(), at: ctx.now(), reason: hold }
-        refuse(`${ref} is held at the final read, so no layer is recorded: ${hold}`)
-      }
+      holdAtFinalRead(`${repository}#${layer.pr}`, layer, stackLayerHold(layer))
     }
     await withStateLock(ctx.dir, async () => {
       await refuseWhenStopped(ctx.dir, command)

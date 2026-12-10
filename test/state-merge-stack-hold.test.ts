@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StackLayer } from '../src/state/merge-stack.js'
 import { cleanupLoops, makeLoop, type Loop } from './helpers/loop.js'
 import { readAllEntries, readEntries } from '../src/policylog/store.js'
-import { ALLOWED, layer, REPO, STACK, WHO, stackReady } from './helpers/merge-stack.js'
+import { ALLOWED, layer, REPO, sha, STACK, WHO, stackReady } from './helpers/merge-stack.js'
 
 const check = vi.hoisted(() => ({ fn: vi.fn() }))
 vi.mock('../src/state/merge-check.js', () => ({
@@ -148,6 +148,31 @@ describe('supervisor state merge-stack', () => {
     expect(refused).toMatchObject({ code: 1, stdout: '' })
     expect(refused.stderr).toContain(`${REPO}#7 is held at the final read`)
     expect(refused.stderr).toContain(message)
+    await expect(loop.state()).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
+  it('refuses when an already-polled layer is pushed while a later layer is polled', async () => {
+    let moved = false
+    const polled: string[] = []
+    // Layer 7 passed its poll; the push lands while layer 8 is being polled.
+    const status = async (ref: string) => {
+      polled.push(ref)
+      if (ref.endsWith('#8')) moved = true
+      return stackReady()
+    }
+    const read = async () => ({
+      repository: REPO,
+      layers: moved ? [layer(7, 1, { headRefOid: sha('f') }), layer(8, 2), layer(9, 3)] : STACK(),
+    })
+    const refused = await loop.cli(
+      ['state', 'merge-stack', '--pr', `${REPO}#8`, ...WHO],
+      undefined,
+      undefined,
+      { shepherdStatus: status, shepherdStack: read },
+    )
+    expect(refused).toMatchObject({ code: 1, stdout: '' })
+    expect(refused.stderr).toContain('the stack changed')
+    expect(polled).toEqual([`${REPO}#7`, `${REPO}#8`, `${REPO}#9`])
     await expect(loop.state()).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
