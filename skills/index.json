@@ -1,0 +1,70 @@
+{
+  "skills": [
+    {
+      "name": "supervisor-classify",
+      "files": [
+        "SKILL.md"
+      ],
+      "version": "2a055a3367545a04"
+    },
+    {
+      "name": "supervisor-loop",
+      "files": [
+        "SKILL.md",
+        "references/commands.md",
+        "references/config.md",
+        "references/default-branch-failures.md",
+        "references/delegations.md",
+        "references/escalation-answers.md",
+        "references/events.md",
+        "references/failures.md",
+        "references/harnesses.md",
+        "references/ready-and-merge.md",
+        "references/rollout.md",
+        "references/stop-switch.md",
+        "references/unblocking.md"
+      ],
+      "version": "b4386ce6a904df48"
+    },
+    {
+      "name": "supervisor-merge-check",
+      "files": [
+        "SKILL.md"
+      ],
+      "version": "5f47c1e4df6f477c"
+    },
+    {
+      "name": "supervisor-pr",
+      "files": [
+        "SKILL.md"
+      ],
+      "version": "22f0d6c44766ad13"
+    },
+    {
+      "name": "supervisor-sweep",
+      "files": [
+        "SKILL.md",
+        "references/dependency-update-check.md",
+        "references/issue-triage.md",
+        "references/journal-distill.md",
+        "references/late-reviews.md",
+        "references/policy-review.md",
+        "references/scheduled-issue-wrapper.md",
+        "references/scheduled-pr-wrapper.md",
+        "references/scheduled-prompts.md",
+        "references/usage-limits.md"
+      ],
+      "version": "3095d6d50a1f0628"
+    },
+    {
+      "name": "supervisor-triage-prs",
+      "files": [
+        "SKILL.md",
+        "references/close.md",
+        "references/feedback.md",
+        "references/rubric.md"
+      ],
+      "version": "5c5cf9c50fb716ec"
+    }
+  ]
+}
