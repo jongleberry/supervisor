@@ -69,15 +69,21 @@ describe('supervisor state merge-stack', () => {
   it('logs the layer, head and reason of an initial hold', async () => {
     reads.push([layer(7, 1), layer(8, 2, { inMergeQueue: true }), layer(9, 3)])
     await run()
-    const [entry] = await readEntries(loop.stateDir)
+    const entries = await readEntries(loop.stateDir)
+    const entry = entries.find((e) => e.outcome === 'held')
+    // Layer 7 passed before layer 8 was held; its entry comes first.
+    expect(entries.map((e) => e.pr)).toEqual([`${REPO}#7`, `${REPO}#8`])
     expect(entry).toMatchObject({
       source: 'merge-stack',
       pr: `${REPO}#8`,
       head: layer(8, 2).headRefOid.toLowerCase(),
-      outcome: 'blocked',
+      outcome: 'held',
       recorded: false,
       readiness: { action: 'hold', ready: false },
     })
+    expect(entry).not.toHaveProperty('nextStep')
+    expect(entry).not.toHaveProperty('policyAction')
+    expect(entry!.hold).toContain('already in the merge queue')
     expect(entry!.readiness.summary).toContain('already in the merge queue')
   })
 
@@ -86,8 +92,10 @@ describe('supervisor state merge-stack', () => {
     await run()
     const entries = await readEntries(loop.stateDir)
     const held = entries.find((e) => e.readiness.action === 'hold')!
-    expect(held).toMatchObject({ pr: `${REPO}#9`, recorded: false, outcome: 'blocked' })
+    expect(held).toMatchObject({ pr: `${REPO}#9`, recorded: false, outcome: 'held' })
     expect(held.readiness.summary).toContain('no current READY receipt')
+    // The passing checks the hold overrules are written first, so the log reads in time order.
+    expect(entries.at(-1)).toBe(held)
   })
 
   it('reads the stack from the configured checkout, else from the working directory', async () => {

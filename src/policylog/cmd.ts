@@ -7,7 +7,7 @@ import { readEntries } from './store.js'
 
 export const LOG_HELP = `Usage:
   supervisor policy log [--since <iso>] [--repo <owner/repo>] [--pr <owner/repo#N>]
-                        [--outcome merge|person|blocked|pending] [--json]
+                        [--outcome merge|person|blocked|pending|held] [--json]
 
 Prints the merge-policy decision log, <stateDir>/policy-log.jsonl, oldest first: one entry for each
 policy check that ran against a real pull request (policy check, state merge-record, state
@@ -19,6 +19,8 @@ merge-stack). It never reads GitHub. The log keeps the newest 1000 entries.
   --outcome <o>     merge: the next step was merge. blocked: a blocker forced it to a person.
                     person: the policy needs a person. pending: nobody is needed yet (run
                     pr-shepherd, request a review, collect classifiers, or only a shadow rule).
+                    held: merge-stack held a stack layer before the policy ran (not a policy
+                    decision).
   --json            Print a JSON array of the entries.
 
 Exit codes: 0 printed (possibly nothing), 2 bad arguments or no stateDir in the config.

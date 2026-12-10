@@ -46,6 +46,14 @@ passages, so no row in `EVALS.md` changes and no case was re-measured. `MIN_CLI_
 skills' minimum are unchanged; the `merge-stack` behavior needs the CLI release that carries this
 change.
 
+## 2026-12-10: Phase P ignores held stack entries (not re-measured)
+
+No run. `supervisor-sweep`'s policy-review reference now tells Phase P to drop policy-log entries
+whose `outcome` is `held` (`merge-stack` stopped on a stack hold before the policy ran), so an
+operational hold is never a tighten or loosen signal or an outcome count. No case reads the
+passage, so no row in `EVALS.md` changes and nothing was re-measured. The CLI writes `held` from
+the release that carries this change; an older CLI never writes one.
+
 ## 2026-12-09: Phase P weekly merge policy review (not re-measured)
 
 No run. `supervisor-sweep` gained Phase P and `references/policy-review.md`: once a week (a full

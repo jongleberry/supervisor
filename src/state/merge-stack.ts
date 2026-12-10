@@ -109,6 +109,8 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
   const records: JsonObject[] = []
   const checks: Array<{ check: PullCheckResult; at: string }> = []
   let recorded = false
+  // A hold is logged after the passing checks it overrules, so the log reads in time order.
+  let held: { ref: string; head: string; at: string; reason: string } | undefined
   try {
     for (const layer of layers) {
       const ref = `${repository}#${layer.pr}`
@@ -117,7 +119,7 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
       try {
         const hold = stackLayerHold(layer)
         if (hold !== undefined) {
-          await logHold(ctx.dir, ref, head, ctx.now(), hold, warnOnStderr)
+          held = { ref, head, at: ctx.now(), reason: hold }
           throw new StateError(hold)
         }
         const { rules, classifiers, clearedHits, seats, readiness, check } = await checkedForRecord(
@@ -161,7 +163,7 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
       const hold = stackLayerHold(layer)
       if (hold !== undefined) {
         const ref = `${repository}#${layer.pr}`
-        await logHold(ctx.dir, ref, layer.headRefOid.toLowerCase(), ctx.now(), hold, warnOnStderr)
+        held = { ref, head: layer.headRefOid.toLowerCase(), at: ctx.now(), reason: hold }
         refuse(`${ref} is held at the final read, so no layer is recorded: ${hold}`)
       }
     }
@@ -175,6 +177,9 @@ export async function mergeStack(args: string[], ctx: StateContext): Promise<num
   } finally {
     for (const { check, at } of checks) {
       await logCheck(ctx.dir, check, 'merge-stack', at, warnOnStderr, recorded)
+    }
+    if (held !== undefined) {
+      await logHold(ctx.dir, held.ref, held.head, held.at, held.reason, warnOnStderr)
     }
   }
   const merge = mergeCommand(repository, all)

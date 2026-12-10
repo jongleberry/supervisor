@@ -9,10 +9,12 @@ export type LogSource = 'policy-check' | 'merge-record' | 'merge-stack'
  * merge: the next step is merge. blocked: a blocker (a draft, a closed pull request, a diff hit)
  * forced it to a person. person: the policy needs a person, such as an unmet seat a person can fill.
  * pending: nobody is needed yet (run pr-shepherd, request a review, collect classifiers) or only a
- * shadow rule would merge it.
+ * shadow rule would merge it. held: `merge-stack` stopped on an operational stack hold (queue state,
+ * receipt) before the policy ran, so the policy decided nothing: not a policy decision, and
+ * never evidence for tightening or loosening it.
  */
-export type Outcome = 'merge' | 'person' | 'blocked' | 'pending'
-export const OUTCOMES: readonly Outcome[] = ['merge', 'person', 'blocked', 'pending']
+export type Outcome = 'merge' | 'person' | 'blocked' | 'pending' | 'held'
+export const OUTCOMES: readonly Outcome[] = ['merge', 'person', 'blocked', 'pending', 'held']
 
 const REASON_MAX = 500
 
@@ -36,9 +38,12 @@ export interface LogEntry {
   pr: string
   head: string
   outcome: Outcome
-  nextStep: NextStep
+  /** Absent on a `held` entry: the policy never ran. */
+  nextStep?: NextStep
   /** What the policy alone said, before pr-shepherd and the blockers. */
-  policyAction: NextStep['action']
+  policyAction?: NextStep['action']
+  /** Why `merge-stack` held the layer, on a `held` entry only. */
+  hold?: string
   rules: LogRule[]
   classifiers: Record<string, ClassifierResult>
   clearedHits: Array<{ key: string; rule: string; file: string; line?: number; reason?: string }>
@@ -153,14 +158,13 @@ export function buildHoldEntry(pr: string, head: string, at: string, reason: str
     source: 'merge-stack',
     pr,
     head,
-    outcome: 'blocked',
-    nextStep: { action: 'escalate', reason: why },
-    policyAction: 'escalate',
+    outcome: 'held',
+    hold: why,
     rules: [],
     classifiers: {},
     clearedHits: [],
     seats: [],
-    blockers: [why],
+    blockers: [],
     authorOnlyWarnings: [],
     uncoveredFiles: [],
     readiness: { action: 'hold', ready: false, summary: why },
