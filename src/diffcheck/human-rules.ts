@@ -8,7 +8,10 @@ import {
   hitLine,
   longLineHit,
 } from './secrets.js'
-import type { DiffFile, Hit } from './types.js'
+import { isDependencyVersionBump, isLockfile } from './manifest.js'
+import { movedLines } from './moves.js'
+import { tempVars, withoutTempRm } from './temp-rm.js'
+import type { DiffFile, DiffLine, Hit } from './types.js'
 
 export const DOC_FILE = /\.(md|mdx|txt|rst|adoc)$/i
 const CI_FILE = /^\.github\/(workflows|actions)\/|^\.gitlab-ci\.ya?ml$|^\.circleci\//
@@ -114,6 +117,7 @@ function pathHits(file: DiffFile): Hit[] {
     if (AGENT_FILE.test(path)) hits.push(pathHit('agent instructions', file.path))
     if (DOC_FILE.test(path)) continue
     if (WORKFLOW_FILE.test(path) && isPinnedActionBump(file)) continue
+    if (isLockfile(path) || isDependencyVersionBump(file)) continue
     for (const [rule, pattern] of PATH_RULES) {
       if (pattern.test(path)) hits.push(pathHit(rule, file.path))
     }
@@ -121,7 +125,11 @@ function pathHits(file: DiffFile): Hit[] {
   return hits
 }
 
-function contentHits(file: DiffFile): Hit[] {
+/** Secret rules still fire on a moved line: a secret copied into a new file is a new exposure. */
+const SECRET_RULES = new Set(['private key', 'secret token', 'secret literal', 'secret assignment'])
+
+function contentHits(file: DiffFile, moved: ReadonlySet<DiffLine>): Hit[] {
+  const temp = tempVars(file)
   const ci = CI_FILE.test(file.path)
   const doc = DOC_FILE.test(file.path)
   const hits: Hit[] = []
@@ -134,7 +142,9 @@ function contentHits(file: DiffFile): Hit[] {
     for (const { rule, scope, pattern, also, removed } of CONTENT_RULES) {
       if (scope === 'ci' ? !ci : doc) continue
       if (entry.kind === 'remove' && !removed) continue
-      if (!pattern.test(entry.text) || (also && !also.test(entry.text))) continue
+      if (moved.has(entry) && !SECRET_RULES.has(rule)) continue
+      const text = rule === 'irreversible delete' ? withoutTempRm(entry.text, temp) : entry.text
+      if (!pattern.test(text) || (also && !also.test(text))) continue
       hits.push({
         check: 'always-human',
         rule,
@@ -151,7 +161,8 @@ function contentHits(file: DiffFile): Hit[] {
 
 /** Every path and content rule the diff trips; one hit per rule and place. */
 export function alwaysHumanHits(files: readonly DiffFile[]): Hit[] {
-  const hits = files.flatMap((file) => [...pathHits(file), ...contentHits(file)])
+  const moved = movedLines(files)
+  const hits = files.flatMap((file) => [...pathHits(file), ...contentHits(file, moved)])
   const seen = new Set<string>()
   return hits.filter((hit) => {
     const key = `${hit.rule}\0${hit.file}\0${hit.line ?? ''}\0${hit.text ?? ''}`

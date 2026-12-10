@@ -20,18 +20,8 @@ function removed(rule: string, file: DiffFile, line?: { line: number; text: stri
   return { check: 'tradeoff', rule, file: file.path, answer: 'escalate', ...where }
 }
 
-/**
- * A test taken out of the run by deleting it: a deleted test file, a test file moved out of the test
- * paths, or a removed line that opens a test. A removed opener that is added back in the same file, as when
- * a test moves, is not a hit, nor is one edited in place (a changed title or timeout). A test replaced by
- * another test elsewhere in the file is a hit.
- */
-export function removalHits(file: DiffFile, isTest: (path: string) => boolean): Hit[] {
-  if (file.status === 'deleted') return isTest(file.path) ? [removed('removes a test', file)] : []
-  if (file.status === 'renamed' && isTest(file.oldPath) && !isTest(file.path)) {
-    return [removed('removes a test', file)]
-  }
-  if (!isTest(file.path)) return []
+/** The removed openers of a test file that no added opener in it pairs with, and its leftover added ones. */
+function unpairedIn(file: DiffFile): { removed: DiffLine[]; added: DiffLine[] } {
   const openers = file.lines.filter((line) => OPENER.test(line.text))
   const pool = openers.filter((line) => line.kind === 'add')
   const unpaired = (same: (added: DiffLine) => boolean) => {
@@ -39,9 +29,40 @@ export function removalHits(file: DiffFile, isTest: (path: string) => boolean): 
     if (at >= 0) pool.splice(at, 1)
     return at < 0
   }
-  return openers
+  const left = openers
     .filter((line) => line.kind === 'remove')
     .filter((line) => unpaired((added) => keyOf(added.text) === keyOf(line.text)))
     .filter((line) => unpaired((added) => added.block === line.block))
-    .map((line) => removed('removes a test', file, line))
+  return { removed: left, added: pool }
+}
+
+/**
+ * A test taken out of the run by deleting it: a deleted test file, a test file moved out of the test
+ * paths, or a removed line that opens a test. A removed opener that is added back in the same file, as when
+ * a test moves, is not a hit, nor is one edited in place (a changed title or timeout). A test replaced by
+ * another test elsewhere in the file is a hit. A removed opener that another test file of the same diff
+ * adds with the same title is a move between files, not a hit; a deleted test file is a hit unless
+ * it holds openers and every one of them moved.
+ */
+export function removalHits(files: readonly DiffFile[], isTest: (path: string) => boolean): Hit[] {
+  const tests = files.filter((file) => isTest(file.path))
+  const left = new Map(tests.map((file) => [file, unpairedIn(file)]))
+  const elsewhere = [...left.values()].flatMap((entry) => entry.added)
+  const moved = (line: DiffLine) => {
+    const at = elsewhere.findIndex((added) => keyOf(added.text) === keyOf(line.text))
+    if (at >= 0) elsewhere.splice(at, 1)
+    return at >= 0
+  }
+  return files.flatMap((file) => {
+    const gone = left.get(file)?.removed ?? []
+    const unmoved = gone.filter((line) => !moved(line))
+    if (file.status === 'deleted') {
+      const stays = gone.length === 0 || unmoved.length > 0
+      return isTest(file.path) && stays ? [removed('removes a test', file)] : []
+    }
+    if (file.status === 'renamed' && isTest(file.oldPath) && !isTest(file.path)) {
+      return [removed('removes a test', file)]
+    }
+    return unmoved.map((line) => removed('removes a test', file, line))
+  })
 }
