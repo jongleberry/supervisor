@@ -13,13 +13,16 @@ escalation itself.
 ## 1. Window and inputs
 
 - `since`: `lastPhaseRunAt.P` from `supervisor state show lastPhaseRunAt`, else 14 days ago for the
-  first review. Name the window in the report.
+  first review. Name the window in the report. Also read the newest earlier report in
+  `<stateDir>/policy-review/`: its "open" list (step 3) is re-checked this run.
 - Decisions: `supervisor policy log --since <since> --json`. Each entry is one policy evaluation:
   `outcome` (`merge`, `person`, `blocked`, `pending`), the rules that matched, overrides, missing
   classifiers, classifier answers with reasons, seats, blockers and whether it was recorded. The
   log keeps the newest 1000 entries and never reads GitHub.
-- Merges: `supervisor state merge-records` (one JSON line per autonomous merge) and
-  `supervisor state show routed`.
+- Merges: `supervisor state merge-records` (one JSON line per autonomous merge). A record is
+  written before the merge or enqueue, so confirm each on GitHub (`mergedAt` set, merge commit on
+  the default branch) before treating it as a merge; a PR ejected from the queue or still open is
+  not one. Also read `supervisor state show routed`.
 - GitHub, read only (`gh pr view`, `gh api` GETs, `gh pr list`), for each PR you examine.
 
 Read the policy file the config names for context only. Do not paste its content into the report
@@ -47,12 +50,15 @@ A PR with no signal stays out of the report. Count a signal once per PR.
 
 ## 3. Loosen signals
 
-For each `person` or `blocked` entry, record what the PR changed, which rule, override or blocker
+Group the entries by pull request and recorded head first: the log holds every check, so repeated
+checks of one unchanged head are one decision, and count the PR once toward a pattern. For each
+resulting `person` or `blocked` decision, record what the PR changed, which rule, override or blocker
 held it (`rules`, `blockers`, missing classifiers), and how it ended on GitHub:
 
 - Merged unchanged by a person: a candidate to loosen.
 - Changed before merging, or closed: the person was needed. Not a candidate.
-- Still open: unknown. Leave it out.
+- Still open: unknown. List it under "open" in the report with its head, and re-check it in the
+  next review, whatever its age, so a later unchanged merge by a person is still counted.
 
 Look for patterns that recur: the same hard path rule holding dependency-only manifest changes, or
 a content rule firing on moved text, fixtures or temporary files. Treat `pending` entries as
@@ -89,7 +95,7 @@ State in the report what the review could not see:
 
 1. Write the report to `<stateDir>/policy-review/<YYYY-MM-DD>.md` (create the directory; suffix
    `-2` for a second run on the same date). It holds the window, the counts per outcome, the
-   proposals grouped by direction, the single cases and the limits. It stays in `stateDir`: never
+   proposals grouped by direction, the single cases, the "open" list and the limits. It stays in `stateDir`: never
    commit it, attach it to a pull request or issue, or paste it into a comment.
 2. A proposal that is a supervisor CLI defect (the log lacks a field the review needed, a
    command's answer was wrong) goes to the CLI's own repository as an issue through `github-issue`,
