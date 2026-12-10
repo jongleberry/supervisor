@@ -115,7 +115,8 @@ State in the report what the review could not see:
    command's answer was wrong) goes to the CLI's own repository as an issue through `github-issue`,
    deduplicated against open issues, counted against `sweepCap.issues`, with a generic title and
    no private repository names, owners, hostnames or logins in it. Never file an issue for a
-   policy or classifier proposal: those are for the user.
+   policy or classifier proposal: those are for the user. When every scope is in `report` mode,
+   file nothing: list the defect in the report and the summary as `would file`.
 3. Send one notification through the Phase H escalation path: the top three to five proposals,
    one line each with direction and count, and the report path. Dedupe on `escalations` under
    `policy-review:<report file name>` (for example `policy-review:<YYYY-MM-DD>-2`), so a second
