@@ -40,17 +40,20 @@ const EXCLUDE: Rule = {
     /\b(exclude|testIgnore|testPathIgnorePatterns|modulePathIgnorePatterns|collect_ignore(_glob)?|norecursedirs)['"]?\s*[:=]|--(testPathIgnorePatterns|testIgnore|exclude|deselect|grep-invert)\b|--ignore(-glob)?[=\s]|(^|\s)-k\s*=?\s*['"\\]*\s*not\b/,
 }
 
+/** Test data: a retry count there is input to something else, not a setting of this repository's runner. */
+const FIXTURE_FILE =
+  /(^|\/)(fixtures?|__fixtures__|testdata|test-data|test-cases|__snapshots__)\/|\.fixtures?\.\w+$/
+
 const TEST_FILE = new RegExp(`${SCOPE[0]!.source}|${SCOPE[1]!.source}`)
 /** Where an exclude leaves tests out: configuration and scripts, and `conftest.py`, not a test's own source. */
 const EXCLUDABLE = (path: string) => !TEST_FILE.test(path) || /(^|\/)conftest\.py$/.test(path)
 
 /** Every added retry, skip, exclusion, serialisation and changed timeout not proved unraised, in test, CI and package files. */
 export function tradeoffHits(files: readonly DiffFile[]): Hit[] {
-  const hits: Hit[] = []
+  // A docs file is not a test, so a test deleted or renamed to a docs path is removed. This runs
+  // before the docs skip, which stops the rest of the checks from reading a docs file's lines.
+  const hits = removalHits(files, (path) => TEST_FILE.test(path) && !DOC_FILE.test(path))
   for (const whole of files) {
-    // A docs file is not a test, so a test deleted or renamed to a docs path is removed. This runs
-    // before the docs skip, which stops the rest of the checks from reading a docs file's lines.
-    hits.push(...removalHits(whole, (path) => TEST_FILE.test(path) && !DOC_FILE.test(path)))
     if (DOC_FILE.test(whole.path)) continue
     if (!SCOPE.some((pattern) => pattern.test(whole.path))) continue
     const long = whole.lines.filter((line) => line.text.length > MAX_LINE)
@@ -62,7 +65,8 @@ export function tradeoffHits(files: readonly DiffFile[]): Hit[] {
         if (pattern.test(line.text)) hits.push(hit(rule, file, line))
       }
     }
-    hits.push(...retryHits(file), ...timeoutHits(file, TEST_FILE.test(file.path)))
+    if (!FIXTURE_FILE.test(file.path)) hits.push(...retryHits(file))
+    hits.push(...timeoutHits(file, TEST_FILE.test(file.path)))
   }
   return hits
 }
