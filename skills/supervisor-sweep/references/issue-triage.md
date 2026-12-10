@@ -57,8 +57,11 @@ sorted.
   again, and report a conflict in the summary naming the repository (`<owner>/<repo>`), the
   milestone, and its open issues or PRs, and whether it is open again. If the reopen fails or the
   second read does not say `open`, report that failure with the same names, so a person can reopen
-  it. If the close PATCH fails or the read says anything else, report an error (or `unverified` when
-  the read itself failed), not a close.
+  it. If the PATCH response or the read-back fails, read the milestone once more. If that read shows
+  open work, apply the same reopen-and-report recovery. If verification still fails, report
+  `unverified close` naming the repository and milestone, so a person checks it: the next sweep
+  lists only open milestones and will not catch it. If the close PATCH fails outright or the read
+  says anything else, report an error, not a close.
   In a `report` scope or on `--dry-run`, close nothing and list each qualifying milestone as
   `would close`.
 - **Close** an issue already fixed on the default branch, and a duplicate (`Duplicate of #N`). Look
