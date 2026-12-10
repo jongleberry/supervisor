@@ -10,12 +10,28 @@ import { buildEntry, buildHoldEntry, type LogEntry, type LogSource } from './ent
 export const MAX_ENTRIES = 1000
 
 export const logPath = (dir: string): string => join(dir, 'policy-log.jsonl')
+/**
+ * Where `merge-stack` writes a layer it held. Not in `policy-log.jsonl`: a CLI that predates the
+ * `held` outcome reads every row of that file as a policy check (`nextStep`, `policyAction`), so a
+ * row of another shape would break its `policy log`. `policy log` reads both files.
+ */
+export const holdsPath = (dir: string): string => join(dir, 'policy-holds.jsonl')
 
 /** The entries in the file, oldest first. A line that is not a JSON object is skipped. */
 export async function readEntries(dir: string): Promise<LogEntry[]> {
+  return await readFileEntries(logPath(dir))
+}
+
+/** The checks and the held layers, oldest first; a hold follows the checks of the same second. */
+export async function readAllEntries(dir: string): Promise<LogEntry[]> {
+  const all = [...(await readEntries(dir)), ...(await readFileEntries(holdsPath(dir)))]
+  return all.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))
+}
+
+async function readFileEntries(path: string): Promise<LogEntry[]> {
   let text: string
   try {
-    text = await readFile(logPath(dir), 'utf8')
+    text = await readFile(path, 'utf8')
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
     throw error
@@ -38,12 +54,16 @@ export async function readEntries(dir: string): Promise<LogEntry[]> {
  * is trimmed to the newest `MAX_ENTRIES` lines.
  */
 export async function appendEntry(dir: string, entry: LogEntry): Promise<void> {
+  await appendTo(dir, logPath(dir), entry)
+}
+
+async function appendTo(dir: string, path: string, entry: LogEntry): Promise<void> {
   await mkdir(dir, { recursive: true })
   await withLock(join(dir, 'policy-log.lock'), async () => {
-    const kept = (await readEntries(dir)).concat(entry).slice(-MAX_ENTRIES)
+    const kept = (await readFileEntries(path)).concat(entry).slice(-MAX_ENTRIES)
     const temporary = join(dir, `.policy-log.${randomUUID()}.jsonl`)
     await writeFile(temporary, kept.map((e) => `${JSON.stringify(e)}\n`).join(''), { mode: 0o600 })
-    await rename(temporary, logPath(dir))
+    await rename(temporary, path)
   })
 }
 
@@ -75,9 +95,9 @@ export async function logHold(
   warn: (text: string) => void,
 ): Promise<void> {
   try {
-    await appendEntry(dir, buildHoldEntry(pr, head, at, reason))
+    await appendTo(dir, holdsPath(dir), buildHoldEntry(pr, head, at, reason))
   } catch (error) {
-    warn(`supervisor: policy log not written to ${logPath(dir)}: ${(error as Error).message}\n`)
+    warn(`supervisor: policy log not written to ${holdsPath(dir)}: ${(error as Error).message}\n`)
   }
 }
 

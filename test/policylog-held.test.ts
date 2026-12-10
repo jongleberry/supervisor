@@ -37,9 +37,9 @@ describe('supervisor policy log of a held stack layer', () => {
     expect(JSON.parse(none.stdout)).toEqual([])
   })
 
-  it('prints it as held before the policy ran, with no next step', async () => {
+  it('prints it as a stack readiness hold, with no next step', async () => {
     const text = await loop.cli(['policy', 'log', '--outcome', 'held'])
-    expect(text.stdout).toContain('held before the policy ran (not a policy decision)')
+    expect(text.stdout).toContain('held by a stack readiness check (not a policy decision)')
     expect(text.stdout).toContain('its merge-queue state is unknown')
     expect(text.stdout).not.toContain('next step')
   })

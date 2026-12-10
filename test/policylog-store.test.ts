@@ -7,9 +7,11 @@ import {
   appendEntry,
   configuredStateDir,
   logCheck,
+  holdsPath,
   logHold,
   logPath,
   MAX_ENTRIES,
+  readAllEntries,
   readEntries,
   warnOnStderr,
 } from '../src/policylog/store.js'
@@ -73,10 +75,26 @@ describe('policy log file', () => {
   })
 
   it('warns instead of throwing when it cannot write a hold', async () => {
-    await mkdir(logPath(dir))
+    await mkdir(holdsPath(dir))
     const warn = vi.fn()
     await logHold(dir, 'example-org/example-repo#8', 'abc', AT, 'held', warn)
     expect(warn.mock.calls[0]![0]).toMatch(/^supervisor: policy log not written to .*\n$/)
+  })
+
+  it('keeps holds in their own file and reads both files oldest first', async () => {
+    const warn = vi.fn()
+    await logCheck(dir, checkOf(), 'merge-stack', '2026-01-02T00:00:02Z', warn)
+    await logHold(dir, 'example-org/example-repo#8', 'abc', '2026-01-02T00:00:01Z', 'held', warn)
+    await logHold(dir, 'example-org/example-repo#9', 'abd', '2026-01-02T00:00:02Z', 'held', warn)
+    expect(await readEntries(dir)).toHaveLength(1)
+    const all = await readAllEntries(dir)
+    expect(all.map((e) => e.at)).toEqual([
+      '2026-01-02T00:00:01Z',
+      '2026-01-02T00:00:02Z',
+      '2026-01-02T00:00:02Z',
+    ])
+    expect(all.map((e) => e.outcome === 'held')).toEqual([true, false, true])
+    expect(warn).not.toHaveBeenCalled()
   })
 
   it('writes through logCheck when it can', async () => {

@@ -29,7 +29,7 @@ describe('the pr-shepherd status of a native stack layer', () => {
     }
     const answer = await shepherdStatus(PULL, '.')
     expect(answer.action).toBe('triage')
-    expect(answer.log).toContain('layer 1 of 3 in native stack #3')
+    expect(answer.log).toContain('native stack handoff: layer 1 of 3 in native stack #3')
     expect(answer.log).toContain('supervisor state merge-stack --pr example-org/example-repo#7')
     expect(answer.log).toContain("--always-human '<text>'")
     expect(answer.log).not.toContain('--merge-through')
@@ -121,6 +121,23 @@ describe('the pr-shepherd status of a native stack layer', () => {
     answers.next = { ...base, action: 'wait', log: 'WAIT: ci', mergeRequirements: { stack } }
     const answer = await shepherdStatus(PULL, '.', { stackMerge: true })
     expect(answer.log).toContain('WAIT: ci')
+    // Not the one-PR stack refusal, so it carries no handoff cue and no merge-stack command.
+    expect(answer.log).toContain('layer 1 of 3 in native stack #3')
+    expect(answer.log).not.toContain('native stack handoff')
+    expect(answer.log).not.toContain('merge-stack')
+  })
+
+  it('does not hand off a triage held for its own work, even in a stack', async () => {
+    answers.next = {
+      ...base,
+      action: 'triage',
+      mergeRequirements: { stack },
+      triage: { threads: [{ id: 'T1' }] },
+    }
+    const { log } = await shepherdStatus(PULL, '.')
+    expect(log).toContain('review threads: T1')
+    expect(log).not.toContain('native stack handoff')
+    expect(log).not.toContain('merge-stack')
   })
 })
 

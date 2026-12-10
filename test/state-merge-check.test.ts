@@ -74,6 +74,13 @@ describe('checkedForRecord', () => {
     ])
   })
 
+  it("records pr-shepherd's own action for a stack-ready layer, not a made-up merge", async () => {
+    const readiness = { ready: true, action: 'cancel' }
+    vi.mocked(pullCheckResult).mockResolvedValue(allowed({ readiness }) as never)
+    const kept = await checkedForRecord(PR, HEAD, undefined, ctx, undefined, 'merge-stack')
+    expect(kept.readiness).toEqual({ ready: true, action: 'cancel' })
+  })
+
   it('asks pr-shepherd for the stack-merge answer only for merge-stack', async () => {
     vi.mocked(pullCheckResult).mockResolvedValue(allowed() as never)
     vi.mocked(ctx.shepherdStatus).mockClear()

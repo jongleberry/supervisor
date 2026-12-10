@@ -2,6 +2,8 @@ import { triageSummary, type TriageItems } from './triage-summary.js'
 
 /** The part of a pr-shepherd `status` answer that explains a non-merge action. */
 export interface ReasonSource {
+  /** pr-shepherd's action. */
+  action: string
   pr: number
   repo: string
   log?: string
@@ -11,6 +13,8 @@ export interface ReasonSource {
 }
 
 const MAX_INSTRUCTION = 240
+/** The reason's first words when pr-shepherd refused only because the layer is in a native stack. */
+export const HANDOFF = 'native stack handoff:'
 const STACK_ROUTING = /merge-through|gh pr merge/
 
 function shorten(text: string): string {
@@ -26,11 +30,20 @@ export function shepherdReason(answer: ReasonSource): string | undefined {
   const { stack } = answer.mergeRequirements ?? {}
   const parts = [answer.log]
   if (stack !== undefined) {
-    const command = `supervisor state merge-stack --pr ${answer.repo}#${answer.pr} --always-human '<text>'`
-    parts.unshift(
-      `layer ${stack.position} of ${stack.size} in native stack #${stack.number}: it merges with ` +
-        `its stack through the supervisor's stack procedure (\`${command}\`), never a one-PR merge`,
-    )
+    const place = `layer ${stack.position} of ${stack.size} in native stack #${stack.number}`
+    const handoff =
+      answer.action === 'triage' &&
+      (answer.triage?.instructions ?? []).some((text) => STACK_ROUTING.test(text))
+    if (handoff) {
+      // The one-PR stack guard fires only once everything else passed, so this is the signal the
+      // loop reads: it starts with HANDOFF and is never written for any other answer.
+      const command = `supervisor state merge-stack --pr ${answer.repo}#${answer.pr} --always-human '<text>'`
+      parts.unshift(
+        `${HANDOFF} ${place}: it merges with its stack through the supervisor's stack procedure (\`${command}\`), never a one-PR merge`,
+      )
+    } else {
+      parts.unshift(place)
+    }
   }
   // A missing required check escalates with its names here, not in a log.
   if (answer.escalate?.suggestion) {

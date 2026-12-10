@@ -39,7 +39,7 @@ No run. `supervisor-loop`'s ready-and-merge reference said `merge-stack --classi
 that `merge-stack` no longer meets pr-shepherd's one-PR stack-layer hold, and that CLI 0.5.26 and
 older still refuse every native stack (the reference tells the agent to leave it and say why). The stack
 section's "Gate every layer" bullet now counts a layer whose policy check answers `shepherd` with the
-stack-routing reason as passing step 5, so the stack reaches `merge-stack`, but only after the agent reads `supervisor --version` and finds
+stack-routing reason as passing step 5, so the stack reaches `merge-stack` (the cue is the reason text `native stack handoff:`, which the CLI writes only for pr-shepherd's one-PR stack refusal, never for a CI or review wait), but only after the agent reads `supervisor --version` and finds
 CLI 0.5.27 or newer; on 0.5.26 and older the stack stays a wait and the summary says why (the same
 wording as the G4 gate). It also says `merge-stack` needs a GraphQL stack read, so a REST-only session holds every layer. No case reads these
 passages, so no row in `EVALS.md` changes and no case was re-measured. `MIN_CLI_VERSION` and the
@@ -49,10 +49,10 @@ change.
 ## 2026-12-10: Phase P ignores held stack entries (not re-measured)
 
 No run. `supervisor-sweep`'s policy-review reference now tells Phase P to drop policy-log entries
-whose `outcome` is `held` (`merge-stack` stopped on a stack hold before the policy ran), so an
+whose `outcome` is `held` (`merge-stack` stopped on a stack readiness hold), so an
 operational hold is never a tighten or loosen signal or an outcome count. No case reads the
 passage, so no row in `EVALS.md` changes and nothing was re-measured. The CLI writes `held` from
-the release that carries this change; an older CLI never writes one.
+the release that carries this change, into `policy-holds.jsonl` (not `policy-log.jsonl`, so an older CLI's `policy log` still reads the log); an older CLI never writes one.
 
 ## 2026-12-09: Phase P weekly merge policy review (not re-measured)
 

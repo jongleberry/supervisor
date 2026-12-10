@@ -1,10 +1,9 @@
-import { mkdir, mkdtemp } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { mkdir } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StackLayer } from '../src/state/merge-stack.js'
 import { cleanupLoops, makeLoop, type Loop } from './helpers/loop.js'
-import { readEntries } from '../src/policylog/store.js'
+import { readAllEntries, readEntries } from '../src/policylog/store.js'
 import { ALLOWED, layer, REPO, STACK, WHO } from './helpers/merge-stack.js'
 
 const check = vi.hoisted(() => ({ fn: vi.fn() }))
@@ -69,7 +68,7 @@ describe('supervisor state merge-stack', () => {
   it('logs the layer, head and reason of an initial hold', async () => {
     reads.push([layer(7, 1), layer(8, 2, { inMergeQueue: true }), layer(9, 3)])
     await run()
-    const entries = await readEntries(loop.stateDir)
+    const entries = await readAllEntries(loop.stateDir)
     const entry = entries.find((e) => e.outcome === 'held')
     // Layer 7 passed before layer 8 was held; its entry comes first.
     expect(entries.map((e) => e.pr)).toEqual([`${REPO}#7`, `${REPO}#8`])
@@ -90,7 +89,7 @@ describe('supervisor state merge-stack', () => {
   it('logs the layer and reason of a hold seen only at the final read', async () => {
     reads.push(STACK(), [layer(7, 1), layer(8, 2), layer(9, 3, { readyReceipt: false })])
     await run()
-    const entries = await readEntries(loop.stateDir)
+    const entries = await readAllEntries(loop.stateDir)
     const held = entries.find((e) => e.readiness.action === 'hold')!
     expect(held).toMatchObject({ pr: `${REPO}#9`, recorded: false, outcome: 'held' })
     expect(held.readiness.summary).toContain('no current READY receipt')
@@ -99,8 +98,9 @@ describe('supervisor state merge-stack', () => {
   })
 
   it('reads the stack from the configured checkout, else from the working directory', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'supervisor-stack-root-'))
-    await mkdir(join(root, 'example-repo'))
+    // Inside the loop's own temporary directory, which teardown removes.
+    const root = join(dirname(loop.stateDir), 'roots')
+    await mkdir(join(root, 'example-repo'), { recursive: true })
     const scoped = await makeLoop({
       scopes: [{ owner: 'example-org', kind: 'org', repos: '*', checkoutRoot: root }],
     })
@@ -114,5 +114,20 @@ describe('supervisor state merge-stack', () => {
     await loop.cli(args, undefined, undefined, { shepherdStack: read })
     expect(seen[0]).toBe(join(root, 'example-repo'))
     expect(seen.at(-1)).toBe(process.cwd())
+  })
+
+  it('keeps holds out of the policy log file an older CLI reads', async () => {
+    reads.push([layer(7, 1), layer(8, 2, { inMergeQueue: true }), layer(9, 3)])
+    await run()
+    // What CLI 0.5.26's text formatter reads from every row of the log: nextStep.action and
+    // policyAction. A held row has neither, so it must not be in this file.
+    const rows = await readEntries(loop.stateDir)
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      expect(typeof row.nextStep?.action).toBe('string')
+      expect(typeof row.policyAction).toBe('string')
+      expect(row.outcome).not.toBe('held')
+    }
+    expect((await readAllEntries(loop.stateDir)).some((e) => e.outcome === 'held')).toBe(true)
   })
 })

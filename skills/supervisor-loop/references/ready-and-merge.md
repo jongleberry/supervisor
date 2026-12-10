@@ -247,13 +247,14 @@ supervisor's own:
 - **Gate every layer.** Each layer a merge would land passes step 5 on its own current head. When
   one layer does not, none of the layers above it merge. One answer is not a failure: for a layer
   of a native stack, `supervisor policy check` returns `nextStep.action: shepherd` with a reason
-  naming the stack and `supervisor state merge-stack`, because the one-PR check never lets a stack
+  containing `native stack handoff:` (it names the stack and `supervisor state merge-stack`), because the one-PR check never lets a stack
   layer reach `merge`. Do not send that layer back through `pr-shepherd` and the policy check: it
   answers the same. When the policy is otherwise met (no blockers, every seat filled, the
   classifier files collected, the trusted reviewer's approval on the current head, the always-human
   check made), on CLI 0.5.27 or newer count the layer as passing step 5 and let `merge-stack` decide its
   readiness; on an older CLI it is a wait (above). Any
-  other `shepherd` reason (CI pending, threads open) is a real wait.
+  `shepherd` reason without `native stack handoff:` (CI pending, threads open) is a real wait, even
+  for a stack layer: act on it, do not route it to `merge-stack`.
 - **Merge only what this run reviewed.** Never shepherd or merge a layer the merge authority does
   not cover. Report such layers with their number and state.
 - **Derive the ledger.** Which stacks and layers exist, their order, and their state are read from

@@ -48,6 +48,7 @@ const ACTIVE_MERGE =
 
 function reasonSource(result: Awaited<ReturnType<ReturnType<typeof createPrShepherd>['status']>>) {
   return {
+    action: result.action,
     pr: result.pr,
     repo: result.repo,
     ...('log' in result ? { log: result.log } : {}),

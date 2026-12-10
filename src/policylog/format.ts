@@ -35,7 +35,7 @@ export function formatEntry(entry: LogEntry): string {
     `${entry.at} ${entry.outcome} ${entry.pr} ${entry.head} (${entry.source}${recorded})`,
   ]
   if (nextStep === undefined) {
-    lines.push(`  held before the policy ran (not a policy decision): ${entry.hold}`)
+    lines.push(`  held by a stack readiness check (not a policy decision): ${entry.hold}`)
   } else {
     const reason = 'reason' in nextStep && nextStep.reason ? `: ${nextStep.reason}` : ''
     lines.push(`  next step: ${nextStep.action}${reason}`)

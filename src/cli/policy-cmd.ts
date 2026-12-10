@@ -90,8 +90,7 @@ the configured checkout when --dir was omitted, else the current directory).
 
 log prints the decision log, <stateDir>/policy-log.jsonl: one entry for every check of a real pull
 request that check, state merge-record or state merge-stack ran, with the head, next step and
-outcome (merge, person, blocked, pending, or held: merge-stack held a stack layer before the
-policy ran), the rules that applied (and the overrides), the
+outcome (merge, person, blocked, pending, or held: merge-stack held a stack layer on a readiness check), the rules that applied (and the overrides), the
 classifier answers and reasons, the seats and who filled them, the blockers and pr-shepherd's answer.
 The log keeps the newest 1000 entries; a write failure warns on stderr and never changes the
 check's result. check --input and the MCP policy_check tool write no entry. Without stateDir in the

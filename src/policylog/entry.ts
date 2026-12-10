@@ -10,7 +10,7 @@ export type LogSource = 'policy-check' | 'merge-record' | 'merge-stack'
  * forced it to a person. person: the policy needs a person, such as an unmet seat a person can fill.
  * pending: nobody is needed yet (run pr-shepherd, request a review, collect classifiers) or only a
  * shadow rule would merge it. held: `merge-stack` stopped on an operational stack hold (queue state,
- * receipt) before the policy ran, so the policy decided nothing: not a policy decision, and
+ * receipt), before or after its policy check, so the hold is not a policy decision, and
  * never evidence for tightening or loosening it.
  */
 export type Outcome = 'merge' | 'person' | 'blocked' | 'pending' | 'held'
