@@ -21,24 +21,33 @@ const keyOf = (text: string) => TITLED.exec(text)?.[0].trim() ?? text.trim()
  */
 function crossKey(text: string): string | undefined {
   if (/^\s*(?:#\[|@|\[)/.test(text)) return undefined
-  let rest = text
   const each = /\.each\s*(\(|`)/.exec(text)
-  if (each) {
-    // A table's rows are not the title: read the title after the `.each(...)` arguments.
-    if (each[1] === '`') return undefined
-    let depth = 0
-    let end = -1
-    for (let i = each.index + each[0].length - 1; i < text.length && end < 0; i += 1) {
-      if (text[i] === '(') depth += 1
-      if (text[i] === ')') depth -= 1
-      if (depth === 0) end = i
-    }
-    if (end < 0) return undefined
-    rest = text.slice(end + 1)
-    if (!/^\s*\(/.test(rest)) return undefined
+  if (!each) {
+    const title = /^[^'"`]*(['"`])((?:\\.|(?!\1).)*)\1/.exec(text)
+    return title ? title[2] : text.trim()
   }
-  const title = /^[^'"`]*(['"`])((?:\\.|(?!\1).)*)\1/.exec(rest)
-  return title ? title[2] : each ? undefined : text.trim()
+  // A table's rows are not the title: the title is the first argument of the call after `.each(...)`.
+  const end = each[1] === '(' ? closingParen(text, each.index + each[0].length - 1) : -1
+  return /^\s*\(\s*(['"`])((?:\\.|(?!\1).)*)\1/.exec(text.slice(end + 1))?.[2]
+}
+
+/** The index of the parenthesis that closes the one at `open`, skipping quoted text; -1 when unclosed. */
+function closingParen(text: string, open: number): number {
+  let depth = 0
+  let quote = ''
+  for (let i = open; i < text.length; i += 1) {
+    const char = text[i]!
+    if (quote) {
+      if (char === '\\') i += 1
+      else if (char === quote) quote = ''
+    } else if (char === "'" || char === '"' || char === '`') quote = char
+    else if (char === '(') depth += 1
+    else if (char === ')') {
+      depth -= 1
+      if (depth === 0) return i
+    }
+  }
+  return -1
 }
 
 function removed(rule: string, file: DiffFile, line?: { line: number; text: string }): Hit {

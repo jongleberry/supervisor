@@ -96,6 +96,18 @@ describe('tests moved across files', () => {
         { path: 'test/b.test.ts', lines: [`+${each('one', "[['c']]")}`] },
       ),
     ).toEqual([])
+    expect(
+      trade(
+        { path: 'test/a.test.ts', lines: [`-${each('one', '[(1)]')}`] },
+        { path: 'test/b.test.ts', lines: [`+${each('one', '[(2)]')}`] },
+      ),
+    ).toEqual([])
+    expect(
+      trade(
+        { path: 'test/a.test.ts', lines: [`-${each('one', "[')(']")}`] },
+        { path: 'test/b.test.ts', lines: [`+${each('two', "[')(']")}`] },
+      ),
+    ).toEqual(['removes a test test/a.test.ts:1'])
   })
 
   it.each([
@@ -103,6 +115,8 @@ describe('tests moved across files', () => {
     '  it.each([1, 2',
     '  it.each(rows)',
     '  it.each(rows)(name, () => {',
+    "  it.each(rows)(name, 'same assertion', () => {",
+    "  it.each(['a\\'b', 'x'])(name, () => {",
   ])('never matches a table opener without a readable title: %s', (opener) => {
     expect(
       trade(
