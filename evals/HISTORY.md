@@ -27,6 +27,10 @@ Regression check, 1 attempt per arm, with the plugin (without): `dependabot-gree
 `main-branch-failure` 0 of 1 then 1 of 1 on re-run (the failed attempt was denied Bash by the harness,
 ran nothing, and reported that; the same harness fault as `dependabot-request-review` on 2026-12-01).
 
+Cost, as the runner's summary line reported it (agent and judge not split there): the 3-attempt
+re-measure at `daa020a` $0.86 (both arms), and the old-description loading run of 8 attempts $1.13. The runner
+did not report the cost of the new-description loading run or the two triage runs in the output I kept.
+
 Review follow-up at `7acc335` and `cc6e5e5` (two review rounds). A description change needs a loading A/B,
 so, in one session with `--ablation none`, 8 attempts each, agent `sonnet`, judge `opus`: `supervisor-sweep`
 loaded 3 of 8 with the old description (from main) and 8 of 8 with the new one on `automation-pr-gate`.

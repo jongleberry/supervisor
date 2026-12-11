@@ -14,8 +14,8 @@ This rubric is a default, not a law. Session steering from the user overrides it
   behavior (user-visible behavior, data shape, or product logic) or the change is not bounded and
   focused. Green CI and an allowing policy check do not make it MERGE, and the change is not a
   reason to CLOSE. Report it as `held, escalated` for the user to confirm, with the behavior change
-  or the scope concern as the reason. Outside sweep Phase B, close only when the PR is also one of the CLOSE cases above; in Phase B,
-  nothing closes it, and the reason notes when it would otherwise be a CLOSE.
+  or the scope concern as the reason. A run never closes a HOLD PR, in any phase. When it is also
+  stale or superseded, the reason says so, so a person can close it.
 
 ## Before closing a narrow band-aid, ask whether it generalizes
 

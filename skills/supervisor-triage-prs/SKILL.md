@@ -44,7 +44,7 @@ review is requested.
   a PR that fails the automation gate (it changes business behavior, is not bounded, or the review
   is unsure) is a `HOLD` whatever its Step 3 decision; when that decision would have been `CLOSE`,
   the reason says so. It joins the exclusion set and is escalated with its reason: it is not merged,
-  and nothing closes it in that phase. Its Step 6 action is `held, escalated`.
+  and nothing closes it. Its Step 6 action is `held, escalated`.
 - **Stop switch:** before Step 1, and before every mutation in Steps 3b to 6 (ready, steer, merge,
   dispatch, close, branch delete, issue close), run `supervisor stop --status` (see the
   [stop switch](../supervisor-loop/references/stop-switch.md)). On any exit but 0, mutate nothing
