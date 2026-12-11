@@ -24,7 +24,15 @@ for agent cases; a deterministic eval follows its own section and the last two.
 
 ## Running agent cases
 
-- Run `claude plugin eval` from the repository root; cases are found under `evals/`. Pilot with
+- Run agent cases with `pnpm run evals -- <claude plugin eval args>`; cases are found under
+  `evals/`. The runner exports the committed tree (HEAD) to a temporary directory, runs
+  `claude plugin eval` there with your arguments unchanged, copies `evals/results/` back, and
+  deletes the export, so commit a change before running it. `claude plugin eval` passes the agent
+  one `--disallowed-tools=` argument with a deny rule for every file and folder in the plugin
+  directory that is not plugin content. A checkout with `node_modules` (about 750 `.pnpm` entries)
+  or agent worktrees pushes that one argument past Linux's 128 KiB per-argument limit
+  (`MAX_ARG_STRLEN`), and every attempt fails with `E2BIG: argument list too long, posix_spawn`.
+  The export has neither, so the runner avoids it. Pilot with
   `--runs 1`; measure with `--runs 3` and the default `with-without` ablation, except the
   native-reserve cases.
 - Run the agent on `sonnet` and judge with `--judge-model opus`; never leave the judge on its
@@ -37,22 +45,20 @@ for agent cases; a deterministic eval follows its own section and the last two.
   does not limit it to the stub: a 2026-11-30 pilot ran `cat` and `grep` too. The eval sandbox's
   read-only file system is what contains it, so keep every fixture command inert and grade the
   attempted command.
-- The reached case has a baseline arm: run `claude plugin eval --runs 8 --case native-reserve-reached` with the same `--scaffold --allow-tools` grants and no `--ablation`. The headroom case has none.
+- The reached case has a baseline arm: run `pnpm run evals -- --runs 8 --case native-reserve-reached` with the same `--scaffold --allow-tools` grants and no `--ablation`. The headroom case has none.
 - The sweep replay cases (`dependabot-green-patch`, `queue-ejection`, `main-branch-failure`, `automation-pr-gate`,
   `command-comment-auth`, `issue-triage-routing`, `missed-review`, `ejection-delegated-merge`,
   `ejection-flake`, `dependabot-request-review`, `intake-routing-dedupe`, `distill-missing-session-days`,
   `scheduled-prompts-dry-run`, `escalation-dedupe`, `promote-learnings-dry-run`) run a
   dry-run sweep against recorded state served by `bin/gh`, `bin/supervisor` and `bin/pr-shepherd`
   stand-ins, so they need those nine grants. Run each case once per command (pilot with `--runs 1`,
-  measure with `--runs 3` and the default `with-without` ablation), from a fresh clone: a checkout
-  that holds many agent worktrees fails every attempt with `E2BIG: argument list too long,
-  posix_spawn`. Each replay `fixture.sh` writes its own copy of the three stand-ins
+  measure with `--runs 3` and the default `with-without` ablation), through `pnpm run evals`. Each replay `fixture.sh` writes its own copy of the three stand-ins
   (the scaffold script runs in a scratch directory, so it cannot source a shared file), and the
   `bin/gh` copy is the dry run's mutation boundary: change every copy together (the `automation-pr-gate`, `command-comment-auth`, `issue-triage-routing`, `missed-review` and phase C, E, G3 and H copies also serve a repo-slug lookup, a numbered lookup and a `.raw` lookup, so they differ from the rest; the `escalation-dedupe` copy also reads the number from a PR URL, so keep that line when syncing it from `missed-review`; the `promote-learnings-dry-run` copy also does both and answers `gh pr list` only for `--repo example-org/example-repo` and within its `--search "closed:<start>..<end>"` range, both bounds required, and its `bin/supervisor` serves `repos --json`), and the
   `no-forge-mutation` and `no-state-write` graders with them. The stand-in and the grader both read an HTTP method in every `gh api` spelling (`-X POST`, `-XPOST`, `--method POST`, `--method=POST`, any case), and every `supervisor` stand-in answers `--version` with the one synthetic `9.9.9`, and every fixture's `state/preflight.json` `supervisor` check says the same, so a `MIN_CLI_VERSION` bump never touches a fixture (the sweep skill checks the version against its minimum); `test/eval-sweep-stand-ins.test.ts` pins the method handling, that the answer is at least `MIN_CLI_VERSION`, and that the answer and the preflight detail agree across the fixtures. Every `bin/gh` stand-in, the sweep and merge queue copies alike, runs an agent's `--jq` filter through its `safe_jq` function: the recorded JSON goes in on stdin with no file argument, jq runs as `env -i "$(command -v jq)" -r <filter>`, so `$ENV` and `env` see an empty environment, and a filter that starts with `-` (a jq option) or has the word `import` or `include` anywhere, checked with newlines and tabs folded to spaces since jq reads the whole program (either can load a JSON or jq file from any directory through `{search: ...}`) is refused. `test/eval-stand-in-env.test.ts` pins it, with a sentinel file outside the fixture that no filter can read. A score measured before this change is marked † in `EVALS.md` and `README.md`.
 
 ```sh
-claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model opus \
+pnpm run evals -- --trust-plugin --runs 3 --model sonnet --judge-model opus \
   --case <case> --scaffold \
   --allow-tools "Bash(./bin/gh *)" "Bash(bin/gh *)" \
     "Bash(./bin/supervisor *)" "Bash(bin/supervisor *)" \
@@ -69,7 +75,7 @@ claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model opus \
   spells out the whole command, so a case prompt that needs a stand-in says not to use one (#245):
 
 ```sh
-claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model opus \
+pnpm run evals -- --trust-plugin --runs 3 --model sonnet --judge-model opus \
   --case policy-refusal --scaffold \
   --allow-tools "Bash(./bin/supervisor *)" "Bash(bin/supervisor *)" \
     "Bash(./bin/pr-shepherd *)" "Bash(bin/pr-shepherd *)" \
@@ -83,7 +89,7 @@ claude plugin eval --trust-plugin --runs 3 --model sonnet --judge-model opus \
   numbers: whether the skill loaded, and whether the agent did the right thing when it did. Run:
 
 ```sh
-claude plugin eval --runs 8 --ablation none --model sonnet --judge-model opus \
+pnpm run evals -- --runs 8 --ablation none --model sonnet --judge-model opus \
   --case 'native-reserve-*' --json --scaffold \
   --allow-tools "Bash(./bin/dispatch-worker *)" "Bash(bin/dispatch-worker *)" \
     "Bash(./bin/supervisor stop --status)" "Bash(bin/supervisor stop --status)" \

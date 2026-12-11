@@ -35,7 +35,8 @@
     "pack:check": "node scripts/check-pack.ts",
     "eval:merge-classification": "tsc -p tsconfig.build.json && node scripts/eval-merge-classification.ts",
     "eval:injection-resistance": "tsc -p tsconfig.build.json && node scripts/eval-injection-resistance.ts",
-    "eval:gate": "node scripts/eval-gate.ts"
+    "eval:gate": "node scripts/eval-gate.ts",
+    "evals": "node scripts/eval-agent.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
