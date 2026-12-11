@@ -93,6 +93,8 @@ Commands:
   ci ingest [--json]                   Append relay workflow_job events to the CI ledger
   ci scan <owner>/<repo> [--floor <n>] [--json]
                                        Fill the CI ledger from run history, holding when quota is low
+  ci miss-rate <owner>/<repo> --start <day> --end <day> [--json]
+                                       Failures and test-plan verdicts of a report period; covered says if complete
   prepush [--range <a>..<b>]         Scan outgoing commits for private names, emails, hostnames
   prepush install                      Install the git pre-push hook
   state <subcommand> [options]         Update the loop's state.json (see: supervisor state --help)
