@@ -54,8 +54,8 @@ export interface Ledger {
   /** Set on read for a file saved as version 1; never written. */
   legacy?: boolean | undefined
   relayCursor: string | null
-  /** Completion time of the newest run the row cap evicted: a period reaching it may be missing runs. */
-  evictedThrough?: string | undefined
+  /** Per repository, completion time of the newest run the row cap evicted: a period reaching it may be missing runs. */
+  evictedThrough?: Record<string, string> | undefined
   scans: Record<string, RepoScan>
   rows: LedgerRow[]
 }
@@ -145,8 +145,10 @@ export function prune(ledger: Ledger, now: Date, retentionDays: number): void {
   while (total > MAX_ROWS && first < ordered.length - 1) {
     const dropped = ordered[first++]!
     total -= dropped.rows.length
-    if (ledger.evictedThrough === undefined || dropped.newest > ledger.evictedThrough) {
-      ledger.evictedThrough = dropped.newest
+    const repository = dropped.rows[0]!.repository
+    const evicted = (ledger.evictedThrough ??= {})
+    if (evicted[repository] === undefined || dropped.newest > evicted[repository]) {
+      evicted[repository] = dropped.newest
     }
   }
   ledger.rows = ordered.slice(first).flatMap((run) => run.rows)

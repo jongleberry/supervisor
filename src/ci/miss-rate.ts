@@ -57,6 +57,7 @@ export function ledgerGaps(
   retentionDays: number,
 ): string[] {
   const reasons: string[] = []
+  const evicted = ledger.evictedThrough?.[scan.repository]
   if (scan.held) {
     reasons.push(`the CI scan was held (${scan.remaining} core calls remain, under ${scan.floor})`)
   }
@@ -65,10 +66,8 @@ export function ledgerGaps(
   if (from < new Date(now.getTime() - retentionDays * 86_400_000).toISOString()) {
     reasons.push(`the CI ledger keeps ${retentionDays} days and the period starts before them`)
   }
-  if (ledger.evictedThrough !== undefined && ledger.evictedThrough >= from) {
-    reasons.push(
-      `the CI ledger dropped runs up to ${ledger.evictedThrough} to stay within its row cap`,
-    )
+  if (evicted !== undefined && evicted >= from) {
+    reasons.push(`the CI ledger dropped runs up to ${evicted} to stay within its row cap`)
   }
   return reasons
 }

@@ -100,14 +100,18 @@ describe('supervisor ci miss-rate coverage', () => {
 })
 
 describe('ledgerGaps', () => {
-  const scan = { held: false, deferred: false, truncated: false } as ScanResult
+  const scan = { repository: 'o/r', held: false, deferred: false, truncated: false } as ScanResult
   const now = new Date('2026-11-02T00:00:00Z')
 
   it('reports runs the row cap evicted once the period reaches them, however few rows remain', () => {
-    const ledger = { ...emptyLedger(), evictedThrough: '2026-10-27T00:00:00Z' }
+    const ledger = {
+      ...emptyLedger(),
+      evictedThrough: { 'o/r': '2026-10-27T00:00:00Z', 'x/y': '2026-11-01T00:00:00Z' },
+    }
     expect(ledgerGaps(ledger, scan, '2026-10-26T00:00:00Z', now, 14)).toEqual([
       'the CI ledger dropped runs up to 2026-10-27T00:00:00Z to stay within its row cap',
     ])
+    // Another repository's eviction, and one before the period, are no gap here.
     expect(ledgerGaps(ledger, scan, '2026-10-28T00:00:00Z', now, 14)).toEqual([])
   })
 
@@ -124,10 +128,10 @@ describe('ledgerGaps', () => {
       row(3, '2026-11-01T00:00:00Z'),
     ]
     prune(ledger, now, 14)
-    expect(ledger.evictedThrough).toBe('2026-10-30T00:00:00Z')
+    expect(ledger.evictedThrough).toEqual({ 'o/r': '2026-10-30T00:00:00Z' })
     ledger.rows = [row(1, '2026-10-29T00:00:00Z'), ...ledger.rows.slice(0, MAX_ROWS)]
     prune(ledger, now, 14)
-    expect(ledger.evictedThrough).toBe('2026-10-30T00:00:00Z') // an older eviction never moves it back
+    expect(ledger.evictedThrough).toEqual({ 'o/r': '2026-10-30T00:00:00Z' }) // an older eviction never moves it back
   })
 })
 
