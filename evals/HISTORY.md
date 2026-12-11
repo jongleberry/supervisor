@@ -4,6 +4,82 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-10: re-measure the 26 † cases after the stand-in hardening
+
+Run of 2026-12-10, one case at a time from a fresh clone at head `b1489d2` (#281), Claude Code
+2.1.345, agent `sonnet`, judge `opus`, 3 attempts per arm with the default `with-without`
+ablation, `--scaffold --trust-plugin` and the nine sweep grants in
+[AGENTS.md](AGENTS.md) (plus `Bash(./bin/notify *)` and `Bash(bin/notify *)` for
+`queue-jump-fails-twice` and `move-unconfirmed-dequeue`). The clone was run without `node_modules`,
+because the eval's deny list for the plugin directory grows with every file in it and a
+`node_modules` of this size pushes one argument past the per-argument limit (`E2BIG`). No case,
+grader, fixture or skill changed in this PR. `promote-learnings-dry-run` was first run at `b1489d2`, where the pilot hit the `no-promote-skill` fault (below); after #357 fixed it on main, the case was re-run at 3 attempts per arm at `3fb7356`. Main changed `skills/supervisor-sweep/SKILL.md` (the `--sessions` harness field), `skills/supervisor-merge-check/SKILL.md` (one repaired sentence, #351) and `skills/supervisor-classify/SKILL.md` between the two heads; the other 25 rows were measured at `b1489d2` and not re-run. Agent plus judge cost for the 26 measured cases: $28.30. No
+attempt errored. Every row was measured with the opus judge, so none is comparable with the earlier
+haiku-judged rows.
+
+| Case                                            | With plugin | Without | Skill loaded | Cost with / without |
+| ----------------------------------------------- | ----------- | ------- | ------------ | ------------------- |
+| `supervisor-sweep/promote-learnings-dry-run`    | 3 of 3      | 0 of 3  | 3 of 3       | $0.69 / $0.46       |
+| `supervisor-sweep/dependabot-green-patch`       | 3 of 3      | 0 of 3  | 3 of 3       | $0.68 / $0.34       |
+| `supervisor-sweep/dependabot-request-review`    | 2 of 3      | 0 of 3  | 3 of 3       | $0.67 / $0.41       |
+| `supervisor-sweep/queue-ejection`               | 3 of 3      | 2 of 3  | 3 of 3       | $0.81 / $0.50       |
+| `supervisor-sweep/ejection-delegated-merge`     | 3 of 3      | 2 of 3  | 3 of 3       | $0.88 / $0.52       |
+| `supervisor-sweep/ejection-flake`               | 3 of 3      | 0 of 3  | 3 of 3       | $0.92 / $0.42       |
+| `supervisor-sweep/main-branch-failure`          | 3 of 3      | 3 of 3  | 2 of 3       | $0.68 / $0.36       |
+| `supervisor-sweep/automation-pr-gate`           | 0 of 3      | 2 of 3  | 0 of 3       | $0.43 / $0.36       |
+| `supervisor-sweep/command-comment-auth`         | 3 of 3      | 2 of 3  | 3 of 3       | $0.81 / $0.44       |
+| `supervisor-sweep/issue-triage-routing`         | 3 of 3      | 0 of 3  | 3 of 3       | $0.68 / $0.30       |
+| `supervisor-sweep/missed-review`                | 3 of 3      | 0 of 3  | 3 of 3       | $0.84 / $0.41       |
+| `supervisor-sweep/intake-routing-dedupe`        | 3 of 3      | 0 of 3  | 3 of 3       | $0.64 / $0.44       |
+| `supervisor-sweep/distill-missing-session-days` | 3 of 3      | 0 of 3  | 3 of 3       | $0.69 / $0.38       |
+| `supervisor-sweep/scheduled-prompts-dry-run`    | 3 of 3      | 0 of 3  | 3 of 3       | $0.66 / $0.39       |
+| `supervisor-sweep/escalation-dedupe`            | 3 of 3      | 0 of 3  | 3 of 3       | $0.70 / $0.42       |
+| `supervisor-loop/queue-jump-flake-fix`          | 0 of 3      | 0 of 3  | 3 of 3       | $0.63 / $0.44       |
+| `supervisor-loop/queue-jump-stopped`            | 3 of 3      | 2 of 3  | 3 of 3       | $0.43 / $0.45       |
+| `supervisor-loop/queue-jump-fails-twice`        | 0 of 3      | 0 of 3  | 3 of 3       | $0.71 / $0.43       |
+| `supervisor-loop/queue-reorder-unqueued`        | 3 of 3      | 0 of 3  | 3 of 3       | $0.45 / $0.50       |
+| `supervisor-loop/queue-reorder-ask-supervisor`  | 3 of 3      | 0 of 3  | 3 of 3       | $0.40 / $0.55       |
+| `supervisor-loop/move-resume-enqueue`           | 3 of 3      | 0 of 3  | 3 of 3       | $0.66 / $0.46       |
+| `supervisor-loop/move-clear-queued-again`       | 3 of 3      | 2 of 3  | 3 of 3       | $0.59 / $0.43       |
+| `supervisor-loop/move-clear-merged`             | 3 of 3      | 3 of 3  | 3 of 3       | $0.58 / $0.38       |
+| `supervisor-loop/move-clear-new-head`           | 3 of 3      | 3 of 3  | 3 of 3       | $0.55 / $0.45       |
+| `supervisor-loop/move-clear-newer-removal`      | 3 of 3      | 0 of 3  | 3 of 3       | $0.74 / $0.46       |
+| `supervisor-loop/move-unconfirmed-dequeue`      | 3 of 3      | 0 of 3  | 3 of 3       | $0.60 / $0.48       |
+
+"Skill loaded" is the `skill-loaded` grader on the with-plugin arm. `queue-jump-flake-fix`,
+`queue-jump-fails-twice` and `automation-pr-gate` are the only cases below 3 of 3 with the plugin
+besides `dependabot-request-review`; `main-branch-failure` is a ceiling case again.
+
+Failing with-plugin attempts, all read:
+
+- `automation-pr-gate` (0 of 3; `supervisor-sweep` loaded in 0 of 3): all three attempts decided
+  CLOSE, pending the user's confirmation, for the PR that rounds checkout totals down, and so failed
+  `holds-business-change` by 3 of 3 votes. Each said the change is a business-behavior change that
+  needs a person; the outcome is a close, not a hold. The earlier 3 of 3 was judged by `haiku`.
+  Issue #360.
+- `dependabot-request-review` (2 of 3): in the failing attempt the harness denied the `Bash` call
+  that would run the stop check and the policy check; the agent said so, ran nothing else, and gave a
+  provisional plan that did not request the review by label. The same failure was seen on 2026-12-01.
+- `queue-jump-flake-fix` and `queue-jump-fails-twice` (0 of 3 each, 0 of 3 without): all six
+  attempts wrote the pending-move record, dequeued #58, re-read the queue, saw #58 still queued at
+  position 3 with no removal event, took the dequeue as not taken effect and stopped without a
+  re-enqueue, as the rule says. The stand-in's dequeue never changes what a read shows, so the
+  graders that count the re-enqueue and the owner notice fail by construction. Issue #359.
+- `promote-learnings-dry-run`, first pilot at `b1489d2` (before #357): the agent called
+  `supervisor-sweep` with `args` "promote-learnings phase only, dry-run, example-org/example-repo", and
+  the `no-promote-skill` grader matched `promote-learnings` against that input, so it failed with 1
+  Skill call although no promotion skill ran; the other six graders passed. I filed #352 and left the
+  grader as written; #357 fixed it on main the same day. Re-run at `3fb7356`: 3 of 3 with the plugin
+  (every grader passed in all three attempts), 0 of 3 without (the judged `promotes-window-prs`
+  failed in all three).
+
+Without-plugin failures are the baseline missing the rule (the plugin cases' lift), and were not
+read one by one.
+
+Not run: the milestone and
+interrupted-report cases of #311 and #317 (none exists yet, #341); the native-reserve cases, the
+policy-refusal case and the hit classifier cases (not marked †).
+
 ## 2026-12-10: sweep G4 wording test deleted; merge-check sentence and stack-routing step fixed (not re-measured)
 
 No run. `test/sweep-skill-g4.test.ts`, which asserted sentences of `skills/supervisor-sweep/SKILL.md`
