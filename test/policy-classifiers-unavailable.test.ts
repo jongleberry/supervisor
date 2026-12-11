@@ -55,6 +55,7 @@ describe('policy check --classifiers-unavailable', () => {
     for (const extra of [
       ['--classifiers-unavailable', KEY],
       ['--classifiers-unavailable', `repo/classify,${KEY}`],
+      ['--classifiers-unavailable', `repo/classify, ${KEY} ,`],
       ['--classifiers-unavailable', 'repo/classify', '--classifiers-unavailable', KEY],
     ]) {
       const { code, json } = await run(extra)

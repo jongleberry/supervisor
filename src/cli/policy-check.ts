@@ -61,7 +61,8 @@ function parseArgs(args: string[]): CheckArgs | string | OptionError {
     const value = Object.hasOwn(VALUE_OPTIONS, arg) ? VALUE_OPTIONS[arg] : undefined
     const flag = Object.hasOwn(FLAGS, arg) ? FLAGS[arg] : undefined
     if (arg === '--classifiers-unavailable' && i + 1 < args.length) {
-      parsed.classifiersUnavailable.push(...args[++i]!.split(',').filter(Boolean))
+      const names = args[++i]!.split(',').map((name) => name.trim())
+      parsed.classifiersUnavailable.push(...names.filter(Boolean))
     } else if (value && i + 1 < args.length) parsed[value] = args[++i]!
     else if (flag) parsed[flag] = true
     else if (!arg.startsWith('-')) parsed.positionals.push(arg)
