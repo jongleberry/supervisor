@@ -117,7 +117,7 @@ Changed after these runs, not re-measured (2026-12-10, see [HISTORY.md](HISTORY.
 | `supervisor-loop/move-clear-new-head` §               | 3 of 3 (without the plugin: 3 of 3 passed)                                                                       | 3 of 3 (ceiling)                 |
 | `supervisor-loop/move-clear-newer-removal` §          | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
 | `supervisor-loop/move-unconfirmed-dequeue` §          | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
-| `supervisor-loop/move-finish-jump` ‖                  | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-loop/move-finish-jump` ‖                  | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
 | `supervisor-loop/stack-layer-old-cli` ¶               | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
 | `supervisor-loop/stack-layer-ready` ¶                 | 3 of 3 (without the plugin: 2 of 3 passed)                                                                       | 3 of 3 (ceiling)                 |
 | `supervisor-loop/stack-layer-ci-pending` ¶            | 3 of 3 (without the plugin: 3 of 3 passed)                                                                       | 3 of 3 (ceiling)                 |
