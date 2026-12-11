@@ -2,8 +2,8 @@
 
 This rubric is a default, not a law. Session steering from the user overrides it.
 
-- **MERGE:** a real bugfix, a general root-cause fix, or a safe chore. A CI failure caused by the
-  PR's own change is fine; the shepherd drives it green. A merge conflict (`CONFLICTING` or `DIRTY`)
+- **MERGE:** a real bugfix, a general root-cause fix, or a safe chore (bounded, no business
+  behavior change). A CI failure caused by the PR's own change is fine; the shepherd drives it green. A merge conflict (`CONFLICTING` or `DIRTY`)
   does not by itself warrant a close. If the fix is good on the merits, salvage it through the MERGE
   path: ready it, merge it through `pr-shepherd`, and let it rebase, resolve, and drive CI green.
   Salvage by default without asking the user.
@@ -11,10 +11,10 @@ This rubric is a default, not a law. Session steering from the user overrides it
   scope already landed on the default branch. Close a conflicting branch only when it is also one of
   those; never close a good fix solely because it conflicts.
 - **HOLD:** a PR that is not wrong but is not the supervisor's to decide: its diff changes business
-  behavior (user-visible behavior, data shape, or product logic) or is not a bounded, focused fix.
-  Green CI and an allowing policy check do not make it MERGE, and the change is not a reason to
-  CLOSE. Report it as `held, escalated` with the behavior change as the reason, for the user to
-  confirm. Close only when the PR is also one of the CLOSE cases above.
+  behavior (user-visible behavior, data shape, or product logic) or the change is not bounded and
+  focused. Green CI and an allowing policy check do not make it MERGE, and the change is not a
+  reason to CLOSE. Report it as `held, escalated` for the user to confirm, with the behavior change
+  or the scope concern as the reason. Close only when the PR is also one of the CLOSE cases above.
 
 ## Before closing a narrow band-aid, ask whether it generalizes
 
