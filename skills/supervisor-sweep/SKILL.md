@@ -592,7 +592,9 @@ loses neither. Then promote the parent again at once, before any other PR: it is
 <parent closedAt> --keep-cursor`), and it carries the child's learnings to the default branch.
 `--keep-cursor` records the PR and leaves the cursor where `--forget` put it: a plain record would
 carry the cursor to an hour before the parent's `closedAt`, past older PRs the pass has not reached,
-and a cap that ends the pass next would leave them out of the next listing. `--keep-cursor` needs CLI 0.5.28 or newer; on 0.5.27 it is an unknown flag, so use the plain record there.
+and a cap that ends the pass next would leave them out of the next listing. `--keep-cursor` needs CLI
+0.5.28 or newer; on 0.5.27 it is an unknown flag, so use the plain record for the parent there, and
+do not follow the grandparent chain below.
 The re-promotion counts
 toward the cap of 20 like any promotion; when the cap is already full, or the stop switch or a
 failure ends the pass before it, the cursor still reaches the parent next time. Repeating `--forget`
@@ -600,7 +602,8 @@ is harmless: a parent that is not recorded changes nothing. The lowering is safe
 the parent's entry is dropped in the same update and the parent is promoted again, so no progress
 is undone.
 
-A stack can be three levels deep: the parent's own `baseRefName` equals the `headRefName` of a
+With `--keep-cursor` (CLI 0.5.28 or newer; on 0.5.27 skip this, since a plain record moves the cursor past
+PRs the pass has not reached), a stack can be three levels deep: the parent's own `baseRefName` equals the `headRefName` of a
 third PR (a grandparent) that is `MERGED`, is under the repository in `promotedRecent`, and has a
 listed `closedAt` the same as or later than the parent's (merges can share a second): a branch name reused by an earlier PR does not count.
 Apply the rule again to the parent: record the re-promoted parent with
