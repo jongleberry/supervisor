@@ -54,6 +54,8 @@ export interface Ledger {
   /** Set on read for a file saved as version 1; never written. */
   legacy?: boolean | undefined
   relayCursor: string | null
+  /** Per lowercased repository, completion time of the newest run the row cap evicted: a period reaching it may be missing runs. */
+  evictedThrough?: Record<string, string> | undefined
   scans: Record<string, RepoScan>
   rows: LedgerRow[]
 }
@@ -140,7 +142,15 @@ export function prune(ledger: Ledger, now: Date, retentionDays: number): void {
     .sort((a, b) => a.newest.localeCompare(b.newest))
   let total = ordered.reduce((sum, run) => sum + run.rows.length, 0)
   let first = 0
-  while (total > MAX_ROWS && first < ordered.length - 1) total -= ordered[first++]!.rows.length
+  while (total > MAX_ROWS && first < ordered.length - 1) {
+    const dropped = ordered[first++]!
+    total -= dropped.rows.length
+    const repository = dropped.rows[0]!.repository.toLowerCase()
+    const evicted = (ledger.evictedThrough ??= {})
+    if (evicted[repository] === undefined || dropped.newest > evicted[repository]) {
+      evicted[repository] = dropped.newest
+    }
+  }
   ledger.rows = ordered.slice(first).flatMap((run) => run.rows)
 }
 

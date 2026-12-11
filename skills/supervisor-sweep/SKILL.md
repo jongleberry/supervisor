@@ -434,7 +434,8 @@ it lists. Default-branch test failures and flakes follow
 test file, file the coordinating issue, dispatch the fix in the same tick, and check whether the test
 plan missed it. Each full sweep also runs that file's
 [feedback loops](../supervisor-loop/references/default-branch-failures.md#feedback-loops): stalled
-fixes, fix quality, planner fix checks, and the weekly miss-rate report. Any pass that runs Phase G,
+fixes, fix quality, planner fix checks, and the weekly miss-rate report (on CLI 0.5.27 or newer its failures and verdicts come from
+`supervisor ci miss-rate`, which reads the whole saved period). Any pass that runs Phase G,
 including one narrowed with `--owner` or `--repo` or the dedicated Phase G job, follows the linked
 weekly reporting procedure for the repositories it covers; on CLI 0.5.26 only a pass across all configured
 repositories (including the dedicated Phase G job, not one narrowed by `--owner` or `--repo`) sends the

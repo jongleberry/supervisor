@@ -227,8 +227,21 @@ issue is still open:
   `through` kept:
   `supervisor state set missRateReports <owner>/<repo> --json '{"through":"<last end>","pending":{"start":"<YYYY-MM-DD>","end":"<YYYY-MM-DD>","id":"<owner>/<repo> <start>..<end>"}}'`
   (pass `missRateReports` and `<owner>/<repo>` as separate arguments, so a dot in a name is safe).
-  The body counts only failures inside the period and its heading carries the same id. After
-  sending, record `supervisor state set missRateReports <owner>/<repo> --json '{"through":"<end>"}'`,
+  The body counts only failures inside the period and its heading carries the same id. **Collect
+  its inputs with** `supervisor ci miss-rate <owner>/<repo> --start <start> --end <end> --json`,
+  run for the saved period (a resumed one too): it scans, then lists every failed default-branch or
+  merge-queue job that completed in the period, from the CI ledger, and counts the
+  `Test-plan verdict:` lines written in the period (`missed`, `not missed`, `unknown`, one per
+  issue). A failure that has since cleared, and the verdict on a coordinating issue that has since
+  closed, still count: never rebuild the report from Phase G's 24-hour scan, the older failures
+  that still need a fix, or the open coordinating issues, which drop a failure once it is fixed.
+  Group its failed jobs by failing test file as above. When `covered` is `false`, the ledger or the
+  issue reads may be missing part of the period (`gaps` says why: a held or capped scan, a period
+  that starts before `ci.retentionDays`, a full ledger, a capped issue search): send nothing, leave
+  `pending` as saved with `through` unmoved, say so with the gaps in the summary, and let the next
+  pass try again. A period that starts before the retention can never be covered; raise it
+  with the user through the usual escalation (deduped under `escalations`) rather than sending a
+  short report. After sending, record `supervisor state set missRateReports <owner>/<repo> --json '{"through":"<end>"}'`,
   which clears `pending`: delivery is the only way a saved period leaves. The CLI, under the state
   lock, refuses a write (set or remove) that erases a saved cursor, moves `through` back, saves a
   period starting on or before `through` or ending before it starts, saves a period that does not start the day after `through`, or changes or drops a saved
@@ -258,7 +271,8 @@ issue is still open:
   holds:
   - the default-branch test failures;
   - how many were `missed`, `not missed`, and `unknown`, counted from `Test-plan verdict:` lines
-    on coordinating issues.
+    on coordinating issues, as `supervisor ci miss-rate` counts them (on 0.5.26 and older, from
+    the open coordinating issues).
 
   This is the evidence for whether running only selected tests on PRs is safe.
 

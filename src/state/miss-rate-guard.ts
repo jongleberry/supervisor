@@ -35,7 +35,7 @@ function refuse(repo: string, why: string): never {
 const same = isDeepStrictEqual // key order never matters
 
 /** `YYYY-MM-DD` that is a real calendar day: 2026-02-30 is not, and 2028-02-29 is. */
-function isCalendarDate(text: unknown): boolean {
+export function isCalendarDate(text: unknown): boolean {
   if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) {
     return false
   }
@@ -46,7 +46,7 @@ function isCalendarDate(text: unknown): boolean {
 }
 
 /** The UTC day after a `YYYY-MM-DD` day. */
-function nextDay(day: string): string {
+export function nextDay(day: string): string {
   const date = new Date(`${day}T00:00:00Z`)
   date.setUTCDate(date.getUTCDate() + 1)
   return date.toISOString().slice(0, 10)

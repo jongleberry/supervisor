@@ -39,6 +39,16 @@ time); without it 0 of 3 (score 0.60, the judged outcome failed each time). Cost
 attempts. `promote-learnings-dry-run` was re-run once after the listing change: with 1.00, without
 0.67 (1 attempt per arm); its fixture records no branch fields, so it does not exercise the rule.
 
+## 2026-12-10: weekly miss-rate report reads the whole saved period (not re-measured)
+
+No run. `supervisor-loop`'s default-branch failures reference now has the report collect its inputs
+with `supervisor ci miss-rate <owner>/<repo> --start <start> --end <end> --json` (CLI 0.5.27) instead
+of Phase G's 24-hour scan, the failures still needing a fix, and the open coordinating issues. A
+failure that has cleared and a verdict on a closed issue are counted, and a period the history cannot
+cover (`covered: false`) is not sent, so its cursor stays pending (#350). `supervisor-sweep` names
+the command in one sentence. No replay case reads that section, so no row in `EVALS.md` changes;
+nothing was re-measured. The `supervisor-sweep/main-branch-failure` row stays marked not re-measured.
+
 ## 2026-12-10: `no-promote-skill` matches the skill name, not its args; first pilot of `promote-learnings-dry-run`
 
 `no-promote-skill` used `input_match: promote-learnings`, which matches the whole serialized Skill

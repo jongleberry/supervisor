@@ -1,11 +1,13 @@
 import { parseArgs } from 'node:util'
 import { ingestEvents, IngestError } from '../ci/ingest.js'
 import { LedgerError } from '../ci/ledger.js'
+import { isCalendarDate } from '../state/miss-rate-guard.js'
 import { scanRepository, type ScanResult } from '../ci/scan.js'
 import { ConfigError, loadConfig, requireStateDir } from '../config/load.js'
 import { FactsError, REPOSITORY } from '../policy/facts-gh.js'
 import { FLAG, TEXT } from '../state/context.js'
 import { CI_HELP } from './ci-help.js'
+import { missRate } from './miss-rate-cmd.js'
 import type { CliIo } from './run.js'
 
 const FLOOR = /^\d{1,9}$/
@@ -40,11 +42,11 @@ async function run(subcommand: string | undefined, args: string[], io: CliIo): P
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { floor: TEXT, json: FLAG },
+    options: { floor: TEXT, json: FLAG, start: TEXT, end: TEXT },
   })
   const json = values.json === true
   if (subcommand === 'ingest') {
-    if (positionals.length > 0 || values.floor !== undefined) {
+    if (positionals.length > 0 || values.floor !== undefined || values.start || values.end) {
       throw new CiUsage('ingest takes no arguments')
     }
     const { dir, loaded, retentionDays } = await ciSettings(io)
@@ -70,6 +72,19 @@ async function run(subcommand: string | undefined, args: string[], io: CliIo): P
   if (repository === undefined || extra.length > 0 || !REPOSITORY.test(repository)) {
     throw new CiUsage('expected <owner>/<repo>')
   }
+  const { start, end } = values
+  if (subcommand === 'miss-rate') {
+    if (!isCalendarDate(start) || !isCalendarDate(end) || start! > end! || values.floor) {
+      throw new CiUsage(
+        'miss-rate needs --start and --end as UTC days (YYYY-MM-DD), start first, and no --floor',
+      )
+    }
+    await missRate(io, repository, { start: start!, end: end! }, json)
+    return
+  }
+  if (start !== undefined || end !== undefined) {
+    throw new CiUsage('--start and --end belong to miss-rate')
+  }
   if (values.floor !== undefined && !FLOOR.test(values.floor)) {
     throw new CiUsage(`--floor '${values.floor}' must be a count`)
   }
@@ -91,7 +106,7 @@ export async function runCiCommand(args: string[], io: CliIo): Promise<number> {
     io.stdout(CI_HELP)
     return 0
   }
-  if (subcommand !== 'ingest' && subcommand !== 'scan') {
+  if (subcommand !== 'ingest' && subcommand !== 'scan' && subcommand !== 'miss-rate') {
     io.stderr(`Unknown ci subcommand: ${subcommand ?? '(none)'}\n${CI_HELP}`)
     return 2
   }
