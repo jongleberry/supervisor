@@ -39,7 +39,7 @@
     },
     "promotedRecent": {
       "type": "object",
-      "description": "The PRs Phase G4 promoted per <owner>/<repo>, by number, each with its closedAt, so a pass skips the PRs it re-lists in the cursor's overlap before they count against the cap. \"supervisor state promote-record\" adds each promotion in the same update that moves the cursor, and drops the PRs that closed more than an hour before the cursor.",
+      "description": "The PRs Phase G4 promoted per <owner>/<repo>, by number, each with its closedAt, so a pass skips the PRs it re-lists in the cursor's overlap before they count against the cap. \"supervisor state promote-record\" adds each promotion in the same update that moves the cursor, and drops the PRs that closed more than an hour before the cursor. \"--forget <M>\" with a promotion drops PR M in the same update, so it is promoted again.",
       "additionalProperties": {
         "type": "object",
         "propertyNames": { "pattern": "^[1-9]\\d*$" },

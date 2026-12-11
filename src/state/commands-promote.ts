@@ -23,12 +23,13 @@ function iso(ms: number): string {
 }
 
 function parse(args: string[]) {
-  const options = { pr: TEXT, 'closed-at': TEXT, 'window-end': TEXT }
+  const options = { pr: TEXT, 'closed-at': TEXT, 'window-end': TEXT, forget: TEXT }
   const { values, positionals } = parseArgs({ args, options, allowPositionals: true })
   const repo = positionals[0]
   if (positionals.length !== 1 || !/^[^/\s]+\/[^/\s]+$/.test(repo!)) {
     throw new UsageError('one <owner>/<repo> is required')
   }
+  const forget = values.forget
   const closedAt = time(values['closed-at'], 'closed-at')
   const windowEnd = time(values['window-end'], 'window-end')
   const pr = values.pr
@@ -39,7 +40,11 @@ function parse(args: string[]) {
   if (pr !== undefined && !/^[1-9]\d*$/.test(pr)) {
     throw new UsageError(`--pr must be a pull request number, not "${pr}"`)
   }
-  return { repo: repo!, pr, closedAt: values['closed-at'], covered: (closedAt ?? windowEnd)! }
+  if (forget !== undefined && (!byPr || !/^[1-9]\d*$/.test(forget))) {
+    throw new UsageError('--forget takes a pull request number, with --pr and --closed-at')
+  }
+  const covered = (closedAt ?? windowEnd)!
+  return { repo: repo!, pr, closedAt: values['closed-at'], covered, forget }
 }
 
 /**
@@ -49,23 +54,33 @@ function parse(args: string[]) {
  * so a sweep whose claim expired cannot undo its successor's progress. The promoted PR joins
  * `promotedRecent.<repo>`, which lets the next pass skip the PRs it re-lists in the overlap without
  * spending its cap; entries that closed more than an hour before the cursor are pruned, since no
- * listing reaches them again.
+ * listing reaches them again. `--forget <N>` with `--pr` also drops PR N in the same update, for a
+ * stack parent whose branch just took the promoted child's learnings after it was promoted: the
+ * cursor drops to an hour before the parent's recorded `closedAt` when it sits later, so the
+ * parent is reached and promoted again, and nothing is pruned before it is. A PR that is not
+ * recorded changes nothing.
  */
 export async function promoteRecord(args: string[], ctx: StateContext): Promise<void> {
-  const { repo, pr, closedAt, covered } = parse(args)
+  const { repo, pr, closedAt, covered, forget } = parse(args)
   const state = await loadState(ctx.dir)
   const cursors = objectField(state, 'promotedThrough')
   const saved = get(cursors, repo)
   const savedMs = typeof saved === 'string' ? Date.parse(saved) : NaN
   const next = covered - OVERLAP_MS
-  const cursor = savedMs >= next ? (saved as string) : iso(next)
-  put(cursors, repo, cursor)
+  let cursor = savedMs >= next ? (saved as string) : iso(next)
   const recent = objectField(objectField(state, 'promotedRecent'), repo, `promotedRecent.${repo}`)
   // A stale pass can record a PR after its successor recorded the PR's later close: keep the later.
   const before = get(recent, pr ?? '')
   if (pr !== undefined && !(Date.parse(String(before)) > Date.parse(closedAt!))) {
     put(recent, pr, closedAt!)
   }
+  const forgotten = forget === undefined ? undefined : get(recent, forget)
+  if (forgotten !== undefined) {
+    const reach = iso(Date.parse(String(forgotten)) - OVERLAP_MS)
+    cursor = Date.parse(cursor) > Date.parse(reach) ? reach : cursor
+    delete recent[forget!]
+  }
+  put(cursors, repo, cursor)
   const floor = Date.parse(cursor) - OVERLAP_MS
   const kept: JsonObject = {}
   for (const [key, value] of Object.entries(recent)) {
