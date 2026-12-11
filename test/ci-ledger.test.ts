@@ -53,7 +53,7 @@ describe('ci ledger file', () => {
     for (const body of [
       'not json',
       'null',
-      '{"version":2,"rows":[],"scans":{}}',
+      '{"version":3,"rows":[],"scans":{}}',
       '{"version":1}',
     ]) {
       await writeFile(ledgerPath(dir), body)
