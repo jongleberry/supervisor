@@ -593,8 +593,18 @@ loses neither. Then promote the parent again at once, before any other PR: it is
 moves the cursor past the parent until it is promoted, because the pass promotes nothing else
 first; when the stop switch, the cap or a failure ends the pass before that, the cursor still
 reaches the parent next time. Repeating `--forget` is harmless: a parent that is not recorded
-changes nothing. The lowering is safe for a stale pass: the parent's entry is dropped in the same update and the parent is promoted again, so no progress is undone. A `--dry-run` sweep lists such a parent as
-`would promote again: stack child #<child N>` and forgets nothing.
+changes nothing. The lowering is safe for a stale pass: the parent's entry is dropped in the same update and the parent is promoted again, so no progress is undone. The re-promotion counts toward the cap of 20 like any promotion, and it never moves the cursor:
+`--forget` already set it to an hour before the parent's `closedAt`, so recording the parent does
+not carry it past an older PR the pass has not reached. When the cap is already full, skip the
+re-promotion and end the pass: the cursor reaches the parent next time.
+
+A stack can be three levels deep: the parent's own `baseRefName` equals the `headRefName` of a
+third PR that is `MERGED` and under the repository in `promotedRecent` (a grandparent). Apply the
+rule again to the parent: when you promote it again, record it with `--forget <grandparent N>`
+instead of the plain record, then promote the grandparent again at once, and so on up the chain,
+one level at a time, each with its own stop check and cap check. A pass that ends midway loses
+nothing: the cursor already reaches the highest PR forgotten so far. A `--dry-run` sweep lists such a parent as
+`would promote again: stack child #<child N>` (a grandparent as `would promote again: stack child #<parent N>`) and forgets nothing.
 
 A `report` repository lists its PRs as `would promote`, runs nothing and keeps its cursor, so once its
 scope moves to `enforce` its first run still covers the PRs it only previewed.

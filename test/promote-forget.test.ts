@@ -64,6 +64,32 @@ describe('supervisor state promote-record --forget', () => {
     expect((await loop.state()).promotedThrough).toEqual({ [REPO]: '2026-12-10T08:30:00Z' })
   })
 
+  it('forgets a grandparent through a parent recorded with --forget, one level at a time', async () => {
+    const loop = await makeLoop()
+    await record(loop, REPO, '--pr', '43', '--closed-at', '2026-12-10T08:00:00Z')
+    await record(loop, REPO, '--pr', '44', '--closed-at', '2026-12-10T09:30:00Z')
+    await record(loop, REPO, '--pr', '45', '--closed-at', '2026-12-10T11:00:00Z', '--forget', '44')
+    // The parent comes back with its own record, naming the grandparent it merged into.
+    await record(loop, REPO, '--pr', '44', '--closed-at', '2026-12-10T09:30:00Z', '--forget', '43')
+    const state = await loop.state()
+    expect(state.promotedThrough).toEqual({ [REPO]: '2026-12-10T07:00:00Z' })
+    expect(state.promotedRecent).toEqual({
+      [REPO]: { '44': '2026-12-10T09:30:00Z', '45': '2026-12-10T11:00:00Z' },
+    })
+  })
+
+  it('never moves the cursor past the parent when the parent is promoted again', async () => {
+    const loop = await makeLoop()
+    await record(loop, REPO, '--pr', '44', '--closed-at', '2026-12-10T09:30:00Z')
+    await record(loop, REPO, '--pr', '45', '--closed-at', '2026-12-10T12:00:00Z', '--forget', '44')
+    const lowered = (await loop.state()).promotedThrough
+    expect(lowered).toEqual({ [REPO]: '2026-12-10T08:30:00Z' })
+    // The re-promotion of the parent, even when the cap ends the pass right after it, leaves the
+    // cursor where --forget put it, so no older PR the pass has not reached is passed.
+    await record(loop, REPO, '--pr', '44', '--closed-at', '2026-12-10T09:30:00Z')
+    expect((await loop.state()).promotedThrough).toEqual(lowered)
+  })
+
   it('refuses --forget with a bad number or without a promotion', async () => {
     const loop = await makeLoop()
     const at = ['--pr', '4', '--closed-at', '2026-12-10T11:00:00Z']
