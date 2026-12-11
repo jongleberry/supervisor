@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { emptyLedger, MAX_ROWS, prune, type LedgerRow } from '../src/ci/ledger.js'
-import { ledgerGaps } from '../src/ci/miss-rate.js'
+import { failuresInPeriod, ledgerGaps } from '../src/ci/miss-rate.js'
 import type { ScanResult } from '../src/ci/scan.js'
 import { runCli } from '../src/cli/run.js'
 import { flakeIo, type FakeRun } from './helpers/flake.js'
@@ -96,6 +96,23 @@ describe('supervisor ci miss-rate coverage', () => {
       expect(await runCli(argv, t.io)).toBe(2)
       expect(t.stderr()).toContain('supervisor ci')
     }
+  })
+})
+
+describe('failuresInPeriod', () => {
+  it('counts a job once when the ledger holds the repository under two spellings', () => {
+    const base = { runId: 9, runAttempt: 1, job: 'a', conclusion: 'failure', branch: 'main' }
+    const ledger = emptyLedger()
+    ledger.rows = ['Owner/Repo', 'owner/repo'].map(
+      (repository) => ({ ...base, repository, completedAt: '2026-10-27T00:00:00Z' }) as LedgerRow,
+    )
+    const found = failuresInPeriod(
+      ledger,
+      'owner/repo',
+      '2026-10-26T00:00:00Z',
+      '2026-11-02T00:00:00Z',
+    )
+    expect(found).toHaveLength(1)
   })
 })
 

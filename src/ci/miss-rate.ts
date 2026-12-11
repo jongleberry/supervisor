@@ -24,6 +24,8 @@ export function failuresInPeriod(
   from: string,
   to: string,
 ): PeriodFailure[] {
+  // The ledger keys a row by the repository's spelling, so one spelled two ways can hold a job twice.
+  const seen = new Set<string>()
   return ledger.rows
     .filter(
       (row) =>
@@ -31,7 +33,9 @@ export function failuresInPeriod(
         failed(row) &&
         tracked(ledger, repository, row.branch) &&
         row.completedAt >= from &&
-        row.completedAt < to,
+        row.completedAt < to &&
+        !seen.has(`${row.runId}\t${row.runAttempt}\t${row.job}`) &&
+        seen.add(`${row.runId}\t${row.runAttempt}\t${row.job}`),
     )
     .map(({ runId, runAttempt, workflow, job, conclusion, headSha, completedAt }) => ({
       runId,
