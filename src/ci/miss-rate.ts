@@ -27,7 +27,7 @@ export function failuresInPeriod(
   return ledger.rows
     .filter(
       (row) =>
-        row.repository === repository &&
+        row.repository.toLowerCase() === repository.toLowerCase() &&
         failed(row) &&
         tracked(ledger, repository, row.branch) &&
         row.completedAt >= from &&
@@ -57,7 +57,7 @@ export function ledgerGaps(
   retentionDays: number,
 ): string[] {
   const reasons: string[] = []
-  const evicted = ledger.evictedThrough?.[scan.repository]
+  const evicted = ledger.evictedThrough?.[scan.repository.toLowerCase()]
   if (scan.held) {
     reasons.push(`the CI scan was held (${scan.remaining} core calls remain, under ${scan.floor})`)
   }

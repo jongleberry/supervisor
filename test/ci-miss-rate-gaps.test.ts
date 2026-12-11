@@ -115,9 +115,15 @@ describe('ledgerGaps', () => {
     expect(ledgerGaps(ledger, scan, '2026-10-28T00:00:00Z', now, 14)).toEqual([])
   })
 
+  it('matches the evicted repository whatever the capitalization', () => {
+    const ledger = { ...emptyLedger(), evictedThrough: { 'owner/repo': '2026-10-27T00:00:00Z' } }
+    const mixed = { ...scan, repository: 'Owner/Repo' } as ScanResult
+    expect(ledgerGaps(ledger, mixed, '2026-10-26T00:00:00Z', now, 14)).toHaveLength(1)
+  })
+
   it('records the newest evicted run when prune drops the oldest runs over the cap', () => {
     const row = (runId: number, completedAt: string) =>
-      ({ repository: 'o/r', runId, runAttempt: 1, job: 'a', completedAt }) as LedgerRow
+      ({ repository: 'O/R', runId, runAttempt: 1, job: 'a', completedAt }) as LedgerRow
     const ledger = emptyLedger()
     ledger.rows = [
       row(1, '2026-10-30T00:00:00Z'),
