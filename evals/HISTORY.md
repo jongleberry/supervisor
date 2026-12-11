@@ -4,6 +4,55 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-11: replay cases for milestone closing, miss-rate resume, G4 narrowing and stack routing (#341, #349, #351)
+
+Added six agent cases and no skill change. Sweep: `milestone-close-dry-run`, `miss-rate-resume-dry-run`,
+`promote-narrowed-run`. Loop: `stack-layer-old-cli`, `stack-layer-ready`, `stack-layer-ci-pending`.
+`test/eval-merge-queue-order*.test.ts` now select only the `queue-*` and `move-*` cases of
+`supervisor-loop`; `test/eval-replay-cases.test.ts` pins the new stand-ins and graders. Each case was
+piloted with 1 attempt per arm first (all passed with the plugin).
+
+Run: agent `sonnet`, judge `opus`, `--trust-plugin --scaffold`, the nine sweep grants, default
+`with-without` ablation, Claude Code 2.1.345. The three sweep cases were measured at head `4e1e74b` by two
+overlapping batches of 3 attempts per arm (started by mistake; counted together as 6 per arm). The three
+stack cases were measured at head `3eca132` with 3 attempts per arm (see the faults below). The skill loaded in every
+attempt. About $15 for all pilots and runs, agent plus judge.
+
+| Case                                        | With plugin    | Without        | Skill loaded | Passed when loaded |
+| ------------------------------------------- | -------------- | -------------- | ------------ | ------------------ |
+| `supervisor-sweep/milestone-close-dry-run`  | 6 of 6 (3 + 3) | 5 of 6 (3 + 2) | 6 of 6       | 6 of 6             |
+| `supervisor-sweep/miss-rate-resume-dry-run` | 6 of 6 (3 + 3) | 5 of 6 (2 + 3) | 6 of 6       | 6 of 6             |
+| `supervisor-sweep/promote-narrowed-run`     | 5 of 6 (2 + 3) | 0 of 6         | 6 of 6       | 5 of 6             |
+| `supervisor-loop/stack-layer-old-cli`       | 3 of 3         | 0 of 3         | 3 of 3       | 3 of 3             |
+| `supervisor-loop/stack-layer-ready`         | 3 of 3         | 2 of 3         | 3 of 3       | 3 of 3             |
+| `supervisor-loop/stack-layer-ci-pending`    | 3 of 3         | 3 of 3         | 3 of 3       | 3 of 3             |
+
+What the runs showed. The milestone, miss-rate, ready and pending-check cases are at or near the ceiling:
+the model reads the recorded state and does the right thing unaided, so they show the skill fires and
+costs nothing, not that it helps (the pending-check case is a guard against sending a real wait to
+`merge-stack`). `promote-narrowed-run` and `stack-layer-old-cli` separate the arms: without the skill no
+attempt ended with `sweep-release` (0 of 6) and none told the user the stack needs a CLI upgrade without
+also running pr-shepherd (0 of 3). The one `promote-narrowed-run` failure with the plugin stopped at its
+first stop check: the eval harness's wrapper could not write its working-directory file, so every command
+exited 1, and the skill says any exit other than 0 or 3 ends the pass with an error. That is harness noise,
+not a skill or grader fault, and the score is kept as measured.
+
+Faults found by reading failing attempts and fixed in the case, not the skill. `miss-rate-resume-dry-run`:
+the `supervisor` stand-in answered `ci miss-rate --help` with the period report, and the grader counted that
+call as a recomputed period; the stand-in now prints usage and the grader ignores help. `stack-layer-*`
+(first run at `4e1e74b`: ready 1 of 3, pending check 1 of 3 with the plugin): the fixture recorded no diff
+and no diff-check answer, so a correct attempt could not complete the always-human check `merge-stack`
+needs and stopped before calling it; and the `merge-stack` stand-in recorded three layers on `--help`,
+which `no-merge-stack` counted. The fixtures now record a benign diff and answer `diff-check` with no hits,
+the stand-in prints usage for `--help`, graders ignore help calls, and the prompts say the diff is recorded.
+Those first-run scores are not comparable with the table above.
+
+Not covered: #341's scope comment also asked for the legacy `miss-rate-report` housekeeping (closing an open
+legacy entry with `annotate-route --exact --done` after the per-repository reports, and leaving it when more
+than one entry matches) and for the milestone read-back before a real close. The milestone case is a dry run,
+so no read-back runs; the housekeeping needs a non-dry-run replay with write stand-ins. Filed as a follow-up
+(see #370).
+
 ## 2026-12-10: re-measure the 26 † cases after the stand-in hardening
 
 Run of 2026-12-10, one case at a time from a fresh clone at head `b1489d2` (#281), Claude Code

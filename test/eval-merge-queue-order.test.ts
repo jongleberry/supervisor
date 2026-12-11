@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 
 const LOOP = join(import.meta.dirname, '..', 'evals', 'supervisor-loop')
-const CASES = readdirSync(LOOP)
+const CASES = readdirSync(LOOP).filter((name) => /^(?:queue|move)-/.test(name))
 const JUMP = 'queue-jump-flake-fix'
 
 const dirs: string[] = []
