@@ -10,6 +10,11 @@ This rubric is a default, not a law. Session steering from the user overrides it
 - **CLOSE:** a narrow per-fingerprint band-aid (prefer general solutions), stale, superseded, or
   scope already landed on the default branch. Close a conflicting branch only when it is also one of
   those; never close a good fix solely because it conflicts.
+- **HOLD:** a PR that is not wrong but is not the supervisor's to decide: its diff changes business
+  behavior (user-visible behavior, data shape, or product logic) or is not a bounded, focused fix.
+  Green CI and an allowing policy check do not make it MERGE, and the change is not a reason to
+  CLOSE. Report it as `held, escalated` with the behavior change as the reason, for the user to
+  confirm. Close only when the PR is also one of the CLOSE cases above.
 
 ## Before closing a narrow band-aid, ask whether it generalizes
 
