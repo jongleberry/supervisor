@@ -76,9 +76,16 @@ describe('a run retried between scans keeps its failed attempt', () => {
     const failed = { id: 10, at: '2026-11-01T00:00:00.000Z', job: 'failure' }
     const first = await scanned({ main: [failed] })
     expect(first.ledger.rows).toMatchObject([{ runId: 10, job: 'test', conclusion: 'failure' }])
-    // The retry is still running, so the completed-only listing omits the run.
-    const omitted = await again(first.dir, { main: [] }, new Date('2026-11-02T12:00:00Z'))
-    expect(omitted.ledger.rows).toHaveLength(1)
+    // The retry is still running, so the completed-only listing omits the run. It is not empty: an
+    // older completed run, created inside the overlap, is listed, so a scan that dropped what the
+    // listing lacks would drop the failed attempt here.
+    const older = { id: 9, at: '2026-10-31T20:00:00.000Z', job: 'success' }
+    const omitted = await again(first.dir, { main: [older] }, new Date('2026-11-02T12:00:00Z'))
+    expect(omitted.scan.runsListed).toBe(1)
+    expect(omitted.ledger.rows.map((item) => [item.runId, item.conclusion])).toEqual([
+      [9, 'success'],
+      [10, 'failure'],
+    ])
     const passed = { ...failed, attempt: 2, job: 'success', earlier: [{ job: 'failure' }] }
     const done = await again(first.dir, { main: [passed] }, new Date('2026-11-02T13:00:00Z'))
     const status = flakeStatus(done.ledger, query)

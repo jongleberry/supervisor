@@ -7,6 +7,13 @@ import { withLock } from '../state/lock.js'
 export const ALL_JOBS = '*'
 /** Rows kept at most: the oldest go first, so the file stays bounded however busy CI is. */
 export const MAX_ROWS = 50_000
+/** GitHub allows a re-run of a workflow run this many days after the run. */
+export const RERUN_LIMIT_DAYS = 30
+/** GitHub cancels a workflow run after this many days, waiting and approval time included. */
+export const RUN_LIMIT_DAYS = 35
+/** Days after a gap's boundary until no run it left out can still be inside retention. */
+export const gapDays = (retentionDays: number): number =>
+  RERUN_LIMIT_DAYS + RUN_LIMIT_DAYS + retentionDays
 const MERGE_QUEUE = 'gh-readonly-queue/'
 /** Default branch names assumed for a repository no scan has named the default branch of. */
 const GUESSED_BRANCHES = new Set(['main', 'master'])
@@ -40,7 +47,12 @@ export interface RepoScan {
 }
 
 export interface Ledger {
-  version: 1
+  /** 2 since the gap gate; an older supervisor refuses a file with any other version than 1. */
+  version: 2
+  /** When a version 1 file was first saved as version 2; the gate runs one gap window from it. */
+  upgradedAt?: string | undefined
+  /** Set on read for a file saved as version 1; never written. */
+  legacy?: boolean | undefined
   relayCursor: string | null
   scans: Record<string, RepoScan>
   rows: LedgerRow[]
@@ -48,7 +60,7 @@ export interface Ledger {
 
 export class LedgerError extends Error {}
 
-export const emptyLedger = (): Ledger => ({ version: 1, relayCursor: null, scans: {}, rows: [] })
+export const emptyLedger = (): Ledger => ({ version: 2, relayCursor: null, scans: {}, rows: [] })
 
 export const ledgerPath = (dir: string): string => join(dir, 'ci-ledger.json')
 
@@ -66,10 +78,30 @@ export async function readLedger(dir: string): Promise<Ledger> {
   } catch {
     value = null
   }
-  if (value?.version !== 1 || !Array.isArray(value.rows) || typeof value.scans !== 'object') {
+  const version = value?.version as number | undefined
+  if (
+    (version !== 1 && version !== 2) ||
+    !Array.isArray(value?.rows) ||
+    typeof value?.scans !== 'object'
+  ) {
     throw new LedgerError(`${ledgerPath(dir)} is not a CI ledger; move it aside to start over`)
   }
-  return { ...emptyLedger(), ...value }
+  return { ...emptyLedger(), ...value, version: 2, legacy: version === 1 ? true : undefined }
+}
+
+/**
+ * Why a ledger cannot yet vouch that no failure is missing, or null. A version 1 ledger was last
+ * written by a scanner that could clear a gap under a shorter cutoff than today's and leave no
+ * boundary behind, so its history is possibly incomplete until one full gap window has passed
+ * since the first write after the upgrade (`upgradedAt`), measured with the current retention.
+ */
+export function ledgerGate(ledger: Ledger, now: Date, retentionDays: number): string | null {
+  const until =
+    ledger.upgradedAt === undefined
+      ? undefined
+      : new Date(Date.parse(ledger.upgradedAt) + gapDays(retentionDays) * 86_400_000).toISOString()
+  if (ledger.legacy !== true && (until ?? '') <= now.toISOString()) return null
+  return `the ledger predates the gap marker, so a gap an older scanner cleared may hide a failure until ${until ?? 'one gap window after its first scan'}`
 }
 
 export const keyOf = (row: Pick<LedgerRow, 'repository' | 'runId' | 'runAttempt' | 'job'>) =>
@@ -137,6 +169,10 @@ export async function updateLedger<T>(
     const ledger = await readLedger(dir)
     const result = change(ledger)
     prune(ledger, now, retentionDays)
+    if (ledger.legacy === true) {
+      ledger.upgradedAt = now.toISOString()
+    }
+    delete ledger.legacy
     const temporary = join(dir, `.ci-ledger.${randomUUID()}.json`)
     await writeFile(temporary, JSON.stringify(ledger), { mode: 0o600 })
     await rename(temporary, ledgerPath(dir))

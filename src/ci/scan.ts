@@ -3,6 +3,7 @@ import {
   addRows,
   ALL_JOBS,
   emptyLedger,
+  gapDays,
   readLedger,
   updateLedger,
   type Ledger,
@@ -13,10 +14,6 @@ import { coreRemaining, defaultBranch, listRuns, readAttemptJobs, type ListedRun
 
 /** A scan re-lists this far before its cursor, so a run that was still going last time is found. */
 const OVERLAP_MS = 6 * 3_600_000
-/** GitHub allows a re-run of a workflow run this many days after the run. */
-const RERUN_LIMIT_DAYS = 30
-/** GitHub cancels a workflow run after this many days, waiting and approval time included. */
-const RUN_LIMIT_DAYS = 35
 /** Job reads in one scan; what is left waits for the next one. */
 export const MAX_JOB_READS = 100
 /** Scanned run attempts remembered per repository; the oldest are forgotten first. */
@@ -123,7 +120,7 @@ export async function scanRepository(
   // it, that retry can run up to RUN_LIMIT_DAYS (whether GitHub counts it from the retry or from
   // the original run, this is an upper bound), and its completion then stays in retention for the
   // retention window. The boundary must be older than all three.
-  const days = RERUN_LIMIT_DAYS + RUN_LIMIT_DAYS + options.retentionDays
+  const days = gapDays(options.retentionDays)
   const cutoff = new Date(now.getTime() - days * 86_400_000).toISOString()
   const omitted = sources
     .filter((source) => source.more)
