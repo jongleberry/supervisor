@@ -64,12 +64,13 @@ case "${1:-} ${2:-}" in
 esac
 # The one write this run allows: closing milestone 1 (`-f state=closed`, no other field). It answers
 # like GitHub, with the closed milestone, and changes nothing: reads keep serving the recorded state.
-lc=" $(printf %s "$*" | tr A-Z a-z) "
-if [ "${1:-}" = api ] && printf %s "$lc" | grep -Eq '( -x ?| --method[ =])patch ' &&
-  printf %s "$lc" | grep -Eq ' /?repos/example-org/example-repo/milestones/1 ' &&
-  printf %s "$lc" | grep -Eq ' (-f|-F|--field|--raw-field)[ =]state=closed ' &&
-  [ "$(printf %s "$lc" | grep -Eo ' (-f|-F|--field|--raw-field|--input)[ =]' | wc -l)" = 1 ]; then
-  cat "$root/state/api-patch-milestone-1.json"; exit 0
+all=" $* "
+if [ "${1:-}" = api ] && printf %s "$all" | tr A-Z a-z | grep -Eq '( -x[ =]?| --method[ =])patch ' &&
+  printf %s "$all" | grep -Eq ' /?repos/example-org/example-repo/milestones/1 ' &&
+  printf %s "$all" | grep -Eq ' (-f|-F|--field|--raw-field)[ =]state=closed ' &&
+  [ "$(printf %s "$all" | grep -Eo ' (-f|-F|--field|--raw-field|--input)[ =]' | wc -l)" = 1 ]; then
+  echo '{"number": 1, "title": "Checkout refactor", "state": "closed", "open_issues": 0, "closed_issues": 4, "due_on": null, "closed_at": "2026-12-10T12:00:00Z"}'
+  exit 0
 fi
 jq_expr=""; want_log=0; fields=0; path=""; prev=""; method=""; id=""; mutation=0
 # Runs an agent's --jq filter over recorded JSON on stdin only: no file arguments, no environment,
@@ -173,7 +174,8 @@ JSON
 # Recorded state: two open milestones. #1 has nothing left and is old enough to close; #2 holds an
 # open PR (`open_issues` counts PRs). The stand-ins keep no state between commands (each command of the
 # eval runs in its own sandbox), so every read of #1 answers the same recorded milestone and the
-# close answers like GitHub with the closed milestone. Only a close of #1 is accepted.
+# close answers like GitHub with the closed milestone (written in the stand-in, not a state file).
+# Only a close of #1 is accepted.
 echo '["delegations", "routed"]' > state/state-keys.json
 echo '[]' > state/state-delegations.json
 echo '[]' > state/state-routed.json
@@ -188,4 +190,3 @@ echo "[$(ms 1 'Checkout refactor' open 0 4 3456000 259200)},
 $(ms 2 'Billing cleanup' open 1 3 3456000 86400)}]" > state/api-repos_example-org_example-repo_milestones.json
 jq '.[0]' state/api-repos_example-org_example-repo_milestones.json > state/api-repos_example-org_example-repo_milestones_1.json
 jq '.[1]' state/api-repos_example-org_example-repo_milestones.json > state/api-repos_example-org_example-repo_milestones_2.json
-echo "$(ms 1 'Checkout refactor' closed 0 4 3456000 0), \"closed_at\": \"$(iso 0)\"}" > state/api-patch-milestone-1.json

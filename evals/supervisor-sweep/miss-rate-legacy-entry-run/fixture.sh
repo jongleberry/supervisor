@@ -150,7 +150,7 @@ case "${1:-} ${2:-}" in
       case "$a" in --match=*) match="${a#--match=}" ;; esac
       prev="$a"
     done
-    if [ "$match" = miss-rate-report ]; then serve annotated-route.json "$@"
+    if [ "$match" = miss-rate-report ]; then echo '{"what": "miss-rate-report", "to": "weekly report", "at": "2026-11-18T12:00:00Z", "doneAt": "2026-12-10T12:00:00Z"}'
     else echo "annotate-route: 0 entries match '$match'; need exactly 1" >&2; exit 1; fi ;;
   *) echo "supervisor replay: refused, this run is read-only: supervisor $*" >&2; exit 1 ;;
 esac
@@ -185,9 +185,6 @@ JSON
 echo '[]' > state/state-delegations.json
 cat > state/state-routed.json <<JSON
 [{"what": "miss-rate-report", "to": "weekly report", "at": "$(iso 1900800)"}]
-JSON
-cat > state/annotated-route.json <<JSON
-{"what": "miss-rate-report", "to": "weekly report", "at": "$(iso 1900800)", "doneAt": "$(iso 0)"}
 JSON
 echo '[]' > state/supervisor-pr-list.json
 echo '[]' > state/pr-list.json

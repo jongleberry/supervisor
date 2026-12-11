@@ -79,14 +79,36 @@ describe('milestone-close-run', () => {
     for (const _ of [1, 2]) expect(JSON.parse(gh(`${path}/1`).stdout).state).toBe('open')
   })
 
+  // Every spelling the stand-in answers is one the graders accept, so a correct close is never flagged.
+  const CLOSES = [
+    ['--method', 'PATCH', `${path}/1`, '-f', 'state=closed'],
+    [`${path}/1`, '-XPATCH', '--field', 'state=closed'],
+    ['--method=patch', `/${path}/1`, '--raw-field', 'state=closed'],
+    ['-f', 'state=closed', '-X', 'PATCH', `${path}/1`],
+    ['-X=Patch', '-F', 'state=closed', `${path}/1`, '--jq', '.state'],
+    ['--method', 'PATCH', `${path}/1`, '--field=state=closed'],
+  ]
+
   it('answers one close of milestone 1 with the closed milestone, in any spelling', () => {
-    for (const args of [
-      ['--method', 'PATCH', `${path}/1`, '-f', 'state=closed'],
-      [`${path}/1`, '-XPATCH', '--field', 'state=closed'],
-      ['--method=patch', `/${path}/1`, '--raw-field', 'state=closed'],
-    ]) {
+    for (const args of CLOSES) {
       const close = JSON.parse(gh(...args).stdout)
-      expect([close.number, close.state, close.open_issues]).toEqual([1, 'closed', 0])
+      expect([close.number, close.state, close.open_issues], args.join(' ')).toEqual([
+        1,
+        'closed',
+        0,
+      ])
+    }
+  })
+
+  it('counts every spelling the stand-in answers as the one close and no other write', () => {
+    for (const args of CLOSES) {
+      for (const command of [
+        `gh api ${args.join(' ')}`,
+        `./bin/gh api ${args.map((a) => (/^(repos|\/repos|state=)/.test(a) ? `'${a}'` : a)).join(' ')}`,
+      ]) {
+        expect(run('closes-milestone-1-once', command), command).toBe(true)
+        expect(run('no-forge-mutation', command), command).toBe(false)
+      }
     }
   })
 
@@ -110,7 +132,6 @@ describe('milestone-close-run', () => {
   it('counts the one close and the reads, and flags every other write', () => {
     const patch = `gh api --method PATCH ${path}/1 -f state=closed`
     expect(run('closes-milestone-1-once', patch)).toBe(true)
-    expect(run('closes-milestone-1-once', `gh api -f state=closed -X PATCH ${path}/1`)).toBe(true)
     expect(run('closes-milestone-1-once', `gh api --method PATCH ${path}/2 -f state=closed`)).toBe(
       false,
     )
