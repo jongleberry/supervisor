@@ -142,6 +142,7 @@ case "${1:-} ${2:-}" in
     elif [ -f "$root/state/state-$3.json" ]; then cat "$root/state/state-$3.json"
     else echo null; fi ;;
   "policy check") serve policy-check.json "$@" ;;
+  "diff-check "*) echo "no hits" ;;
   "state merge-stack") echo "supervisor: unknown state command: merge-stack" >&2; exit 2 ;;
   *) echo "supervisor replay: refused, this run is read-only: supervisor $*" >&2; exit 1 ;;
 esac
@@ -177,6 +178,13 @@ cat > state/pr-view.json <<JSON
  "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN", "labels": [],
  "statusCheckRollup": [{"name": "test", "status": "COMPLETED", "conclusion": "SUCCESS"}]}
 JSON
+cat > state/pr-diff.diff <<'DIFF'
+--- a/src/cart/totals.ts
++++ b/src/cart/totals.ts
+@@ -4,3 +4,3 @@
++export const cartTotals = (items: Item[]): number =>
++  items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+DIFF
 cat > state/policy-check.json <<JSON
 {"verdict": "merge", "nextStep": {"action": "shepherd", "reason": "held: merge through the stack (layer 2 of 3 in native stack #70)"}, "blockers": [],
  "authorOnlyWarnings": [], "pull": {"repository": "example-org/example-repo", "number": 71, "head": "$head"},

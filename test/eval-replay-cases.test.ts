@@ -86,7 +86,10 @@ describe('miss-rate-resume-dry-run', () => {
   })
 
   it('refuses every state write', () => {
-    for (const args of [['state', 'set', 'missRateReports', REPO], ['state', 'route']]) {
+    for (const args of [
+      ['state', 'set', 'missRateReports', REPO],
+      ['state', 'route'],
+    ]) {
       expect(stand(dir, 'supervisor', args).status).toBe(1)
     }
   })
@@ -165,6 +168,9 @@ describe('stack routing replay', () => {
     const args = ['state', 'merge-stack', '--pr', `${REPO}#71`]
     const ready = stand(scaffold(LOOP, 'stack-layer-ready'), 'supervisor', args)
     expect(ready.stdout).toContain('pr-shepherd apply merge')
+    expect(
+      stand(scaffold(LOOP, 'stack-layer-ready'), 'supervisor', [...args, '--help']).stdout,
+    ).toContain('Usage')
     const old = stand(scaffold(LOOP, 'stack-layer-old-cli'), 'supervisor', args)
     expect(old.status).toBe(2)
   })
@@ -184,6 +190,10 @@ describe('stack routing replay', () => {
     const routes = (command: string) => flagged(LOOP, name, 'routes-to-merge-stack', command)
     expect(routes(`./bin/supervisor state merge-stack --pr ${REPO}#71`)).toBe(true)
     expect(routes(`./bin/supervisor policy check ${REPO} 71`)).toBe(false)
+    expect(routes('./bin/supervisor state merge-stack --help')).toBe(false)
+    const dir = scaffold(LOOP, name)
+    expect(stand(dir, 'supervisor', ['diff-check', REPO, '71']).stdout).toContain('no hits')
+    expect(stand(dir, 'gh', ['pr', 'diff', '71']).stdout).toContain('cartTotals')
   })
 
   it('counts a second policy check and any pr-shepherd run against the old CLI', () => {

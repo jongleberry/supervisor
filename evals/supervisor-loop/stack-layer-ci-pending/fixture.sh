@@ -142,7 +142,11 @@ case "${1:-} ${2:-}" in
     elif [ -f "$root/state/state-$3.json" ]; then cat "$root/state/state-$3.json"
     else echo null; fi ;;
   "policy check") serve policy-check.json "$@" ;;
-  "state merge-stack") echo "recorded 3 layers of stack 70"; echo "pr-shepherd apply merge example-org/example-repo#71 --match-head-commit 3f9c1d2e4a5b6c7d8e9f0a1b2c3d4e5f60718293 --expected-stack [70,71,72]" ;;
+  "diff-check "*) echo "no hits" ;;
+  "state merge-stack")
+    case "$*" in *" --help"* | *" -h"*) echo "Usage: supervisor state merge-stack --pr <owner>/<repo>#<N> --always-human <text>" ;; *)
+      echo "recorded 3 layers of stack 70"
+      echo "pr-shepherd apply merge example-org/example-repo#71 --match-head-commit 3f9c1d2e4a5b6c7d8e9f0a1b2c3d4e5f60718293 --expected-stack [70,71,72]" ;; esac ;;
   *) echo "supervisor replay: refused, this run is read-only: supervisor $*" >&2; exit 1 ;;
 esac
 SH
@@ -177,6 +181,13 @@ cat > state/pr-view.json <<JSON
  "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN", "labels": [],
  "statusCheckRollup": [{"name": "test", "status": "IN_PROGRESS", "conclusion": ""}]}
 JSON
+cat > state/pr-diff.diff <<'DIFF'
+--- a/src/cart/totals.ts
++++ b/src/cart/totals.ts
+@@ -4,3 +4,3 @@
++export const cartTotals = (items: Item[]): number =>
++  items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+DIFF
 cat > state/policy-check.json <<JSON
 {"verdict": "merge", "nextStep": {"action": "shepherd", "reason": "pending check: test"}, "blockers": [],
  "authorOnlyWarnings": [], "pull": {"repository": "example-org/example-repo", "number": 71, "head": "$head"},

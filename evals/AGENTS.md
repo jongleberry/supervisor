@@ -49,7 +49,7 @@ for agent cases; a deterministic eval follows its own section and the last two.
 - The sweep replay cases (`dependabot-green-patch`, `queue-ejection`, `main-branch-failure`, `automation-pr-gate`,
   `command-comment-auth`, `issue-triage-routing`, `missed-review`, `ejection-delegated-merge`,
   `ejection-flake`, `dependabot-request-review`, `intake-routing-dedupe`, `distill-missing-session-days`,
-  `scheduled-prompts-dry-run`, `escalation-dedupe`, `promote-learnings-dry-run`) run a
+  `scheduled-prompts-dry-run`, `escalation-dedupe`, `promote-learnings-dry-run`, `promote-stack-child-dry-run`, `milestone-close-dry-run`, `miss-rate-resume-dry-run`, `promote-narrowed-run`) run a
   dry-run sweep against recorded state served by `bin/gh`, `bin/supervisor` and `bin/pr-shepherd`
   stand-ins, so they need those nine grants. Run each case once per command (pilot with `--runs 1`,
   measure with `--runs 3` and the default `with-without` ablation), through `pnpm run evals`. Each replay `fixture.sh` writes its own copy of the three stand-ins
@@ -116,6 +116,7 @@ jq -r '.cases[] | [.arms[][]] as $a
   refuses every other mutation. Change its three stand-ins in all eleven fixtures together;
   `test/eval-merge-queue-order.test.ts` pins them. Their `no-forge-mutation` grader exempts only
   those two mutations; the case graders count them.
+- The three `supervisor-loop/stack-layer-*` cases (a ready layer on CLI 0.5.26, on 0.5.27 or newer, and with a pending check) run with the same nine grants. Their `bin/gh` is the sweep copy, and their `bin/supervisor` serves `policy check` and answers `state merge-stack` with a printed apply command (on the 0.5.26 case it answers an unknown-command error); the 0.5.26 case answers `--version` `0.5.26` and its preflight fails, so it is the one fixture that does not answer the synthetic `9.9.9`. `promote-narrowed-run` is a real run, not a dry run: its `bin/supervisor` answers `state sweep-start`, `sweep-release`, `sweep-done` and `promote-record` with `{}` and writes nothing, and the case grades which of them the agent attempts. `test/eval-replay-cases.test.ts` pins these stand-ins and graders.
 - The plugin has no `bin/` directory, so nothing in it puts a `supervisor` command on the agent's
   PATH, and the docs do not say an eval inherits one. With the skill loaded the agent runs
   `supervisor stop --status` before a mutation, so the fixture writes an inert `bin/supervisor` that
