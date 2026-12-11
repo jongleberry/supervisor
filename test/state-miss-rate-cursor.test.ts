@@ -56,3 +56,49 @@ describe('what the schema cannot say', () => {
     expect((await set(loop, { through: '2026-01-07' }, REPO)).code).toBe(0)
   })
 })
+
+describe('a pending period and its through', () => {
+  afterEach(cleanupLoops)
+
+  it('starts exactly the day after through, leaving no gap', async () => {
+    const loop = await makeLoop()
+    const send = (start: string) =>
+      set(loop, { through: '2026-01-07', pending: pending(start, '2026-01-14') }, REPO)
+    expect((await send('2026-01-10')).code).toBe(1)
+    expect((await send('2026-01-09')).code).toBe(1)
+    const gap = await send('2026-01-10')
+    expect(gap.stderr).toContain('must start the day after through (2026-01-08)')
+    expect((await send('2026-01-08')).code).toBe(0)
+  })
+
+  it('rolls over a month and a leap day when finding the next day', async () => {
+    const loop = await makeLoop()
+    expect(
+      (
+        await set(
+          loop,
+          { through: '2028-02-28', pending: pending('2028-02-29', '2028-03-05') },
+          REPO,
+        )
+      ).code,
+    ).toBe(0)
+    expect(
+      (
+        await set(
+          loop,
+          { through: '2028-03-05', pending: pending('2028-03-06', '2028-03-12') },
+          REPO,
+        )
+      ).code,
+    ).toBe(0)
+  })
+
+  it('refuses a cursor holding neither through nor pending', async () => {
+    const loop = await makeLoop()
+    const result = await set(loop, {}, REPO)
+    expect(result.code).toBe(1)
+    expect(result.stderr).toContain('neither through nor pending')
+    expect((await set(loop, null, REPO)).code).toBe(1)
+    expect((await set(loop, { [REPO]: 'soon' })).stderr).toContain('is not an object')
+  })
+})

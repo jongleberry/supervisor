@@ -25,7 +25,7 @@
         "references/stop-switch.md",
         "references/unblocking.md"
       ],
-      "version": "ea6956cb3262be8a"
+      "version": "ad6d77cd19618d6b"
     },
     {
       "name": "supervisor-merge-check",
@@ -55,7 +55,7 @@
         "references/scheduled-prompts.md",
         "references/usage-limits.md"
       ],
-      "version": "f72c92b0c05112c1"
+      "version": "11199707cfc62fe8"
     },
     {
       "name": "supervisor-triage-prs",

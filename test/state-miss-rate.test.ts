@@ -58,17 +58,23 @@ describe('the weekly miss-rate report cursor', () => {
   })
 
   it('survives the route pruning that drops done routes after seven days', async () => {
-    const loop = await makeLoop()
-    await loop.seed({
-      missRateReports: { [REPO]: { through: '2026-01-07' } },
-      routed: [{ what: 'old', doneAt: OLD }, { what: 'target' }],
-    })
-    await loop.cli(['state', 'annotate-route', '--match', 'target', '--note', 'n'])
-    await loop.cli(['state', 'route', '--what', 'new', '--to', 'owner'])
-    const state = await loop.state()
-    const whats = (state.routed as { what: string }[]).map((entry) => entry.what)
-    expect(whats).toEqual(['target', 'new'])
-    expect(state.missRateReports).toEqual({ [REPO]: { through: '2026-01-07' } })
+    const commands = [
+      ['state', 'annotate-route', '--match', 'target', '--note', 'n'],
+      ['state', 'route', '--what', 'new', '--to', 'owner'],
+    ]
+    for (const command of commands) {
+      const loop = await makeLoop()
+      await loop.seed({
+        missRateReports: { [REPO]: { through: '2026-01-07' } },
+        routed: [{ what: 'old', doneAt: OLD }, { what: 'target' }],
+      })
+      expect((await loop.cli(command)).code).toBe(0)
+      const state = await loop.state()
+      const whats = (state.routed as { what: string }[]).map((entry) => entry.what)
+      expect(whats).not.toContain('old')
+      expect(whats).toContain('target')
+      expect(state.missRateReports).toEqual({ [REPO]: { through: '2026-01-07' } })
+    }
   })
 
   it('leaves what CLI 0.5.26 checks against a closed key list as it was', async () => {

@@ -45,13 +45,26 @@ function isCalendarDate(text: unknown): boolean {
   return date.getUTCMonth() === month - 1 && date.getUTCDate() === day
 }
 
+/** The UTC day after a `YYYY-MM-DD` day. */
+function nextDay(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + 1)
+  return date.toISOString().slice(0, 10)
+}
+
 /** What the schema cannot say: lowercase repository keys, real dates, and an end not before its start. */
 function refuseMalformed(result: JsonObject): void {
   for (const [repo, entry] of Object.entries(result)) {
     if (repo !== repo.toLowerCase()) {
       refuse(repo, 'is not lowercase; cursors are keyed by the lowercased <owner>/<repo>')
     }
-    const now = entry as JsonObject // the schema keeps each entry an object
+    if (!isObject(entry)) {
+      refuse(repo, 'is not an object')
+    }
+    const now = entry
+    if (now.through === undefined && now.pending === undefined) {
+      refuse(repo, 'has neither through nor pending; a cursor needs one of them')
+    }
     const pending = isObject(now.pending) ? now.pending : {}
     for (const [name, day] of [
       ['through', now.through],
@@ -113,10 +126,11 @@ export function refuseReportRegression(
       }
     }
   }
-  for (const [repo, now] of Object.entries(result)) {
+  for (const [repo, entry] of Object.entries(result)) {
+    const now = entry as JsonObject // refuseMalformed left only objects with a through or pending
     const was = get(saved, repo)
-    const pending = isObject(now) ? now.pending : undefined
-    if (!isObject(now) || !isObject(pending)) {
+    const pending = now.pending
+    if (!isObject(pending)) {
       continue
     }
     // A period starts the day after `through`; a changed one must also clear the saved `through`.
@@ -126,6 +140,12 @@ export function refuseReportRegression(
       refuse(
         repo,
         `pending period ${String(pending.id)} starts on or before through, so it was already delivered`,
+      )
+    }
+    if (typeof now.through === 'string' && pending.start !== nextDay(now.through)) {
+      refuse(
+        repo,
+        `pending period ${String(pending.id)} must start the day after through (${nextDay(now.through)}), or days are left unreported`,
       )
     }
   }

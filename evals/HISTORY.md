@@ -27,7 +27,8 @@ The CLI refuses a `set` or `remove` of `missRateReports` that, under the state l
 cursor, moves `through` back, saves a period that starts on or before `through`, or changes or
 drops a saved `pending` before delivery (delivery moves `through` to exactly its end), so a
 superseded sweep cannot undo newer progress. It also refuses a period that ends before it starts, a
-key that is not the lowercased `<owner>/<repo>`, and a `through`, `pending.start` or `pending.end`
+key that is not the lowercased `<owner>/<repo>`, an empty cursor, a period that does not start the
+day after `through`, and a `through`, `pending.start` or `pending.end`
 that is not a real calendar date; the published schema keeps a plain `YYYY-MM-DD` pattern, so it
 still compiles with a standalone strict validator and stays non-breaking. The supervisor loop's preflight state inventory lists the field. No replay case
 reads this section (`main-branch-failure` runs a dry-run sweep that does not reach it), so the
@@ -53,6 +54,10 @@ No run. The `supervisor-classifier` instructions moved to `skills/supervisor-cla
 ## 2026-12-10: close empty milestones (not re-measured)
 
 No run. `supervisor-sweep` Phase D (`references/issue-triage.md`, `SKILL.md`) closes a milestone
+(Review follow-up) The verification read and its retry check the milestone's `state` before any
+write: only `closed` with open work is reopened; an `open` milestone is left alone, reported as still
+open and not as a conflict. Still not re-measured.
+
 with no open issue or PR, at least one closed item, no future due date and no change in the last 24
 hours, at most one per repository per sweep (#311). It rereads the milestone immediately before the
 PATCH, reads it back and reports `milestone closed` only when it is closed with no open work (else a

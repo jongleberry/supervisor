@@ -191,7 +191,9 @@ issue is still open:
 - **Miss-rate report.** **Needs CLI 0.5.27 or newer.** Read `supervisor --version` before the
   weekly report. On 0.5.27 or newer, use the per-repository cursor below. On 0.5.26 or older (the
   CLI lacks the `missRateReports` field and `annotate-route --exact`; never write that field or pass
-  `--exact` there), keep the single legacy entry: the report is due when `supervisor state show
+  `--exact` there), keep the single legacy entry, which is shared by every repository, so only a full pass (not
+  narrowed by `--owner` or `--repo`) sends the legacy report and marks the entry done; a narrowed
+  pass skips the legacy report and says so in its summary. The report is due when `supervisor state show
   routed` holds no entry whose `what` is `miss-rate-report`, or that entry's `doneAt` is 7 or more
   days old (a done entry stays until a later routing write prunes it, so judge by its time). When
   due, report the previous seven days per repository. After
@@ -207,7 +209,8 @@ issue is still open:
   destination never touch it. Any pass that runs Phase G (a full sweep, a pass narrowed with
   `--owner` or `--repo`, or the dedicated Phase G job of `phaseSchedules`) checks the repositories
   it covers, so an interrupted report is resumed by whichever pass comes first. Read it with
-  `supervisor state show missRateReports`. Use the lowercased `<owner>/<repo>` for every cursor
+  `supervisor state show missRateReports`. An entry holding neither `through` nor `pending` (an
+  empty one) counts as no entry: seed it. Use the lowercased `<owner>/<repo>` for every cursor
   read, cursor write and report id, whatever case the configuration spells it in; the CLI refuses a
   key that is not lowercase. Per repository, in order:
   - No entry: seed `through` to 8 days before today (UTC) and continue, so the first report covers
@@ -227,7 +230,7 @@ issue is still open:
   sending, record `supervisor state set missRateReports <owner>/<repo> --json '{"through":"<end>"}'`,
   which clears `pending`: delivery is the only way a saved period leaves. The CLI, under the state
   lock, refuses a write (set or remove) that erases a saved cursor, moves `through` back, saves a
-  period starting on or before `through` or ending before it starts, or changes or drops a saved
+  period starting on or before `through` or ending before it starts, saves a period that does not start the day after `through`, or changes or drops a saved
   `pending` before its delivery (`through` moves to exactly its `end`); on a refusal, read the cursor again and continue from what it holds. An interruption
   after the send and before this write resends the same period under the same id, so a reader can
   drop the duplicate; the cursor never needs the report destination. A sweep that skips Phase G does
@@ -242,8 +245,10 @@ issue is still open:
   scope has a cursor: `supervisor state annotate-route --match miss-rate-report --exact --done`
   (`--exact` matches the whole `what`, so a `main-failure:` route for a repository named
   `miss-rate-report` is not hit). Before rolling back, read `supervisor state show routed` for
-  entries whose `what` is exactly `miss-rate-report`. First deliver any pending report on 0.5.27, or hand it off as a backfill
-  for the older sweep, and only then stamp the legacy `doneAt`. With one open, mark it done the
+  entries whose `what` is exactly `miss-rate-report`. First report, on 0.5.27, every repository from the day after its `through`
+  through yesterday (UTC), whether or not it has a pending report: deliver a pending report as
+  saved, and for the rest send a report for that range or hand it off as a backfill for the older
+  sweep. Only then stamp the legacy `doneAt`. With one open, mark it done the
   same way. With none open, record `supervisor state route --what miss-rate-report --to rollback`, then mark it
   done. With several open, stop and repair that state first. An older sweep then sees a fresh report
   and waits.
