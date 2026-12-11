@@ -1,5 +1,6 @@
 import { DOC_FILE } from './human-rules.js'
 import { hit } from './compare.js'
+import { isFixturePath } from './inert-paths.js'
 import { MAX_LINE, longLineHit } from './secrets.js'
 import { removalHits } from './removal-rules.js'
 import { retryHits } from './retry-rules.js'
@@ -40,10 +41,6 @@ const EXCLUDE: Rule = {
     /\b(exclude|testIgnore|testPathIgnorePatterns|modulePathIgnorePatterns|collect_ignore(_glob)?|norecursedirs)['"]?\s*[:=]|--(testPathIgnorePatterns|testIgnore|exclude|deselect|grep-invert)\b|--ignore(-glob)?[=\s]|(^|\s)-k\s*=?\s*['"\\]*\s*not\b/,
 }
 
-/** Test data: a retry count there is input to something else, not a setting of this repository's runner. */
-const FIXTURE_FILE =
-  /(^|\/)(fixtures?|__fixtures__|testdata|test-data|test-cases|__snapshots__)\/|\.fixtures?\.\w+$/
-
 const TEST_FILE = new RegExp(`${SCOPE[0]!.source}|${SCOPE[1]!.source}`)
 /** Where an exclude leaves tests out: configuration and scripts, and `conftest.py`, not a test's own source. */
 const EXCLUDABLE = (path: string) => !TEST_FILE.test(path) || /(^|\/)conftest\.py$/.test(path)
@@ -55,6 +52,8 @@ export function tradeoffHits(files: readonly DiffFile[]): Hit[] {
   const hits = removalHits(files, (path) => TEST_FILE.test(path) && !DOC_FILE.test(path))
   for (const whole of files) {
     if (DOC_FILE.test(whole.path)) continue
+    // Fixture data is analyzer input a rule's tests read, not this repository's runner settings.
+    if (isFixturePath(whole.path)) continue
     if (!SCOPE.some((pattern) => pattern.test(whole.path))) continue
     const long = whole.lines.filter((line) => line.text.length > MAX_LINE)
     hits.push(...long.map((line) => longLineHit('tradeoff', whole, line)))
@@ -65,7 +64,7 @@ export function tradeoffHits(files: readonly DiffFile[]): Hit[] {
         if (pattern.test(line.text)) hits.push(hit(rule, file, line))
       }
     }
-    if (!FIXTURE_FILE.test(file.path)) hits.push(...retryHits(file))
+    hits.push(...retryHits(file))
     hits.push(...timeoutHits(file, TEST_FILE.test(file.path)))
   }
   return hits

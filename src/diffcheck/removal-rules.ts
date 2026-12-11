@@ -15,12 +15,25 @@ const OPENER = new RegExp(
 const TITLED = /^[^'"`]*(['"`])(?:\\.|(?!\1).)*\1/
 const keyOf = (text: string) => TITLED.exec(text)?.[0].trim() ?? text.trim()
 
+const ATTRIBUTE = /^\s*(?:#\[|@|\[)/
+
+/**
+ * A bare attribute (`#[test]`, `@Test`, `[Fact]`) names nothing, so its test is the first
+ * declaration after it on its own side of the hunk: `fn name`, whatever the attributes between.
+ * No declaration in the hunk means no key, and the attribute never matches.
+ */
+function declarationKey(line: DiffLine): string | undefined {
+  const next = line.side.slice(line.at + 1).find((text) => !ATTRIBUTE.test(text) && text.trim())
+  return next === undefined ? undefined : next.trim()
+}
+
 /**
  * What identifies a test across files: its title text whatever the quotes, or the whole line for a
- * named function. A bare attribute (`#[test]`, `@Test`, `[Fact]`) names nothing, so it never matches.
+ * named function.
  */
-function crossKey(text: string): string | undefined {
-  if (/^\s*(?:#\[|@|\[)/.test(text)) return undefined
+function crossKey(line: DiffLine): string | undefined {
+  const { text } = line
+  if (ATTRIBUTE.test(text)) return declarationKey(line)
   const each = /\.each\s*(\(|`)/.exec(text)
   if (!each) {
     const title = /^[^'"`]*(['"`])((?:\\.|(?!\1).)*)\1/.exec(text)
@@ -84,8 +97,8 @@ export function removalHits(files: readonly DiffFile[], isTest: (path: string) =
   const left = new Map(tests.map((file) => [file, unpairedIn(file)]))
   const elsewhere = [...left.values()].flatMap((entry) => entry.added)
   const moved = (line: DiffLine) => {
-    const key = crossKey(line.text)
-    const at = key === undefined ? -1 : elsewhere.findIndex((a) => crossKey(a.text) === key)
+    const key = crossKey(line)
+    const at = key === undefined ? -1 : elsewhere.findIndex((a) => crossKey(a) === key)
     if (at >= 0) elsewhere.splice(at, 1)
     return at >= 0
   }

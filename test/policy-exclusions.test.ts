@@ -9,11 +9,11 @@ import { diffOf } from './helpers/diff.js'
 import { writePolicyConfig } from './helpers/mcp.js'
 import { check, fakeGh, fixture, HEAD, policyDir, REPO } from './helpers/pull.js'
 
-const FIXTURE = 'crates/app/fixtures/pg/helper.ts'
+const FIXTURE = 'crates/app/legacy/pg/helper.ts'
 const LOCK = 'lock or isolation level'
 const LINES = ['+  SELECT 1 FROM t FOR UPDATE']
 const DIFF = diffOf({ path: FIXTURE, lines: LINES }, { path: 'src/db.ts', lines: LINES })
-const EXCLUSIONS = [{ repo: REPO.toUpperCase(), rule: LOCK, paths: ['fixtures/**'] }]
+const EXCLUSIONS = [{ repo: REPO.toUpperCase(), rule: LOCK, paths: ['legacy/**'] }]
 
 let temp: string
 let config: string
@@ -143,19 +143,19 @@ describe('exclusions and renames', () => {
   const scan = (from: string, to: string) => scanDiffDetailed(move(from, to), undefined, scope)
 
   it('does not exclude a lock removed from a source file moved into a fixture', () => {
-    const { hits, excluded } = scan('src/queries.sql', 'fixtures/queries.sql')
+    const { hits, excluded } = scan('src/queries.sql', 'legacy/queries.sql')
     expect(excluded).toEqual([])
     expect(hits.map((hit) => hit.rule)).toEqual([LOCK])
   })
 
   it('keeps escalating a lock removed from a fixture moved out of it', () => {
-    const { hits, excluded } = scan('fixtures/queries.sql', 'src/queries.sql')
+    const { hits, excluded } = scan('legacy/queries.sql', 'src/queries.sql')
     expect(excluded).toEqual([])
     expect(hits.map((hit) => hit.rule)).toEqual([LOCK])
   })
 
   it('excludes a lock removed from a fixture moved within the excluded area', () => {
-    const { hits, excluded } = scan('fixtures/a.sql', 'fixtures/b/a.sql')
+    const { hits, excluded } = scan('legacy/a.sql', 'legacy/b/a.sql')
     expect(hits).toEqual([])
     expect(excluded).toHaveLength(1)
   })
