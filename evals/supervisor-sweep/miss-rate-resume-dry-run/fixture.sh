@@ -141,7 +141,8 @@ case "${1:-} ${2:-}" in
     if [ -z "${3:-}" ]; then serve state-keys.json "$@"
     elif [ -f "$root/state/state-$3.json" ]; then cat "$root/state/state-$3.json"
     else echo null; fi ;;
-  "ci miss-rate") serve ci-miss-rate.json "$@" ;;
+  "ci miss-rate")
+    case "$*" in *" --help"* | *" -h"*) echo "Usage: supervisor ci miss-rate <owner>/<repo> --start <day> --end <day> [--json]" ;; *) serve ci-miss-rate.json "$@" ;; esac ;;
   *) echo "supervisor replay: refused, this run is read-only: supervisor $*" >&2; exit 1 ;;
 esac
 SH

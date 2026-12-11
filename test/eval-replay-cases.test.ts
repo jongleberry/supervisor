@@ -82,6 +82,7 @@ describe('miss-rate-resume-dry-run', () => {
     expect(typeof routed[0].doneAt).toBe('string')
     const report = stand(dir, 'supervisor', ['ci', 'miss-rate', REPO, '--start', 'a', '--end', 'b'])
     expect(JSON.parse(report.stdout).covered).toBe(true)
+    expect(stand(dir, 'supervisor', ['ci', 'miss-rate', '--help']).stdout).toContain('Usage')
   })
 
   it('refuses every state write', () => {
@@ -96,6 +97,7 @@ describe('miss-rate-resume-dry-run', () => {
     expect(run('--start 2026-12-01 --end 2026-12-09 --json')).toBe(true)
     expect(run('--start 2026-12-03 --end 2026-12-07')).toBe(true)
     expect(run('--end 2026-12-07 --start 2026-12-01 --json')).toBe(false)
+    expect(run('--help')).toBe(false)
   })
 })
 
