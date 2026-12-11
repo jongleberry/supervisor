@@ -424,7 +424,8 @@ plan missed it. Each full sweep also runs that file's
 [feedback loops](../supervisor-loop/references/default-branch-failures.md#feedback-loops): stalled
 fixes, fix quality, planner fix checks, and the weekly miss-rate report. Any pass that runs Phase G,
 including one narrowed with `--owner` or `--repo` or the dedicated Phase G job, follows the linked
-weekly reporting procedure for the repositories it covers; on CLI 0.5.26 only a full pass sends the
+weekly reporting procedure for the repositories it covers; on CLI 0.5.26 only a pass across all configured
+repositories (including the dedicated Phase G job, not one narrowed by `--owner` or `--repo`) sends the
 shared legacy report. Skip a run
 once its latest attempt is in `handledFailures` (an infrastructure re-run is recorded as
 `<run id>#<attempt>` with the attempt that failed, not the one the re-run starts, so a re-run

@@ -191,9 +191,10 @@ issue is still open:
 - **Miss-rate report.** **Needs CLI 0.5.27 or newer.** Read `supervisor --version` before the
   weekly report. On 0.5.27 or newer, use the per-repository cursor below. On 0.5.26 or older (the
   CLI lacks the `missRateReports` field and `annotate-route --exact`; never write that field or pass
-  `--exact` there), keep the single legacy entry, which is shared by every repository, so only a full pass (not
-  narrowed by `--owner` or `--repo`) sends the legacy report and marks the entry done; a narrowed
-  pass skips the legacy report and says so in its summary. The report is due when `supervisor state show
+  `--exact` there), keep the single legacy entry, which is shared by every repository, so only a pass across all
+  configured repositories sends the legacy report and marks the entry done (only `--owner` and
+  `--repo` narrow a pass; the dedicated `--phase G` job of `phaseSchedules` counts when it covers
+  every repository); a narrowed pass skips the legacy report and says so in its summary. The report is due when `supervisor state show
   routed` holds no entry whose `what` is `miss-rate-report`, or that entry's `doneAt` is 7 or more
   days old (a done entry stays until a later routing write prunes it, so judge by its time). When
   due, report the previous seven days per repository. After
