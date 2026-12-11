@@ -8,6 +8,7 @@ import {
   hitLine,
   longLineHit,
 } from './secrets.js'
+import { isInertFile } from './inert-paths.js'
 import { isDependencyVersionBump, isLockfile } from './manifest.js'
 import { movedLines } from './moves.js'
 import { tempVars, withoutTempRm } from './temp-rm.js'
@@ -131,11 +132,15 @@ function pathHits(file: DiffFile): Hit[] {
  */
 const SECRET_RULES = new Set(['private key', 'secret token', 'secret literal', 'secret assignment'])
 
+/** Code rules whose text can be inert test data; secrets, CI and path rules never are. */
+const INERT_RULES = new Set(['lock or isolation level', 'irreversible delete'])
+
 function contentHits(file: DiffFile): Hit[] {
   const temp = tempVars(file)
   const moved: ReadonlySet<DiffLine> = movedLines(file)
   const ci = CI_FILE.test(file.path)
   const doc = DOC_FILE.test(file.path)
+  const inert = isInertFile(file)
   const hits: Hit[] = []
   for (const entry of file.lines) {
     const sign = entry.kind === 'add' ? '+' : '-'
@@ -146,6 +151,7 @@ function contentHits(file: DiffFile): Hit[] {
     for (const { rule, scope, pattern, also, removed } of CONTENT_RULES) {
       if (scope === 'ci' ? !ci : doc) continue
       if (entry.kind === 'remove' && !removed) continue
+      if (inert && INERT_RULES.has(rule)) continue
       if (moved.has(entry) && scope === 'code' && !SECRET_RULES.has(rule)) continue
       const text = rule === 'irreversible delete' ? withoutTempRm(entry.text, temp) : entry.text
       if (!pattern.test(text) || (also && !also.test(text))) continue

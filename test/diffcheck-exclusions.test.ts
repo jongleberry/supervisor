@@ -15,7 +15,7 @@ const LOCK = 'lock or isolation level'
 const FIXTURE = 'crates/no-mistakes/fixtures/postgres-transaction-callbacks/helper-late-scalar.ts'
 const TESTS_DIR =
   'crates/no-mistakes-postgres-engine/src/embedded/transaction_callback_tests/helper_regressions.rs'
-const GLOBS = ['fixtures/**', 'test-cases/**', '**/tests/**', '*_tests.rs']
+const GLOBS = ['legacy/**', 'fixtures/**', 'test-cases/**', '**/tests/**', '*_tests.rs']
 const SCOPE = {
   repository: 'jongleberry/no-mistakes',
   exclusions: [{ repo: 'JongLeberry/No-Mistakes', rule: LOCK, paths: [...GLOBS, '**/*_tests/**'] }],
@@ -105,8 +105,9 @@ describe('splitExcluded', () => {
 
 describe('scanDiffDetailed', () => {
   const lines = ['+  SELECT 1 FROM t FOR UPDATE']
+  const LEGACY = 'legacy/helper.ts'
   const diff = diffOf(
-    { path: FIXTURE, lines },
+    { path: LEGACY, lines },
     { path: TESTS_DIR, lines },
     { path: 'src/db.ts', lines },
     { path: 'tests/keys/a.pem', lines: ['+x'], status: 'added' },
@@ -114,7 +115,7 @@ describe('scanDiffDetailed', () => {
 
   it('lists excluded hits apart and leaves the rest', () => {
     const { hits, excluded } = scanDiffDetailed(diff, undefined, SCOPE)
-    expect(excluded.map((entry) => entry.file)).toEqual([FIXTURE, TESTS_DIR])
+    expect(excluded.map((entry) => entry.file)).toEqual([LEGACY, TESTS_DIR])
     expect(hits.map((entry) => `${entry.rule}: ${entry.file}`)).toEqual([
       `${LOCK}: src/db.ts`,
       'key material: tests/keys/a.pem',
