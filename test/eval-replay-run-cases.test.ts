@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { REPO, SWEEP, flagged, scaffold, stand } from './helpers/eval-replay.ts'
+import { REPO, SWEEP, flagged, scaffold, stand } from './helpers/eval-replay.js'
 
 describe('miss-rate-legacy-entry-run', () => {
   const name = 'miss-rate-legacy-entry-run'

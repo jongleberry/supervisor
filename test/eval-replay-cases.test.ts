@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { REPO, SWEEP, flagged, scaffold, stand } from './helpers/eval-replay.ts'
+import { REPO, SWEEP, flagged, scaffold, stand } from './helpers/eval-replay.js'
 
 describe('milestone-close-dry-run', () => {
   const dir = scaffold(SWEEP, 'milestone-close-dry-run')
