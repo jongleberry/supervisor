@@ -21,7 +21,7 @@ supervisor-loop fallback job passes it for every phase that `phaseSchedules` giv
 still runs scheduled prompts (Phase G3, unless skipped), stale git locks, the ownership and taxonomy
 audit and Phase H.
 
-Requires `@jongleberry/supervisor` 0.5.26 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command). [Phase G4](#phase-g4---promote-learnings) needs 0.5.27 or newer and is skipped on an older CLI; every other phase runs on 0.5.26.
+Requires `@jongleberry/supervisor` 0.5.27 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command)..
 
 ## Rules for every phase
 
@@ -214,8 +214,8 @@ Run `supervisor preflight --json` first. It reports the checks `supervisor`, `su
 `pr-shepherd-version` never fail: a detail starting `warning:` means a newer supervisor is published
 or the `pr-shepherd` on `PATH` is not the bundled version, so tell the user and give them the printed
 upgrade command; it has to run outside the sandbox, as its own command. The `supervisor` check compares the CLI against its own minimum, so an
-older CLI can pass it: also check yourself that `supervisor --version` is 0.5.26 or newer. If the
-check fails or `supervisor --version` is older than 0.5.26, stop and upgrade the CLI with
+older CLI can pass it: also check yourself that `supervisor --version` is 0.5.27 or newer. If the
+check fails or `supervisor --version` is older than 0.5.27, stop and upgrade the CLI with
 `pnpm add -g @jongleberry/supervisor` (outside the sandbox, as its own command) before running any
 phase. A CLI from 0.5.26 up to but not including 0.5.27 rejects `G4` in `--phases` and does
 not know `promotedThrough`, `promotedRecent`, `promote-record` or `addedPhaseRunAt`, so read `supervisor --version` before the
