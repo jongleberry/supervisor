@@ -19,6 +19,10 @@ function verdictOf(body: string): Verdict | undefined {
   return found === undefined ? undefined : (found[1]!.toLowerCase() as Verdict)
 }
 
+/** Verdicts come from people with write access, never from an outside commenter on a public issue. */
+const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
+const trusted = (item: Record<string, unknown>) => TRUSTED.has(String(item.assoc))
+
 const inPeriod = (time: string, from: string, to: string) => time >= from && time < to
 
 /**
@@ -38,7 +42,11 @@ export async function readVerdicts(
   const issues: Array<Record<string, unknown>> = []
   for (let page = 1; page <= MAX_SEARCH_PAGES; page++) {
     const endpoint = `search/issues?q=${encodeURIComponent(query)}&per_page=${PER_PAGE}&page=${page}`
-    const rows = await ghObjects(run, endpoint, '.items[] | {number, created: .created_at, body}')
+    const jq =
+      '{incomplete: .incomplete_results, items: [.items[] | {number, created: .created_at, assoc: .author_association, body}]}'
+    const [result] = await ghObjects(run, endpoint, jq)
+    const rows = result!.items as Array<Record<string, unknown>>
+    if (result!.incomplete === true) gaps.push('GitHub marked an issue search incomplete')
     issues.push(...rows)
     if (rows.length < PER_PAGE) break
     if (page === MAX_SEARCH_PAGES)
@@ -48,15 +56,19 @@ export async function readVerdicts(
   for (const issue of issues) {
     const number = Number(issue.number)
     const written: Array<{ at: string; body: string }> = []
-    if (inPeriod(String(issue.created), from, to)) {
+    if (trusted(issue) && inPeriod(String(issue.created), from, to)) {
       written.push({ at: String(issue.created), body: String(issue.body) })
     }
     const endpoint = `repos/${repository}/issues/${number}/comments?since=${from}&per_page=${PER_PAGE}`
-    const comments = await ghObjects(run, endpoint, '.[] | {created: .created_at, body}')
+    const comments = await ghObjects(
+      run,
+      endpoint,
+      '.[] | {created: .created_at, assoc: .author_association, body}',
+    )
     if (comments.length === PER_PAGE)
       gaps.push(`issue #${number} has more comments than one read lists`)
     for (const comment of comments) {
-      if (inPeriod(String(comment.created), from, to)) {
+      if (trusted(comment) && inPeriod(String(comment.created), from, to)) {
         written.push({ at: String(comment.created), body: String(comment.body) })
       }
     }

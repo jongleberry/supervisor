@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { emptyLedger, MAX_ROWS, type LedgerRow } from '../src/ci/ledger.js'
+import { emptyLedger, MAX_ROWS, prune, type LedgerRow } from '../src/ci/ledger.js'
 import { ledgerGaps } from '../src/ci/miss-rate.js'
 import type { ScanResult } from '../src/ci/scan.js'
 import { runCli } from '../src/cli/run.js'
@@ -100,13 +100,60 @@ describe('supervisor ci miss-rate coverage', () => {
 })
 
 describe('ledgerGaps', () => {
-  it('reports a full ledger, which may have dropped the period', () => {
-    const row = { repository: 'o/r' } as LedgerRow
-    const ledger = { ...emptyLedger(), rows: Array.from({ length: MAX_ROWS }, () => row) }
-    const scan = { held: false, deferred: false, truncated: false } as ScanResult
-    const now = new Date('2026-11-02T00:00:00Z')
+  const scan = { held: false, deferred: false, truncated: false } as ScanResult
+  const now = new Date('2026-11-02T00:00:00Z')
+
+  it('reports runs the row cap evicted once the period reaches them, however few rows remain', () => {
+    const ledger = { ...emptyLedger(), evictedThrough: '2026-10-27T00:00:00Z' }
     expect(ledgerGaps(ledger, scan, '2026-10-26T00:00:00Z', now, 14)).toEqual([
-      `the CI ledger is full (${MAX_ROWS} rows), so it may have dropped the period's runs`,
+      'the CI ledger dropped runs up to 2026-10-27T00:00:00Z to stay within its row cap',
     ])
+    expect(ledgerGaps(ledger, scan, '2026-10-28T00:00:00Z', now, 14)).toEqual([])
+  })
+
+  it('records the newest evicted run when prune drops the oldest runs over the cap', () => {
+    const row = (runId: number, completedAt: string) =>
+      ({ repository: 'o/r', runId, runAttempt: 1, job: 'a', completedAt }) as LedgerRow
+    const ledger = emptyLedger()
+    ledger.rows = [
+      row(1, '2026-10-30T00:00:00Z'),
+      ...Array.from({ length: MAX_ROWS - 1 }, (_, i) => ({
+        ...row(2, '2026-10-31T00:00:00Z'),
+        job: `j${i}`,
+      })),
+      row(3, '2026-11-01T00:00:00Z'),
+    ]
+    prune(ledger, now, 14)
+    expect(ledger.evictedThrough).toBe('2026-10-30T00:00:00Z')
+    ledger.rows = [row(1, '2026-10-29T00:00:00Z'), ...ledger.rows.slice(0, MAX_ROWS)]
+    prune(ledger, now, 14)
+    expect(ledger.evictedThrough).toBe('2026-10-30T00:00:00Z') // an older eviction never moves it back
+  })
+})
+
+describe('supervisor ci miss-rate trust and search', () => {
+  it('is not covered when GitHub marks the issue search incomplete', async () => {
+    const t = await flakeIo({ main: CLEARED })
+    expect(await runCli(ARGV, withIssues(t.io, [], true).io)).toBe(0)
+    expect(JSON.parse(t.stdout()).gaps).toEqual(['GitHub marked an issue search incomplete'])
+  })
+
+  it('ignores verdicts from outside commenters and authors', async () => {
+    const issue: FakeIssue = {
+      number: 1,
+      created: '2026-10-27T00:00:00Z',
+      body: 'Test-plan verdict: unknown',
+      assoc: 'NONE',
+      comments: [
+        { created: '2026-10-27T01:00:00Z', body: 'Test-plan verdict: missed', assoc: 'NONE' },
+        {
+          created: '2026-10-27T02:00:00Z',
+          body: 'Test-plan verdict: not missed',
+          assoc: 'COLLABORATOR',
+        },
+      ],
+    }
+    const { out } = await report([], [issue])
+    expect(out.verdicts.issues).toEqual([{ number: 1, verdict: 'not missed' }])
   })
 })

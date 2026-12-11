@@ -31,11 +31,11 @@ miss-rate: the inputs of one weekly miss-rate report, for the saved UTC period -
 days included). It runs a scan first, then lists every failed default-branch or merge-queue job
 that completed in the period, from the ledger, so a failure that has since cleared still counts. It
 also counts the "Test-plan verdict:" lines (missed, not missed, unknown) written in the period on
-coordinating issues, open or closed, one per issue: the newest line wins. Issues come from a
+coordinating issues, open or closed, one per issue: the newest line wins; only OWNER, MEMBER and COLLABORATOR authors count. Issues come from a
 search bounded by "updated since --start" (at most 2 pages) and comments from a read bounded by
 "since --start" (one page each). "covered" is false, and "gaps" says why, when any of that may be
 incomplete: the scan was held, stopped at its job-read budget, or hit its page cap; the period
-starts before the ledger's retention (ci.retentionDays); the ledger is full; or a read hit its
+starts before the ledger's retention (ci.retentionDays); the ledger dropped runs of the period to stay within its row cap; GitHub marked the issue search incomplete; or a read hit its
 cap. A report whose period is not covered must not be sent: its cursor stays pending.
 
 Exit codes:

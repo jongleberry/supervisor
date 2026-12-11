@@ -7,8 +7,10 @@ export interface FakeIssue {
   number: number
   created: string
   body?: string | undefined
+  /** The author's association; default OWNER. */
+  assoc?: string
   /** Comments as GitHub lists them: created time and text. */
-  comments?: Array<{ created: string; body: string }>
+  comments?: Array<{ created: string; body: string; assoc?: string }>
 }
 
 const ok = (rows: unknown[]): ProcessResult => ({
@@ -22,7 +24,7 @@ const ok = (rows: unknown[]): ProcessResult => ({
  * stand for every issue the repository has, closed ones included (the search names no state), and
  * hands every other call to the CI fake. `searches` and `reads` record the endpoints called.
  */
-export function withIssues(io: CliIo, issues: FakeIssue[]) {
+export function withIssues(io: CliIo, issues: FakeIssue[], incomplete = false) {
   const searches: string[] = []
   const reads: string[] = []
   const inner = io.runProcess
@@ -32,12 +34,19 @@ export function withIssues(io: CliIo, issues: FakeIssue[]) {
       searches.push(decodeURIComponent(endpoint))
       const page = Number(/&page=(\d+)/.exec(endpoint)![1])
       const slice = issues.slice((page - 1) * 100, page * 100)
-      return ok(slice.map(({ number, created, body }) => ({ number, created, body: body ?? '' })))
+      const items = slice.map(({ number, created, body, assoc }) => ({
+        number,
+        created,
+        assoc: assoc ?? 'OWNER',
+        body: body ?? '',
+      }))
+      return ok([{ incomplete, items }])
     }
     if (endpoint !== undefined) {
       reads.push(endpoint)
       const number = Number(/issues\/(\d+)\/comments/.exec(endpoint)![1])
-      return ok(issues.find((issue) => issue.number === number)!.comments ?? [])
+      const comments = issues.find((issue) => issue.number === number)!.comments ?? []
+      return ok(comments.map((comment) => ({ assoc: 'OWNER', ...comment })))
     }
     return await inner!(command, args, options)
   })

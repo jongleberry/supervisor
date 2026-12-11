@@ -1,4 +1,4 @@
-import { MAX_ROWS, tracked, type Ledger } from './ledger.js'
+import { tracked, type Ledger } from './ledger.js'
 import { failed } from './runs.js'
 import type { ScanResult } from './scan.js'
 
@@ -65,9 +65,9 @@ export function ledgerGaps(
   if (from < new Date(now.getTime() - retentionDays * 86_400_000).toISOString()) {
     reasons.push(`the CI ledger keeps ${retentionDays} days and the period starts before them`)
   }
-  if (ledger.rows.length >= MAX_ROWS) {
+  if (ledger.evictedThrough !== undefined && ledger.evictedThrough >= from) {
     reasons.push(
-      `the CI ledger is full (${MAX_ROWS} rows), so it may have dropped the period's runs`,
+      `the CI ledger dropped runs up to ${ledger.evictedThrough} to stay within its row cap`,
     )
   }
   return reasons
