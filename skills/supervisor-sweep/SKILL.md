@@ -580,8 +580,8 @@ repository's pass with `supervisor state promote-record <owner>/<repo> --window-
 which moves the cursor to the window end minus one hour. Both keep the hour of overlap, so the next
 pass re-lists that hour, catches a PR the search indexed late, and skips the PRs it already promoted
 there at no cost to the cap; a pass the cap, the stop switch or a failure ended resumes an hour
-before its last promotion. Times are UTC, `YYYY-MM-DDTHH:MM:SSZ`. The cursor never moves back: a
-sweep whose claim expired cannot undo its successor's progress. Never set `promotedThrough` or
+before its last promotion. Times are UTC, `YYYY-MM-DDTHH:MM:SSZ`. The cursor never moves back, except by `--forget` (see
+Stacks): a sweep whose claim expired cannot otherwise undo its successor's progress. Never set `promotedThrough` or
 `promotedRecent` with `state set` in this phase.
 
 **Stacks.** A child PR merges into its parent's branch and the parent merges later, but GitHub can
@@ -600,7 +600,7 @@ loses neither. Then promote the parent again at once, before any other PR: it is
 moves the cursor past the parent until it is promoted, because the pass promotes nothing else
 first; when the stop switch, the cap or a failure ends the pass before that, the cursor still
 reaches the parent next time. Repeating `--forget` is harmless: a parent that is not recorded
-changes nothing. A `--dry-run` sweep lists such a parent as
+changes nothing. The lowering is safe for a stale pass: the parent's entry is dropped in the same update and the parent is promoted again, so no progress is undone. A `--dry-run` sweep lists such a parent as
 `would promote again: stack child #<child N>` and forgets nothing.
 
 A `report` repository lists its PRs as `would promote`, runs nothing and keeps its cursor, so once its
