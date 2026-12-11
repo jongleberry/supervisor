@@ -589,22 +589,27 @@ instead of the plain record: in the same update it drops the parent from `promot
 the cursor to an hour before the parent's `closedAt` if that is earlier, so an interrupted sweep
 loses neither. Then promote the parent again at once, before any other PR: it is a normal promotion
 (stop check, cap, then `supervisor state promote-record <owner>/<repo> --pr <parent N> --closed-at
-<parent closedAt>`), and it carries the child's learnings to the default branch. No later record
-moves the cursor past the parent until it is promoted, because the pass promotes nothing else
-first; when the stop switch, the cap or a failure ends the pass before that, the cursor still
-reaches the parent next time. Repeating `--forget` is harmless: a parent that is not recorded
-changes nothing. The lowering is safe for a stale pass: the parent's entry is dropped in the same update and the parent is promoted again, so no progress is undone. The re-promotion counts toward the cap of 20 like any promotion, and it never moves the cursor:
-`--forget` already set it to an hour before the parent's `closedAt`, so recording the parent does
-not carry it past an older PR the pass has not reached. When the cap is already full, skip the
-re-promotion and end the pass: the cursor reaches the parent next time.
+<parent closedAt> --keep-cursor`), and it carries the child's learnings to the default branch.
+`--keep-cursor` records the PR and leaves the cursor where `--forget` put it: a plain record would
+carry the cursor to an hour before the parent's `closedAt`, past older PRs the pass has not reached,
+and a cap that ends the pass next would leave them out of the next listing. `--keep-cursor` needs CLI 0.5.28 or newer; on 0.5.27 it is an unknown flag, so use the plain record there.
+The re-promotion counts
+toward the cap of 20 like any promotion; when the cap is already full, or the stop switch or a
+failure ends the pass before it, the cursor still reaches the parent next time. Repeating `--forget`
+is harmless: a parent that is not recorded changes nothing. The lowering is safe for a stale pass:
+the parent's entry is dropped in the same update and the parent is promoted again, so no progress
+is undone.
 
 A stack can be three levels deep: the parent's own `baseRefName` equals the `headRefName` of a
-third PR that is `MERGED` and under the repository in `promotedRecent` (a grandparent). Apply the
-rule again to the parent: when you promote it again, record it with `--forget <grandparent N>`
-instead of the plain record, then promote the grandparent again at once, and so on up the chain,
-one level at a time, each with its own stop check and cap check. A pass that ends midway loses
-nothing: the cursor already reaches the highest PR forgotten so far. A `--dry-run` sweep lists such a parent as
-`would promote again: stack child #<child N>` (a grandparent as `would promote again: stack child #<parent N>`) and forgets nothing.
+third PR (a grandparent) that is `MERGED`, is under the repository in `promotedRecent`, and has a
+listed `closedAt` later than the parent's: a branch name reused by an earlier PR does not count.
+Apply the rule again to the parent: record the re-promoted parent with
+`--forget <grandparent N> --keep-cursor` instead of the plain keep-cursor record, then promote the
+grandparent again at once, recorded with `--keep-cursor` too, and so on up the chain, one level
+at a time, each with its own stop check and cap check. A pass that ends midway loses nothing: the
+cursor already reaches the highest PR forgotten so far. A `--dry-run` sweep lists such a parent as
+`would promote again: stack child #<child N>` (a grandparent as `would promote again: stack child
+#<parent N>`) and forgets nothing.
 
 A `report` repository lists its PRs as `would promote`, runs nothing and keeps its cursor, so once its
 scope moves to `enforce` its first run still covers the PRs it only previewed.
