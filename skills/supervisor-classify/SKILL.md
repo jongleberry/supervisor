@@ -65,9 +65,9 @@ clears the hit; the definition is built into supervisor, never read from the rep
   carries the text of [references/classifier.md](references/classifier.md) as its standing
   instructions: the `supervisor-classifier` agent, or a read-only agent the user registered with
   that text (the agent `agents/supervisor-classifier.md` carries the same text, and a test keeps the
-  two identical). A harness that loads only skills (OpenCode, from `skills/index.json`) cannot attach
-  instructions or restrict tools per task, and the supervisor does not ship an agent definition
-  there. Never spawn a generic subagent, and never answer inline. When no such agent exists, write
+  two identical). A harness whose plugin ships no agent definition (the Codex plugin loads skills only)
+  has no `supervisor-classifier` agent: the user registers a read-only agent there with that text.
+  Never spawn a generic subagent, and never answer inline. When no such agent exists, write
   no reply: a missing answer is no result, so the policy's stricter verdict holds and the PR goes to
   a person. Then stop: do not run `classify-collect` or the check again for that classifier. Tell
   the operator the PR needs a person, naming the missing classifier and that no read-only

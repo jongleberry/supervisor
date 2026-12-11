@@ -30,10 +30,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run format:check
-      # skills/index.json lets OpenCode load these skills from raw GitHub URLs; this fails when it is stale.
-      - uses: jongleberry/ratchet-stack/.github/actions/skills-index@094fb31dbaefc1ee31b77a5b9f1d55e538cdc85f # main
-        with:
-          dirs: skills
       - run: pnpm run lint
       - run: pnpm run typecheck
       - run: pnpm run test:coverage

@@ -17,6 +17,14 @@ Code run through `pnpm run evals`. The skill loaded and all 7 graders passed (`p
 3 of 3 judge votes), so 1 of 1 loaded and 1 of 1 passed when loaded. One attempt, no baseline, so
 this is a pilot, not a measure; the earlier case still carries the † stand-in mark.
 
+## 2026-12-10: OpenCode support removed (not re-measured)
+
+No run. `supervisor-classify`'s dispatch rule no longer names OpenCode or `skills/index.json`; it
+says a harness whose plugin ships no agent definition (the Codex plugin) has the user register a
+read-only agent with the text of `references/classifier.md`. The four `supervisor-classify` cases
+give the classifier agent only an input file and never load that paragraph, and no replay case reads
+it, so no row in `EVALS.md` changes; nothing was re-measured. Skill versions are not bumped here.
+
 ## 2026-12-10: typed `--sessions` entries (not re-measured)
 
 No run. `supervisor-sweep`'s stale-ownership step no longer says that plain strings and `{"id": ...}`
