@@ -69,6 +69,10 @@ clears the hit; the definition is built into supervisor, never read from the rep
   has no `supervisor-classifier` agent: the user registers a read-only agent there with that text.
   Never spawn a generic subagent, and never answer inline. When no such agent exists, write
   no reply: a missing answer is no result, so the policy's stricter verdict holds and the PR goes to
-  a person. Then stop: do not run `classify-collect` or the check again for that classifier. Tell
-  the operator the PR needs a person, naming the missing classifier and that no read-only
-  classifier agent is registered.
+  a person. Then do not run the classifier again. On CLI 0.5.27 or newer (`supervisor --version`),
+  run `classify-collect` once for the other classifiers and then the check with
+  `--classifiers <classifiers.json> --classifiers-unavailable <names>` (comma-separated: each
+  classifier with no eligible agent): the check returns `escalate` with the reason, so the loop
+  ends in code. On an older CLI, which rejects that flag, stop: do not run `classify-collect` or the
+  check again for that classifier. Tell the operator the PR needs a person, naming the missing
+  classifier and that no read-only classifier agent is registered.

@@ -36,9 +36,13 @@ escalate it; never work around the prompt.
    - `collect_classifiers`: run [supervisor-classify](../supervisor-classify/SKILL.md) for
      `nextStep.missing` (it covers the per-hit `supervisor/timeout-hit#<hash>` keys too), then rerun the check with `--classifiers`.
      If a classifier is still missing after one collection because no eligible read-only classifier
-     agent could run it, stop: do not collect or recheck again. Report the PR to the operator as
-     needing a person, naming the missing classifier and that no read-only classifier agent is
-     registered. Leave the answer absent and the merge blocked.
+     agent could run it, do not collect again. On CLI 0.5.27 or newer (`supervisor --version`),
+     rerun the check once with `--classifiers-unavailable <names>` (comma-separated: the missing
+     classifiers) added: the step becomes `escalate`, whose reason names them, so act on it as
+     `escalate` below. On an older CLI that flag is an unknown option, and the check would answer
+     `collect_classifiers` forever, so stop instead: report the PR to the operator as needing a
+     person, naming the missing classifier and that no read-only classifier agent is registered.
+     Either way leave the answer absent and the merge blocked.
    - `request_review`: request the final review of `pull.head` as
      [ready and merge](../supervisor-loop/references/ready-and-merge.md) step 5 says (the
      `final-review:requested` label first; `code-reviewer run` or a message to the code-reviewer
