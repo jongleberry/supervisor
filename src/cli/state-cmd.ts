@@ -5,6 +5,7 @@ import { mergeRecord, mergeRecords } from '../state/commands-merge.js'
 import { mergeStack } from '../state/merge-stack.js'
 import { shepherdStack } from './shepherd-stack.js'
 import { appendValue, removeValue, setValue } from '../state/commands-path.js'
+import { promoteRecord } from '../state/commands-promote.js'
 import {
   scheduledPromptNext,
   scheduledPromptPlan,
@@ -33,6 +34,7 @@ const LOCKED: Record<string, Locked> = {
   'sweep-start': sweepStart,
   'sweep-done': sweepDone,
   'sweep-release': sweepRelease,
+  'promote-record': promoteRecord,
   'advance-hh': advanceHookHarness,
   route,
   'annotate-route': annotateRoute,

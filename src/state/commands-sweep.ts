@@ -1,4 +1,5 @@
 import { parseArgs } from 'node:util'
+import { LAST_PHASE_RUN_AT_KEYS } from '../config/phases.js'
 import { need, TEXT, UsageError, type StateContext } from './context.js'
 import { isObject, type JsonObject } from './json.js'
 import { parsePhases } from './phase-list.js'
@@ -62,8 +63,9 @@ function release(state: JsonObject, id: string | undefined): JsonObject {
 
 /**
  * Finish a sweep: release its claim when it still holds it and set the last-run time, `lastSweepAt`
- * or, with `--phases`, only those phases' `lastPhaseRunAt`. A taken-over claim stays with its new
- * owner but the finished run still advances the times.
+ * or, with `--phases`, only those phases' `lastPhaseRunAt` (`addedPhaseRunAt` for a phase newer than
+ * CLI 0.5.26). A taken-over claim stays with its new owner but the finished run still advances the
+ * times.
  */
 export async function sweepDone(args: string[], ctx: StateContext): Promise<void> {
   const { values } = parseArgs({ args, options: { id: TEXT, phases: TEXT } })
@@ -77,13 +79,16 @@ export async function sweepDone(args: string[], ctx: StateContext): Promise<void
     ctx.print({ lastSweepAt: now, ...claim })
     return
   }
-  // A phase-scoped run advances only its own phases' last-run time, never `lastSweepAt`.
-  const lastPhaseRunAt = objectField(state, 'lastPhaseRunAt')
+  // A phase-scoped run advances only its own phases' last-run time, never `lastSweepAt`. A phase
+  // CLI 0.5.26 does not know goes in `addedPhaseRunAt`, so that CLI can still write `lastPhaseRunAt`.
+  const written: Record<string, Record<string, string>> = {}
   for (const phase of phases) {
-    lastPhaseRunAt[phase] = now
+    const field = LAST_PHASE_RUN_AT_KEYS.includes(phase) ? 'lastPhaseRunAt' : 'addedPhaseRunAt'
+    objectField(state, field)[phase] = now
+    written[field] = { ...written[field], [phase]: now }
   }
   await saveState(ctx.dir, state)
-  ctx.print({ lastPhaseRunAt: Object.fromEntries(phases.map((phase) => [phase, now])), ...claim })
+  ctx.print({ ...written, ...claim })
 }
 
 /** Release the claim of an interrupted sweep, if `--id` still holds it; no last-run time moves. */

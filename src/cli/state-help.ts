@@ -23,6 +23,9 @@ scope runs in report mode.
 Subcommands:
   show [key]                              Print one key, or the top-level keys
   set <path> --json <value>               Set a path under a known field to a JSON value
+                                          (exits 1, writing nothing, if it would move a
+                                          promotedThrough entry to an earlier time, or replace
+                                          the map without a saved entry: use remove for that)
   append <path> --json <value> [--keep <n>]
                                           Append a JSON value to the list at a path;
                                           --keep keeps only the newest n entries
@@ -35,12 +38,20 @@ Subcommands:
                                           phases this job runs in the claim
   sweep-done --id <id> [--phases <A,G2,...>]
                                           Release the sweep claim and set lastSweepAt to now, or with
-                                          --phases only lastPhaseRunAt for those phases. The claim is
+                                          --phases only those phases' lastPhaseRunAt (a phase newer
+                                          than CLI 0.5.26, such as G4, in addedPhaseRunAt). The claim is
                                           released only while <id> holds it; if a newer sweep took it
                                           over, it stays and the output says "taken-over". Without
                                           --id the claim is released unchecked, with a warning
   sweep-release --id <id>                 Release the claim of an interrupted sweep, only while <id>
                                           holds it; no last-run time moves
+  promote-record <owner>/<repo> (--pr <N> --closed-at <time> | --window-end <time>)
+                                          Record Phase G4's progress in one update: move
+                                          promotedThrough.<owner>/<repo> to the time minus one hour,
+                                          never back; with --pr, add the PR to promotedRecent
+                                          (keeping a later closedAt already recorded); drop
+                                          the promotedRecent entries that closed more than an hour
+                                          before the cursor. Times are UTC, YYYY-MM-DDTHH:MM:SSZ
   merge-record --pr <owner/repo#N> --head <sha> --review <text> --always-human <text>
                [--classifiers <file>]
                                           Record one autonomous merge before it is made. It runs

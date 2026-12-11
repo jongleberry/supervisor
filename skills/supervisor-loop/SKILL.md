@@ -14,7 +14,7 @@ owns and makes sure agents are unblocked. It is a long-lived session that reacts
 demand. It runs from a parent directory (for example `~`), not inside one repository, and covers
 every repository its configuration selects, across every configured owner.
 
-Requires `@jongleberry/supervisor` 0.5.26 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
+Requires `@jongleberry/supervisor` 0.5.26 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command). Sweep Phase G4 and a `G4` entry in `phaseSchedules` need 0.5.27 or newer.
 
 ## Configuration
 
@@ -148,6 +148,11 @@ owned lanes are left out unless the user asks.
    - `lateReview.<owner>/<repo>` with `scannedThrough`, `activityThrough`, and `fullScanAt` (see
      supervisor-sweep [Phase F](../supervisor-sweep/SKILL.md#phase-f---missed-code-reviews))
    - `commandsThrough` (the `since` for supervisor-sweep Phase G2's command-comment scan)
+   - `promotedThrough.<owner>/<repo>` (where supervisor-sweep Phase G4's next promote listing starts, per repository;
+     needs CLI 0.5.27)
+   - `promotedRecent.<owner>/<repo>` (the PRs Phase G4 already promoted in its cursor's overlap, by
+     number with their `closedAt`; written with the cursor by `supervisor state promote-record`;
+     needs CLI 0.5.27)
    - `schedules` (one `{id, registeredAt, cron, expiresAt, phases?}` per recurring job; a record
      without `phases` is the fallback job; its presence marks a standing loop, and only a standing
      loop's sweep maintains the jobs). An older state file's single `schedule` object
@@ -156,6 +161,8 @@ owned lanes are left out unless the user asks.
    - `lastPhaseRunAt` (phase letter to the time that phase's own scheduled run last finished; for a
      phase with its own schedule this is the only baseline: a missing entry means the phase is
      overdue, and `lastSweepAt` is never used for it)
+   - `addedPhaseRunAt` (the same for a phase added after CLI 0.5.26, which is G4; kept apart so a
+     host rolled back to 0.5.26 can still write `lastPhaseRunAt`; needs CLI 0.5.27)
    - `escalations` (key to first-notified time, used for dedupe)
    - `hookHarness` (`cursor`, one for every owner, and recently `seen` event ids; nothing records
      per-event progress)
@@ -244,7 +251,7 @@ through that mode with this skill as its prompt (in Claude Code, for example, `/
    or when the fallback job has missed a fire. A job has missed a fire when its cron had a scheduled
    fire time after its last run, not when an interval has elapsed since that run, because a run
    records when it finished, not the fire it served. A phase with its own schedule is judged only by
-   `lastPhaseRunAt.<phase>`: it is overdue when that entry is missing or its cron fired after it,
+   `lastPhaseRunAt.<phase>` (`addedPhaseRunAt.G4` for G4): it is overdue when that entry is missing or its cron fired after it,
    never by `lastSweepAt`; run an overdue phase alone with `--phase`. Stop wake-ups once the wait is
    healthy again.
 
@@ -255,7 +262,7 @@ skips when that exits 1 (see supervisor-sweep's
 [rules for every phase](../supervisor-sweep/SKILL.md#rules-for-every-phase)). When two jobs come
 due together, the second finds the claim held and skips. After any sweep releases the claim, the loop
 runs every job that missed a fire in the meantime (its cron had a fire time after its last run:
-`lastPhaseRunAt` for a phase with its own schedule, `lastSweepAt` for the fallback job), so a refused job runs right after the sweep
+`lastPhaseRunAt`, or `addedPhaseRunAt` for G4, for a phase with its own schedule, `lastSweepAt` for the fallback job), so a refused job runs right after the sweep
 that held the claim instead of waiting for its next fire. Offset each `phaseSchedules` cron from
 `fallbackCron` (for example `7 */12 * * *` against `0 */6 * * *`) so the jobs rarely collide.
 

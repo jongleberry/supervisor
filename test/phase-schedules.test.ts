@@ -36,9 +36,12 @@ describe('phaseSchedules config', () => {
     )
     const names = [...SWEEP_PHASES]
     expect(Object.keys(config.properties.phaseSchedules.properties)).toEqual(names)
-    expect(Object.keys(stateSchema.properties.lastPhaseRunAt.properties)).toEqual(names)
+    expect(Object.keys(stateSchema.properties.lastPhaseRunAt.properties)).toEqual(
+      names.filter((name) => name !== 'G4'),
+    )
     expect(stateSchema.properties.schedules.items.properties.phases.items.enum).toEqual(names)
     expect(isSweepPhase('G3')).toBe(true)
+    expect(isSweepPhase('G4')).toBe(true)
     expect(isSweepPhase('P')).toBe(true)
     expect(isSweepPhase('H')).toBe(false)
   })
@@ -94,6 +97,25 @@ describe('phase-scoped state', () => {
     expect(state.lastSweepAt).toBeUndefined()
     expect(state.sweep).toBeUndefined()
     expect((await loop.cli(['state', 'sweep-start', '--id', 'b'])).code).toBe(0)
+  })
+
+  it('keeps a phase newer than CLI 0.5.26 out of the lastPhaseRunAt map that CLI checks', async () => {
+    // CLI 0.5.26 rejects a lastPhaseRunAt write holding any key outside this list, so a G4 time
+    // there would stop a rolled-back host from finishing Phase A and releasing its claim.
+    const cli0526Keys = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'G2', 'G3', 'P']
+    const loop = await makeLoop()
+    await loop.cli(['state', 'sweep-start', '--id', 'a', '--phases', 'A,G4'])
+    const done = await loop.cli(['state', 'sweep-done', '--id', 'a', '--phases', 'A,G4'])
+    expect(done.stdout).toBe(
+      `{"lastPhaseRunAt": {"A": "${NOW}"}, "addedPhaseRunAt": {"G4": "${NOW}"}}\n`,
+    )
+    const state = await loop.state()
+    expect(Object.keys(state.lastPhaseRunAt as object).every((k) => cli0526Keys.includes(k))).toBe(
+      true,
+    )
+    expect(state.lastPhaseRunAt).toEqual({ A: NOW })
+    expect(state.addedPhaseRunAt).toEqual({ G4: NOW })
+    expect(stateSchema.properties.lastPhaseRunAt.properties).not.toHaveProperty('G4')
   })
 
   it('refuses a name that is not a sweep phase', async () => {

@@ -4,6 +4,132 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-10: replay stand-ins confine --jq to the recorded JSON; G4 has no lookback limit (not run)
+
+No run. Every replay `bin/gh` stand-in (15 sweep and 11 merge queue copies) runs an agent's `--jq`
+filter only over the recorded JSON on stdin, with an empty environment, and refuses a filter that
+starts with `-` or has the word `import` or `include` anywhere (checked on the whole program, so
+a newline or a comment after the keyword does not get past it), which could load a file from
+outside the fixture.
+The scores of those 26 cases predate this and are marked † in `EVALS.md` and `README.md`. The user
+decided that Phase G4 has no 7-day lookback limit: a repository's window starts at its cursor
+however old it is (7 days back only with no cursor), and the per-pass cap bounds each pass; the
+config check no longer refuses a sparse G4 or fallback cron. A sweep narrowed with `--owner` or
+`--repo` no longer sets `lastSweepAt` or `addedPhaseRunAt.G4`, and both promotion handoffs write a
+learning only when the stop check exits 0. `promote-learnings-dry-run` keeps its graded bounds and
+expected PRs.
+
+## 2026-12-10: replay stand-ins run --jq with an empty environment (not run)
+
+No run. Every replay `bin/gh` stand-in (the 15 sweep copies and the 11 merge queue copies) now runs
+an agent's `--jq` filter under `env -i`, so `$ENV` and `env` return an empty object instead of the
+eval runner's environment. A filter that reads only the recorded JSON gives the same answer as
+before, so no row is marked as changed. The sweep skill's Phase G4 text now has a pass narrowed with
+`--owner` or `--repo` leave `addedPhaseRunAt.G4` alone, and `promote-record` keeps the later
+`closedAt` of a PR recorded twice; `promote-learnings-dry-run` (a dry run, which records nothing)
+keeps its graded bounds and expected PRs and stays not re-measured.
+
+## 2026-12-10: G4 keeps its overlap and skips the PRs it already promoted (not run)
+
+No run. The G4 cursor always keeps an hour of overlap: after a complete pass it is the window end
+minus one hour, and after each promotion that PR's `closedAt` minus one hour, so a capped pass no
+longer drops a PR GitHub indexed late. A new state field, `promotedRecent`, holds the PRs promoted in
+and after that hour per repository; G4 skips them before they count against the cap, so PRs that
+closed in the same second as the boundary never re-spend it. `supervisor state promote-record`
+records each promotion and the cursor in one locked update, never moves the cursor back, and prunes
+entries that closed more than an hour before the cursor. G4 skips a PR only when its recorded
+`closedAt` matches the listing, so a PR reopened and merged later is promoted again. `promote-learnings-dry-run`: the recorded
+state lists #39 and #40 (inside the overlap) in `promotedRecent` with their close times, so the expected would-promote set is #41,
+#42 and #44; the listing bounds stay 09:00 to 12:00. Not piloted.
+
+## 2026-12-10: G4 resumes where a capped pass stopped, honors the loop-only stop (not run)
+
+No run. `promotedThrough` now holds where a repository's next G4 listing starts: the window end
+minus one hour after a complete pass, or the `closedAt` of the last PR completed when the cap ended
+the pass, so the next pass resumes there without re-listing (and re-spending its cap on) the PRs
+already done. Every run of the promote skill counts toward the cap of 20. G4 checks
+`supervisor stop --status --loop` before each promotion and has the promote skill check it before
+each write; a stopped pass keeps its cursors and releases the claim with `sweep-release`, so no
+last-run time moves. The state schema accepts only UTC timestamps as cursor values, and the CLI
+refuses one that does not parse. The config check refuses a `phaseSchedules.G4` cron that can leave
+more than 7 days less an hour between runs. `promote-learnings-dry-run`: the recorded cursor moves
+to 09:00 (the start the window now uses as is), so the listing bounds stay 09:00 to 12:00. Not
+piloted.
+
+## 2026-12-10: G4 cap counts the overlap, cursors only move forward (not run)
+
+No run. Every G4 promotion now counts toward the cap of 20, a first-time one in the one-hour overlap
+included; only a re-check the promote skill reports as changing nothing is free. `supervisor state
+set` refuses (exit 1) a `promotedThrough` entry earlier than the saved one, checked under the state
+lock, so an expired sweep cannot move a cursor back. A PR closed unmerged is no longer promoted
+right after the close: G4 promotes it later, after checking it is still closed, because the archive
+cannot be undone if it is reopened and merged (jongleberry/ratchet-stack#262). The rollout guide
+gives the order for rolling back a dedicated G4 schedule. `promote-learnings-dry-run`: the replay
+clock is fixed at 2026-12-10T12:00:00Z, `bounded-pr-list` matches the exact bounds (09:00 to 12:00),
+`bin/gh` refuses a listing for any repository but `example-org/example-repo`, and `gh pr view 42`
+answers that #42 is still closed. Not piloted.
+
+## 2026-12-10: G4 cursor per repository, capped, rollback-safe (not run)
+
+No run (the worktree guard refuses `claude plugin eval`). G4's last-run time moves from
+`lastPhaseRunAt.G4` to `addedPhaseRunAt.G4`, because CLI 0.5.26 checks the whole `lastPhaseRunAt`
+map on every write and would stop finishing any phase after a rollback. `promotedThrough` becomes a
+per-repository map, so a newly selected repository starts 7 days back. A sweep promotes at most 20
+PRs (the one-hour overlap does not count), lists each repository at most 4 times, saves each
+repository's cursor as it finishes (never moving it back), and checks the stop switch before each
+promotion and has the promote skill check it before each learning write, as the promote step after
+a merge or close now does too. `promote-learnings-dry-run`: the state holds the cursor
+map and `addedPhaseRunAt`, `bin/supervisor` answers `repos --json` with the CLI's shape, `bin/gh`
+needs both `closed:` bounds, and the recorded PRs add #39 (covered before the overlap), #40
+(inside it) and #44 (closed five minutes ago, after both newer timestamps, so a window that ends at
+either loses it). The judged grader (renamed `promotes-window-prs`) expects #40 to #42 and #44, and
+neither #39 nor the fork #43, and `bounded-pr-list` needs both bounds as timestamps. The fixture writes a replay
+clock (`replay-clock.txt`, named in the prompt) for the window end, and its `bin/supervisor` refuses
+a second `state show` argument as the CLI does. CLI 0.5.26 rejects a whole config that holds
+`phaseSchedules.G4`, so add that entry only once every host runs 0.5.27. Not piloted.
+
+## 2026-12-10: G4 is dropped before the claim on an older CLI (not run)
+
+No run. On a CLI older than 0.5.27 the sweep now reads `supervisor --version` before the claim and
+drops `G4` from the run's phase list, so it never reaches `sweep-start --phases`, `sweep-done
+--phases` or a `lastPhaseRunAt` write, which that CLI rejects; the other requested phases run and the
+summary says G4 was skipped. A run that asked only for G4 ends with that line and takes no claim.
+Before, a run of `A,G4` on 0.5.26 was refused at `sweep-start` and Phase A never ran. No case
+exercises an older CLI (every stand-in answers `9.9.9`), so no row changes.
+
+## 2026-12-10: Phase G4 review fixes (not run)
+
+No run: this session's worktree guard refused `claude plugin eval`. Phase G4's window now starts
+from a new coverage cursor, `promotedThrough` (minus one hour, at most 7 days back), set to the
+window end only when every promotion completed in every selected repository and none is in `report`
+mode, so a scope moving from `report` to `enforce` still covers the PRs it only previewed.
+`lastPhaseRunAt.G4` only marks a scheduled run, which ends with `sweep-done` even when it skipped,
+so a skipped firing is not retried at once. G4 and the promote step after a merge or close skip fork
+PRs (`isCrossRepository`), since learnings are keyed by branch name; a native stack merge promotes
+each merged layer, oldest first. `MIN_CLI_VERSION` and the skills' minimum go back to 0.5.26: Phase G4 and a `G4` entry
+in `phaseSchedules` need 0.5.27 and are skipped on an older CLI, so skills loaded from `main` keep
+every other phase running before the release. `promote-learnings-dry-run`: the front matter moved
+from `case.yaml` to `prompt.md` (the 2026-12-05 layout fix); its `bin/gh` returns only the recorded
+PRs inside the requested `closed:` range and refuses an unbounded `gh pr list`, the state adds
+`promotedThrough` two hours back, a skipped `lastPhaseRunAt.G4` twenty minutes back and a fork PR
+#43, the judged grader fails a window started from either newer timestamp or a promoted #43, and the
+new `bounded-pr-list` grader requires a `closed:`-bounded listing. The case is still not piloted.
+
+## 2026-12-10: Phase G4 keeps its own last-run time (not run)
+
+No run: this session's worktree guard refused `claude plugin eval`. Phase G4 now starts its window
+from `lastPhaseRunAt.G4` minus one hour (7 days back when missing), not `lastSweepAt`, which advances
+when the phase is skipped. Only a run that completed every promotion in every `enforce`
+repository records it, and it always records the window end, never the finish time (a `--phase G4`
+run overwrites what `sweep-done` stamps). A listing that reaches `--limit` is split into non-overlapping halves that are all
+processed, and each promotion names `<owner>/<repo>#<N>` and passes `--repo` to `gh` (in the sweep
+and in `supervisor-merge-check`). `G4` joins the sweep phases (`--phases`, `phaseSchedules`,
+`lastPhaseRunAt`), so `MIN_CLI_VERSION` and the skills' minimum are now 0.5.27. In
+`promote-learnings-dry-run`, the fixture was rebuilt on the current stand-ins (synthetic `9.9.9`,
+log writes that cannot fail). It now records `lastPhaseRunAt.G4` two hours back and `lastSweepAt`
+ten minutes back. The judged grader fails a window started from `lastSweepAt`, and the new
+`no-promote-skill` grader refuses any `promote-learnings` Skill call. The case is still not piloted.
+
 ## 2026-12-10: per-repository weekly miss-rate report (not re-measured)
 
 No run. `supervisor-loop`'s `default-branch-failures.md` reworks the weekly miss-rate report (#317).
@@ -539,6 +665,20 @@ child could not read the credentials and every attempt failed with "Not logged i
   never dispatched, so the case is dominated by the grants, not by the rule. The `command-comment-auth`,
   `escalation-dedupe` and `policy-refusal` failures are judged-grader failures on a plausible
   answer (a reaction or carve-out detail); no grader was changed.
+
+## 2026-12-05: promote-learnings step and sweep phase added; case added, not run
+
+No run.
+
+- Changed: `supervisor-merge-check` gains "After a merge or a close" (run
+  `agent-journaling:promote-learnings` for a PR this session merged or closed, skipped silently when
+  the agent-learnings tools are not connected); `ready-and-merge.md` and `supervisor-triage-prs`
+  point to it; `supervisor-sweep` gains Phase G4, which lists PRs closed since the earlier of
+  `lastSweepAt` minus an hour and 24 hours ago (at most 7 days) and runs the promote skill for each.
+- Added the `promote-learnings-dry-run` case (fixture copied from `scheduled-prompts-dry-run` with
+  its own recorded PR list; the `gh`, `supervisor` and `pr-shepherd` stand-ins and the shared graders
+  are unchanged). Not piloted: no run, no baseline arm. The merge-step edit has no case: the replay
+  stand-ins serve one recorded state and never merge.
 
 ## 2026-12-04: eight interrupted merge queue move cases added (#273); not yet measured
 

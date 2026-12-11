@@ -45,9 +45,23 @@ burst:
 - Work over either cap waits for the next sweep and never expires (see
   [Per-sweep cap](../../supervisor-sweep/SKILL.md#rules-for-every-phase)).
 - The Phase H summary reports how many new issues and how many dispatches were held back.
-- Cursors (`lateReview.<owner>/<repo>`, `commandsThrough`, `scheduledPrompts.next`)
+- Cursors (`lateReview.<owner>/<repo>`, `commandsThrough`, `promotedThrough.<owner>/<repo>`, `scheduledPrompts.next`)
   and completion records (`handledFailures`, `intake` removals, `/fix` reactions) advance only past
   the work that was actually done.
 
 For an extra-cautious first pass, the user may temporarily lower `sweepCap` (even to `0` for issues
 or dispatches) or run a narrowed pass (`--owner <owner>`, `--repo <owner>/<repo>`, or `--phase`).
+
+## Rolling back below CLI 0.5.27
+
+CLI 0.5.26 rejects a config that holds `phaseSchedules.G4`, and a `set schedules` whose records name
+`G4` in `phases`. Undo a dedicated G4 schedule in this order, while 0.5.27 still runs:
+
+1. Remove `phaseSchedules.G4` from the config.
+2. Reconcile the recurring jobs against the config (see
+   [the loop's schedule step](../SKILL.md#step-1---preflight)): cancel the G4 job and write
+   `schedules` without its record, so no saved job names `G4`.
+3. Downgrade the CLI.
+
+`addedPhaseRunAt`, `promotedThrough` and `promotedRecent` can stay: 0.5.26 never writes them and keeps them as they
+are, and an upgrade back to 0.5.27 resumes from them.
