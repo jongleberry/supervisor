@@ -4,6 +4,19 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-10: `no-promote-skill` matches the skill name, not its args; first pilot of `promote-learnings-dry-run`
+
+`no-promote-skill` used `input_match: promote-learnings`, which matches the whole serialized Skill
+input, `args` included. An agent that correctly loaded `supervisor:supervisor-sweep` with args naming
+`promote-learnings` tripped it (#352). It now uses `"skill"\s*:\s*"[^"\\]*promote-learnings`, which
+matches only a call whose skill name contains `promote-learnings`. No other grader had the mistake:
+the other `tool_used` graders on `Skill` are `skill-loaded` (a positive match on the case's skill,
+where a match in `args` is harmless), and the rest match the `command` input. Pilot: `--runs 1
+--ablation none --model sonnet --judge-model opus --scaffold` with the nine sweep grants, Claude
+Code run through `pnpm run evals`. The skill loaded and all 7 graders passed (`promotes-window-prs`
+3 of 3 judge votes), so 1 of 1 loaded and 1 of 1 passed when loaded. One attempt, no baseline, so
+this is a pilot, not a measure; the earlier case still carries the † stand-in mark.
+
 ## 2026-12-10: typed `--sessions` entries (not re-measured)
 
 No run. `supervisor-sweep`'s stale-ownership step no longer says that plain strings and `{"id": ...}`
