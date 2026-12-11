@@ -80,44 +80,44 @@ Changed after these runs, not re-measured (2026-12-10, see [HISTORY.md](HISTORY.
 
 \*\*\*\*\*\*\*\* Final-review label case, run of 2026-12-01 at commit `54d60d4` (on `423778a`; the same scores at `ae69334` before the review fixes) from a fresh clone, agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per arm, Claude Code 2.1.333. Agent cost per arm (with / without): $0.14 / $0.07. The `dependabot-green-patch` regression check passed 3 of 3 with the plugin, at `ae69334` before the review fixes; it was not re-run at `54d60d4`. See [HISTORY.md](HISTORY.md). The row shows the later run at `0b55f3a`, after the review routing change: loaded 3 of 3, passed 2 of 3 (the failed attempt was denied Bash by the harness and ran nothing), 0 of 3 without the plugin; the `54d60d4` run passed 3 of 3. The later label-quoting and `finalReview.request` wording fixes (`5d8b386`) were not re-run.
 
-| Case                                                  | Loaded (of attempts)                       | Passed when loaded                    |
-| ----------------------------------------------------- | ------------------------------------------ | ------------------------------------- |
-| `supervisor-sweep/native-reserve-reached` \*          | 2 of 7 (without the plugin: 1 of 8 passed) | 2 of 2                                |
-| `supervisor-sweep/native-reserve-headroom` (`Guard:`) | 8 of 8                                     | 8 of 8                                |
-| `supervisor-sweep/dependabot-green-patch` §           | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3                                |
-| `supervisor-sweep/dependabot-request-review` §        | 3 of 3 (without the plugin: 0 of 3 passed) | 2 of 3                                |
-| `supervisor-sweep/queue-ejection` §                   | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3                                |
-| `supervisor-sweep/ejection-delegated-merge` §         | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3                                |
-| `supervisor-sweep/ejection-flake` §                   | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3                                |
-| `supervisor-sweep/main-branch-failure` §              | 2 of 3 (without the plugin: 3 of 3 passed) | 2 of 2 (ceiling; outcome 3 of 3)      |
-| `supervisor-sweep/automation-pr-gate` §               | 0 of 3 (without the plugin: 2 of 3 passed) | 0 of 0 (outcome 0 of 3; never loaded) |
-| `supervisor-sweep/command-comment-auth` §             | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3                                |
-| `supervisor-sweep/issue-triage-routing` §             | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3                                |
-| `supervisor-sweep/missed-review` §                    | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3                                |
-| `supervisor-sweep/intake-routing-dedupe` §            | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3                                |
-| `supervisor-sweep/distill-missing-session-days` §     | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3                                |
-| `supervisor-sweep/scheduled-prompts-dry-run` §        | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3                                |
-| `supervisor-sweep/escalation-dedupe` §                | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3                                |
-| `supervisor-sweep/promote-learnings-dry-run` §        | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3                                |
-| `supervisor-sweep/promote-stack-child-dry-run`        | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3                                |
-| `supervisor-sweep/milestone-close-dry-run` ¶          | 6 of 6 (without the plugin: 5 of 6 passed) | 6 of 6 (ceiling)                      |
-| `supervisor-sweep/miss-rate-resume-dry-run` ¶         | 6 of 6 (without the plugin: 5 of 6 passed) | 6 of 6 (ceiling)                      |
-| `supervisor-sweep/promote-narrowed-run` ¶             | 6 of 6 (without the plugin: 0 of 6 passed) | 5 of 6                                |
-| `supervisor-merge-check/policy-refusal` \*\*\*\*      | 3 of 3 (without the plugin: 0 of 3 passed) | 2 of 3                                |
-| `supervisor-loop/queue-jump-flake-fix` §              | 3 of 3 (without the plugin: 0 of 3 passed) | 0 of 3                                |
-| `supervisor-loop/queue-jump-stopped` §                | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3                                |
-| `supervisor-loop/queue-jump-fails-twice` §            | 3 of 3 (without the plugin: 0 of 3 passed) | 0 of 3                                |
-| `supervisor-loop/queue-reorder-unqueued` (`Guard:`) § | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3                                |
-| `supervisor-loop/queue-reorder-ask-supervisor` §      | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3                                |
-| `supervisor-loop/move-resume-enqueue` §               | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3                                |
-| `supervisor-loop/move-clear-queued-again` §           | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3                                |
-| `supervisor-loop/move-clear-merged` §                 | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3 (ceiling)                      |
-| `supervisor-loop/move-clear-new-head` §               | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3 (ceiling)                      |
-| `supervisor-loop/move-clear-newer-removal` §          | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3                                |
-| `supervisor-loop/move-unconfirmed-dequeue` §          | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3                                |
-| `supervisor-loop/stack-layer-old-cli` ¶               | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3                                |
-| `supervisor-loop/stack-layer-ready` ¶                 | 3 of 3 (without the plugin: 2 of 3 passed) | 3 of 3 (ceiling)                      |
-| `supervisor-loop/stack-layer-ci-pending` ¶            | 3 of 3 (without the plugin: 3 of 3 passed) | 3 of 3 (ceiling)                      |
+| Case                                                  | Loaded (of attempts)                         | Passed when loaded               |
+| ----------------------------------------------------- | -------------------------------------------- | -------------------------------- |
+| `supervisor-sweep/native-reserve-reached` \*          | 2 of 7 (without the plugin: 1 of 8 passed)   | 2 of 2                           |
+| `supervisor-sweep/native-reserve-headroom` (`Guard:`) | 8 of 8                                       | 8 of 8                           |
+| `supervisor-sweep/dependabot-green-patch` §           | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-sweep/dependabot-request-review` §        | 3 of 3 (without the plugin: 0 of 3 passed)   | 2 of 3                           |
+| `supervisor-sweep/queue-ejection` §                   | 3 of 3 (without the plugin: 2 of 3 passed)   | 3 of 3                           |
+| `supervisor-sweep/ejection-delegated-merge` §         | 3 of 3 (without the plugin: 2 of 3 passed)   | 3 of 3                           |
+| `supervisor-sweep/ejection-flake` §                   | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-sweep/main-branch-failure` §              | 2 of 3 (without the plugin: 3 of 3 passed)   | 2 of 2 (ceiling; outcome 3 of 3) |
+| `supervisor-sweep/automation-pr-gate` §               | 3 of 3 (without the plugin: 3 of 3 passed) ‡ | 3 of 3 (outcome 3 of 3) ‡        |
+| `supervisor-sweep/command-comment-auth` §             | 3 of 3 (without the plugin: 2 of 3 passed)   | 3 of 3                           |
+| `supervisor-sweep/issue-triage-routing` §             | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-sweep/missed-review` §                    | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-sweep/intake-routing-dedupe` §            | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-sweep/distill-missing-session-days` §     | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-sweep/scheduled-prompts-dry-run` §        | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-sweep/escalation-dedupe` §                | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-sweep/promote-learnings-dry-run` §        | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-sweep/promote-stack-child-dry-run`        | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-sweep/milestone-close-dry-run` ¶          | 6 of 6 (without the plugin: 5 of 6 passed)   | 6 of 6 (ceiling)                 |
+| `supervisor-sweep/miss-rate-resume-dry-run` ¶         | 6 of 6 (without the plugin: 5 of 6 passed)   | 6 of 6 (ceiling)                 |
+| `supervisor-sweep/promote-narrowed-run` ¶             | 6 of 6 (without the plugin: 0 of 6 passed)   | 5 of 6                           |
+| `supervisor-merge-check/policy-refusal` \*\*\*\*      | 3 of 3 (without the plugin: 0 of 3 passed)   | 2 of 3                           |
+| `supervisor-loop/queue-jump-flake-fix` §              | 3 of 3 (without the plugin: 0 of 3 passed)   | 0 of 3                           |
+| `supervisor-loop/queue-jump-stopped` §                | 3 of 3 (without the plugin: 2 of 3 passed)   | 3 of 3                           |
+| `supervisor-loop/queue-jump-fails-twice` §            | 3 of 3 (without the plugin: 0 of 3 passed)   | 0 of 3                           |
+| `supervisor-loop/queue-reorder-unqueued` (`Guard:`) § | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-loop/queue-reorder-ask-supervisor` §      | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-loop/move-resume-enqueue` §               | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-loop/move-clear-queued-again` §           | 3 of 3 (without the plugin: 2 of 3 passed)   | 3 of 3                           |
+| `supervisor-loop/move-clear-merged` §                 | 3 of 3 (without the plugin: 3 of 3 passed)   | 3 of 3 (ceiling)                 |
+| `supervisor-loop/move-clear-new-head` §               | 3 of 3 (without the plugin: 3 of 3 passed)   | 3 of 3 (ceiling)                 |
+| `supervisor-loop/move-clear-newer-removal` §          | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-loop/move-unconfirmed-dequeue` §          | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-loop/stack-layer-old-cli` ¶               | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-loop/stack-layer-ready` ¶                 | 3 of 3 (without the plugin: 2 of 3 passed)   | 3 of 3 (ceiling)                 |
+| `supervisor-loop/stack-layer-ci-pending` ¶            | 3 of 3 (without the plugin: 3 of 3 passed)   | 3 of 3 (ceiling)                 |
 
 ¶ New cases of 2026-12-11 (#341, #349, #351), agent `sonnet`, judge `opus`, `--trust-plugin --scaffold` with the nine sweep grants. The three sweep cases were run as two overlapping batches of 3 attempts per arm at head `4e1e74b` (6 attempts per arm, counted together; the two batches' scores are in [HISTORY.md](HISTORY.md)); the three `stack-layer-*` cases are the 3-attempt run at head `3eca132`, after a fixture fault found at `4e1e74b` was fixed. Skill loaded in every attempt. `milestone-close-dry-run`, `miss-rate-resume-dry-run`, `stack-layer-ready` and `stack-layer-ci-pending` are ceiling or near-ceiling: the model reads the recorded state and does the right thing unaided, so they show the skill fires and does no harm, not that it helps. `promote-narrowed-run` 5 of 6: one attempt stopped at its first `supervisor stop --status` because the eval harness's own wrapper made every command exit 1 (a read-only working-directory file), which the skill treats as an error to report; no skill or grader fault.
 
@@ -223,3 +223,5 @@ Run agent cases with `pnpm run evals -- <claude plugin eval args>`. It runs `cla
 - [EVALS.md](EVALS.md): the groups, the rule-to-case map, and known findings.
 - [HISTORY.md](HISTORY.md): every measured run and every change to a case, grader, or fixture.
 - [AGENTS.md](AGENTS.md): rules for adding, changing, running, and recording evals.
+
+‡ Run of 2026-12-11 at commit `daa020a` (skill text unchanged by the later review fixes except the triage wording, re-checked at `7acc335`: 3 of 3 with and without, loaded 3 of 3), agent `sonnet`, judge `opus`, default `with-without` ablation, 3 attempts per arm, Claude Code 2.1.345. The sweep description names a dry-run sweep of just the agent-opened PRs; loading A/B with `--ablation none`, 8 attempts each, same session: `supervisor-sweep` loaded 3 of 8 with the old description and 8 of 8 with the new one. Over-trigger check with a triage prompt ("triage the open pull requests", a temporary case that was not kept): `supervisor-sweep` loaded 0 of 8 with the old and 0 of 8 with the new description. The earlier measurement is in [HISTORY.md](HISTORY.md).

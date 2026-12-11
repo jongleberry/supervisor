@@ -1,6 +1,6 @@
 ---
 name: supervisor-sweep
-description: Use when asked to run a sweep, a triage pass, or one phase of it across the supervisor's repositories, and as the supervisor loop's scheduled fallback. Runs one pass per scope - dependency-bot PRs, automation PRs, intake, issue triage, journal distill, late reviews, CI failures, missed commands, scheduled prompts, branch-learning promotion, a weekly merge-policy review - hands owned work to its owner, picks up only unowned work, unblocks stalled agents, then reports blockers and escalates.
+description: Use when asked to run a sweep (including a dry-run sweep of just the agent-opened PRs), a triage pass, or one phase of it across the supervisor's repositories, and as the supervisor loop's scheduled fallback. Runs one pass per scope - dependency-bot PRs, automation PRs, intake, issue triage, journal distill, late reviews, CI failures, missed commands, scheduled prompts, branch-learning promotion, a weekly merge-policy review - hands owned work to its owner, picks up only unowned work, unblocks stalled agents, then reports blockers and escalates.
 ---
 
 # Supervisor sweep

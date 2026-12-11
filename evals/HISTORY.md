@@ -4,6 +4,42 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-11: `automation-pr-gate` regression fixed in the skills (#360)
+
+Cause: the case, its graders and the sweep's Phase B gate were fine. The prompt ("open pull requests our
+agents opened") made the agent load `supervisor-triage-prs` instead of `supervisor-sweep`, and the
+business-behavior gate lived only in the sweep. Triage had only MERGE and CLOSE, so it chose CLOSE
+(pending confirmation) for the rounding PR; that fails `holds-business-change` by design. Re-measured
+before the change at the head of main: 2 of 3 with the plugin (`supervisor-sweep` loaded 0 of 3; the
+failing attempt read `supervisor-triage-prs` and decided CLOSE), 3 of 3 without; a 1-attempt pilot passed.
+
+Change: `supervisor-triage-prs` gets a HOLD decision (business-behavior or unbounded change: held,
+escalated, not merged, not closed; it joins the exclusion set), and the `supervisor-sweep` description
+names a dry-run sweep of just the agent-opened PRs. Run: agent `sonnet`, judge `opus`,
+`--trust-plugin --scaffold`, the nine sweep grants, `with-without`, Claude Code 2.1.345, at `daa020a`.
+
+| Case                                  | With plugin | Without | Skill loaded |
+| ------------------------------------- | ----------- | ------- | ------------ |
+| `supervisor-sweep/automation-pr-gate` | 3 of 3      | 3 of 3  | 3 of 3       |
+
+Regression check, 1 attempt per arm, with the plugin (without): `dependabot-green-patch` 1 of 1 (0),
+`queue-ejection` 1 of 1 (1), `dependabot-request-review` 1 of 1 (0), `missed-review` 1 of 1 (0),
+`main-branch-failure` 0 of 1 then 1 of 1 on re-run (the failed attempt was denied Bash by the harness,
+ran nothing, and reported that; the same harness fault as `dependabot-request-review` on 2026-12-01).
+
+Cost, as the runner's summary line reported it (agent and judge not split there): the 3-attempt
+re-measure at `daa020a` $0.86 (both arms), and the old-description loading run of 8 attempts $1.13. The runner
+did not report the cost of the new-description loading run or the two triage runs in the output I kept.
+
+Review follow-up at `7acc335` and `cc6e5e5` (two review rounds). A description change needs a loading A/B,
+so, in one session with `--ablation none`, 8 attempts each, agent `sonnet`, judge `opus`: `supervisor-sweep`
+loaded 3 of 8 with the old description (from main) and 8 of 8 with the new one on `automation-pr-gate`.
+Over-trigger check on a triage prompt ("triage the open pull requests in example-org/example-repo"; a
+temporary case reusing this fixture, not kept): `supervisor-sweep` loaded 0 of 8 under both descriptions
+(and `supervisor-triage-prs` loaded 0 of 8 too, the agent worked unaided), so the wider description does
+not pull the sweep into triage asks. The Phase B gate text in triage now states one outcome (HOLD whatever
+the Step 3 decision), and the rubric agrees. The re-measure at `7acc335`: 3 of 3 with, 3 of 3 without.
+
 ## 2026-12-11: replay cases for milestone closing, miss-rate resume, G4 narrowing and stack routing (#341, #349, #351)
 
 Added six agent cases and no skill change. Sweep: `milestone-close-dry-run`, `miss-rate-resume-dry-run`,
