@@ -8,7 +8,7 @@ import {
   hitLine,
   longLineHit,
 } from './secrets.js'
-import { isAnalyzerMigrationSource, isInertFile } from './inert-paths.js'
+import { isInertFile } from './inert-paths.js'
 import { isDependencyVersionBump, isLockfile } from './manifest.js'
 import { movedLines } from './moves.js'
 import { tempVars, withoutTempRm } from './temp-rm.js'
@@ -120,7 +120,6 @@ function pathHits(file: DiffFile): Hit[] {
     if (WORKFLOW_FILE.test(path) && isPinnedActionBump(file)) continue
     if (isLockfile(path) || isDependencyVersionBump(file)) continue
     for (const [rule, pattern] of PATH_RULES) {
-      if (rule === 'migration' && isAnalyzerMigrationSource(path)) continue
       if (pattern.test(path)) hits.push(pathHit(rule, file.path))
     }
   }

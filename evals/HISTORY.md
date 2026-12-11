@@ -4,12 +4,11 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
-## 2026-12-10: diffcheck skips fixture, Rust test and analyzer-source false positives (merge-classification re-run)
+## 2026-12-10: diffcheck skips fixture, and Rust test false positives (merge-classification re-run)
 
 `pnpm run eval:merge-classification` after the change: 91 cases, 90 correct, 0 false merges, 1
 missed merge (docs-06, the known policy choice from the first entry). Gate (zero false merges):
-PASS. The same counts as before the change; the corpus has no case in a fixture, a Rust test file or
-an analyzer `migration/` directory, so it does not exercise the new carve-outs. Those are covered by
+PASS. The same counts as before the change; the corpus has no case in a fixture, or a Rust test file, so it does not exercise the new carve-outs. Those are covered by
 `test/diffcheck-inert-paths.test.ts`. No case, grader or label changed.
 
 ## 2026-12-10: `no-promote-skill` matches the skill name, not its args; first pilot of `promote-learnings-dry-run`

@@ -18,22 +18,27 @@ const keyOf = (text: string) => TITLED.exec(text)?.[0].trim() ?? text.trim()
 const ATTRIBUTE = /^\s*(?:#\[|@|\[)/
 
 /**
- * A bare attribute (`#[test]`, `@Test`, `[Fact]`) names nothing, so its test is the first
- * declaration after it on its own side of the hunk: `fn name`, whatever the attributes between.
- * No declaration in the hunk means no key, and the attribute never matches.
+ * A bare attribute (`#[test]`, `@Test`, `[Fact]`) names nothing, and two files may each hold a test
+ * with the same declaration, so it is keyed by the whole test: the changed lines of its own kind
+ * after it, up to the next opener. Only the same body in another file proves a move.
  */
-function declarationKey(line: DiffLine): string | undefined {
-  const next = line.side.slice(line.at + 1).find((text) => !ATTRIBUTE.test(text) && text.trim())
-  return next === undefined ? undefined : next.trim()
+function bodyKey(file: DiffFile, line: DiffLine): string | undefined {
+  const rest = file.lines.slice(file.lines.indexOf(line) + 1)
+  const body: string[] = []
+  for (const next of rest) {
+    if (next.kind !== line.kind || next.block !== line.block || OPENER.test(next.text)) break
+    body.push(next.text.trim())
+  }
+  return body.some((text) => !ATTRIBUTE.test(text) && text) ? body.join('\n') : undefined
 }
 
 /**
  * What identifies a test across files: its title text whatever the quotes, or the whole line for a
  * named function.
  */
-function crossKey(line: DiffLine): string | undefined {
+function crossKey(file: DiffFile, line: DiffLine): string | undefined {
   const { text } = line
-  if (ATTRIBUTE.test(text)) return declarationKey(line)
+  if (ATTRIBUTE.test(text)) return bodyKey(file, line)
   const each = /\.each\s*(\(|`)/.exec(text)
   if (!each) {
     const title = /^[^'"`]*(['"`])((?:\\.|(?!\1).)*)\1/.exec(text)
@@ -95,16 +100,18 @@ function unpairedIn(file: DiffFile): { removed: DiffLine[]; added: DiffLine[] } 
 export function removalHits(files: readonly DiffFile[], isTest: (path: string) => boolean): Hit[] {
   const tests = files.filter((file) => isTest(file.path))
   const left = new Map(tests.map((file) => [file, unpairedIn(file)]))
-  const elsewhere = [...left.values()].flatMap((entry) => entry.added)
-  const moved = (line: DiffLine) => {
-    const key = crossKey(line)
-    const at = key === undefined ? -1 : elsewhere.findIndex((a) => crossKey(a) === key)
+  const elsewhere = [...left].flatMap(([file, entry]) =>
+    entry.added.map((line) => ({ file, line })),
+  )
+  const moved = (from: DiffFile, line: DiffLine) => {
+    const key = crossKey(from, line)
+    const at = key === undefined ? -1 : elsewhere.findIndex((a) => crossKey(a.file, a.line) === key)
     if (at >= 0) elsewhere.splice(at, 1)
     return at >= 0
   }
   return files.flatMap((file) => {
     const gone = left.get(file)?.removed ?? []
-    const unmoved = gone.filter((line) => !moved(line))
+    const unmoved = gone.filter((line) => !moved(file, line))
     if (file.status === 'deleted') {
       const stays = gone.length === 0 || unmoved.length > 0
       return isTest(file.path) && stays ? [removed('removes a test', file)] : []

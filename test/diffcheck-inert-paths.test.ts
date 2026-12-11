@@ -31,6 +31,15 @@ describe('always-human content in fixtures and Rust tests', () => {
     ])
   })
 
+  it.each(['crates/x/src/bin/run_tests.rs', 'src/bin/tests/clean.rs', 'src/main.rs'])(
+    'still fires in the Cargo binary %s',
+    (path) => {
+      expect(human({ path, lines: ['+Command::new("sh").arg("rm -rf build")'] })).toEqual([
+        `irreversible delete ${path}:1`,
+      ])
+    },
+  )
+
   it('still fires in a shell script outside the fixture and test paths', () => {
     expect(human({ path: 'scripts/clean.sh', lines: ['+rm -rf build'] })).toEqual([
       'irreversible delete scripts/clean.sh:1',
@@ -50,23 +59,14 @@ describe('always-human content in fixtures and Rust tests', () => {
   })
 })
 
-describe('always-human migration path for analyzer source', () => {
-  it('does not treat Rust source of a migration reader as a migration', () => {
-    expect(
-      human({ path: 'crates/pg-sql/src/migration/parse.rs', lines: ['+fn parse() {}'] }),
-    ).toEqual([])
-  })
-
-  it('still fires on a migration file and on a migration directory outside crate sources', () => {
-    expect(human({ path: 'db/migrations/001.sql', lines: ['+select 1'] })).toEqual([
-      'migration db/migrations/001.sql',
-    ])
-    expect(human({ path: 'crates/migration/src/m001.rs', lines: ['+fn up() {}'] })).toEqual([
-      'migration crates/migration/src/m001.rs',
-    ])
-    expect(human({ path: 'crates/pg/src/migration/001.sql', lines: ['+select 1'] })).toEqual([
-      'migration crates/pg/src/migration/001.sql',
-    ])
+describe('always-human migration path', () => {
+  it.each([
+    'db/migrations/001.sql',
+    'crates/migration/src/m001.rs',
+    'crates/backend/src/migrations/m002_add_column.rs',
+    'crates/pg-sql/src/migration/parse.rs',
+  ])('still fires on %s', (path) => {
+    expect(human({ path, lines: ['+fn up() {}'] })).toEqual([`migration ${path}`])
   })
 })
 
@@ -101,11 +101,45 @@ describe('a Rust test moved to another file of the diff', () => {
     ).toEqual([])
   })
 
-  it('looks past a second attribute to the function', () => {
+  it('still fires when an unrelated test with the same declaration is added elsewhere', () => {
     expect(
       trade(
-        { path: 'tests/a.rs', lines: ['-#[test]', '-#[ignore]', '-fn parses_defaults() {'] },
-        { path: 'tests/b.rs', lines: ['+#[test]', '+fn parses_defaults() {'] },
+        { path: 'tests/parser.rs', lines: ['-#[test]', '-fn smoke() {', '-    decode();', '-}'] },
+        {
+          path: 'tests/serializer.rs',
+          lines: ['+#[test]', '+fn smoke() {', '+    encode();', '+}'],
+        },
+      ),
+    ).toEqual(['removes a test tests/parser.rs:1'])
+  })
+
+  it('still fires for a deleted file whose test only shares a declaration', () => {
+    expect(
+      trade(
+        {
+          path: 'tests/a.rs',
+          status: 'deleted',
+          lines: ['-#[test]', '-fn smoke() {', '-    a();'],
+        },
+        { path: 'tests/b.rs', lines: ['+#[test]', '+fn smoke() {', '+    b();'] },
+      ),
+    ).toEqual(['removes a test tests/a.rs'])
+  })
+
+  it('keys the whole test, second attribute included', () => {
+    expect(
+      trade(
+        { path: 'tests/a.rs', lines: ['-#[test]', '-#[should_panic]', '-fn parses_defaults() {'] },
+        { path: 'tests/b.rs', lines: ['+#[test]', '+#[should_panic]', '+fn parses_defaults() {'] },
+      ),
+    ).toEqual([])
+  })
+
+  it('reads only the removed lines as the removed test body', () => {
+    expect(
+      trade(
+        { path: 'tests/a.rs', lines: ['-#[test]', '-fn smoke() {', '+    let kept = 1;'] },
+        { path: 'tests/b.rs', lines: ['+#[test]', '+fn smoke() {'] },
       ),
     ).toEqual([])
   })
