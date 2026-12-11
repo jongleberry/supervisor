@@ -42,8 +42,9 @@ review is requested.
   worker for a fix is the fallback for PRs no one owns.
 - **Sweep Phase B gate:** when called from [supervisor-sweep Phase B](../supervisor-sweep/SKILL.md#phase-b---automation-prs),
   a PR that fails the automation gate (it changes business behavior, is not bounded, or the review
-  is unsure) is a `HOLD` (a `CLOSE` decision stays `CLOSE`) and joins the exclusion set and is escalated with its reason:
-  it is not merged, and nothing closes it in that phase. Its Step 6 action is `held, escalated`.
+  is unsure) is a `HOLD` whatever its Step 3 decision; when that decision would have been `CLOSE`,
+  the reason says so. It joins the exclusion set and is escalated with its reason: it is not merged,
+  and nothing closes it in that phase. Its Step 6 action is `held, escalated`.
 - **Stop switch:** before Step 1, and before every mutation in Steps 3b to 6 (ready, steer, merge,
   dispatch, close, branch delete, issue close), run `supervisor stop --status` (see the
   [stop switch](../supervisor-loop/references/stop-switch.md)). On any exit but 0, mutate nothing
@@ -126,7 +127,7 @@ and full diff, loads the `review-ci-logs` skill for failing required checks, and
 Each agent reads with `gh pr view <N>`, `gh pr diff <N>` (both with `--repo`), and the repository's
 CI check listing.
 
-See [the default rubric](references/rubric.md) for MERGE versus CLOSE, generalizing a narrow
+See [the default rubric](references/rubric.md) for MERGE, CLOSE and HOLD, generalizing a narrow
 band-aid before closing it, and the shape of steering comments. The user's session steering
 overrides the rubric, including flipping a green PR to CLOSE; present it as context. It does not
 override the merge policy.
