@@ -27,6 +27,15 @@ Regression check, 1 attempt per arm, with the plugin (without): `dependabot-gree
 `main-branch-failure` 0 of 1 then 1 of 1 on re-run (the failed attempt was denied Bash by the harness,
 ran nothing, and reported that; the same harness fault as `dependabot-request-review` on 2026-12-01).
 
+Review follow-up at `7acc335` and `cc6e5e5` (two review rounds). A description change needs a loading A/B,
+so, in one session with `--ablation none`, 8 attempts each, agent `sonnet`, judge `opus`: `supervisor-sweep`
+loaded 3 of 8 with the old description (from main) and 8 of 8 with the new one on `automation-pr-gate`.
+Over-trigger check on a triage prompt ("triage the open pull requests in example-org/example-repo"; a
+temporary case reusing this fixture, not kept): `supervisor-sweep` loaded 0 of 8 under both descriptions
+(and `supervisor-triage-prs` loaded 0 of 8 too, the agent worked unaided), so the wider description does
+not pull the sweep into triage asks. The Phase B gate text in triage now states one outcome (HOLD whatever
+the Step 3 decision), and the rubric agrees. The re-measure at `7acc335`: 3 of 3 with, 3 of 3 without.
+
 ## 2026-12-11: replay cases for milestone closing, miss-rate resume, G4 narrowing and stack routing (#341, #349, #351)
 
 Added six agent cases and no skill change. Sweep: `milestone-close-dry-run`, `miss-rate-resume-dry-run`,
