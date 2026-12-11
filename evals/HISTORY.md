@@ -9,7 +9,7 @@ scores are in [EVALS.md](EVALS.md).
 No run. Skill change in `supervisor-sweep`: when more than one listed PR matches the parent or grandparent
 rule (a branch name reused by a later PR), the sweep forgets none of them, records the PR in hand without
 `--forget`, stops the chain and reports `stack chain stopped: ambiguous ancestor for #<N>: #<A>, #<B>`.
-The direct-parent lookup gets the grandparent's `closedAt` constraint (same as or later than the child's), so an earlier PR that reused the branch name is not a second match. No case replays an ambiguous ancestor, so the promote cases are not re-measured.
+The direct parent has no time constraint, because a retained parent branch can take a child after the parent merged; only the grandparent keeps its `closedAt` check. An earlier PR that reused the parent's branch name makes the parent ambiguous, which stops the chain. No case replays an ambiguous ancestor, so the promote cases are not re-measured.
 
 ## 2026-12-11: G4 stacks, grandparent chains and the cap after a re-promoted parent (#368)
 

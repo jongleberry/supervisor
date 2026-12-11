@@ -583,8 +583,7 @@ in a later pass's overlap. The promotion then writes the child's learnings onto 
 branch, which has already merged, and the parent is skipped as `already promoted`, so the learnings
 never reach the default branch. Before recording a merged child, look in the same listing for a PR
 that is `MERGED`, whose `headRefName` equals the child's `baseRefName` and that is under the
-repository in `promotedRecent`, with a listed `closedAt` the same as or later than the child's
-(merges can share a second): a branch name reused by an earlier PR does not count. When there is one, record the child with
+repository in `promotedRecent` with its listed `closedAt` (a retained parent branch can take a child after the parent merged, so there is no time check). When there is one, record the child with
 `supervisor state promote-record <owner>/<repo> --pr <child N> --closed-at <child closedAt> --forget <parent N>`
 instead of the plain record: in the same update it drops the parent from `promotedRecent` and lowers
 the cursor to an hour before the parent's `closedAt` if that is earlier, so an interrupted sweep
@@ -613,8 +612,8 @@ cursor already reaches the highest PR forgotten so far. A `--dry-run` sweep list
 `would promote again: stack child #<child N>` (a grandparent as `would promote again: stack child
 #<parent N>`) and forgets nothing.
 
-At any level, when more than one listed PR still matches the rule for an ancestor after the
-`closedAt` check (a branch name reused by a later PR can match as well as the real one), forget none of them: forgetting the wrong one leaves
+At any level, when more than one listed PR matches the rule for an ancestor (for a grandparent,
+after its `closedAt` check; a reused branch name can match as well as the real one), forget none of them: forgetting the wrong one leaves
 the real ancestor recorded and its learnings never reach the default branch. Record the PR in hand
 without `--forget` (a re-promoted ancestor still uses `--keep-cursor`), stop the chain there, and report it in the
 sweep summary as `stack chain stopped: ambiguous ancestor for #<N>: #<A>, #<B>`.
