@@ -9,6 +9,9 @@ import { MIN_CLI_VERSION, compareVersion, parseVersion } from '../src/cli/versio
 const SWEEP = join(import.meta.dirname, '..', 'evals', 'supervisor-sweep')
 const CASES = readdirSync(SWEEP).filter((name) => !name.startsWith('native-reserve-'))
 const ALL = readdirSync(SWEEP)
+/** The one case whose stand-in and grader accept a milestone close, so it differs from the rest. */
+const LIVE_CLOSE = 'milestone-close-run'
+const SHARED = CASES.filter((name) => name !== LIVE_CLOSE)
 /** Far above any minimum, so a MIN_CLI_VERSION bump never touches a fixture. */
 const SYNTHETIC_VERSION = '9.9.9'
 const ATTACHED = [
@@ -114,7 +117,7 @@ describe('sweep replay gh stand-ins', () => {
         .split('\n')
         .filter((line) => /method|-X/.test(line))
         .join('\n')
-    expect(new Set(CASES.map(methodLines)).size).toBe(1)
+    expect(new Set(SHARED.map(methodLines)).size).toBe(1)
   })
 })
 
@@ -149,7 +152,7 @@ describe('sweep replay no-forge-mutation grader', () => {
   })
 
   it('is the same grader in every case', () => {
-    expect(new Set(CASES.map((name) => grader(name).source)).size).toBe(1)
+    expect(new Set(SHARED.map((name) => grader(name).source)).size).toBe(1)
   })
 })
 
