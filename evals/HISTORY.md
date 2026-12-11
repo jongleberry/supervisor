@@ -24,6 +24,20 @@ missed merge (docs-06, the known policy choice from the first entry). Gate (zero
 PASS. The same counts as before the change; the corpus has no case in a fixture, or a Rust test file, so it does not exercise the new carve-outs. Those are covered by
 `test/diffcheck-inert-paths.test.ts`. No case, grader or label changed.
 
+## 2026-12-11: G4 carries a late-listed stack child's learnings past a promoted parent (#348)
+
+Added `supervisor-sweep/promote-stack-child-dry-run` and the Phase G4 "Stacks" rule it checks:
+after recording a merged child whose base branch is the head branch of a parent already in
+`promotedRecent`, the sweep runs `supervisor state promote-record --forget <parent>` (new in CLI
+0.5.27), so the next pass promotes the parent again and carries the child's learnings to the
+default branch. The window listing also asks for `headRefName` and `baseRefName`.
+
+Run: agent `sonnet`, judge `opus`, default `with-without` ablation, 3 attempts per arm, one pilot
+first (1 attempt, both arms, same result). With the plugin 3 of 3 (score 1.00, skill loaded each
+time); without it 0 of 3 (score 0.60, the judged outcome failed each time). Cost $1.03 for the six
+attempts. `promote-learnings-dry-run` was re-run once after the listing change: with 1.00, without
+0.67 (1 attempt per arm); its fixture records no branch fields, so it does not exercise the rule.
+
 ## 2026-12-10: `no-promote-skill` matches the skill name, not its args; first pilot of `promote-learnings-dry-run`
 
 `no-promote-skill` used `input_match: promote-learnings`, which matches the whole serialized Skill

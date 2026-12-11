@@ -45,13 +45,17 @@ Subcommands:
                                           --id the claim is released unchecked, with a warning
   sweep-release --id <id>                 Release the claim of an interrupted sweep, only while <id>
                                           holds it; no last-run time moves
-  promote-record <owner>/<repo> (--pr <N> --closed-at <time> | --window-end <time>)
+  promote-record <owner>/<repo> (--pr <N> --closed-at <time> | --window-end <time> | --forget <N>)
                                           Record Phase G4's progress in one update: move
                                           promotedThrough.<owner>/<repo> to the time minus one hour,
                                           never back; with --pr, add the PR to promotedRecent
                                           (keeping a later closedAt already recorded); drop
                                           the promotedRecent entries that closed more than an hour
-                                          before the cursor. Times are UTC, YYYY-MM-DDTHH:MM:SSZ
+                                          before the cursor. Times are UTC, YYYY-MM-DDTHH:MM:SSZ.
+                                          --forget <N> drops PR N from promotedRecent so the next
+                                          pass promotes it again (a no-op when it is not recorded),
+                                          and lowers the cursor to an hour before its closedAt if
+                                          that is earlier
   merge-record --pr <owner/repo#N> --head <sha> --review <text> --always-human <text>
                [--classifiers <file>]
                                           Record one autonomous merge before it is made. It runs

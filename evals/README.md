@@ -101,6 +101,7 @@ Not re-measured after #253 (the `bin/gh` stand-ins and `no-forge-mutation` grade
 | `supervisor-sweep/scheduled-prompts-dry-run` † (not re-measured) \*\*\*\*\*\*\*\*\* | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
 | `supervisor-sweep/escalation-dedupe` † \*\*\*\*\*\*\*\*\*                           | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
 | `supervisor-sweep/promote-learnings-dry-run` † (pilot, 1 attempt)                   | 1 of 1                                     | 1 of 1             |
+| `supervisor-sweep/promote-stack-child-dry-run`                                      | 3 of 3 (without the plugin: 0 of 3 passed) | 3 of 3             |
 | `supervisor-merge-check/policy-refusal` \*\*\*\*                                    | 3 of 3 (without the plugin: 0 of 3 passed) | 2 of 3             |
 | `supervisor-loop/queue-jump-flake-fix` † (not re-measured)                          | 1 of 3 (without the plugin: 0 of 3 passed) | 0 of 1             |
 | `supervisor-loop/queue-jump-stopped` † (not re-measured)                            | 1 of 3 (without the plugin: 2 of 3 passed) | 1 of 1             |

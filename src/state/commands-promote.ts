@@ -23,11 +23,18 @@ function iso(ms: number): string {
 }
 
 function parse(args: string[]) {
-  const options = { pr: TEXT, 'closed-at': TEXT, 'window-end': TEXT }
+  const options = { pr: TEXT, 'closed-at': TEXT, 'window-end': TEXT, forget: TEXT }
   const { values, positionals } = parseArgs({ args, options, allowPositionals: true })
   const repo = positionals[0]
   if (positionals.length !== 1 || !/^[^/\s]+\/[^/\s]+$/.test(repo!)) {
     throw new UsageError('one <owner>/<repo> is required')
+  }
+  const forget = values.forget
+  if (forget !== undefined) {
+    if (!/^[1-9]\d*$/.test(forget) || Object.keys(values).length !== 1) {
+      throw new UsageError('--forget takes one pull request number and no other flag')
+    }
+    return { repo: repo!, forget }
   }
   const closedAt = time(values['closed-at'], 'closed-at')
   const windowEnd = time(values['window-end'], 'window-end')
@@ -43,6 +50,31 @@ function parse(args: string[]) {
 }
 
 /**
+ * `--forget <N>`: drop a PR from `promotedRecent` so the next pass promotes it again, for a PR
+ * whose branch took a stack child's learnings after it was promoted. The cursor drops to an hour
+ * before the PR's recorded `closedAt` when it sits later, so the next listing reaches the PR; the
+ * entries it re-lists are still skipped. A PR that is not recorded changes nothing.
+ */
+async function forgetPr(repo: string, pr: string, ctx: StateContext): Promise<void> {
+  const state = await loadState(ctx.dir)
+  const cursors = objectField(state, 'promotedThrough')
+  const recent = objectField(objectField(state, 'promotedRecent'), repo, `promotedRecent.${repo}`)
+  const closedAt = get(recent, pr)
+  if (closedAt !== undefined) {
+    const reach = Date.parse(String(closedAt)) - OVERLAP_MS
+    const saved = get(cursors, repo)
+    if (typeof saved === 'string' && Date.parse(saved) > reach) {
+      put(cursors, repo, iso(reach))
+    }
+    delete recent[pr]
+    put(objectField(state, 'promotedRecent'), repo, recent)
+    await saveState(ctx.dir, state)
+  }
+  const cursor = get(cursors, repo)
+  ctx.print({ repo, promotedThrough: cursor ?? null, promotedRecent: recent })
+}
+
+/**
  * Record Phase G4's progress for one repository in one update: `--pr` with `--closed-at` after a
  * promotion, `--window-end` after a pass that completed its whole window. The cursor
  * (`promotedThrough.<repo>`) moves to the covered time minus the one-hour overlap, and never back,
@@ -52,7 +84,11 @@ function parse(args: string[]) {
  * listing reaches them again.
  */
 export async function promoteRecord(args: string[], ctx: StateContext): Promise<void> {
-  const { repo, pr, closedAt, covered } = parse(args)
+  const parsed = parse(args)
+  if ('forget' in parsed) {
+    return forgetPr(parsed.repo, parsed.forget, ctx)
+  }
+  const { repo, pr, closedAt, covered } = parsed
   const state = await loadState(ctx.dir)
   const cursors = objectField(state, 'promotedThrough')
   const saved = get(cursors, repo)
