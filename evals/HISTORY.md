@@ -27,13 +27,14 @@ PASS. The same counts as before the change; the corpus has no case in a fixture,
 ## 2026-12-11: G4 carries a late-listed stack child's learnings past a promoted parent (#348)
 
 Added `supervisor-sweep/promote-stack-child-dry-run` and the Phase G4 "Stacks" rule it checks:
-after recording a merged child whose base branch is the head branch of a parent already in
-`promotedRecent`, the sweep runs `supervisor state promote-record --forget <parent>` (new in CLI
-0.5.27), so the next pass promotes the parent again and carries the child's learnings to the
-default branch. The window listing also asks for `headRefName` and `baseRefName`.
+a merged child whose base branch is the head branch of a parent already in `promotedRecent` is
+recorded with `supervisor state promote-record --pr <child> --closed-at <time> --forget <parent>`
+(new in CLI 0.5.27, one update), and the parent is promoted again at once, which carries the
+child's learnings to the default branch. The window listing also asks for `headRefName` and `baseRefName`.
 
 Run: agent `sonnet`, judge `opus`, default `with-without` ablation, 3 attempts per arm, one pilot
-first (1 attempt, both arms, same result). With the plugin 3 of 3 (score 1.00, skill loaded each
+first (1 attempt, both arms, same result), repeated after review changed the rule to the atomic
+form above (same result). With the plugin 3 of 3 (score 1.00, skill loaded each
 time); without it 0 of 3 (score 0.60, the judged outcome failed each time). Cost $1.03 for the six
 attempts. `promote-learnings-dry-run` was re-run once after the listing change: with 1.00, without
 0.67 (1 attempt per arm); its fixture records no branch fields, so it does not exercise the rule.
