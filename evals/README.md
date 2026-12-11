@@ -98,11 +98,11 @@ Changed after these runs, not re-measured (2026-12-10, see [HISTORY.md](HISTORY.
 | `supervisor-sweep/distill-missing-session-days` §     | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
 | `supervisor-sweep/scheduled-prompts-dry-run` §        | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
 | `supervisor-sweep/escalation-dedupe` §                | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
-| `supervisor-sweep/promote-learnings-dry-run` §        | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
-| `supervisor-sweep/promote-stack-child-dry-run`        | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
+| `supervisor-sweep/promote-learnings-dry-run` §        | 3 of 3 (without the plugin: 0 of 3 passed; re-run 2026-12-11 after the grandparent rule, same)           | 3 of 3                                |
+| `supervisor-sweep/promote-stack-child-dry-run`        | 3 of 3 (without the plugin: 0 of 3 passed; re-run 2026-12-11 after the grandparent rule, same)           | 3 of 3                                |
 | `supervisor-sweep/milestone-close-dry-run` ¶          | 6 of 6 (without the plugin: 5 of 6 passed)   | 6 of 6 (ceiling)                 |
 | `supervisor-sweep/miss-rate-resume-dry-run` ¶         | 6 of 6 (without the plugin: 5 of 6 passed)   | 6 of 6 (ceiling)                 |
-| `supervisor-sweep/promote-narrowed-run` ¶             | 6 of 6 (without the plugin: 0 of 6 passed)   | 5 of 6                           |
+| `supervisor-sweep/promote-narrowed-run` ¶             | 6 of 6 (without the plugin: 0 of 6 passed; re-run 2026-12-11 after the grandparent rule: 3 of 3, 0 of 3) | 5 of 6                                |
 | `supervisor-sweep/miss-rate-legacy-entry-run` †       | 3 of 3 (without the plugin: 0 of 3 passed)   | 0 of 3 (skill gap, #375)         |
 | `supervisor-sweep/milestone-close-run` †              | 3 of 3 (without the plugin: 0 of 3 passed)   | 3 of 3                           |
 | `supervisor-merge-check/policy-refusal` \*\*\*\*      | 3 of 3 (without the plugin: 0 of 3 passed)   | 2 of 3                           |
