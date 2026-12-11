@@ -12,7 +12,8 @@ export const FIELDS: Record<string, Kind> = Object.fromEntries(
   Object.entries(schema.properties).map(([name, property]) => [name, property.type]),
 )
 
-const ajv = new Ajv2020({ strict: true }).addSchema(schema)
+const ajv = new Ajv2020({ strict: true })
+ajv.addSchema(schema)
 const validators = new Map<string, ValidateFunction>()
 
 function validatorOf(name: string): ValidateFunction {

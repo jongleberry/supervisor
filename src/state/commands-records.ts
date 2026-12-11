@@ -37,7 +37,13 @@ export async function route(args: string[], ctx: StateContext): Promise<void> {
 export async function annotateRoute(args: string[], ctx: StateContext): Promise<void> {
   const { values } = parseArgs({
     args,
-    options: { match: TEXT, note: TEXT, issue: TEXT, done: { type: 'boolean' } },
+    options: {
+      match: TEXT,
+      note: TEXT,
+      issue: TEXT,
+      done: { type: 'boolean' },
+      exact: { type: 'boolean' },
+    },
   })
   const match = need(values.match, 'match')
   const note = values.done ? values.note : need(values.note, 'note')
@@ -47,7 +53,7 @@ export async function annotateRoute(args: string[], ctx: StateContext): Promise<
     (entry): entry is JsonObject =>
       isObject(entry) &&
       typeof entry.what === 'string' &&
-      entry.what.includes(match) &&
+      (values.exact ? entry.what === match : entry.what.includes(match)) &&
       // Marking done looks only at open records, so a done route does not block a redispatch.
       !(values.done && entry.doneAt !== undefined),
   )

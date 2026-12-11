@@ -4,6 +4,41 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-10: per-repository weekly miss-rate report (not re-measured)
+
+No run. `supervisor-loop`'s `default-branch-failures.md` reworks the weekly miss-rate report (#317).
+Each repository has a cursor in `supervisor state` (`missRateReports`, keyed `<owner>/<repo>`): the
+last UTC day a delivered report covered (`through`) and the period of a report being sent
+(`pending`, saved before the send and resent unchanged, under the same id, on the next pass after an
+interruption, with no 7-day wait). A report covers whole UTC days from the day after `through` to
+yesterday. The cursor does not depend on route pruning (done routed entries are dropped after 7
+days) or on reading the place reports go. It lives in its own field, which CLI 0.5.26 never reads or
+writes, so a rollback leaves it alone; a test pins 0.5.26's top-level fields and phase keys.
+
+User decision (2026-12-10): simplified cutover. A repository with no entry is seeded with `through`
+8 days before today (UTC), so the first report covers the last full week, and the sweep never reads
+the legacy `miss-rate-report` marker again for scheduling. A rollback followed by a re-upgrade
+resumes the cursor where it stopped, so a week the older sweep already reported may repeat; that is
+accepted. The legacy route can still be closed for housekeeping, matched with the new
+`annotate-route --exact`, so a `main-failure:` route for a repository named `miss-rate-report` does
+not collide.
+
+The CLI refuses a `set` or `remove` of `missRateReports` that, under the state lock, erases a saved
+cursor, moves `through` back, saves a period that starts on or before `through`, or changes or
+drops a saved `pending` before delivery (delivery moves `through` to exactly its end), so a
+superseded sweep cannot undo newer progress. It also refuses a period that ends before it starts, a
+key that is not the lowercased `<owner>/<repo>`, an empty cursor, a period that does not start the
+day after `through`, and a `through`, `pending.start` or `pending.end`
+that is not a real calendar date; the published schema keeps a plain `YYYY-MM-DD` pattern, so it
+still compiles with a standalone strict validator and stays non-breaking. The supervisor loop's preflight state inventory lists the field. No replay case
+reads this section (`main-branch-failure` runs a dry-run sweep that does not reach it), so the
+`main-branch-failure` row in `EVALS.md` and `README.md` is marked not re-measured; the recovery
+and filtered-pass cases are tracked in #341. The CLI gains the `missRateReports` state field and
+`annotate-route --exact`; the report is gated on `supervisor --version` (0.5.27 or newer uses the
+cursor; 0.5.26 or older keeps the single legacy route and says in the summary that the
+per-repository report needs 0.5.27). `MIN_CLI_VERSION` is unchanged and the version bump is left to
+the orchestrator.
+
 ## 2026-12-10: reviewer written as <slug>[bot] (not re-measured)
 
 No run. The `finalReview.reviewer` text in `skills/supervisor-loop/references/config.md` now says a

@@ -7,6 +7,28 @@
   "properties": {
     "lastSweepAt": { "type": "string" },
     "commandsThrough": { "type": "string" },
+    "missRateReports": {
+      "type": "object",
+      "description": "The weekly miss-rate report cursor per <owner>/<repo>. through is the last UTC day a delivered report covered; pending is the period of a report being sent, saved before it is sent so a retry sends the same period under the same id. Kept in its own field, outside routed (whose done entries are pruned after 7 days) and outside every map CLI 0.5.26 checks against a closed key list; 0.5.26 never reads or writes it.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "through": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "pending": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["start", "end", "id"],
+            "properties": {
+              "start": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+              "end": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+              "id": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
     "reviewedComments": { "type": "object" },
     "lateReview": { "type": "object" },
     "schedule": {
