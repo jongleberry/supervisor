@@ -612,6 +612,12 @@ cursor already reaches the highest PR forgotten so far. A `--dry-run` sweep list
 `would promote again: stack child #<child N>` (a grandparent as `would promote again: stack child
 #<parent N>`) and forgets nothing.
 
+At any level, when more than one listed PR matches the rule for an ancestor (a branch name reused by
+a later PR can match as well as the real one), forget none of them: forgetting the wrong one leaves
+the real ancestor recorded and its learnings never reach the default branch. Record the PR in hand
+without `--forget` (a re-promoted ancestor still uses `--keep-cursor`), stop the chain there, and report it in the
+sweep summary as `stack chain stopped: ambiguous ancestor for #<N>: #<A>, #<B>`.
+
 A `report` repository lists its PRs as `would promote`, runs nothing and keeps its cursor, so once its
 scope moves to `enforce` its first run still covers the PRs it only previewed.
 A pass narrowed with `--owner` or `--repo` sets the cursors of the repositories it covered. A

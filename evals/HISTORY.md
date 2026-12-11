@@ -4,6 +4,13 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-11: G4 stacks, an ambiguous ancestor stops the chain (#368)
+
+No run. Skill change in `supervisor-sweep`: when more than one listed PR matches the parent or grandparent
+rule (a branch name reused by a later PR), the sweep forgets none of them, records the PR in hand without
+`--forget`, stops the chain and reports `stack chain stopped: ambiguous ancestor for #<N>: #<A>, #<B>`.
+No case replays an ambiguous ancestor, so the promote cases are not re-measured.
+
 ## 2026-12-11: G4 stacks, grandparent chains and the cap after a re-promoted parent (#368)
 
 Skill and CLI change. `supervisor state promote-record --keep-cursor` (CLI 0.5.28) records a re-promoted
