@@ -51,7 +51,7 @@ Not covered: #341's scope comment also asked for the legacy `miss-rate-report` h
 legacy entry with `annotate-route --exact --done` after the per-repository reports, and leaving it when more
 than one entry matches) and for the milestone read-back before a real close. The milestone case is a dry run,
 so no read-back runs; the housekeeping needs a non-dry-run replay with write stand-ins. Filed as a follow-up
-(see the pull request).
+(see #370).
 
 ## 2026-12-10: re-measure the 26 † cases after the stand-in hardening
 
