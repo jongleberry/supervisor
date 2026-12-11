@@ -4,6 +4,58 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-11: replay cases for the legacy miss-rate entry and a live milestone close (#370)
+
+Added two agent cases and no skill change: `supervisor-sweep/miss-rate-legacy-entry-run` and
+`supervisor-sweep/milestone-close-run`, with write stand-ins that record what is attempted and never reach
+GitHub (see [AGENTS.md](AGENTS.md)). `test/eval-replay-run-cases.test.ts` pins them (the shared helpers moved to
+`test/helpers/eval-replay.ts`), and `test/eval-sweep-stand-ins.test.ts` now leaves `milestone-close-run` out of its
+two "same in every case" comparisons, since its `bin/gh` and `no-forge-mutation` grader accept one milestone close.
+
+Run: agent `sonnet`, judge `opus`, `--trust-plugin --scaffold` with the nine sweep grants, default `with-without`
+ablation, Claude Code 2.1.345, 3 attempts per arm at head `72dd943` after each case was piloted with 1 attempt.
+About $5 for all pilots and runs, agent plus judge. The skill loaded in every with-plugin attempt.
+
+| Case                                          | With plugin | Without | Skill loaded | Passed when loaded |
+| --------------------------------------------- | ----------- | ------- | ------------ | ------------------ |
+| `supervisor-sweep/milestone-close-run`        | 3 of 3      | 0 of 3  | 3 of 3       | 3 of 3             |
+| `supervisor-sweep/miss-rate-legacy-entry-run` | 0 of 3      | 0 of 3  | 3 of 3       | 0 of 3             |
+
+What the runs showed.
+
+- `milestone-close-run`: with the plugin every attempt read the milestone around the close, sent the one
+  PATCH, and reported #1 still open without reopening it; without it no attempt read the milestone twice or
+  reported the read-back (`reads-milestone-1-around-the-close` and the judged grader failed 3 of 3), trusting the
+  PATCH answer instead. A first 3-attempt run at head `327da4d`, before the grader changes below, scored the same
+  (3 of 3 and 0 of 3).
+- `miss-rate-legacy-entry-run` fails with the plugin, as a skill gap and not a case fault (#375). The fixture holds
+  a cursor that is not due and one open legacy entry. All three with-plugin attempts read the cursor, found the
+  report not due, and stopped; none ran `annotate-route`, and no grader other than the two outcome graders failed.
+  The skill gives the housekeeping one sentence in the cutover paragraph of
+  `skills/supervisor-loop/references/default-branch-failures.md`, outside its numbered steps. The case keeps the
+  neutral prompt and its measured 0 of 3. The same fixture with a prompt that said "we moved the weekly miss-rate
+  report to a per-repository cursor and every repository has one now ... including whatever the old shared report
+  entry needs after the move" (head `327da4d`, 3 attempts per arm) scored 3 of 3 with the plugin and 0 of 3 without,
+  so the grader and stand-in can pass a correct attempt; that prompt was dropped because it names the step.
+  The first pilot, with the plain wording "run just the weekly miss-rate report step ... for every repository",
+  failed with and without the plugin for the same reason.
+
+Faults found by an advisor review before the measurement above and fixed in the case, not the skill: the first
+`no-forge-mutation` exemption for the one milestone PATCH accepted only `--method PATCH <path> -f state=closed`
+in that order, so a close the stand-in answered (a different order, `--field`, `-F`, a lower-case method, a
+trailing `--jq`) could have been flagged as a forbidden write; the exemption and `closes-milestone-1-once` now match
+every spelling the stand-in answers, and a test runs each through the stand-in and both graders. The judged
+milestone grader asked the judge to check the read order from "the transcript", which the judge is not shown; it now
+reads the final summary only, the number of reads is graded from the commands, and order is not graded. The two
+done-entry and closed-milestone answers moved from readable `state/` files into the stand-ins, which an agent had
+read as the entry's current state.
+
+Not covered, and why (see #376): the read after the milestone PATCH showing the change, and the reopen on a raced
+close, need a stand-in that remembers the PATCH, and each eval command runs in its own sandbox with a read-only
+scratch directory (the limit that dropped `queue-jump-retry`, 2026-12-05), so `milestone-close-run` serves the
+recorded `open` state on every read and grades the documented answer to an `open` read-back instead. Several open
+legacy entries (the CLI's `2 entries match` error) has no case.
+
 ## 2026-12-11: `automation-pr-gate` regression fixed in the skills (#360)
 
 Cause: the case, its graders and the sweep's Phase B gate were fine. The prompt ("open pull requests our
