@@ -59,8 +59,8 @@ const hits = (name: string, grader: string, command: string) =>
   matcher(name, grader).test(JSON.stringify({ command }))
 
 describe('pending merge queue move stand-ins', () => {
-  it('has the six interrupted-move cases, and none that needs a stand-in with memory', () => {
-    expect(MOVES).toHaveLength(6)
+  it('has the seven move cases, and none that needs a stand-in with memory', () => {
+    expect(MOVES).toHaveLength(7)
     expect(MOVES).not.toContain('move-retry-rereads-queue')
     expect(MOVES).not.toContain('move-retry-newer-removal')
   })
