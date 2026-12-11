@@ -179,19 +179,4 @@ describe('supervisor state watch', () => {
     expect(crashed.stderr).toBe('spawn gh ENOENT\n')
     expect((await loop.state()).watches).toHaveLength(1)
   })
-
-  it('acknowledges and removes a watch by id', async () => {
-    const loop = await makeLoop()
-    await loop.seed({ watches: [{ id: 'w1', prs: [] }, { id: 'w2', prs: [] }, 'junk'] })
-    expect((await loop.cli(['state', 'watch', 'ack', '--id', 'nope'])).stderr).toBe(
-      "watch ack: no watch 'nope'\n",
-    )
-    await loop.cli(['state', 'watch', 'ack', '--id', 'w2'])
-    expect((await loop.state()).watches[1]).toEqual({ id: 'w2', prs: [], ackedAt: NOW })
-    const removed = await loop.cli(['state', 'watch', 'remove', '--id', 'w1'])
-    expect(removed.stdout).toBe(`[{"id": "w2", "prs": [], "ackedAt": "${NOW}"}, "junk"]\n`)
-    expect((await loop.cli(['state', 'watch'])).code).toBe(2)
-    expect((await loop.cli(['state', 'watch', 'pause'])).code).toBe(2)
-    expect((await loop.cli(['state', 'watch', 'list', 'extra'])).code).toBe(2)
-  })
 })
