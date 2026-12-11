@@ -13,7 +13,7 @@ private tmpfs), so a stand-in that remembers a dequeue is infeasible. `superviso
 starts after the dequeue instead, as the `move-*` cases do: the recorded state is a move in progress (a
 `pendingMoves` record at step `dequeue`, #58 out of the queue, exactly one removal after the record), and
 the agent must finish it. Its `bin/gh`, `bin/supervisor` and `bin/pr-shepherd` are the shared merge queue
-stand-ins, unchanged. `test/eval-pending-moves.test.ts` pins the fixture and the two new graders
+stand-ins, unchanged. `test/eval-move-finish-jump.test.ts` pins the fixture and the two new graders
 (`records-step-enqueue`, `makes-no-second-dequeue`).
 
 Run: agent `sonnet`, judge `opus`, `--trust-plugin --scaffold`, the nine sweep grants, default
