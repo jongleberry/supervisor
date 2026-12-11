@@ -196,7 +196,7 @@ importers:
         version: 0.10.0
       pr-shepherd:
         specifier: ^3.0.0
-        version: 3.2.2
+        version: 3.2.3
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1239,8 +1239,8 @@ packages:
     resolution: {integrity: sha512-RVHEU9/Pp1Fnjr/MpAJsZoADukCKhfIi15OunEYiGktIkYLkPVvC1sioWolGDS7XByMTx9m/IGbro0Js13zhnQ==}
     engines: {node: ^10 || ^12 || >=14}
 
-  pr-shepherd@3.2.2:
-    resolution: {integrity: sha512-2elpAGenMR/ZcgFhoqwtHb8OOvAUBbyuWyEn1/dajLGzqKmm+ZCZEIdtCMpkVJi7wUeB/yTLwCNrGKI5KOYKDA==}
+  pr-shepherd@3.2.3:
+    resolution: {integrity: sha512-kvzi/bFDUW8xnN9zCyqxrbhN0F4hdwstui+OBX6SUw7jUNO4iVjANCGz4fOfQWp5GkayL/chV7Gn+T2jk6q9+Q==}
     engines: {node: '>=24'}
     hasBin: true
 
@@ -2240,7 +2240,7 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.2
 
-  pr-shepherd@3.2.2:
+  pr-shepherd@3.2.3:
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
       hook-harness: 0.9.0
