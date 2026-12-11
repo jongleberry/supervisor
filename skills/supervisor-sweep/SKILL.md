@@ -586,14 +586,21 @@ sweep whose claim expired cannot undo its successor's progress. Never set `promo
 
 **Stacks.** A child PR merges into its parent's branch and the parent merges later, but GitHub can
 list the parent's merge first, so a pass can promote and record the parent, and then list the child
-in the next pass's overlap. The promotion then writes the child's learnings onto the parent's
+in a later pass's overlap. The promotion then writes the child's learnings onto the parent's
 branch, which has already merged, and the parent is skipped as `already promoted`, so the learnings
-never reach the default branch. After recording a merged child, look in the same listing for a PR
-that is `MERGED`, whose `headRefName` equals the child's `baseRefName` and that is under the repository in `promotedRecent` with its listed `closedAt`. When there
-is one, run `supervisor state promote-record <owner>/<repo> --forget <parent N>`. It drops the parent from `promotedRecent` and lowers the cursor to an hour before the
-parent's `closedAt` if that is earlier, so the next pass lists and promotes the parent again (a normal
-promotion that counts toward the cap), and that promotion carries the child's learnings to the default branch. Repeating it is harmless: a parent
-that is not recorded changes nothing. A `--dry-run` sweep lists such a parent as
+never reach the default branch. Before recording a merged child, look in the same listing for a PR
+that is `MERGED`, whose `headRefName` equals the child's `baseRefName` and that is under the
+repository in `promotedRecent` with its listed `closedAt`. When there is one, record the child with
+`supervisor state promote-record <owner>/<repo> --pr <child N> --closed-at <child closedAt> --forget <parent N>`
+instead of the plain record: in the same update it drops the parent from `promotedRecent` and lowers
+the cursor to an hour before the parent's `closedAt` if that is earlier, so an interrupted sweep
+loses neither. Then promote the parent again at once, before any other PR: it is a normal promotion
+(stop check, cap, then `supervisor state promote-record <owner>/<repo> --pr <parent N> --closed-at
+<parent closedAt>`), and it carries the child's learnings to the default branch. No later record
+moves the cursor past the parent until it is promoted, because the pass promotes nothing else
+first; when the stop switch, the cap or a failure ends the pass before that, the cursor still
+reaches the parent next time. Repeating `--forget` is harmless: a parent that is not recorded
+changes nothing. A `--dry-run` sweep lists such a parent as
 `would promote again: stack child #<child N>` and forgets nothing.
 
 A `report` repository lists its PRs as `would promote`, runs nothing and keeps its cursor, so once its

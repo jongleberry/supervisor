@@ -30,12 +30,6 @@ function parse(args: string[]) {
     throw new UsageError('one <owner>/<repo> is required')
   }
   const forget = values.forget
-  if (forget !== undefined) {
-    if (!/^[1-9]\d*$/.test(forget) || Object.keys(values).length !== 1) {
-      throw new UsageError('--forget takes one pull request number and no other flag')
-    }
-    return { repo: repo!, forget }
-  }
   const closedAt = time(values['closed-at'], 'closed-at')
   const windowEnd = time(values['window-end'], 'window-end')
   const pr = values.pr
@@ -46,32 +40,11 @@ function parse(args: string[]) {
   if (pr !== undefined && !/^[1-9]\d*$/.test(pr)) {
     throw new UsageError(`--pr must be a pull request number, not "${pr}"`)
   }
-  return { repo: repo!, pr, closedAt: values['closed-at'], covered: (closedAt ?? windowEnd)! }
-}
-
-/**
- * `--forget <N>`: drop a PR from `promotedRecent` so the next pass promotes it again, for a PR
- * whose branch took a stack child's learnings after it was promoted. The cursor drops to an hour
- * before the PR's recorded `closedAt` when it sits later, so the next listing reaches the PR; the
- * entries it re-lists are still skipped. A PR that is not recorded changes nothing.
- */
-async function forgetPr(repo: string, pr: string, ctx: StateContext): Promise<void> {
-  const state = await loadState(ctx.dir)
-  const cursors = objectField(state, 'promotedThrough')
-  const recent = objectField(objectField(state, 'promotedRecent'), repo, `promotedRecent.${repo}`)
-  const closedAt = get(recent, pr)
-  if (closedAt !== undefined) {
-    const reach = Date.parse(String(closedAt)) - OVERLAP_MS
-    const saved = get(cursors, repo)
-    if (typeof saved === 'string' && Date.parse(saved) > reach) {
-      put(cursors, repo, iso(reach))
-    }
-    delete recent[pr]
-    put(objectField(state, 'promotedRecent'), repo, recent)
-    await saveState(ctx.dir, state)
+  if (forget !== undefined && (!byPr || !/^[1-9]\d*$/.test(forget))) {
+    throw new UsageError('--forget takes a pull request number, with --pr and --closed-at')
   }
-  const cursor = get(cursors, repo)
-  ctx.print({ repo, promotedThrough: cursor ?? null, promotedRecent: recent })
+  const covered = (closedAt ?? windowEnd)!
+  return { repo: repo!, pr, closedAt: values['closed-at'], covered, forget }
 }
 
 /**
@@ -81,27 +54,33 @@ async function forgetPr(repo: string, pr: string, ctx: StateContext): Promise<vo
  * so a sweep whose claim expired cannot undo its successor's progress. The promoted PR joins
  * `promotedRecent.<repo>`, which lets the next pass skip the PRs it re-lists in the overlap without
  * spending its cap; entries that closed more than an hour before the cursor are pruned, since no
- * listing reaches them again.
+ * listing reaches them again. `--forget <N>` with `--pr` also drops PR N in the same update, for a
+ * stack parent whose branch just took the promoted child's learnings after it was promoted: the
+ * cursor drops to an hour before the parent's recorded `closedAt` when it sits later, so the
+ * parent is reached and promoted again, and nothing is pruned before it is. A PR that is not
+ * recorded changes nothing.
  */
 export async function promoteRecord(args: string[], ctx: StateContext): Promise<void> {
-  const parsed = parse(args)
-  if ('forget' in parsed) {
-    return forgetPr(parsed.repo, parsed.forget, ctx)
-  }
-  const { repo, pr, closedAt, covered } = parsed
+  const { repo, pr, closedAt, covered, forget } = parse(args)
   const state = await loadState(ctx.dir)
   const cursors = objectField(state, 'promotedThrough')
   const saved = get(cursors, repo)
   const savedMs = typeof saved === 'string' ? Date.parse(saved) : NaN
   const next = covered - OVERLAP_MS
-  const cursor = savedMs >= next ? (saved as string) : iso(next)
-  put(cursors, repo, cursor)
+  let cursor = savedMs >= next ? (saved as string) : iso(next)
   const recent = objectField(objectField(state, 'promotedRecent'), repo, `promotedRecent.${repo}`)
   // A stale pass can record a PR after its successor recorded the PR's later close: keep the later.
   const before = get(recent, pr ?? '')
   if (pr !== undefined && !(Date.parse(String(before)) > Date.parse(closedAt!))) {
     put(recent, pr, closedAt!)
   }
+  const forgotten = forget === undefined ? undefined : get(recent, forget)
+  if (forgotten !== undefined) {
+    const reach = iso(Date.parse(String(forgotten)) - OVERLAP_MS)
+    cursor = Date.parse(cursor) > Date.parse(reach) ? reach : cursor
+    delete recent[forget!]
+  }
+  put(cursors, repo, cursor)
   const floor = Date.parse(cursor) - OVERLAP_MS
   const kept: JsonObject = {}
   for (const [key, value] of Object.entries(recent)) {
