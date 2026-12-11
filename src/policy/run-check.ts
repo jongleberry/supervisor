@@ -17,6 +17,7 @@ import { teamsNamed, writersNamed } from './facts-teams.js'
 import { collectPullFacts, type PullFacts } from './facts.js'
 import { loadLayeredPolicies } from './layers.js'
 import { checkPull, type PullCheckResult } from './pull-check.js'
+import { escalateUnavailable } from './unavailable.js'
 import type { ClassifierResult, PolicyFile } from './types.js'
 
 export interface ClassifiersInput {
@@ -38,6 +39,8 @@ export interface PullCheckRequest extends PullPolicySource {
   classifiers?: ClassifiersInput
   /** The account whose final review maps to `claude/code_review`, read with the facts. */
   reviewer?: string
+  /** Classifiers no eligible agent can answer; a step that waits on one escalates instead. */
+  classifiersUnavailable?: readonly string[]
   /** Rule purposes that do not enforce; read from the config when not given. */
   shadowRules?: readonly string[]
 }
@@ -152,11 +155,12 @@ export async function runPullCheck(
   deps: PullCheckDeps,
 ): Promise<PullCheckResult> {
   const { policies, facts } = await collectPullCheckFacts(request, deps)
-  return checkPull(
+  const result = checkPull(
     policies,
     facts,
     request.shadowRules ?? (await shadowRulesFromConfig(deps.env, deps.cwd)),
   )
+  return escalateUnavailable(result, request.classifiersUnavailable ?? [])
 }
 
 /** Runs a policy check using only the operator's supervisor configuration. */

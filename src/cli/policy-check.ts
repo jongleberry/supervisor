@@ -26,6 +26,7 @@ interface CheckArgs {
   dir?: string
   input?: string
   classifiers?: string
+  classifiersUnavailable: string[]
   repoDir?: string
   fields?: string
   json: boolean
@@ -50,6 +51,7 @@ const FLAGS: Record<string, 'json' | 'supervisorPolicy' | 'printInput'> = {
 function parseArgs(args: string[]): CheckArgs | string | OptionError {
   const parsed: CheckArgs = {
     positionals: [],
+    classifiersUnavailable: [],
     json: false,
     supervisorPolicy: false,
     printInput: false,
@@ -58,7 +60,9 @@ function parseArgs(args: string[]): CheckArgs | string | OptionError {
     const arg = args[i]!
     const value = Object.hasOwn(VALUE_OPTIONS, arg) ? VALUE_OPTIONS[arg] : undefined
     const flag = Object.hasOwn(FLAGS, arg) ? FLAGS[arg] : undefined
-    if (value && i + 1 < args.length) parsed[value] = args[++i]!
+    if (arg === '--classifiers-unavailable' && i + 1 < args.length) {
+      parsed.classifiersUnavailable.push(...args[++i]!.split(',').filter(Boolean))
+    } else if (value && i + 1 < args.length) parsed[value] = args[++i]!
     else if (flag) parsed[flag] = true
     else if (!arg.startsWith('-')) parsed.positionals.push(arg)
     else if (value) return `Unknown or incomplete option: ${arg}`
@@ -67,8 +71,8 @@ function parseArgs(args: string[]): CheckArgs | string | OptionError {
   const [repository, number, ...extra] = parsed.positionals
   if (repository === undefined) {
     if (!parsed.input) return 'Expected <owner>/<repo> <pr>, or --input <json>.'
-    if (parsed.classifiers || parsed.printInput) {
-      return '--classifiers and --print-input need <owner>/<repo> <pr>.'
+    if (parsed.classifiers || parsed.printInput || parsed.classifiersUnavailable.length > 0) {
+      return '--classifiers, --classifiers-unavailable and --print-input need <owner>/<repo> <pr>.'
     }
     return parsed
   }
@@ -88,7 +92,9 @@ function inputRepository(input: EvaluationInput | PullFacts): string | undefined
   return typeof candidate === 'string' && REPOSITORY.test(candidate) ? candidate : undefined
 }
 
-type PolicyFlags = Pick<CheckArgs, 'dir' | 'repoDir' | 'supervisorPolicy'>
+type PolicyFlags = Pick<CheckArgs, 'dir' | 'repoDir' | 'supervisorPolicy'> & {
+  classifiersUnavailable?: readonly string[]
+}
 
 async function pullCheckRequest(
   repository: string,
@@ -104,6 +110,9 @@ async function pullCheckRequest(
     pr: Number(number),
     ...source,
     ...(classifiers ? { classifiers } : {}),
+    ...(flags.classifiersUnavailable?.length
+      ? { classifiersUnavailable: flags.classifiersUnavailable }
+      : {}),
     ...(reviewer ? { reviewer } : {}),
   }
 }

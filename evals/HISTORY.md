@@ -1989,3 +1989,7 @@ What changed:
 
 - Initialized `evals/README.md`, `evals/EVALS.md`, `evals/HISTORY.md`, and `evals/AGENTS.md` with
   no cases yet.
+
+## 2026-12-10: escalate when no agent can answer a classifier (not re-measured)
+
+No run. `supervisor policy check` takes `--classifiers-unavailable <names>`, and `supervisor-classify` and `supervisor-merge-check` pass it when no eligible read-only classifier agent can answer a required classifier, so the check returns `escalate` instead of `collect_classifiers` (#342). The skill text gates the flag on CLI 0.5.27 or newer and keeps the #337 stop rule as the fallback for older CLIs; the minimums are not bumped here (the release PR does that). No case reads this path (the hit-classifier cases give the agent its input file directly), so no row in `EVALS.md` changes and no case was re-measured.

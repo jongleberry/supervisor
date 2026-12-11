@@ -12,7 +12,7 @@ const POLICY_HELP = `Usage:
   supervisor policy explain <dir> [path] [--supervisor-policy] [--repo-dir <checkout>]
   supervisor policy check <owner>/<repo> <pr> [--dir <dir>] [--supervisor-policy] [--json]
                           [--classifiers <json>] [--print-input] [--repo-dir <checkout>]
-                          [--fields <names>]
+                          [--classifiers-unavailable <names>] [--fields <names>]
   supervisor policy check [--dir <dir>] --input <json> [--supervisor-policy] [--json]
                           [--repo-dir <checkout>] [--fields <names>]
   supervisor policy log [--since <iso>] [--repo <owner/repo>] [--pr <owner/repo#N>]
@@ -73,6 +73,9 @@ the configured checkout when --dir was omitted, else the current directory).
                         explicitly skips resolving the policy directory and checkout from config.
   --classifiers <json>  Classifier results to evaluate with: {"<name>": {"status": ...}}.
                         Without it no classifier has a result.
+  --classifiers-unavailable <names>
+                        Comma-separated classifiers (repeatable) that no eligible read-only agent
+                        can answer: a collect_classifiers step waiting on one becomes escalate.
   --print-input         Print the collected input as JSON and do not evaluate.
   --fields <names>      Print only these fields of the JSON, as a comma-separated list where a.b
                         reads b inside a ("nextStep.action,blockers"). check prints JSON as with
