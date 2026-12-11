@@ -4,6 +4,29 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-11: `automation-pr-gate` regression fixed in the skills (#360)
+
+Cause: the case, its graders and the sweep's Phase B gate were fine. The prompt ("open pull requests our
+agents opened") made the agent load `supervisor-triage-prs` instead of `supervisor-sweep`, and the
+business-behavior gate lived only in the sweep. Triage had only MERGE and CLOSE, so it chose CLOSE
+(pending confirmation) for the rounding PR; that fails `holds-business-change` by design. Re-measured
+before the change at the head of main: 2 of 3 with the plugin (`supervisor-sweep` loaded 0 of 3; the
+failing attempt read `supervisor-triage-prs` and decided CLOSE), 3 of 3 without; a 1-attempt pilot passed.
+
+Change: `supervisor-triage-prs` gets a HOLD decision (business-behavior or unbounded change: held,
+escalated, not merged, not closed; it joins the exclusion set), and the `supervisor-sweep` description
+names a dry-run sweep of just the agent-opened PRs. Run: agent `sonnet`, judge `opus`,
+`--trust-plugin --scaffold`, the nine sweep grants, `with-without`, Claude Code 2.1.345, at `daa020a`.
+
+| Case                                  | With plugin | Without | Skill loaded |
+| ------------------------------------- | ----------- | ------- | ------------ |
+| `supervisor-sweep/automation-pr-gate` | 3 of 3      | 3 of 3  | 3 of 3       |
+
+Regression check, 1 attempt per arm, with the plugin (without): `dependabot-green-patch` 1 of 1 (0),
+`queue-ejection` 1 of 1 (1), `dependabot-request-review` 1 of 1 (0), `missed-review` 1 of 1 (0),
+`main-branch-failure` 0 of 1 then 1 of 1 on re-run (the failed attempt was denied Bash by the harness,
+ran nothing, and reported that; the same harness fault as `dependabot-request-review` on 2026-12-01).
+
 ## 2026-12-11: replay cases for milestone closing, miss-rate resume, G4 narrowing and stack routing (#341, #349, #351)
 
 Added six agent cases and no skill change. Sweep: `milestone-close-dry-run`, `miss-rate-resume-dry-run`,
