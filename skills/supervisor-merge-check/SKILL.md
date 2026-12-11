@@ -91,9 +91,9 @@ When this session merges a PR, run `agent-journaling:promote-learnings` for that
 has succeeded. When it closes one unmerged, do not: promotion archives a closed PR's learnings, an
 archived learning cannot be restored, and a closed PR can be reopened and merged
 (jongleberry/ratchet-stack#262). The sweep's Phase
-G4 handles it later, after checking the PR is still closed. Name the PR as `<owner>/<repo>#<N>` and telling the skill to
-pass `--repo <owner>/<repo>` to every `gh` call, since the session may not run from a checkout of
-that repository. A native stack merge lands several layers at once: run it for each layer the
+G4 handles it later, after checking the PR is still closed. Name the PR as `<owner>/<repo>#<N>` and
+tell the skill to pass `--repo <owner>/<repo>` to every `gh` call, since the session may not run
+from a checkout of that repository. A native stack merge lands several layers at once: run it for each layer the
 merge confirmed merged, oldest first. Skip it silently when the agent-learnings tools are not
 connected, and skip a PR from a fork (`gh pr view <N> --repo <owner>/<repo> --json
 isCrossRepository` is `true`), reporting `skipped: fork PR`: learnings are keyed by branch name, and

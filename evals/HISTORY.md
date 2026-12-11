@@ -4,6 +4,19 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-10: sweep G4 wording test deleted; merge-check sentence and stack-routing step fixed (not re-measured)
+
+No run. `test/sweep-skill-g4.test.ts`, which asserted sentences of `skills/supervisor-sweep/SKILL.md`
+word for word, is deleted (#351); no program parses that text. `skills/supervisor-merge-check/SKILL.md`
+has one broken sentence in its "After a merge or a close" paragraph repaired ("and telling the skill"
+is now "and tell the skill"), with no change in meaning. `docs/merge-policy.md` step 4 now finds stack
+membership first and then applies the CLI version gate, as the merge-check skill and
+`supervisor-loop/references/ready-and-merge.md` already did (#349); neither skill's routing changed.
+Cases that read the changed skill text: `supervisor-merge-check/policy-refusal` and the `queue-*`
+cases of `supervisor-loop` load `supervisor-merge-check`, but none exercises the repaired paragraph
+(after a merge or close) or the stack routing, and no case reads `docs/merge-policy.md`, so no row in
+`EVALS.md` or `README.md` changes. The eval cases both issues ask for are tracked in #341.
+
 ## 2026-12-10: diffcheck skips fixture, and Rust test false positives (merge-classification re-run)
 
 `pnpm run eval:merge-classification` after the change: 91 cases, 90 correct, 0 false merges, 1
