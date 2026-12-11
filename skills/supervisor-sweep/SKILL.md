@@ -21,7 +21,7 @@ supervisor-loop fallback job passes it for every phase that `phaseSchedules` giv
 still runs scheduled prompts (Phase G3, unless skipped), stale git locks, the ownership and taxonomy
 audit and Phase H.
 
-Requires `@jongleberry/supervisor` 0.5.27 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
+Requires `@jongleberry/supervisor` 0.5.28 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
 
 ## Rules for every phase
 
@@ -214,8 +214,8 @@ Run `supervisor preflight --json` first. It reports the checks `supervisor`, `su
 `pr-shepherd-version` never fail: a detail starting `warning:` means a newer supervisor is published
 or the `pr-shepherd` on `PATH` is not the bundled version, so tell the user and give them the printed
 upgrade command; it has to run outside the sandbox, as its own command. The `supervisor` check compares the CLI against its own minimum, so an
-older CLI can pass it: also check yourself that `supervisor --version` is 0.5.27 or newer. If the
-check fails or `supervisor --version` is older than 0.5.27, stop and upgrade the CLI with
+older CLI can pass it: also check yourself that `supervisor --version` is 0.5.28 or newer. If the
+check fails or `supervisor --version` is older than 0.5.28, stop and upgrade the CLI with
 `pnpm add -g @jongleberry/supervisor` (outside the sandbox, as its own command) before running any
 phase. It checks `hook-harness` only when `eventWait` is configured, verifying the saved or
 environment hook-harness relay URL (`https:`, or `http:` only for loopback) and token without
@@ -500,7 +500,7 @@ The backstop for the promote step after a merge or close (see
 [after a merge or a close](../supervisor-merge-check/SKILL.md#after-a-merge-or-a-close)): a PR that
 merged through auto-merge or the merge queue, or closed with no agent watching, leaves its branch
 learnings on the branch, where a default-branch search never returns them. It needs
-`supervisor --version` 0.5.27 or newer, which [Preflight](#preflight) already requires.
+`supervisor --version` 0.5.28 or newer, which [Preflight](#preflight) already requires.
 Skip it silently when the agent-learnings tools are not connected.
 
 **Two timestamps.** `promotedThrough` is the cursor, one UTC timestamp per `<owner>/<repo>`: where
@@ -592,9 +592,8 @@ loses neither. Then promote the parent again at once, before any other PR: it is
 <parent closedAt> --keep-cursor`), and it carries the child's learnings to the default branch.
 `--keep-cursor` records the PR and leaves the cursor where `--forget` put it: a plain record would
 carry the cursor to an hour before the parent's `closedAt`, past older PRs the pass has not reached,
-and a cap that ends the pass next would leave them out of the next listing. `--keep-cursor` needs CLI
-0.5.28 or newer; on 0.5.27 it is an unknown flag, so use the plain record for the parent there, and
-do not follow the grandparent chain below.
+and a cap that ends the pass next would leave them out of the next listing. Every ancestor record
+uses it, so the sweep needs CLI 0.5.28 or newer.
 The re-promotion counts
 toward the cap of 20 like any promotion; when the cap is already full, or the stop switch or a
 failure ends the pass before it, the cursor still reaches the parent next time. Repeating `--forget`
@@ -602,8 +601,7 @@ is harmless: a parent that is not recorded changes nothing. The lowering is safe
 the parent's entry is dropped in the same update and the parent is promoted again, so no progress
 is undone.
 
-With `--keep-cursor` (CLI 0.5.28 or newer; on 0.5.27 skip this, since a plain record moves the cursor past
-PRs the pass has not reached), a stack can be three levels deep: the parent's own `baseRefName` equals the `headRefName` of a
+A stack can be three levels deep: the parent's own `baseRefName` equals the `headRefName` of a
 third PR (a grandparent) that is `MERGED`, is under the repository in `promotedRecent`, and has a
 listed `closedAt` the same as or later than the parent's (merges can share a second): a branch name reused by an earlier PR does not count.
 Apply the rule again to the parent: record the re-promoted parent with

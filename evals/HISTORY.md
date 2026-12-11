@@ -10,8 +10,8 @@ Skill and CLI change. `supervisor state promote-record --keep-cursor` (CLI 0.5.2
 stack ancestor without moving an existing cursor (it sets one when none is set): a plain record moves it to an hour before the ancestor's
 `closedAt`, past older PRs the pass has not reached, and a cap that ends the pass next drops them from
 the next listing. `supervisor-sweep` now records each re-promotion with it, applies the stack rule one
-level at a time up a chain (`--forget <grandparent N>`; on CLI 0.5.27, which lacks the flag, it keeps the plain parent record and skips the chain), requires a grandparent to have a `closedAt`
-not earlier than the parent's, and says the re-promotion counts toward the cap of 20. The first measurement
+level at a time up a chain (`--forget <grandparent N>`), requires a grandparent to have a `closedAt`
+not earlier than the parent's, and says the re-promotion counts toward the cap of 20. `MIN_CLI_VERSION` and the skills' minimum are now 0.5.28, so the sweep has no 0.5.27 path. The first measurement
 ran before the review found the cursor fault; the figures below are from the final skill head `b8cc82e`.
 Unit tests in `test/promote-forget.test.ts` pin the chain, the cursor and the flag. No case replays a
 three-level stack. Re-ran the affected promote cases.
