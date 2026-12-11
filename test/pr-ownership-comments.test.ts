@@ -40,7 +40,7 @@ function run(pulls: unknown[], older: Record<string, ProcessResult>) {
 }
 
 async function ownership(pulls: unknown[], older: Record<string, ProcessResult>) {
-  const file = await sessionsFile(['live-1'])
+  const file = await sessionsFile([{ id: 'live-1', harness: 'claude' }])
   return await runPrCli(['pr', 'ownership', REPO, '--sessions', file], run(pulls, older).run)
 }
 

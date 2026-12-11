@@ -6,11 +6,12 @@ const LOCAL = '0c4a9d2e-1b7f-4e6a-8f53-2d9a7c1e5b84'
 const OTHER = '9f1e8d7c-6b5a-4c3d-8e2f-1a0b9c8d7e6f'
 
 const live = (entries: unknown[]) => parseSessions(JSON.stringify(entries))
+const claudes = (...ids: string[]) => live(ids.map((id) => ({ id, harness: 'claude' })))
 const claim = (session: string, ids: Record<string, string> = {}): Claim => ({ session, ids })
 
 describe('parseSessions', () => {
-  it('accepts plain ids, id objects, a sessions wrapper and rich entries', () => {
-    expect(parseSessions('{"sessions": ["a"]}')).toHaveLength(1)
+  it('accepts a sessions wrapper and rich entries', () => {
+    expect(parseSessions('{"sessions": [{"id": "a", "harness": "claude"}]}')).toHaveLength(1)
     const [rich] = live([
       {
         id: LOCAL,
@@ -29,13 +30,19 @@ describe('parseSessions', () => {
     expect(rich).toMatchObject({ pane: 'w2R:p2', machine: 'studio' })
   })
 
-  it('treats an id of an unknown or missing harness as a bare id', () => {
-    const [a, b, c] = live([{ id: 'x', harness: 'mystery' }, 'y', CLOUD])
-    expect([a!.bare, b!.bare, c!.bare]).toEqual([
-      new Set(['session']),
-      new Set(['session']),
-      new Set(['claude-cloud']),
-    ])
+  it('keeps an id of an unknown harness for exact matching only', () => {
+    const [mystery] = live([{ id: 'x', harness: 'mystery', pane: 'w1:p1' }])
+    expect([...mystery!.values]).toEqual(['x'])
+    expect(mystery!.typed.size).toBe(0)
+    expect(mystery).toMatchObject({ pane: 'w1:p1' })
+  })
+
+  it('treats an inherited property name as an unknown harness', () => {
+    for (const harness of ['constructor', '__proto__', 'toString']) {
+      const [entry] = parseSessions(JSON.stringify([{ id: 'x', harness }]))
+      expect([...entry!.values], harness).toEqual(['x'])
+      expect(entry!.typed.size, harness).toBe(0)
+    }
   })
 
   it('keeps a Codex row with no id when it names a pane', () => {
@@ -49,19 +56,21 @@ describe('parseSessions', () => {
       '{"sessions": 1}',
       '[]',
       '[" "]',
+      '["a"]',
+      '[{"id": "a"}]',
       '[{"name": "x"}]',
       '[{"pane": 5}]',
       '[{"ids": ["a"]}]',
-      '[{"id": "a", "ids": {"claude-cloud": ""}}]',
+      '[{"id": "a", "harness": "claude", "ids": {"claude-cloud": ""}}]',
     ]
     for (const text of bad) expect(() => parseSessions(text), text).toThrow()
   })
 })
 
 describe('matchOwnership', () => {
-  it('matches an old one-id claim against plain ids and reports a missing one stale', () => {
-    expect(matchOwnership(claim('a'), live(['a', 'b']))).toBe('live')
-    expect(matchOwnership(claim('gone'), live(['a', 'b']))).toBe('stale')
+  it('matches an old one-id claim against typed ids and reports a missing one stale', () => {
+    expect(matchOwnership(claim('a'), claudes('a', 'b'))).toBe('live')
+    expect(matchOwnership(claim('gone'), claudes('a', 'b'))).toBe('stale')
     expect(matchOwnership(claim('gone'), live([{ id: LOCAL, harness: 'claude' }]))).toBe('stale')
     expect(matchOwnership(claim(LOCAL), live([{ id: LOCAL, harness: 'claude' }]))).toBe('live')
   })
@@ -76,7 +85,7 @@ describe('matchOwnership', () => {
     const list = live([{ id: LOCAL, harness: 'claude', pane: 'w2R:p2', machine: 'studio' }])
     expect(matchOwnership(claim(CLOUD), list)).toBe('unknown')
     expect(matchOwnership(claim(CLOUD, { 'claude-cloud': CLOUD }), list)).toBe('unknown')
-    expect(matchOwnership(claim(CLOUD), live([LOCAL]))).toBe('unknown')
+    expect(matchOwnership(claim(CLOUD), claudes(LOCAL))).toBe('unknown')
     expect(matchOwnership(claim(CLOUD), live([{ pane: 'w1:p1' }]))).toBe('unknown')
   })
 
@@ -90,7 +99,7 @@ describe('matchOwnership', () => {
   it('treats a bare local claim and a bare live id as carrying any harness id kind', () => {
     const codex = live([{ id: OTHER, harness: 'codex' }])
     expect(matchOwnership(claim('old-id'), codex)).toBe('stale')
-    expect(matchOwnership(claim(OTHER, { 'claude-local': LOCAL }), live(['x']))).toBe('stale')
+    expect(matchOwnership(claim(OTHER, { 'claude-local': LOCAL }), claudes('x'))).toBe('stale')
   })
 
   it('counts a pane on the same machine as live, Codex rows with no id included', () => {
@@ -168,7 +177,7 @@ describe('matchOwnership', () => {
 
   it('does not call a pane-only owner stale when the list carries no panes', () => {
     const ids = { 'herdr-pane': 'w2R:p2', machine: 'studio' }
-    expect(matchOwnership(claim('w2R:p2', ids), live([OTHER]))).toBe('unknown')
+    expect(matchOwnership(claim('w2R:p2', ids), claudes(OTHER))).toBe('unknown')
     expect(matchOwnership(claim('w2R:p2', ids), live([{ pane: 'w9:p9' }]))).toBe('stale')
   })
 })

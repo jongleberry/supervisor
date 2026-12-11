@@ -4,6 +4,16 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-10: typed `--sessions` entries (not re-measured)
+
+No run. `supervisor-sweep`'s stale-ownership step no longer says that plain strings and `{"id": ...}`
+objects are accepted: `supervisor pr ownership --sessions` now refuses them, and any id without a
+`harness`, with a usage error (exit 2) that names the entry. A harness the CLI does not know still
+matches by exact id and by pane, but names no kind to infer from. The text already
+told the agent to write typed entries, so no replay case reads the changed sentence and no row in
+`EVALS.md` changes; nothing was re-measured. The skill now depends on this CLI behaviour; versions
+are not bumped here.
+
 ## 2026-12-10: `pnpm run evals` runs agent cases from an export of HEAD (not re-measured)
 
 No run, and no case, grader, fixture, or skill changed, so no score moved. `claude plugin eval`

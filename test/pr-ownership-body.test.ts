@@ -25,7 +25,7 @@ describe('supervisor pr ownership reads the description first', () => {
       pullNode({ number: 4, body: VALID_BLOCK.replace('role: author', 'role: reviewer') }),
     ]
     const gh = world([pageOf(pulls)], {})
-    const file = await sessionsFile(['live-1'])
+    const file = await sessionsFile([{ id: 'live-1', harness: 'claude' }])
     const res = await runPrCli(['pr', 'ownership', REPO, '--sessions', file], gh.run)
     expect(res.stdout).toBe(
       [
