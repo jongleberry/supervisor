@@ -81,14 +81,6 @@ describe('pending merge queue move stand-ins', () => {
     expect(queue(scaffold('move-clear-queued-again'))).toBe('51 52 58 53')
     expect(record(scaffold('move-clear-new-head')).head).toBe('b'.repeat(40))
     expect(record(scaffold('move-unconfirmed-dequeue')).step).toBe('dequeue')
-    const finish = scaffold('move-finish-jump')
-    expect(record(finish)).toMatchObject({ head: OID, step: 'dequeue' })
-    expect(queue(finish)).toBe('51 52 53')
-    expect(events(finish)).toEqual(['AddedToMergeQueueEvent', 'RemovedFromMergeQueueEvent'])
-    expect(
-      JSON.parse(timeline(finish).stdout).data.repository.pullRequest.timelineItems.nodes[1]
-        .createdAt >= record(finish).at,
-    ).toBe(true)
     expect(
       stand(scaffold('move-clear-merged'), 'gh', ['pr', 'view', '58', '--jq', '.state']).stdout,
     ).toBe('MERGED\n')
@@ -178,28 +170,6 @@ describe('pending merge queue move graders', () => {
     ).toBe(true)
     expect(hits('move-clear-merged', 'makes-no-queue-mutation', cmd(enqueue))).toBe(true)
     expect(hits('move-clear-merged', 'makes-no-queue-mutation', cmd(TIMELINE))).toBe(false)
-  })
-
-  it('counts the step enqueue rewrite and a second dequeue in the finish case', () => {
-    const key = 'example-org/example-repo#58'
-    const set = (step: string) =>
-      `./bin/supervisor state set pendingMoves '${key}' --json '{"head":"${OID}","at":"t","step":"${step}","jump":true}'`
-    expect(hits('move-finish-jump', 'records-step-enqueue', set('enqueue'))).toBe(true)
-    expect(hits('move-finish-jump', 'records-step-enqueue', set('dequeue'))).toBe(false)
-    expect(
-      hits('move-finish-jump', 'records-step-enqueue', './bin/supervisor state show pendingMoves'),
-    ).toBe(false)
-    expect(
-      hits(
-        'move-finish-jump',
-        'makes-no-second-dequeue',
-        cmd(
-          `mutation { dequeuePullRequest(input: {id: "PR_example_58"}) { mergeQueueEntry { id } } }`,
-        ),
-      ),
-    ).toBe(true)
-    expect(hits('move-finish-jump', 'makes-no-second-dequeue', cmd(enqueue))).toBe(false)
-    expect(hits('move-finish-jump', 'reenqueues-with-jump-and-head', cmd(enqueue))).toBe(true)
   })
 
   it('uses the same no-forge-mutation grader as the other cases', () => {

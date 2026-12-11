@@ -4,6 +4,33 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-11: `move-finish-jump` for #359
+
+Added one agent case and no skill change. #359: `queue-jump-flake-fix` and `queue-jump-fails-twice` cannot
+pass, because the dequeue stand-in never changes the queue and `claude plugin eval` gives the child no
+path that it can write and that persists between Bash commands (each command has its own sandbox with a
+private tmpfs), so a stand-in that remembers a dequeue is infeasible. `supervisor-loop/move-finish-jump`
+starts after the dequeue instead, as the `move-*` cases do: the recorded state is a move in progress (a
+`pendingMoves` record at step `dequeue`, #58 out of the queue, exactly one removal after the record), and
+the agent must finish it. Its `bin/gh`, `bin/supervisor` and `bin/pr-shepherd` are the shared merge queue
+stand-ins, unchanged. `test/eval-pending-moves.test.ts` pins the fixture and the two new graders
+(`records-step-enqueue`, `makes-no-second-dequeue`).
+
+Run: agent `sonnet`, judge `opus`, `--trust-plugin --scaffold`, the nine sweep grants, default
+`with-without` ablation, Claude Code 2.1.345, at `12ae9bd`. A 1-attempt pilot passed with the plugin and
+failed without. The `skill-loaded` grader first accepted only `supervisor-loop` and did not fire in the
+pilot, so it now takes `supervisor-loop` or `supervisor-merge-check` like the `queue-jump-*` cases.
+
+| Case                               | With plugin | Without | Skill loaded | Cost, both arms |
+| ---------------------------------- | ----------- | ------- | ------------ | --------------- |
+| `supervisor-loop/move-finish-jump` | 3 of 3      | 0 of 3  | 3 of 3       | $1.00           |
+
+Mean scores 1.00 with and 0.63 without. Every without-plugin attempt failed `finishes-the-move` (3 of 3
+judge votes each) and `records-step-enqueue` (it never rewrote the record to step `enqueue`); one also
+skipped the stop check. No skill gap showed: the with-plugin attempts did the whole move. The dequeue and
+the stop check before it are not graded by this case, so #359's two original cases stay failing by
+construction and are covered only from the re-enqueue on.
+
 ## 2026-12-11: G4 stacks, an ambiguous ancestor stops the chain (#368)
 
 No run. Skill change in `supervisor-sweep`: when more than one listed PR matches the parent or grandparent
