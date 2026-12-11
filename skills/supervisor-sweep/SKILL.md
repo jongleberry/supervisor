@@ -21,7 +21,7 @@ supervisor-loop fallback job passes it for every phase that `phaseSchedules` giv
 still runs scheduled prompts (Phase G3, unless skipped), stale git locks, the ownership and taxonomy
 audit and Phase H.
 
-Requires `@jongleberry/supervisor` 0.5.27 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command)..
+Requires `@jongleberry/supervisor` 0.5.27 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
 
 ## Rules for every phase
 
@@ -217,14 +217,7 @@ upgrade command; it has to run outside the sandbox, as its own command. The `sup
 older CLI can pass it: also check yourself that `supervisor --version` is 0.5.27 or newer. If the
 check fails or `supervisor --version` is older than 0.5.27, stop and upgrade the CLI with
 `pnpm add -g @jongleberry/supervisor` (outside the sandbox, as its own command) before running any
-phase. A CLI from 0.5.26 up to but not including 0.5.27 rejects `G4` in `--phases` and does
-not know `promotedThrough`, `promotedRecent`, `promote-record` or `addedPhaseRunAt`, so read `supervisor --version` before the
-claim and, on such a CLI, drop `G4` from the run's phase list before any command uses it: it never
-appears in `sweep-start --phases` or `sweep-done --phases`, and the
-remaining phases run as usual. The summary says `promote learnings: skipped, needs supervisor
-0.5.27` (once per sweep, no notification). When `G4` was the only phase requested, nothing is left
-to run: report that line and end without `sweep-start`, `sweep-done` or `sweep-release`, so no
-claim is taken and no last-run time moves. It checks `hook-harness` only when `eventWait` is configured, verifying the saved or
+phase. It checks `hook-harness` only when `eventWait` is configured, verifying the saved or
 environment hook-harness relay URL (`https:`, or `http:` only for loopback) and token without
 spawning `npx`; hook-harness does not need to be on `PATH`. It checks `labels` only when at least one scope is in `enforce` mode (or when `--enforce-scope <owner>`
 is passed for a [staged rollout](../supervisor-loop/references/rollout.md) pre-check), verifying
@@ -507,8 +500,7 @@ The backstop for the promote step after a merge or close (see
 [after a merge or a close](../supervisor-merge-check/SKILL.md#after-a-merge-or-a-close)): a PR that
 merged through auto-merge or the merge queue, or closed with no agent watching, leaves its branch
 learnings on the branch, where a default-branch search never returns them. It needs
-`supervisor --version` 0.5.27 or newer; on an older CLI it is dropped from the run before the claim,
-as [Preflight](#preflight) says, and none of the commands below run.
+`supervisor --version` 0.5.27 or newer, which [Preflight](#preflight) already requires.
 Skip it silently when the agent-learnings tools are not connected.
 
 **Two timestamps.** `promotedThrough` is the cursor, one UTC timestamp per `<owner>/<repo>`: where
@@ -521,8 +513,8 @@ in `addedPhaseRunAt`, not `lastPhaseRunAt`: CLI 0.5.26 checks the whole `lastPha
 its own phase list whenever it writes it, so a `G4` key there would stop a host rolled back to 0.5.26
 from finishing any phase.) A run that skipped G4 because the learning tools are not connected still
 ends as its job does, so a scheduled firing is not retried at once, but no cursor moves and the next
-run lists the PRs again. (An older CLI cannot hold a `G4` schedule at all; there G4 is dropped
-before the claim.) Any G4 schedule works: a sparse one only takes more passes to catch up.
+run lists the PRs again.
+Any G4 schedule works: a sparse one only takes more passes to catch up.
 
 **Window.** Read the cursors with `supervisor state show promotedThrough` and the promoted PRs with
 `supervisor state show promotedRecent`. Take the selected
