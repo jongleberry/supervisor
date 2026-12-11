@@ -3,11 +3,13 @@ import { cp, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { run } from './eval-agent/run.js'
+import './src-hooks.ts'
 
 function check(result: ReturnType<typeof spawnSync>, what: string): void {
   if (result.status !== 0) throw new Error(`${what} failed: ${result.error ?? result.stderr}`)
 }
+
+const { run } = await import('./eval-agent/run.js')
 
 process.exitCode = await run(process.argv.slice(2), {
   repoRoot: fileURLToPath(new URL('..', import.meta.url)),
