@@ -602,7 +602,7 @@ is undone.
 
 A stack can be three levels deep: the parent's own `baseRefName` equals the `headRefName` of a
 third PR (a grandparent) that is `MERGED`, is under the repository in `promotedRecent`, and has a
-listed `closedAt` later than the parent's: a branch name reused by an earlier PR does not count.
+listed `closedAt` the same as or later than the parent's (merges can share a second): a branch name reused by an earlier PR does not count.
 Apply the rule again to the parent: record the re-promoted parent with
 `--forget <grandparent N> --keep-cursor` instead of the plain keep-cursor record, then promote the
 grandparent again at once, recorded with `--keep-cursor` too, and so on up the chain, one level
