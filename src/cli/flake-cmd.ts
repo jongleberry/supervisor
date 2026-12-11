@@ -61,6 +61,7 @@ function incompleteReason(
   scan: ScanResult,
   ledger: Ledger,
   now: Date,
+  retentionDays: number,
   stateless: boolean,
 ): string | null {
   const reason = scan.held
@@ -69,7 +70,7 @@ function incompleteReason(
       ? 'the scan stopped at its job-read budget; unread runs remain'
       : scan.truncated
         ? 'older runs exist beyond the scan page cap'
-        : ledgerGate(ledger, now)
+        : ledgerGate(ledger, now, retentionDays)
   // Without a stateDir the next call starts from nothing, so it cannot finish what this one began.
   const hint = '; set stateDir in the config so the scan can resume and finish'
   return reason === null || !stateless ? reason : `${reason}${hint}`
@@ -156,7 +157,13 @@ async function runStatus(args: string[], io: CliIo): Promise<number> {
     const query = { repository, workflow, job, threshold: limit, exclude }
     const found = flakeStatus(ledger, query)
     // A scan that was held, stopped early or cut off may have missed the newest failure.
-    const incomplete = incompleteReason(scan, ledger, io.now(), config.dir === undefined)
+    const incomplete = incompleteReason(
+      scan,
+      ledger,
+      io.now(),
+      config.retentionDays,
+      config.dir === undefined,
+    )
     const status = incomplete === null ? found : { ...found, closable: false, incomplete }
     io.stdout(json ? `${JSON.stringify(status)}\n` : describe(status))
     return 0

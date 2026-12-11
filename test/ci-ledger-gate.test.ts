@@ -51,7 +51,7 @@ describe('a ledger saved before the gap marker existed', () => {
     // v0.5.26 throws on any version but 1, so it cannot clear a gap in this file.
     expect(saved.version).toBe(2)
     expect(saved.legacy).toBeUndefined()
-    expect(Date.parse(saved.gateUntil) - NOW.getTime()).toBe(79 * DAY)
+    expect(saved.upgradedAt).toBe(NOW.toISOString())
   })
 
   it('stays gated across scans until the gap window has passed', async () => {
@@ -59,16 +59,18 @@ describe('a ledger saved before the gap marker existed', () => {
     await runCli(BASE, t.io)
     const dir = t.loop.stateDir
     const gated = await readLedger(dir)
-    expect(ledgerGate(gated, new Date(NOW.getTime() + 78 * DAY))).toContain('until 2027-01-20')
-    expect(ledgerGate(gated, new Date(NOW.getTime() + 80 * DAY))).toBeNull()
+    expect(ledgerGate(gated, new Date(NOW.getTime() + 78 * DAY), 14)).toContain('until 2027-01-20')
+    expect(ledgerGate(gated, new Date(NOW.getTime() + 80 * DAY), 14)).toBeNull()
+    // A longer retention than at the upgrade stretches the gate.
+    expect(ledgerGate(gated, new Date(NOW.getTime() + 80 * DAY), 30)).toContain('until 2027-02-')
     // An ingest-style write does not move the gate.
     await updateLedger(dir, NOW, 14, () => undefined)
-    expect((await readLedger(dir)).gateUntil).toBe(gated.gateUntil)
+    expect((await readLedger(dir)).upgradedAt).toBe(gated.upgradedAt)
   })
 
   it('is gated until its first write, and a new ledger is not gated', () => {
     const legacy = { ...emptyLedger(), legacy: true }
-    expect(ledgerGate(legacy, NOW)).toContain('one gap window after its first scan')
-    expect(ledgerGate(emptyLedger(), NOW)).toBeNull()
+    expect(ledgerGate(legacy, NOW, 14)).toContain('one gap window after its first scan')
+    expect(ledgerGate(emptyLedger(), NOW, 14)).toBeNull()
   })
 })

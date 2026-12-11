@@ -49,8 +49,8 @@ export interface RepoScan {
 export interface Ledger {
   /** 2 since the gap gate; an older supervisor refuses a file with any other version than 1. */
   version: 2
-  /** Until this time, a gap an older scanner cleared may still hide a failure: see `ledgerGate`. */
-  gateUntil?: string | undefined
+  /** When a version 1 file was first saved as version 2; the gate runs one gap window from it. */
+  upgradedAt?: string | undefined
   /** Set on read for a file saved as version 1; never written. */
   legacy?: boolean | undefined
   relayCursor: string | null
@@ -93,12 +93,15 @@ export async function readLedger(dir: string): Promise<Ledger> {
  * Why a ledger cannot yet vouch that no failure is missing, or null. A version 1 ledger was last
  * written by a scanner that could clear a gap under a shorter cutoff than today's and leave no
  * boundary behind, so its history is possibly incomplete until one full gap window has passed
- * since the first write after the upgrade (`gateUntil`).
+ * since the first write after the upgrade (`upgradedAt`), measured with the current retention.
  */
-export function ledgerGate(ledger: Ledger, now: Date): string | null {
-  if (ledger.legacy !== true && (ledger.gateUntil ?? '') <= now.toISOString()) return null
-  const until = ledger.gateUntil ?? 'one gap window after its first scan'
-  return `the ledger predates the gap marker, so a gap an older scanner cleared may hide a failure until ${until}`
+export function ledgerGate(ledger: Ledger, now: Date, retentionDays: number): string | null {
+  const until =
+    ledger.upgradedAt === undefined
+      ? undefined
+      : new Date(Date.parse(ledger.upgradedAt) + gapDays(retentionDays) * 86_400_000).toISOString()
+  if (ledger.legacy !== true && (until ?? '') <= now.toISOString()) return null
+  return `the ledger predates the gap marker, so a gap an older scanner cleared may hide a failure until ${until ?? 'one gap window after its first scan'}`
 }
 
 export const keyOf = (row: Pick<LedgerRow, 'repository' | 'runId' | 'runAttempt' | 'job'>) =>
@@ -167,7 +170,7 @@ export async function updateLedger<T>(
     const result = change(ledger)
     prune(ledger, now, retentionDays)
     if (ledger.legacy === true) {
-      ledger.gateUntil = new Date(now.getTime() + gapDays(retentionDays) * 86_400_000).toISOString()
+      ledger.upgradedAt = now.toISOString()
     }
     delete ledger.legacy
     const temporary = join(dir, `.ci-ledger.${randomUUID()}.json`)
