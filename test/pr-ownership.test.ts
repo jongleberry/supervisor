@@ -15,7 +15,10 @@ import {
 describe('supervisor pr ownership', () => {
   it('reports stale, unowned and drifting pull requests and writes nothing', async () => {
     const gh = world([pageOf(PULLS)], ISSUES)
-    const file = await sessionsFile(['live-1', { id: 'other-live' }])
+    const file = await sessionsFile([
+      { id: 'live-1', harness: 'claude' },
+      { id: 'other-live', harness: 'codex' },
+    ])
     const res = await runPrCli(['pr', 'ownership', REPO, '--sessions', file], gh.run)
     expect(res.code).toBe(0)
     expect(res.stdout).toBe(
@@ -45,7 +48,7 @@ describe('supervisor pr ownership', () => {
       milestone: { number: 3, title: 'v1' },
     })
     const gh = world([pageOf([drifting])], ISSUES)
-    const file = await sessionsFile({ sessions: ['live-1'] })
+    const file = await sessionsFile({ sessions: [{ id: 'live-1', harness: 'claude' }] })
     const res = await runPrCli(['pr', 'ownership', REPO, '--sessions', file], gh.run)
     expect(res.stdout).toBe(
       '#5  PR 5\n  drift: project of example-org/example-repo#10 is "Roadmap"; the PR has none\n',
@@ -81,7 +84,7 @@ describe('supervisor pr ownership', () => {
       comments: [{ body: provenance('live-1') }],
     })
     const gh = world([pageOf([projectOnly, both, PULLS[3]!, milestoneOnly, unnamed])], ISSUES)
-    const file = await sessionsFile(['live-1'])
+    const file = await sessionsFile([{ id: 'live-1', harness: 'claude' }])
     const base = ['pr', 'ownership', REPO, '--sessions', file]
     const args = [...base, '--apply-taxonomy', '--pr', '5', '--pr', '6', '--pr', '9']
     const text = await runPrCli(args, gh.run)
@@ -114,7 +117,7 @@ describe('supervisor pr ownership', () => {
       ISSUES,
     )
     const res = await runPrCli(
-      ['pr', 'ownership', REPO, '--sessions', await sessionsFile(['a'])],
+      ['pr', 'ownership', REPO, '--sessions', await sessionsFile([{ id: 'a', harness: 'claude' }])],
       gh.run,
     )
     expect(res.stdout).toBe('#7  PR 7\n  unowned: no usable provenance\n')
@@ -123,14 +126,20 @@ describe('supervisor pr ownership', () => {
   it('reads every page of pull requests', async () => {
     const gh = world([pageOf([PULLS[2]!], 'c1'), pageOf([PULLS[0]!])], ISSUES)
     const res = await runPrCli(
-      ['pr', 'ownership', REPO, '--sessions', await sessionsFile(['live-1'])],
+      [
+        'pr',
+        'ownership',
+        REPO,
+        '--sessions',
+        await sessionsFile([{ id: 'live-1', harness: 'claude' }]),
+      ],
       gh.run,
     )
     expect(res.stdout).toContain('#3  PR 3')
     expect(res.stdout).toContain('warning: Closing issue')
     const stuck = world([pageOf([], 'c1'), pageOf([], 'c1')], ISSUES)
     const bad = await runPrCli(
-      ['pr', 'ownership', REPO, '--sessions', await sessionsFile(['a'])],
+      ['pr', 'ownership', REPO, '--sessions', await sessionsFile([{ id: 'a', harness: 'claude' }])],
       stuck.run,
     )
     expect(bad.code).toBe(1)
@@ -138,7 +147,7 @@ describe('supervisor pr ownership', () => {
   })
 
   it('exits 1 on a failing or malformed GitHub read', async () => {
-    const file = await sessionsFile(['a'])
+    const file = await sessionsFile([{ id: 'a', harness: 'claude' }])
     const bodies = [
       okJson({}),
       okJson({ data: {} }),

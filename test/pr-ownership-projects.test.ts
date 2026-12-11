@@ -30,7 +30,7 @@ describe('supervisor pr ownership without read:project', () => {
       }),
     ]
     const gh = world([pageOf(pulls)], ISSUES, refused)
-    const file = await sessionsFile(['live-1'])
+    const file = await sessionsFile([{ id: 'live-1', harness: 'claude' }])
     const args = ['pr', 'ownership', REPO, '--sessions', file]
     const res = await runPrCli(args, gh.run)
     expect(res.code).toBe(0)
@@ -60,7 +60,7 @@ describe('supervisor pr ownership without read:project', () => {
     ]
     for (const body of bodies) {
       const gh = world([pageOf([pullNode({ number: 1 })])], ISSUES, body)
-      const file = await sessionsFile(['a'])
+      const file = await sessionsFile([{ id: 'a', harness: 'claude' }])
       const res = await runPrCli(['pr', 'ownership', REPO, '--sessions', file], gh.run)
       expect(res.code).toBe(0)
       expect(res.stdout).toContain('warning: project drift is unknown')
@@ -69,7 +69,7 @@ describe('supervisor pr ownership without read:project', () => {
 
   it('reports project drift as unknown for a pull request missing from the project page', async () => {
     const gh = world([pageOf([pullNode({ number: 1 })])], ISSUES, projectsBody([]))
-    const file = await sessionsFile(['a'])
+    const file = await sessionsFile([{ id: 'a', harness: 'claude' }])
     const res = await runPrCli(['pr', 'ownership', REPO, '--sessions', file], gh.run)
     expect(res.stdout).toBe(
       '#1  PR 1\n  unowned: no usable provenance\n' +
@@ -82,7 +82,7 @@ describe('supervisor pr ownership without read:project', () => {
       [pageOf([pullNode({ number: 1 })], 'c1'), pageOf([pullNode({ number: 2 })])],
       ISSUES,
     )
-    const file = await sessionsFile(['a'])
+    const file = await sessionsFile([{ id: 'a', harness: 'claude' }])
     await runPrCli(['pr', 'ownership', REPO, '--sessions', file], gh.run)
     const projectReads = gh.calls.filter((c) => c.args.join(' ').includes('projectItems'))
     expect(projectReads).toHaveLength(2)

@@ -22,8 +22,9 @@ findings, 1 when GitHub cannot be read, and 2 on a bad command line or session f
 
 --sessions <file> is the live session list, written by the agent from herdr (agent list, with
 --machine <label> for each other configured machine) and its own session list (ListAgents):
-  a JSON array of session ids, or of objects, or {"sessions": [...]}. An object may carry
-  "id" (with "harness", the herdr agent name, it is that harness's session id), "ids" (an object
+  a JSON array of objects, or {"sessions": [...]}; a plain string is refused. An object may carry
+  "id", which needs "harness" (the herdr agent name; a harness this CLI does not know matches by
+  exact id and pane only, never by kind), "ids" (an object
   of id kinds such as {"claude-local": "...", "claude-cloud": "..."}), and "pane" with "machine"
   (a herdr pane; pane ids repeat across machines). "workspace" is accepted and not matched.
 A claim is live when any id it records equals a live id, or its recorded pane is a live pane on

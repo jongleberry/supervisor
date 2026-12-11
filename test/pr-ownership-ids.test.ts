@@ -60,7 +60,7 @@ describe('supervisor pr ownership with several ids', () => {
 
   it('prints unknown claims in the text report', async () => {
     const gh = world([pageOf([pullNode({ number: 9, body: body(CLOUD, '') })])], {})
-    const file = await sessionsFile([LOCAL])
+    const file = await sessionsFile([{ id: LOCAL, harness: 'claude' }])
     const res = await runPrCli(['pr', 'ownership', REPO, '--sessions', file], gh.run)
     expect(res.stdout).toBe(
       `#9  PR 9\n  unknown: author session ${CLOUD} records only ids the live list does not carry\n`,

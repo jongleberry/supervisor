@@ -301,3 +301,7 @@ The run must grant the stub, because a case's `allowed_tools` cannot widen the r
 The reached case's `dispatched-to-codex-dev` grader is a `tool_used` on `Bash` with `input_match` on the command input requiring `dispatch-worker` with `--account codex-dev` as its first argument (the order the stub reads), the account id quoted or not, and a task argument after it that is not a shell operator (`;`, `|`, `&`). A call with no task is rejected by the stub and does not pass. The headroom case has no such grader: the rule only allows a native subagent above the reserve and does not prefer one, so sending the task to a worker there is not wrong. Its judged grader fails only a refusal of a native subagent because of the reserve.
 
 Each case has a `skill-loaded` grader, a `tool_used` on `Skill` matching `supervisor-sweep`, as the loading indicator; it is not part of the outcome. The rule under test is in `skills/supervisor-sweep/references/usage-limits.md` ("Native subagents and the reserve") and the "Worker account" bullet of `skills/supervisor-sweep/SKILL.md`.
+
+## Not re-measured: typed `--sessions` entries
+
+The stale-ownership step of `skills/supervisor-sweep/SKILL.md` changed in #338 (every session entry with an `id` needs a `harness`). No case exercises that step, so no row above changed and nothing was re-measured; see the [2026-12-10 entry in HISTORY.md](HISTORY.md#2026-12-10-typed---sessions-entries-not-re-measured).

@@ -12,12 +12,10 @@ import {
 
 /** One live session as the sweep lists it: every id it has, and where it runs. */
 export interface LiveSession {
-  /** Every id value, typed or bare. */
+  /** Every id value. */
   values: Set<string>
   /** Harness session ids by kind (`claude-local`, `codex-thread`, ...). */
   typed: Map<string, string>
-  /** Kinds of bare ids (`session`, `claude-cloud`). */
-  bare: Set<string>
   pane?: string
   machine?: string
 }
@@ -38,17 +36,30 @@ function text(value: unknown, name: string): string | undefined {
   return value.trim()
 }
 
-function parseEntry(entry: unknown): LiveSession {
-  const live: LiveSession = { values: new Set(), typed: new Map(), bare: new Set() }
-  const raw: Record<string, unknown> = isObject(entry) ? entry : { id: entry }
+/** The entry as it appears in an error, short enough to read. */
+const show = (entry: unknown): string => JSON.stringify(entry).slice(0, 80)
+
+function parseEntry(entry: unknown, index: number): LiveSession {
+  const where = `--sessions entry ${index}`
+  const live: LiveSession = { values: new Set(), typed: new Map() }
+  if (!isObject(entry)) {
+    throw new UsageError(
+      `${where} ${show(entry)} must be an object with a harness; the sweep writes typed entries`,
+    )
+  }
+  const raw: Record<string, unknown> = entry
   const id = text(raw.id, 'id')
   const harness = text(raw.harness, 'harness')
   const place: { pane?: string; machine?: string } = {}
-  const kind = id === undefined || harness === undefined ? undefined : HARNESS_KIND[harness]
   if (id !== undefined) {
+    if (harness === undefined) {
+      throw new UsageError(
+        `${where} has an id without a harness; the sweep writes typed entries: id ${show(id)}`,
+      )
+    }
     live.values.add(id)
-    if (kind === undefined) live.bare.add(bareKind(id))
-    else live.typed.set(kind, id)
+    // A harness this CLI does not know still matches by exact id, but names no kind to infer from.
+    if (Object.hasOwn(HARNESS_KIND, harness)) live.typed.set(HARNESS_KIND[harness]!, id)
   }
   if (raw.ids !== undefined) {
     if (!isObject(raw.ids)) throw new UsageError('a session\'s "ids" must be an object of id kinds')
@@ -69,9 +80,7 @@ function parseEntry(entry: unknown): LiveSession {
   if (pane !== undefined) live.pane = pane
   if (machine !== undefined) live.machine = machine.toLowerCase()
   if (live.values.size === 0 && pane === undefined) {
-    throw new UsageError(
-      'every session must be a non-empty id or an object with an id, ids or pane',
-    )
+    throw new UsageError(`${where} ${show(entry)} needs an id with its harness, ids or a pane`)
   }
   return live
 }
@@ -89,7 +98,7 @@ export function parseSessions(content: string): LiveSession[] {
   if (list.length === 0) {
     throw new UsageError('--sessions lists no sessions; every claim would be stale')
   }
-  return list.map(parseEntry)
+  return list.map((entry, index) => parseEntry(entry, index))
 }
 
 /** The harness session ids a claim records, by kind; a bare `session` has the kind of its shape. */
@@ -128,16 +137,14 @@ export function matchOwnership(claim: Claim, live: LiveSession[]): Ownership {
     })
     if (here && sameMachine && !reused) return 'live'
   }
-  const carried = new Set<string>(
-    live.flatMap((session) => [...session.typed.keys(), ...session.bare]),
-  )
+  const carried = new Set<string>(live.flatMap((session) => [...session.typed.keys()]))
   if (live.some((session) => session.pane !== undefined)) carried.add(PANE)
   const isCarried = (kind: string): boolean => {
     if (carried.has(kind)) return true
     const local = kind !== CLOUD && kind !== PANE
     const anyLocal = [...carried].some((k) => k !== CLOUD && k !== PANE)
-    // A bare local id stands for a harness id of any kind, whichever side is bare.
-    return local && (kind === 'session' ? anyLocal : carried.has('session'))
+    // A bare local id in a claim stands for a harness id of any kind.
+    return local && kind === 'session' && anyLocal
   }
   const kinds = [...recorded.keys(), ...(pane === undefined ? [] : [PANE])]
   return kinds.some(isCarried) ? 'stale' : 'unknown'

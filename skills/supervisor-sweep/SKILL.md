@@ -649,7 +649,9 @@ pass it in:
    extra ids merged into it, not a second entry.
 3. Write the entries as one JSON array to a file in the scratchpad, for example
    `[{"id": "<uuid>", "harness": "claude", "pane": "w2R:p2", "workspace": "w2R", "machine": "studio", "ids": {"claude-cloud": "session_01..."}}]`.
-   Plain strings and `{"id": ...}` objects are still accepted. If a source could not be read,
+   Every entry that has an `id` must also have a `harness` (copy herdr's `agent` as it is); the CLI
+   refuses a plain string or an `{"id": ...}` object without one (exit 2, naming the entry). A
+   harness it does not know still matches by exact id and by pane, but never by kind. If a source could not be read,
    stop here and report that: a list missing a machine would make its claims look stale. An empty
    list is refused. agent-blackboard records only friction, so it is never a session source.
 4. Run `supervisor pr ownership <owner>/<repo> --sessions <file> --json`.

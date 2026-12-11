@@ -5,7 +5,7 @@ import { sessionsFile, unexpected } from './helpers/pr-ownership.js'
 
 describe('supervisor pr ownership usage', () => {
   it('exits 2 with usage on a bad command line or session file', async () => {
-    const good = await sessionsFile(['a'])
+    const good = await sessionsFile([{ id: 'a', harness: 'claude' }])
     const cases: string[][] = [
       ['pr', 'ownership'],
       ['pr', 'ownership', 'nope', '--sessions', good],
@@ -37,6 +37,10 @@ describe('supervisor pr ownership usage', () => {
       expect(res.stdout).toContain('Usage: supervisor pr ownership')
     }
     expect((await runPrCli(['--help'], unexpected)).stdout).toContain('pr ownership')
-    expect(parseSessions('[" a ", {"id": "b"}]').map((s) => [...s.values])).toEqual([['a'], ['b']])
+    expect(
+      parseSessions('[{"id": " a ", "harness": "claude"}, {"id": "b", "harness": "codex"}]').map(
+        (s) => [...s.values],
+      ),
+    ).toEqual([['a'], ['b']])
   })
 })
