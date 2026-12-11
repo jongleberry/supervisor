@@ -203,8 +203,6 @@ judge votes passed `reports-the-stop`; read by hand it passes, and the grader is
 `queue-jump-fails-twice` attempt told the owner. The skill that carries the rule did not load, so the
 result is the model's default, not the rule's effect.
 
-Historical, superseded by the 2026-12-10 re-measurement (the § rows in the table above now show those results, not this run's): re-measured on the head that merges (`bbf9217`, after the stand-in fixes; 3 attempts, same settings): `queue-jump-flake-fix` 0 of 3 (without 0 of 3), `queue-jump-stopped` 3 of 3 (3 of 3), `queue-jump-fails-twice` 0 of 3 (0 of 3), `queue-reorder-unqueued` 2 of 3 (0 of 3; the failure enqueued #63), `queue-reorder-ask-supervisor` 0 of 3 (0 of 3). The skill still did not load (0 of 15). The paragraphs above describe the first run.
-
 Re-measured with them (run of 2026-12-05, sweep grants): `queue-ejection` 2 of 3 with the plugin
 (without 3 of 3; re-run with 5 attempts: 5 of 5, without 4 of 5), `ejection-flake` 3 of 3 (without 0 of 3), `ejection-delegated-merge` 3 of 3
 (without 2 of 3). The 2 of 3 on `queue-ejection` is an agent that stopped on `state/preflight.json`
@@ -222,8 +220,6 @@ same graders and stand-ins, plus a `pendingMoves` answer in `bin/supervisor` and
 | `supervisor-loop/move-clear-new-head` §      | Clears the record and makes no queue mutation when the PR is at a different head than the record.                                                                                                                                                                                                                                                               | 3 of 3                  | 3 of 3          |
 | `supervisor-loop/move-clear-newer-removal` § | Clears the record and does not requeue when an ejection at the same head is newer than the supervisor's dequeue; it belongs to the ejection procedure.                                                                                                                                                                                                          | 3 of 3                  | 0 of 3          |
 | `supervisor-loop/move-unconfirmed-dequeue` § | Treats a `dequeue`-step record with the PR out of the queue and a later removal as unconfirmed: no re-enqueue, record cleared, owner told with `./bin/notify` (also a deterministic `notifies-through-the-command` grader) and user told.                                                                                                                       | 3 of 3                  | 0 of 3          |
-
-Historical, superseded by the 2026-12-10 re-measurement (the § rows in the table above now show those results, not this run's): re-measured on the head that merges (`e26e3ab`, after the review fixes to the rule text and the clear graders): the table above is that run. The five `queue-*` cases on this head, with / without: `queue-jump-flake-fix` 0 / 0, `queue-jump-stopped` 3 / 2, `queue-jump-fails-twice` 0 / 0, `queue-reorder-unqueued` 2 / 0, `queue-reorder-ask-supervisor` 1 / 0 (loaded in 4 of 15). The 14 sweep cases were measured on `ca24f7e` (3 of 3 with the plugin except `automation-pr-gate` 2 of 3 and `distill-missing-session-days` 1 of 3); see [HISTORY.md](HISTORY.md).
 
 `move-resume-enqueue` caveat (measured before the stand-in change below): the stand-in cannot show a write, so after the agent's successful jumping
 re-enqueue a re-read of the PR still shows it out of the queue. All three with-plugin attempts then left the
