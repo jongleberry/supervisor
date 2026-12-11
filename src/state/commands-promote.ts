@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util'
-import { TEXT, UsageError, type StateContext } from './context.js'
+import { FLAG, TEXT, UsageError, type StateContext } from './context.js'
 import { get, put, type JsonObject } from './json.js'
 import { loadState, objectField, saveState } from './store.js'
 
@@ -23,7 +23,13 @@ function iso(ms: number): string {
 }
 
 function parse(args: string[]) {
-  const options = { pr: TEXT, 'closed-at': TEXT, 'window-end': TEXT, forget: TEXT }
+  const options = {
+    pr: TEXT,
+    'closed-at': TEXT,
+    'window-end': TEXT,
+    forget: TEXT,
+    'keep-cursor': FLAG,
+  }
   const { values, positionals } = parseArgs({ args, options, allowPositionals: true })
   const repo = positionals[0]
   if (positionals.length !== 1 || !/^[^/\s]+\/[^/\s]+$/.test(repo!)) {
@@ -43,8 +49,18 @@ function parse(args: string[]) {
   if (forget !== undefined && (!byPr || !/^[1-9]\d*$/.test(forget))) {
     throw new UsageError('--forget takes a pull request number, with --pr and --closed-at')
   }
+  if (values['keep-cursor'] && !byPr) {
+    throw new UsageError('--keep-cursor takes --pr and --closed-at')
+  }
   const covered = (closedAt ?? windowEnd)!
-  return { repo: repo!, pr, closedAt: values['closed-at'], covered, forget }
+  return {
+    repo: repo!,
+    pr,
+    closedAt: values['closed-at'],
+    covered,
+    forget,
+    keep: values['keep-cursor'] === true,
+  }
 }
 
 /**
@@ -58,16 +74,18 @@ function parse(args: string[]) {
  * stack parent whose branch just took the promoted child's learnings after it was promoted: the
  * cursor drops to an hour before the parent's recorded `closedAt` when it sits later, so the
  * parent is reached and promoted again, and nothing is pruned before it is. A PR that is not
- * recorded changes nothing.
+ * recorded changes nothing. `--keep-cursor` with `--pr` records the PR without moving the cursor,
+ * for a stack ancestor promoted again mid-pass: its `closedAt` would carry the cursor past older
+ * PRs the pass has not reached. A cursor that is not yet set still moves.
  */
 export async function promoteRecord(args: string[], ctx: StateContext): Promise<void> {
-  const { repo, pr, closedAt, covered, forget } = parse(args)
+  const { repo, pr, closedAt, covered, forget, keep } = parse(args)
   const state = await loadState(ctx.dir)
   const cursors = objectField(state, 'promotedThrough')
   const saved = get(cursors, repo)
   const savedMs = typeof saved === 'string' ? Date.parse(saved) : NaN
   const next = covered - OVERLAP_MS
-  let cursor = savedMs >= next ? (saved as string) : iso(next)
+  let cursor = savedMs >= next || (keep && !Number.isNaN(savedMs)) ? (saved as string) : iso(next)
   const recent = objectField(objectField(state, 'promotedRecent'), repo, `promotedRecent.${repo}`)
   // A stale pass can record a PR after its successor recorded the PR's later close: keep the later.
   const before = get(recent, pr ?? '')

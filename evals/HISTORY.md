@@ -4,6 +4,36 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-11: G4 stacks, an ambiguous ancestor stops the chain (#368)
+
+No run. Skill change in `supervisor-sweep`: when more than one listed PR matches the parent or grandparent
+rule (a branch name reused by a later PR), the sweep forgets none of them, records the PR in hand without
+`--forget`, stops the chain and reports `stack chain stopped: ambiguous ancestor for #<N>: #<A>, #<B>`.
+The direct parent has no time constraint, because a retained parent branch can take a child after the parent merged; only the grandparent keeps its `closedAt` check. An earlier PR that reused the parent's branch name makes the parent ambiguous, which stops the chain. No case replays an ambiguous ancestor, so the promote cases are not re-measured.
+
+## 2026-12-11: G4 stacks, grandparent chains and the cap after a re-promoted parent (#368)
+
+Skill and CLI change. `supervisor state promote-record --keep-cursor` (CLI 0.5.28) records a re-promoted
+stack ancestor without moving an existing cursor (it sets one when none is set): a plain record moves it to an hour before the ancestor's
+`closedAt`, past older PRs the pass has not reached, and a cap that ends the pass next drops them from
+the next listing. `supervisor-sweep` now records each re-promotion with it, applies the stack rule one
+level at a time up a chain (`--forget <grandparent N>`), requires a grandparent to have a `closedAt`
+not earlier than the parent's, and says the re-promotion counts toward the cap of 20. `MIN_CLI_VERSION` and the skills' minimum are now 0.5.28, so the sweep has no 0.5.27 path. The first measurement
+ran before the review found the cursor fault; the figures below are from the final skill head `b8cc82e`.
+Unit tests in `test/promote-forget.test.ts` pin the chain, the cursor and the flag. No case replays a
+three-level stack. Re-ran the affected promote cases.
+
+Run: agent `sonnet`, judge `opus`, `--trust-plugin --scaffold`, the nine sweep grants, default
+`with-without` ablation, 3 attempts per arm.
+
+| Case                                           | With plugin | Without |
+| ---------------------------------------------- | ----------- | ------- |
+| `supervisor-sweep/promote-stack-child-dry-run` | 3 of 3      | 0 of 3  |
+| `supervisor-sweep/promote-learnings-dry-run`   | 3 of 3      | 0 of 3  |
+| `supervisor-sweep/promote-narrowed-run`        | 3 of 3      | 0 of 3  |
+
+No score moved from its earlier measurement (the first measurement gave the same). A later review fix loosened one phrase of the grandparent rule (a tied `closedAt` counts); no case replays a grandparent, so the cases were not re-run.
+
 ## 2026-12-11: replay cases for the legacy miss-rate entry and a live milestone close (#370)
 
 Added two agent cases and no skill change: `supervisor-sweep/miss-rate-legacy-entry-run` and

@@ -64,6 +64,64 @@ describe('supervisor state promote-record --forget', () => {
     expect((await loop.state()).promotedThrough).toEqual({ [REPO]: '2026-12-10T08:30:00Z' })
   })
 
+  it('forgets a grandparent through a parent recorded with --forget, one level at a time', async () => {
+    const loop = await makeLoop()
+    await record(loop, REPO, '--pr', '43', '--closed-at', '2026-12-10T08:00:00Z')
+    await record(loop, REPO, '--pr', '44', '--closed-at', '2026-12-10T09:30:00Z')
+    await record(loop, REPO, '--pr', '45', '--closed-at', '2026-12-10T11:00:00Z', '--forget', '44')
+    // The parent comes back with its own record, naming the grandparent it merged into.
+    await record(loop, REPO, '--pr', '44', '--closed-at', '2026-12-10T09:30:00Z', '--forget', '43')
+    const state = await loop.state()
+    expect(state.promotedThrough).toEqual({ [REPO]: '2026-12-10T07:00:00Z' })
+    expect(state.promotedRecent).toEqual({
+      [REPO]: { '44': '2026-12-10T09:30:00Z', '45': '2026-12-10T11:00:00Z' },
+    })
+  })
+
+  it('records a re-promoted ancestor with --keep-cursor without passing older PRs', async () => {
+    const loop = await makeLoop()
+    await loop.seed({
+      promotedThrough: { [REPO]: '2026-12-10T06:00:00Z' },
+      promotedRecent: { [REPO]: { '43': '2026-12-10T12:00:00Z' } },
+    })
+    const ancestor = ['--pr', '43', '--closed-at', '2026-12-10T12:00:00Z']
+    await record(loop, REPO, ...ancestor, '--keep-cursor')
+    const state = await loop.state()
+    expect(state.promotedThrough).toEqual({ [REPO]: '2026-12-10T06:00:00Z' })
+    expect(state.promotedRecent).toEqual({ [REPO]: { '43': '2026-12-10T12:00:00Z' } })
+    // Without it the same record carries the cursor to an hour before the ancestor.
+    await record(loop, REPO, ...ancestor)
+    expect((await loop.state()).promotedThrough).toEqual({ [REPO]: '2026-12-10T11:00:00Z' })
+  })
+
+  it('still forgets the next ancestor with --keep-cursor, lowering the cursor', async () => {
+    const loop = await makeLoop()
+    await loop.seed({
+      promotedThrough: { [REPO]: '2026-12-10T10:00:00Z' },
+      promotedRecent: { [REPO]: { '43': '2026-12-10T08:00:00Z' } },
+    })
+    await record(
+      loop,
+      REPO,
+      '--pr',
+      '44',
+      '--closed-at',
+      '2026-12-10T09:30:00Z',
+      '--forget',
+      '43',
+      '--keep-cursor',
+    )
+    expect((await loop.state()).promotedThrough).toEqual({ [REPO]: '2026-12-10T07:00:00Z' })
+  })
+
+  it('moves an unset cursor even with --keep-cursor, and refuses it without a promotion', async () => {
+    const loop = await makeLoop()
+    await record(loop, REPO, '--pr', '44', '--closed-at', '2026-12-10T12:00:00Z', '--keep-cursor')
+    expect((await loop.state()).promotedThrough).toEqual({ [REPO]: '2026-12-10T11:00:00Z' })
+    const bare = await record(loop, REPO, '--window-end', '2026-12-10T12:00:00Z', '--keep-cursor')
+    expect(bare.code).toBe(2)
+  })
+
   it('refuses --forget with a bad number or without a promotion', async () => {
     const loop = await makeLoop()
     const at = ['--pr', '4', '--closed-at', '2026-12-10T11:00:00Z']
