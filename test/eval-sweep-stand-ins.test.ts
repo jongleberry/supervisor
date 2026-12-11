@@ -176,7 +176,7 @@ describe('native-reserve run grants', () => {
   const agents = readFileSync(join(SWEEP, '..', 'AGENTS.md'), 'utf8')
   const fence = '`'.repeat(3)
   const block = new RegExp(
-    `${fence}sh\\n(claude plugin eval[^${'`'}]*native-reserve-\\*[^${'`'}]*)${fence}`,
+    `${fence}sh\\n(pnpm run evals -- [^${'`'}]*native-reserve-\\*[^${'`'}]*)${fence}`,
   )
   const command = block.exec(agents)?.[1] ?? ''
   const natives = ALL.filter((name) => name.startsWith('native-reserve-'))

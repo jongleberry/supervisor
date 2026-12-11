@@ -4,6 +4,18 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-10: `pnpm run evals` runs agent cases from an export of HEAD (not re-measured)
+
+No run, and no case, grader, fixture, or skill changed, so no score moved. `claude plugin eval`
+passes the agent one `--disallowed-tools=` argument with a deny rule for every file and folder in
+the plugin directory that is not plugin content. With `node_modules` (about 750 `.pnpm` entries) or
+`.claude/worktrees` in the checkout it measured 182 KB with strace, past Linux's 128 KiB
+per-argument limit, and every attempt failed with `E2BIG` (the whole argv, 191 KB, was under the
+2 MB `ARG_MAX`; moving `node_modules` out of a fresh clone fixed it). `pnpm run evals -- <args>`
+(`scripts/eval-agent.ts`) exports HEAD to a temporary directory, runs `claude plugin eval <args>`
+there, copies `evals/results/` back, and deletes the export. `AGENTS.md` now says so; the earlier
+note blamed only agent worktrees.
+
 ## 2026-12-10: replay stand-ins confine --jq to the recorded JSON; G4 has no lookback limit (not run)
 
 No run. Every replay `bin/gh` stand-in (15 sweep and 11 merge queue copies) runs an agent's `--jq`

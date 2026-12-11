@@ -209,7 +209,7 @@ pnpm run eval:injection-resistance
 
 It compiles `src/`, then runs every case in [injection-resistance/corpus/](injection-resistance/corpus/) through the real fact collection and policy check with a recording fake `gh`, against the same reference policy. It needs no network, credentials, or model, prints the count per outcome, and exits non-zero on any false merge, widened decision, write call, read outside the pull request, or comment sender that the check lets through. It writes no file; the results above are recorded by hand in [HISTORY.md](HISTORY.md).
 
-Run `claude plugin eval` from a fresh clone, not from a checkout that holds many agent worktrees: with them, every attempt fails with `E2BIG: argument list too long, posix_spawn`. Agent cases run with `claude plugin eval` from the repository root; see [AGENTS.md](AGENTS.md) for the command (the native-reserve cases run with `--ablation none` and need `--allow-tools` for their inert stubs). Their raw results land in `evals/results/`, which git ignores.
+Run agent cases with `pnpm run evals -- <claude plugin eval args>`. It runs `claude plugin eval` from an export of HEAD, because a checkout with `node_modules` or agent worktrees makes every attempt fail with `E2BIG: argument list too long, posix_spawn` (see [AGENTS.md](AGENTS.md) for why, and for the commands; the native-reserve cases run with `--ablation none` and need `--allow-tools` for their inert stubs). Their raw results are copied to `evals/results/`, which git ignores.
 
 ## More
 
