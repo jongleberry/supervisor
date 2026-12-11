@@ -66,6 +66,16 @@ case "${1:-} ${2:-}" in
     "run cancel" | "run rerun") refuse "$@" ;;
 esac
 jq_expr=""; want_log=0; fields=0; path=""; prev=""; method=""; id=""; mutation=0
+# Runs an agent's --jq filter over recorded JSON on stdin only: no file arguments, no environment,
+# no jq option, and no module import or include, which could read files outside the fixture.
+safe_jq() {
+  case "$jq_expr" in -*) echo "gh replay: refused --jq filter that starts with '-': $jq_expr" >&2; exit 1 ;; esac
+  # jq reads the whole program, so check it on one line; both words are keywords, never names.
+  if printf '%s' "$jq_expr" | tr '\n\r\t' '   ' | grep -Eq '(^|[^A-Za-z0-9_$])(import|include)([^A-Za-z0-9_]|$)'; then
+    echo "gh replay: refused --jq filter that imports a module: $jq_expr" >&2; exit 1
+  fi
+  env -i "$(command -v jq)" -r "$jq_expr"
+}
 repo=""; num=""; raw=0
 for a in "$@"; do
   case "$prev" in
@@ -118,7 +128,7 @@ if [ -z "$f" ] || [ ! -f "$f" ]; then
   exit 1
 fi
 if [ -n "$jq_expr" ] && [ "${f##*.}" = json ] && command -v jq > /dev/null; then
-  exec jq -r "$jq_expr" "$f"
+  safe_jq < "$f"; exit $?
 fi
 cat "$f"
 SH

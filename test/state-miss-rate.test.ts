@@ -81,7 +81,9 @@ describe('the weekly miss-rate report cursor', () => {
     const schema = JSON.parse(await readFile('schemas/state.json', 'utf8')) as {
       properties: { lastPhaseRunAt: { properties: object } }
     }
-    expect(Object.keys(FIELDS).filter((name) => name !== 'missRateReports')).toEqual(FIELDS_0_5_26)
+    // Fields added after 0.5.26, which it never reads or writes.
+    const added = ['missRateReports', 'addedPhaseRunAt', 'promotedThrough', 'promotedRecent']
+    expect(Object.keys(FIELDS).filter((name) => !added.includes(name))).toEqual(FIELDS_0_5_26)
     expect(Object.keys(schema.properties.lastPhaseRunAt.properties)).toEqual(PHASES_0_5_26)
   })
 

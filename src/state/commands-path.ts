@@ -11,6 +11,7 @@ import {
   StateError,
 } from './store.js'
 import { refuseReportRegression } from './miss-rate-guard.js'
+import { refuseCursorRegression } from './cursor-guard.js'
 import { FIELDS } from './schema.js'
 
 /**
@@ -95,6 +96,7 @@ export async function setValue(args: string[], ctx: StateContext): Promise<void>
   notUnderArray(checked(keys), 'set')
   const state = await loadState(ctx.dir)
   refuseReportRegression(state, keys, value)
+  refuseCursorRegression(state, keys, value)
   put(parentOf(state, keys, true), last, value)
   await saveState(ctx.dir, state)
   ctx.print({ [path]: value })

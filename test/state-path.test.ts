@@ -27,6 +27,21 @@ describe('supervisor state set, append, remove and show', () => {
     expect((await stat(path)).mode & 0o777).toBe(0o600)
   })
 
+  it('sets a Phase G4 cursor under a repository whose name holds a dot, and only as a string', async () => {
+    const loop = await makeLoop()
+    const keys = ['promotedThrough', 'example-org/example.js']
+    const set = await loop.cli(['state', 'set', ...keys, '--json', '"2026-01-01T00:00:00Z"'])
+    expect(set.code).toBe(0)
+    expect((await loop.state()).promotedThrough).toEqual({
+      'example-org/example.js': '2026-01-01T00:00:00Z',
+    })
+    const bad = await loop.cli(['state', 'set', ...keys, '--json', '1'])
+    expect(bad.code).toBe(1)
+    expect((await loop.state()).promotedThrough).toEqual({
+      'example-org/example.js': '2026-01-01T00:00:00Z',
+    })
+  })
+
   it('prints ASCII JSON with spaced separators, and show prints indented JSON', async () => {
     const loop = await makeLoop()
     const set = await loop.cli(['state', 'set', 'escalations.k', '--json', '{"é":["ü",1,null]}'])
@@ -70,7 +85,9 @@ describe('supervisor state set, append, remove and show', () => {
     for (const path of ['unknown.key', 'intake..x', 'toString']) {
       const result = await loop.cli(['state', 'set', path, '--json', '1'])
       expect(result.code).toBe(1)
-      expect(result.stderr).toContain(`'${path}' must start with one of commandsThrough, `)
+      expect(result.stderr).toContain(
+        `'${path}' must start with one of addedPhaseRunAt, commandsThrough, `,
+      )
     }
     expect((await loop.cli(['state', 'set', '--json', '1'])).code).toBe(2)
     expect((await loop.cli(['state', 'set', 'intake', 'extra', '--json', '1'])).stderr).toBe(

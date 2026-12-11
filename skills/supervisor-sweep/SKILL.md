@@ -1,6 +1,6 @@
 ---
 name: supervisor-sweep
-description: Use when asked to run a sweep, a triage pass, or one phase of it across the supervisor's repositories, and as the supervisor loop's scheduled fallback. Runs one pass per scope - dependency-bot PRs, automation PRs, intake, issue triage, journal distill, late reviews, CI failures, missed commands, scheduled prompts, a weekly merge-policy review - hands owned work to its owner, picks up only unowned work, unblocks stalled agents, then reports blockers and escalates.
+description: Use when asked to run a sweep, a triage pass, or one phase of it across the supervisor's repositories, and as the supervisor loop's scheduled fallback. Runs one pass per scope - dependency-bot PRs, automation PRs, intake, issue triage, journal distill, late reviews, CI failures, missed commands, scheduled prompts, branch-learning promotion, a weekly merge-policy review - hands owned work to its owner, picks up only unowned work, unblocks stalled agents, then reports blockers and escalates.
 ---
 
 # Supervisor sweep
@@ -21,7 +21,7 @@ supervisor-loop fallback job passes it for every phase that `phaseSchedules` giv
 still runs scheduled prompts (Phase G3, unless skipped), stale git locks, the ownership and taxonomy
 audit and Phase H.
 
-Requires `@jongleberry/supervisor` 0.5.26 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
+Requires `@jongleberry/supervisor` 0.5.26 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command). [Phase G4](#phase-g4---promote-learnings) needs 0.5.27 or newer and is skipped on an older CLI; every other phase runs on 0.5.26.
 
 ## Rules for every phase
 
@@ -34,17 +34,21 @@ Requires `@jongleberry/supervisor` 0.5.26 or newer (`pnpm add -g @jongleberry/su
 - **One sweep at a time:** after the stop-switch check, claim the sweep with
   `supervisor state sweep-start --id <id>` (add `--phases <letters>` for every `--phase` run, for
   example `--phases A`, whether or not that phase has its own schedule; list only lettered phases A
-  to G3 and P, since Phase H runs in every pass and is never listed, and a run narrowed to Phase H alone
+  to G4 and P, since Phase H runs in every pass and is never listed, and a run narrowed to Phase H alone
   claims without `--phases` and releases with `supervisor state sweep-release --id <id>`, so it advances no
   last-run time), where `<id>` names this run (for example the session
   name and the start time). Exit 1 means another sweep holds a claim newer than two hours: do
   nothing and report `sweep skipped: another sweep is running`. Exit 3 means the stop switch is
   set: do nothing. `supervisor state sweep-done --id <id>`
   (the same `<id>`) releases the claim and sets `lastSweepAt`; this is also how a full sweep or the fallback job (with
-  or without `--skip-phases`) ends. Every `--phase` run, scheduled or on demand, ends with
-  `supervisor state sweep-done --id <id> --phases <letters>` instead, which sets only `lastPhaseRunAt` for
+  or without `--skip-phases`) ends. A sweep narrowed with `--owner` or `--repo` and no `--phase`
+  covered only some repositories, so it never sets `lastSweepAt`: it keeps the cursors it set and
+  ends with `supervisor state sweep-release --id <id>`, since the loop reads `lastSweepAt` to tell
+  whether the fallback job ran and a narrowed pass that set it would hide a firing it made skip. Every `--phase` run, scheduled or on demand, ends with
+  `supervisor state sweep-done --id <id> --phases <letters>` instead, which sets only `lastPhaseRunAt` (`addedPhaseRunAt` for G4) for
   those phases and leaves `lastSweepAt` alone, so a narrowed run never makes an overdue full sweep
-  look fresh and each phase's staleness is judged by its own last run. An interrupted sweep releases the claim with
+  look fresh and each phase's staleness is judged by its own last run. A `--phase` run narrowed with
+  `--owner` or `--repo` leaves `G4` out of that list (see [Phase G4](#phase-g4---promote-learnings)). An interrupted sweep releases the claim with
   `supervisor state sweep-release --id <id>` instead so the last-run times stay unadvanced (see
   [usage limits](references/usage-limits.md)). Both releases clear the claim only while `<id>` still
   holds it: a sweep that ran past two hours may have lost it to a newer sweep, and then the output
@@ -59,8 +63,9 @@ Requires `@jongleberry/supervisor` 0.5.26 or newer (`pnpm add -g @jongleberry/su
   issue, or close either. The summary lists what an `enforce` scope would have done as
   `would <action>`, and an escalation there is a summary line only. A cursor that only prevents
   re-reporting may advance. A cursor that gates action does not: `handledFailures` records nothing
-  for a `report` repository, and `commandsThrough` stays put while any selected repository is in
-  `report` mode, so a later switch to `enforce` still acts, for commands posted in the last 7 days.
+  for a `report` repository, `commandsThrough` stays put while any selected repository is in `report`
+  mode, and a `report` repository's `promotedThrough` entry stays put, so a later switch to
+  `enforce` still acts, for commands posted in the last 7 days and PRs closed since that entry.
 - **Per-sweep cap (`sweepCap`):** in `enforce` mode, cap each sweep at `sweepCap.issues` new issues
   filed (default `10`, across Phases C, E, F, and G) and `sweepCap.dispatches` dispatches (default
   `5`, across Phases C, D, G, G2, and G3 — including flake fixers, real-breakage fixers,
@@ -212,7 +217,14 @@ upgrade command; it has to run outside the sandbox, as its own command. The `sup
 older CLI can pass it: also check yourself that `supervisor --version` is 0.5.26 or newer. If the
 check fails or `supervisor --version` is older than 0.5.26, stop and upgrade the CLI with
 `pnpm add -g @jongleberry/supervisor` (outside the sandbox, as its own command) before running any
-phase. It checks `hook-harness` only when `eventWait` is configured, verifying the saved or
+phase. A CLI from 0.5.26 up to but not including 0.5.27 rejects `G4` in `--phases` and does
+not know `promotedThrough`, `promotedRecent`, `promote-record` or `addedPhaseRunAt`, so read `supervisor --version` before the
+claim and, on such a CLI, drop `G4` from the run's phase list before any command uses it: it never
+appears in `sweep-start --phases` or `sweep-done --phases`, and the
+remaining phases run as usual. The summary says `promote learnings: skipped, needs supervisor
+0.5.27` (once per sweep, no notification). When `G4` was the only phase requested, nothing is left
+to run: report that line and end without `sweep-start`, `sweep-done` or `sweep-release`, so no
+claim is taken and no last-run time moves. It checks `hook-harness` only when `eventWait` is configured, verifying the saved or
 environment hook-harness relay URL (`https:`, or `http:` only for loopback) and token without
 spawning `npx`; hook-harness does not need to be on `PATH`. It checks `labels` only when at least one scope is in `enforce` mode (or when `--enforce-scope <owner>`
 is passed for a [staged rollout](../supervisor-loop/references/rollout.md) pre-check), verifying
@@ -488,6 +500,112 @@ scheduled prompt, dispatches no worker for one and records no run; its summary s
 prompts: skipped (dry run)". A prompt aimed at an area with
 an owner goes to that owner as one routed message.
 
+## Phase G4 - Promote learnings
+
+The backstop for the promote step after a merge or close (see
+[after a merge or a close](../supervisor-merge-check/SKILL.md#after-a-merge-or-a-close)): a PR that
+merged through auto-merge or the merge queue, or closed with no agent watching, leaves its branch
+learnings on the branch, where a default-branch search never returns them. It needs
+`supervisor --version` 0.5.27 or newer; on an older CLI it is dropped from the run before the claim,
+as [Preflight](#preflight) says, and none of the commands below run.
+Skip it silently when the agent-learnings tools are not connected.
+
+**Two timestamps.** `promotedThrough` is the cursor, one UTC timestamp per `<owner>/<repo>`: where
+that repository's next listing starts. It always sits an hour behind what the phase covered, so a PR
+GitHub's search indexes late is still listed. `promotedRecent` holds, per repository, the PRs
+already promoted in that hour and after it, by number with their `closedAt`, so a pass skips them
+without spending its cap. `addedPhaseRunAt.G4` only says when a scheduled G4 job last
+ran, so the loop can tell a missed cron firing; it never bounds a window. (G4's last-run time lives
+in `addedPhaseRunAt`, not `lastPhaseRunAt`: CLI 0.5.26 checks the whole `lastPhaseRunAt` map against
+its own phase list whenever it writes it, so a `G4` key there would stop a host rolled back to 0.5.26
+from finishing any phase.) A run that skipped G4 because the learning tools are not connected still
+ends as its job does, so a scheduled firing is not retried at once, but no cursor moves and the next
+run lists the PRs again. (An older CLI cannot hold a `G4` schedule at all; there G4 is dropped
+before the claim.) Any G4 schedule works: a sparse one only takes more passes to catch up.
+
+**Window.** Read the cursors with `supervisor state show promotedThrough` and the promoted PRs with
+`supervisor state show promotedRecent`. Take the selected
+repositories in order of their cursor, oldest first, a repository with no entry first of all. A
+repository's window starts at its entry, however old it is; with no entry (a repository selected
+for the first time, or the first run), 7 days back. The cap of 20 promotions bounds each pass, so
+a repository with a long backlog catches up over later passes. Never start it from `lastSweepAt` or
+`addedPhaseRunAt.G4`: both advance when this phase listed nothing, and the PRs closed in the gap
+would never be listed. The window end is the time the phase started. List the PRs merged or closed
+in it:
+
+```bash
+gh pr list --repo <owner>/<repo> --state closed \
+  --search "closed:<window start>..<window end>" \
+  --json number,state,mergedAt,closedAt,isCrossRepository --limit 1000
+```
+
+Search results are not ordered by close time, so a result that reaches `--limit` gives no safe
+resume point: move the window end to the middle of the window and list again, at most 4 listings per
+repository per run. Work only from a listing below the limit; if the fourth still reaches it, say
+`promote learnings: <owner>/<repo> backlog too large, deferred` and leave that repository's cursor
+alone.
+
+**Forks.** Skip every PR with `isCrossRepository: true` and list it as `skipped: fork PR`. The
+learnings store keys branch learnings by branch name, and a fork's head branch can share its name
+with a branch of the repository, so promoting for it could pick up and archive another branch's
+learnings. Agents of this supervisor push to the repository itself, so a fork PR has none of theirs.
+
+**Run.** Work through each repository's PRs oldest `closedAt` first, PR number first among PRs that
+closed in the same second. Skip a PR whose number is under that repository in `promotedRecent`
+with the same `closedAt` as the listing gives (`skipped: already promoted`) before anything else:
+it runs no promote skill and does not count. A PR recorded with another `closedAt` closed again
+after it was reopened, so it is promoted again.
+Run at most 20 promotions per sweep, across all repositories; every other run of the promote skill
+counts, whatever it finds. A PR listed as `CLOSED` (not merged) may have been reopened since: check
+`gh pr view <N> --repo <owner>/<repo> --json state` first, and skip a PR that is open again
+(`skipped: reopened`), so its learnings are not archived while its change may still merge; its
+merge is listed later. Before each promotion run `supervisor stop --status --loop`, and promote
+only when it exits 0: exit 3 (the full stop or the loop-only stop) ends the phase as a stopped
+pass, and any other exit (an unreadable config, for example) ends it with that error in the
+summary. Run `agent-journaling:promote-learnings` once per PR, as that skill asks, and tell it to
+run `supervisor stop --status --loop` before each learning it writes and to write only when that
+exits 0: on exit 3 it stops and reports what it left, and on any other exit it stops and reports
+the error. One promotion can make several writes. Name the PR as `<owner>/<repo>#<N>` and tell it to pass `--repo <owner>/<repo>` to every
+`gh` call: two repositories can share a PR number, and the sweep need not run from a checkout of
+that repository. A promotion that fails (the learnings service is unreachable) ends the
+repository's pass there. When the cap ends the phase, say `promote learnings: <n> PRs deferred to
+the next sweep` with the count left in the listings already made.
+
+**Recording.** Record each promotion as soon as it completes, before the next one, with
+`supervisor state promote-record <owner>/<repo> --pr <N> --closed-at <closedAt>`. In one update
+under the state lock it adds the PR to `promotedRecent.<owner>/<repo>`, moves the cursor to that
+`closedAt` minus one hour, and drops the entries that closed more than an hour before the cursor,
+which no later listing reaches. When every PR in the listed window was promoted or skipped, end the
+repository's pass with `supervisor state promote-record <owner>/<repo> --window-end <window end>`,
+which moves the cursor to the window end minus one hour. Both keep the hour of overlap, so the next
+pass re-lists that hour, catches a PR the search indexed late, and skips the PRs it already promoted
+there at no cost to the cap; a pass the cap, the stop switch or a failure ended resumes an hour
+before its last promotion. Times are UTC, `YYYY-MM-DDTHH:MM:SSZ`. The cursor never moves back: a
+sweep whose claim expired cannot undo its successor's progress. Never set `promotedThrough` or
+`promotedRecent` with `state set` in this phase.
+A `report` repository lists its PRs as `would promote`, runs nothing and keeps its cursor, so once its
+scope moves to `enforce` its first run still covers the PRs it only previewed.
+A pass narrowed with `--owner` or `--repo` sets the cursors of the repositories it covered. A
+`--dry-run` sweep lists the PRs as `would promote`, runs nothing and records nothing, since
+promotion commits to the repository.
+
+**Ending.** A pass that finished, or that the cap ended, ends as every run does: a full sweep with
+`sweep-done --id <id>`, a `--phase` run (G4 alone or in a group with other phases) with
+`sweep-done --id <id> --phases <letters>`, which stamps each listed phase's last-run time
+(`addedPhaseRunAt` for G4) and releases the claim in one update. A `--phase` run that includes G4
+and is narrowed with `--owner` or `--repo` covered only some repositories, so it never stamps
+`addedPhaseRunAt.G4`: the loop reads that time to tell whether the scheduled G4 job ran, and a
+narrowed pass that stamped it would hide a firing it made skip. Leave `G4` out of that run's
+`sweep-done --phases`, and when G4 was its only phase, end it with
+`supervisor state sweep-release --id <id>`. A narrowed sweep with no `--phase` ends with
+`sweep-release` too, as the claim rule above says. The cursors and `promotedRecent` entries either
+set stay.
+A pass the stop switch interrupted
+(either stop) is an interrupted sweep: keep the cursors already set, report `sweep stopped`, and
+release the claim with `supervisor state sweep-release --id <id>`, so no last-run time moves and the
+missed firing runs again once the supervisor resumes. If the run dies before either, every cursor
+set so far is already right and the claim expires as any interrupted sweep's does.
+
 ## Phase P - Merge policy review
 
 Once a week the sweep reviews its own merge decisions and proposes policy tuning in both directions:
@@ -656,7 +774,7 @@ escalation sent without it.
 
 Run `supervisor state sweep-done --id <id>`, which sets `lastSweepAt` and releases the sweep claim (the
 fallback job with `--skip-phases` still ends this way; every `--phase` run, scheduled or on demand,
-runs `sweep-done --id <id> --phases <letters>` instead and sets just those phases' `lastPhaseRunAt`), except on `--dry-run`, which writes no state. Return the next suggested wake delay to the loop.
+runs `sweep-done --id <id> --phases <letters>` instead and sets just those phases' `lastPhaseRunAt`, or `addedPhaseRunAt` for G4), except on `--dry-run`, which writes no state. Return the next suggested wake delay to the loop.
 
 The consumer owns nothing beyond the supervisor configuration file, the policy it names, and each
 repository's own `AGENTS.md`.

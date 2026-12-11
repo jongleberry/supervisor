@@ -343,6 +343,7 @@
         "G": { "$ref": "#/$defs/phaseCron" },
         "G2": { "$ref": "#/$defs/phaseCron" },
         "G3": { "$ref": "#/$defs/phaseCron" },
+        "G4": { "$ref": "#/$defs/phaseCron" },
         "P": { "$ref": "#/$defs/phaseCron" }
       }
     },

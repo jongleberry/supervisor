@@ -29,6 +29,26 @@
         }
       }
     },
+    "promotedThrough": {
+      "type": "object",
+      "description": "Phase G4's cursor per <owner>/<repo>: where that repository's next listing starts, as a UTC timestamp. It always keeps a one-hour overlap, for PRs GitHub indexes late: a complete pass sets it to its window end minus one hour, and each promotion to that PR's closedAt minus one hour. It only moves forward. A repository absent here starts 7 days back. Written by \"supervisor state promote-record\".",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+      }
+    },
+    "promotedRecent": {
+      "type": "object",
+      "description": "The PRs Phase G4 promoted per <owner>/<repo>, by number, each with its closedAt, so a pass skips the PRs it re-lists in the cursor's overlap before they count against the cap. \"supervisor state promote-record\" adds each promotion in the same update that moves the cursor, and drops the PRs that closed more than an hour before the cursor.",
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": { "pattern": "^[1-9]\\d*$" },
+        "additionalProperties": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+        }
+      }
+    },
     "reviewedComments": { "type": "object" },
     "lateReview": { "type": "object" },
     "schedule": {
@@ -70,7 +90,7 @@
             "type": "array",
             "minItems": 1,
             "uniqueItems": true,
-            "items": { "enum": ["A", "B", "C", "D", "E", "F", "G", "G2", "G3", "P"] }
+            "items": { "enum": ["A", "B", "C", "D", "E", "F", "G", "G2", "G3", "G4", "P"] }
           }
         }
       }
@@ -91,6 +111,11 @@
         "G3": { "type": "string" },
         "P": { "type": "string" }
       }
+    },
+    "addedPhaseRunAt": {
+      "type": "object",
+      "description": "lastPhaseRunAt for each phase added after CLI 0.5.26 (G4 onward). Kept apart because CLI 0.5.26 checks the whole lastPhaseRunAt map against its own phase list whenever it writes it, so a newer key there would stop a rolled-back host from finishing any phase; it never writes this field. Any key is allowed, so a later phase can join without breaking this CLI.",
+      "additionalProperties": { "type": "string" }
     },
     "escalations": { "type": "object" },
     "hookHarness": {

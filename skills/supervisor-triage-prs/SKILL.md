@@ -180,6 +180,11 @@ gh pr comment <N> --repo <owner>/<repo> --body-file <reason-file>
 gh pr close <N> --repo <owner>/<repo>
 ```
 
+Do not promote the PR's branch learnings after a close: the sweep's Phase G4 handles a closed PR
+once it is still closed then (see the
+[promote step](../supervisor-merge-check/SKILL.md#after-a-merge-or-a-close)), since archiving them
+cannot be undone if the PR is reopened and merged.
+
 Report every close that kept its branch, with the reason. Branch deletion, linked-issue closes, and
 orphan automation issues (default scope only) follow the [close procedure](references/close.md).
 

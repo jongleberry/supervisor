@@ -120,7 +120,8 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    `pr-shepherd apply` commands from its own worktree, so `--require-sha HEAD` resolves to the
    commit it pushed. Run the shepherd from `<checkoutRoot>/<name>` so the repository's own
    configuration loads (`--until-terminal` exits on every TRIAGE and is rerun until `[CANCEL]` or
-   `[ESCALATE]`). After any push the head is new: step 5
+   `[ESCALATE]`). Once the merge succeeds, run the
+   [promote step](../../supervisor-merge-check/SKILL.md#after-a-merge-or-a-close). After any push the head is new: step 5
    runs again before anything merges. A steered PR is not merged in this pass: leave it ready,
    report `steered-hold`, and let a later sweep merge it. Still shepherd it without `--merge`, so
    its steering and any required fix are carried out.
@@ -254,7 +255,10 @@ supervisor's own:
   records the layers itself, so there is no `merge-record` in this chain. A push to any
   layer after the record makes pr-shepherd refuse it: run `merge-stack` again. Exit 1 records
   nothing; exit 3 means the stop switch is set. It lands the whole stack at once, so a stack with a
-  layer that is not ready waits, and the report says why; there is no prefix drain.
+  layer that is not ready waits, and the report says why; there is no prefix drain. Once the apply
+  merge succeeds, run the
+  [promote step](../../supervisor-merge-check/SKILL.md#after-a-merge-or-a-close) for each layer it
+  confirmed merged, oldest first.
 - **Gate every layer.** Each layer a merge would land passes step 5 on its own current head. When
   one layer does not, none of the layers above it merge. One answer is not a failure: for a layer
   of a native stack, `supervisor policy check` returns `nextStep.action: shepherd` with a reason

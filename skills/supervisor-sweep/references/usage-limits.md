@@ -43,6 +43,9 @@ launched, so it is checked again before each launch in a fan-out.
     any repository whose Phase F scan did not finish.
   - `commandsThrough` (Phase G2) stays put unless G2 completed for every selected repository (and
     none is in `report` mode).
+  - `promotedThrough.<owner>/<repo>` and `promotedRecent.<owner>/<repo>` (Phase G4) move only as far
+    as that repository's promotions completed (see [Phase G4](../SKILL.md#phase-g4---promote-learnings)); a `report` repository's
+    entry stays put.
   - `scheduledPrompts.next` and `scheduledPrompts.runs` (Phase G3) are not recorded for a prompt
     that did not finish.
 - **Keep already-recorded per-item facts** from steps that finished before the stop
