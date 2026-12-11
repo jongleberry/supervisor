@@ -15,7 +15,8 @@ process.exitCode = await run(process.argv.slice(2), {
   repoRoot: fileURLToPath(new URL('..', import.meta.url)),
   makeTempDir: () => mkdtemp(join(tmpdir(), 'supervisor-eval-')),
   async exportHead(repoRoot, dest) {
-    const tarball = `${dest}.tar`
+    // Inside the private directory `mkdtemp` made, not beside it in a shared temp directory.
+    const tarball = join(dest, '.export.tar')
     try {
       check(spawnSync('git', ['-C', repoRoot, 'archive', '-o', tarball, 'HEAD']), 'git archive')
       check(spawnSync('tar', ['-xf', tarball, '-C', dest]), 'tar')

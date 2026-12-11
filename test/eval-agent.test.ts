@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { claudeArgs, resultsDir, run, type Deps } from '../scripts/eval-agent/run.js'
 
-function fake(code: number, fail?: 'export' | 'claude') {
+function fake(code: number, fail?: 'export' | 'claude' | 'copy') {
   const calls: string[] = []
   const deps: Deps = {
     repoRoot: '/repo',
@@ -20,6 +20,7 @@ function fake(code: number, fail?: 'export' | 'claude') {
     },
     copyDir: async (from, to) => {
       calls.push(`copy ${from} ${to}`)
+      if (fail === 'copy') throw new Error('EACCES')
     },
     removeDir: async (dir) => {
       calls.push(`remove ${dir}`)
@@ -69,6 +70,12 @@ describe('run', () => {
     await expect(run([], deps)).rejects.toThrow('spawn failed')
     expect(calls.at(-1)).toBe('remove /tmp/x')
     expect(calls.some((c) => c.startsWith('copy'))).toBe(false)
+  })
+
+  it('keeps the export when the results cannot be copied out of it', async () => {
+    const { deps, calls } = fake(0, 'copy')
+    await expect(run([], deps)).rejects.toThrow('kept it')
+    expect(calls.some((c) => c.startsWith('remove'))).toBe(false)
   })
 
   it('removes the export when the export fails, without running claude', async () => {

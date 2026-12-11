@@ -33,12 +33,19 @@ export function resultsDir(root: string): string {
  */
 export async function run(given: readonly string[], deps: Deps): Promise<number> {
   const dir = await deps.makeTempDir()
+  let keep = false
   try {
     await deps.exportHead(deps.repoRoot, dir)
     const code = await deps.runClaude(claudeArgs(given), dir)
-    await deps.copyDir(resultsDir(dir), resultsDir(deps.repoRoot))
+    try {
+      await deps.copyDir(resultsDir(dir), resultsDir(deps.repoRoot))
+    } catch (err) {
+      // The export holds the only complete copy of the results: leave it for the user.
+      keep = true
+      throw new Error(`could not copy the results out of ${dir}; kept it`, { cause: err })
+    }
     return code
   } finally {
-    await deps.removeDir(dir)
+    if (!keep) await deps.removeDir(dir)
   }
 }
