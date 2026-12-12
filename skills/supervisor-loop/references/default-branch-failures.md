@@ -10,110 +10,15 @@ also applies to a repository that runs every test everywhere.
 
 ## Classify before re-running
 
-Never re-run a failed default-branch job only to classify it. Classify it first, from the job's log
-(with the `review-ci-logs` skill) and from the same job's history across recent default-branch runs.
-Each failure gets one of these kinds:
-
-- **Code flake:** a nondeterministic failure in the repository's own tests or code that the change
-  did not cause, however rarely it fails. It gets a fix PR at the root cause, as below. A fix that
-  retries a test, raises a timeout, or skips a test goes to the user (see
-  [Merging a fix PR](failures.md#handling-a-failure)).
-- **Infrastructure flake:** something outside the repository failed for a transient reason, and the
-  only remedy is to try again. Examples: a network timeout or refused connection, a download that
-  failed, a package registry or toolchain server returning 5xx, or a lost runner. A toolchain
-  install timing out on `static.rust-lang.org` with `Connection timed out` is one. It needs no fix
-  PR and no coordinating issue. Re-run only the jobs that failed for that reason: with
-  `gh run rerun --job <job id>` for each, or `gh run rerun <run id> --failed` when every failed job
-  in the run is an infrastructure failure. A job that failed for another reason in the same run is
-  classified on its own and is never re-run with it. Re-run at most
-  twice per run, so three attempts in all, but only while no newer commit has superseded the run:
-  re-run only when the run's head SHA is still the default branch's head and no later run of the
-  same workflow exists. A re-run of a superseded commit joins the same concurrency group as the
-  newer run and can cancel or delay it. With a newer commit, do nothing: its run covers the job.
-  Record each re-run in `handledFailures` as an infrastructure re-run under its run id and the
-  attempt that failed and was re-run (`<run id>#<attempt>`), never the attempt the re-run starts.
-  Treat the run as handled only once its latest attempt is recorded: when the re-run's new attempt
-  fails again for the same reason, that attempt is not yet recorded, so it gets the second re-run,
-  and the cap of two re-runs per run (counted from the recorded attempts) stops a third. Leave it out of flake
-  counts by passing its run id to every `supervisor flake status` call as `--exclude-run`, both the
-  closing checks and the retry-only discovery: a pass after an infrastructure re-run is not a code
-  flake. `--exclude-run` drops the whole run, so pass it only when every failed job in that run was
-  an infrastructure failure. When another job in the run failed for another reason, keep the run in
-  the counts, and record the infrastructure jobs by name on its `handledFailures` entry. Before
-  filing or updating a flake issue for a job that `flake status` lists as passing on retry, check
-  that entry: a job re-run there for an infrastructure failure is not a code flake, so skip it for
-  that run.
-- **Outage:** the provider's status page shows the service down (check with the `service-status`
-  skill). Wait for it to recover, then re-run the failed jobs once, under the same no-newer-commit
-  rule.
-- **Real breakage:** the change caused it. It gets a fix PR, as below.
-
-When the same infrastructure failure recurs in one step (the same operation and error, 3 times in 7
-days across default-branch runs), add a bounded retry to that step instead of re-running each time.
-Follow `review-ci-logs`: retry only the same idempotent operation, such as a download, once (two
-attempts in all), with a short timeout on each attempt, and never retry a test. A retry within those
-limits is not a trade-off: it follows the merge policy like any other CI fix. If a third attempt
-still fails, treat the failure as an outage or as real breakage, not as an infrastructure flake.
-
-A job that was `cancelled` on the default branch is neither a failure nor a pass. Per-suite
-concurrency groups cancel a pending run when a newer commit replaces it, and the next run of that
-suite covers the skipped commits. A run's conclusion can hide a failed job, so take failed jobs from
-the CI ledger, not from run conclusions (see [Finding failures](failures.md#finding-failures)).
+Follow [Classify before re-running](default-branch-repairs.md#classify-before-re-running) before retrying a job.
 
 ## One fix per failing test file
 
-Group failures by failing test file, across jobs, shards, and consecutive default-branch runs:
-
-1. **Find the files.** Prefer the run's JUnit XML test reports: any artifact whose name contains
-   `junit` or `test-report`, read only for the XML files inside it. Download them to a temporary directory and read each failed test case's file. Check
-   every failed job against them: a failed job with no failed test case in any artifact (its shard
-   uploaded none, or the job failed before tests ran) takes its files from its own log instead (see
-   [Reading a log](failures.md#finding-failures)).
-2. **Look for existing work.** Search the repository's open issues for the file path. An issue
-   whose `Failing test file:` line names it is already tracking that failure. Comment once with the
-   new run instead of opening another. A failure tracked by an issue with a live owner is left to
-   that owner.
-3. **File a coordinating issue** for any file that has none, through the `github-issue` skill
-   (counts toward `sweepCap.issues`). One issue may cover several files when one fix covers them.
-   Its body holds:
-   - a `Failing test file: <path>` line for each file;
-   - snippets of the error: the failing test, its assertion or error message, and a short log
-     excerpt, each with a link to its run;
-   - `Fixer: <session or worker>`, updated whenever the owner changes, and the fix PR once it opens.
-
-   The issue does not hold up the fix: dispatch in the same tick.
-
-   The fix PR references the issue with `Part of #N`, never a closing keyword, even for real
-   breakage. Close the issue as completed only after each file it names has passed in a default-branch run
-   that started after the fix merged (one run, or several when the files run in different
-   workflows), and link those runs.
+Group failures and track each fix under [One fix per failing test file](default-branch-repairs.md#one-fix-per-failing-test-file).
 
 ## Who fixes it
 
-Hand the fix to the first live one, checked against the harness's list of live agents:
-
-1. A [delegation](delegations.md) whose area covers the failure.
-2. A session named for this work in the repository, such as `<repo>-de-flake`.
-3. The repository's default orchestrator: the session whose name is the repository's name.
-4. Otherwise the supervisor's own implementation-tier worker in an isolated worktree (counts toward
-   `sweepCap.dispatches`).
-
-Steps 2 and 3 follow the user's naming convention. They are not delegations and carry no
-authority: the message names the issue, the run, and the job. Record each hand-off with a `routed`
-entry keyed `main-failure:<owner>/<repo>:<file>`.
-
-The fixer adds the **root cause analysis** to the issue. The fixer picks the method: reading the
-log and diff, bisecting, or something else. The analysis keeps proven causes apart from suspected
-ones, and names the commit and PR that caused the failure when it finds them.
-
-**Fix forward.** Prefer a fix PR. A revert of the PR that caused the failure is allowed when it
-clearly makes sense, and it goes through the merge policy like any other fix. The supervisor
-never pauses the merge queue for a default-branch failure.
-
-**Merging** follows [Merging a fix PR](failures.md#handling-a-failure). A test-only fix merges on
-the supervisor's merge authority. Any other fix follows the merge policy. A retried test, a raised
-timeout, a skipped test, or a serialized suite goes to the user. A bounded retry of an outside
-operation, within the limits under [Classify before re-running](#classify-before-re-running), does not.
+Use [Who fixes it](default-branch-repairs.md#who-fixes-it) to assign the fix and decide when to merge.
 
 ## Did the test plan miss it?
 
@@ -213,14 +118,21 @@ issue is still open:
   `supervisor state show missRateReports`. An entry holding neither `through` nor `pending` (an
   empty one) counts as no entry: seed it. Use the lowercased `<owner>/<repo>` for every cursor
   read, cursor write and report id, whatever case the configuration spells it in; the CLI refuses a
-  key that is not lowercase. Per repository, in order:
-  - No entry: seed `through` to 8 days before today (UTC) and continue, so the first report covers
-    the last 7 whole days:
-    `supervisor state set missRateReports <owner>/<repo> --json '{"through":"<today minus 8 days>"}'`.
-    The legacy `miss-rate-report` marker is never read for scheduling.
-  - A `pending` period is an interrupted report: send exactly that period under that id on this
-    pass, however late, with no 7-day wait, then record it delivered. Never recompute it.
-  - Otherwise the report is due when yesterday (UTC) is 7 or more days after `through`.
+  key that is not lowercase. Run steps 1–3 for each repository, then step 4 once per pass.
+
+  1. No entry: seed `through` to 8 days before today (UTC) and continue, so the first report covers
+     the last 7 whole days:
+     `supervisor state set missRateReports <owner>/<repo> --json '{"through":"<today minus 8 days>"}'`.
+     The legacy `miss-rate-report` marker is never read for scheduling.
+  2. A `pending` period is an interrupted report: send exactly that period under that id on this
+     pass, however late, with no 7-day wait, then record it delivered. Never recompute it.
+  3. Otherwise the report is due when yesterday (UTC) is 7 or more days after `through`.
+  4. **Close the legacy entry even if no report was due or sent.** Skip this step for passes
+     narrowed with `--owner` or `--repo`. After checking every repository across all configured
+     owners, confirm each repository has a cursor. Only then read `supervisor state show routed`.
+     If an open entry has `what` exactly equal to `miss-rate-report`, run
+     `supervisor state annotate-route --match miss-rate-report --exact --done`.
+     The exact match leaves routes such as `main-failure:` for a repository named `miss-rate-report` alone.
 
   **Period.** A report covers whole UTC days, from the day after `through` to yesterday, so it never
   marks an incomplete day as covered and a late sweep leaves no gap. Save it before sending, with
@@ -250,20 +162,17 @@ issue is still open:
   drop the duplicate; the cursor never needs the report destination. A sweep that skips Phase G does
   not count.
 
-  **Cutover and rollback.** Cutover is the seed above: the sweep does not read the legacy
-  `miss-rate-report` marker again, so a report an older sweep sent just before the upgrade can be
+  **Cutover and rollback.** Cutover is the seed above: the sweep ignores the legacy
+  `miss-rate-report` marker for scheduling, so a report an older sweep sent just before the upgrade can be
   repeated once. CLI 0.5.26 never reads or writes `missRateReports`. After a rollback, an older
   sweep reports under the legacy marker; on the next upgrade the cursor resumes where it stopped,
-  and a week already reported can be reported again. That is accepted. For housekeeping, close an
-  open legacy entry in a pass that covers every repository in scope, once every configured owner
-  scope has a cursor: `supervisor state annotate-route --match miss-rate-report --exact --done`
-  (`--exact` matches the whole `what`, so a `main-failure:` route for a repository named
-  `miss-rate-report` is not hit). Before rolling back, read `supervisor state show routed` for
+  and a week already reported can be reported again. That is accepted.
+  Before rolling back, read `supervisor state show routed` for
   entries whose `what` is exactly `miss-rate-report`. First report, on 0.5.27, every repository from the day after its `through`
   through yesterday (UTC), whether or not it has a pending report: deliver a pending report as
   saved, and for the rest send a report for that range or hand it off as a backfill for the older
   sweep. Only then stamp the legacy `doneAt`. With one open, mark it done the
-  same way. With none open, record `supervisor state route --what miss-rate-report --to rollback`, then mark it
+  same way as in step 4. With none open, record `supervisor state route --what miss-rate-report --to rollback`, then mark it
   done. With several open, stop and repair that state first. An older sweep then sees a fresh report
   and waits.
 
