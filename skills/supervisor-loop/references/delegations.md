@@ -47,8 +47,8 @@ one candidate or none. If the tool blocks the loop, defer the prompt until after
 sweep at startup or after the current tick's flake dispatches during routing.
 
 Only the user can name a replacement. Follow the [handshake](#handshake) through step 3 with
-that session. Propose the lane and wait for confirmation. If the session declines, tell the
-user and leave the delegation unchanged.
+that session. Propose the existing lane and wait for confirmation of the full lane. If the
+session declines or proposes a different scope, tell the user and leave the delegation unchanged.
 
 After confirmation, update the existing delegation with `supervisor state set delegations --json`
 using the full current list. Set `session` to the name the user gave and `since` to the confirmation
