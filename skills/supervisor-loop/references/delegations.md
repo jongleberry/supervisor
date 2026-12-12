@@ -43,8 +43,9 @@ this machine. If a name is missing, check for a rename before treating the deleg
 Look for a `was <old name>` note or a session working in the same repository's checkout.
 
 Use the question tool to ask the user which session owns the area now, even if you find only
-one candidate or none. If the tool blocks the loop, defer the prompt until after the first
-sweep at startup or after the current tick's flake dispatches during routing.
+one candidate or none. At startup, ask only after the first sweep, recurring job registration
+and the first event wait launch (or fallback wake-up scheduling). During later ticks, defer
+blocking prompts until after the tick's flake dispatches.
 
 Only the user can name a replacement. Follow the [handshake](#handshake) through step 3 with
 that session. Propose the existing lane and wait for confirmation of the full lane. If the
