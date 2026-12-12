@@ -9,7 +9,7 @@ import type { LoopConfig } from '../config/types.js'
  * A status event carries no branch, so the loop checks the commit against the default branch
  * itself; a deployment is limited to `main` like `workflow_run`.
  */
-export function waitFilters(eventWait: LoopConfig['eventWait']): EventFilter[] {
+export function waitFilters(eventWait: LoopConfig['eventWait'], reviewer?: string): EventFilter[] {
   const filters: EventFilter[] = [
     { event: 'workflow_run', action: 'completed', conclusion: 'failure', branch: 'main' },
     { event: 'pull_request', action: 'closed' },
@@ -26,5 +26,17 @@ export function waitFilters(eventWait: LoopConfig['eventWait']): EventFilter[] {
       environment: deploymentEnvironments,
     })
   }
+  if (reviewer) {
+    filters.push({
+      event: 'pull_request_review',
+      action: 'submitted',
+      sender: reviewerLogin(reviewer),
+    })
+  }
   return filters
+}
+
+/** GitHub sends App logins with a [bot] suffix. Keep a bare human login distinct. */
+export function reviewerLogin(reviewer: string): string {
+  return reviewer.replace(/^bot:(.+)$/i, '$1[bot]')
 }
