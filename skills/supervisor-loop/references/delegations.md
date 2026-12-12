@@ -33,10 +33,25 @@ Run it only when the user asks for work to be routed to owner sessions.
    the time of the confirmation. In `source`, name both the user's instruction and the
    confirmation message.
 
+## Startup check
+
+A delegation's `session` is a name local to one machine. The user can rename a session, and the
+same area may have a different session name on another machine.
+
+At loop startup, compare every delegation's `session` with the harness's live session list on
+this machine. If a name is missing, check for a rename before treating the delegation as stale.
+Look for a `was <old name>` note or a session working in the same repository's checkout.
+
+Use the question tool to ask the user which session owns the area now, even if you find only
+one candidate or none. Only the user's answer can change the owner. Record the name the user
+gives as the delegation's new `session`. Use `supervisor state set delegations --json` with the
+full current list, changing only that field.
+
 ## Routing
 
-- **Check liveness.** Before every routed message, confirm that the session is still listed. Treat
-  the delegation as stale when the session is gone, or when the harness reports a new session
+- **Check liveness.** Before every routed message, confirm that the session is still listed. If the
+  name is missing, repeat the [startup check](#startup-check) for that area. Treat the delegation
+  as stale if the owner is gone or the harness reports a new session
   under a previously used name. When it is stale, send the work to an isolated worker as if there
   were no delegation. Report the stale delegation once, deduped through `escalations` with the key
   `delegation-stale:<area>:<session>`. Never hand the area to another session without the user's

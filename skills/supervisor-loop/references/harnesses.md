@@ -1,7 +1,18 @@
 # Harness adapters
 
-The skills name six capabilities, not tools (see
-[Capabilities](../SKILL.md#capabilities)). This page maps each capability to a tool, one table per
+The skills name capabilities, not tools. Use whatever the harness in `harness` provides for each;
+the last column is an example only.
+
+| Capability                 | Used for                                     | In Claude Code, for example       |
+| -------------------------- | -------------------------------------------- | --------------------------------- |
+| Recurring job              | The fallback sweep                           | `CronCreate`                      |
+| Self-paced wake-up         | Pacing when no event wait is healthy         | `ScheduleWakeup`                  |
+| Background command         | The event wait                               | A shell command in the background |
+| Isolated worker            | Every PR: a subagent in its own worktree     | `Agent` with worktree isolation   |
+| Message to another session | Delegations, merge watches, rejected reports | `SendMessage`                     |
+| Escalation to a person     | `escalationChannel`                          | A push notification               |
+
+This page maps each capability to a tool, one table per
 harness. The `harness` config key is a free-form string (see [config.md](config.md)); the
 supervisor does not validate it against a list. The harnesses written here are the ones
 [docs/graph.md](../../../docs/graph.md) names: Claude Code, Codex, Grok and Antigravity.
