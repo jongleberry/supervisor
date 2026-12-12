@@ -127,6 +127,10 @@
       }
     },
     "handledFailures": { "type": "object" },
+    "heldDependencyUpdates": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
     "intake": { "type": "array" },
     "scheduledPrompts": {
       "type": "object",
