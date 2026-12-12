@@ -25,6 +25,9 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
 4. **Mark ready.** Run `gh pr ready <N> --repo <owner>/<repo>` for a draft (the supervisor
    does this itself: `pr-shepherd` marks ready only clean drafts with auto mark-ready on). Do not
    apply any label here; Phase B selects open PRs by their supervisor provenance section.
+   **Stale change requests.** If `mergeAuthority.dismissStaleBotReviews` is nonempty, follow
+   [dismiss stale bot reviews](dismiss-stale-bot-reviews.md) before checking merge authority.
+   Never dismiss a person’s review or the trusted final reviewer’s review.
 5. **Check the merge authority (only with `--merge`).** Run every step of
    [supervisor-merge-check](../../supervisor-merge-check/SKILL.md#steps) for the current head, and again after new
    commits. A printed enqueue or requeue command counts as a merge. The policy check is
