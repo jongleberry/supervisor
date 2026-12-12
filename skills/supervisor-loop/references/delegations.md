@@ -33,14 +33,41 @@ Run it only when the user asks for work to be routed to owner sessions.
    the time of the confirmation. In `source`, name both the user's instruction and the
    confirmation message.
 
+## Startup check
+
+A delegation's `session` is a name local to one machine. The user can rename a session, and the
+same area may have a different session name on another machine.
+
+At loop startup, compare every delegation's `session` with the harness's live session list on
+this machine. If a name is missing, check for a rename before treating the delegation as stale.
+Look for a `was <old name>` note or a session working in the same repository's checkout.
+
+Use the question tool to ask the user which session owns the area now, even if you find only
+one candidate or none. At startup, ask only after the first sweep, recurring job registration
+and the first event wait launch (or fallback wake-up scheduling). During later ticks, defer
+blocking prompts until after the tick's flake dispatches.
+
+Only the user can name a replacement. Follow the [handshake](#handshake) through step 3 with
+that session. Propose the existing lane and wait for confirmation of the full lane. If the
+session declines or proposes a different scope, tell the user and leave the delegation unchanged.
+
+After confirmation, update the existing delegation with `supervisor state set delegations --json`
+using the full current list. Set `session` to the name the user gave and `since` to the confirmation
+time. In `source`, name both the user's answer and the session's confirmation message.
+
 ## Routing
 
-- **Check liveness.** Before every routed message, confirm that the session is still listed. Treat
-  the delegation as stale when the session is gone, or when the harness reports a new session
-  under a previously used name. When it is stale, send the work to an isolated worker as if there
+- **Check liveness.** Before every routed message, confirm that the session is still listed. If the
+  name is missing, repeat the [startup check](#startup-check) for that area unless the question
+  is already pending. Treat the delegation as stale if the owner is gone or the harness reports
+  a new session under a previously used name. When it is stale, send the work to an isolated worker as if there
   were no delegation. Report the stale delegation once, deduped through `escalations` with the key
   `delegation-stale:<area>:<session>`. Never hand the area to another session without the user's
   word.
+- **Keep flake fixes moving.** If the owner session is missing and the user has yet to name one,
+  dispatch an isolated worker to [fix the flake](failures.md#handling-a-failure) in the same tick
+  as if there were no delegation, subject to the usual sweep cap. Dispatch before asking a new
+  question. Leave any pending question open and the delegation unchanged until the user answers.
 - **Count it as a dispatch.** A message that hands work to an owner counts toward
   `sweepCap.dispatches`, the same as dispatching a worker. Work held back by the cap waits for the
   next sweep, as other dispatches do.
