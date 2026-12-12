@@ -4,7 +4,7 @@ The supervisor's own procedure for moving a PR it reviewed to ready and merging 
 `pr-shepherd`. `supervisor-sweep`, `supervisor-triage-prs`, and the `/shepherd` handler use it. It
 is not a general "mark any draft ready" tool: an agent working its own PR runs `pr-shepherd` itself.
 
-Inputs: a PR number, `--repo <owner>/<repo>` (pass it on every `gh` command), optional `--merge`
+Inputs: a PR number, `--repo <owner>/<repo>` (pass it on every `gh pr` command), optional `--merge`
 (only for a PR the [merge authority](../../supervisor-merge-check/SKILL.md) may cover), and optional
 `--steer-file <path>`. The [configuration](config.md) supplies the policy;
 stop and ask when it is missing.
@@ -127,9 +127,10 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
 
 7. **Confirm and report.** After every merge command, even if it fails, returns pending or
    leaves a shepherd running, read each affected PR from GitHub before reporting or promoting it.
-   Query `pullRequest(number: <N>) { isDraft state mergedAt mergeQueueEntry { id } }` via
-   `gh api graphql` in the target repository. Command success alone confirms neither a merge nor
-   a place in the queue.
+   Use `gh api graphql` without `--repo` (this command does not accept that flag). Pass the target
+   owner and repository name as variables to `repository(owner: $owner, name: $repo)` and query
+   `pullRequest(number: $number) { isDraft state mergedAt mergeQueueEntry { id } }` inside it.
+   Command success alone confirms neither a merge nor a place in the queue.
 
    - Only `MERGED` with a non-null `mergedAt` confirms a merge. Report `merged` and run the
      [promote step](../../supervisor-merge-check/SKILL.md#after-a-merge-or-a-close).
