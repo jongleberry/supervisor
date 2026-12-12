@@ -27,8 +27,8 @@ file on its first write, and checks every field a write adds or changes against 
 - `hookHarness` (`cursor`, one for every owner, and recently `seen` event ids; nothing records
   per-event progress)
 - `handledFailures` (default-branch run ids already diagnosed, and the fix PR or issue each got)
-- `heldDependencyUpdates` (the PR head or update target judged to need significant work, per
-  [dependency hold](../../supervisor-sweep/references/dependency-holds.md))
+  - `handledFailures.heldDependencyUpdates` (the PR head or update target judged to need significant work, per
+    [dependency hold](../../supervisor-sweep/references/dependency-holds.md))
 - `missRateReports` per `<owner>/<repo>` (the weekly miss-rate report cursor: `through` and any
   `pending` period; see
   [Feedback loops](default-branch-failures.md#feedback-loops))

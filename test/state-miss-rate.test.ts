@@ -82,13 +82,7 @@ describe('the weekly miss-rate report cursor', () => {
       properties: { lastPhaseRunAt: { properties: object } }
     }
     // Fields added after 0.5.26, which it never reads or writes.
-    const added = [
-      'missRateReports',
-      'addedPhaseRunAt',
-      'promotedThrough',
-      'promotedRecent',
-      'heldDependencyUpdates',
-    ]
+    const added = ['missRateReports', 'addedPhaseRunAt', 'promotedThrough', 'promotedRecent']
     expect(Object.keys(FIELDS).filter((name) => !added.includes(name))).toEqual(FIELDS_0_5_26)
     expect(Object.keys(schema.properties.lastPhaseRunAt.properties)).toEqual(PHASES_0_5_26)
   })

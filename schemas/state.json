@@ -126,10 +126,14 @@
         "seen": { "type": "array", "items": { "type": "string" } }
       }
     },
-    "handledFailures": { "type": "object" },
-    "heldDependencyUpdates": {
+    "handledFailures": {
       "type": "object",
-      "additionalProperties": { "type": "string", "minLength": 1 }
+      "properties": {
+        "heldDependencyUpdates": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        }
+      }
     },
     "intake": { "type": "array" },
     "scheduledPrompts": {

@@ -8,21 +8,29 @@ describe('supervisor state set, append, remove and show', () => {
 
   it('keeps independent dependency holds and rejects missing revisions and live snapshots', async () => {
     const loop = await makeLoop()
-    const field = 'heldDependencyUpdates'
+    const path = ['handledFailures', 'heldDependencyUpdates']
+    const run = { '123': 'issue-1' }
+    await loop.seed({ handledFailures: run })
     const pr = 'example-org/example.js#12'
     const job = 'example-org/example.js:npm:/:@scope/example'
     const hold = (key: string, revision: unknown) =>
-      loop.cli(['state', 'set', field, key, '--json', JSON.stringify(revision)])
+      loop.cli(['state', 'set', ...path, key, '--json', JSON.stringify(revision)])
 
     expect((await hold(pr, 'abc123')).code).toBe(0)
     expect((await hold(job, '2.0.0')).code).toBe(0)
     expect((await hold(job, '')).code).toBe(1)
     expect((await hold(pr, { head: 'abc123', ci: 'red' })).code).toBe(1)
-    expect((await loop.state())[field]).toEqual({ [pr]: 'abc123', [job]: '2.0.0' })
+    expect(JSON.parse((await loop.cli(['state', 'show', 'handledFailures'])).stdout)).toEqual({
+      ...run,
+      heldDependencyUpdates: { [pr]: 'abc123', [job]: '2.0.0' },
+    })
 
     expect((await hold(job, '2.1.0')).code).toBe(0)
-    expect((await loop.cli(['state', 'remove', field, pr])).code).toBe(0)
-    expect((await loop.state())[field]).toEqual({ [job]: '2.1.0' })
+    expect((await loop.cli(['state', 'remove', ...path, pr])).code).toBe(0)
+    expect((await loop.state()).handledFailures).toEqual({
+      ...run,
+      heldDependencyUpdates: { [job]: '2.1.0' },
+    })
   })
 
   it('sets nested paths, creating parents, and writes a private indented file', async () => {
