@@ -43,7 +43,9 @@ this machine. If a name is missing, check for a rename before treating the deleg
 Look for a `was <old name>` note or a session working in the same repository's checkout.
 
 Use the question tool to ask the user which session owns the area now, even if you find only
-one candidate or none. Only the user's answer can change the owner. Record the name the user
+one candidate or none. If the tool blocks the loop, defer the prompt until after the first
+sweep at startup or after the current tick's flake dispatches during routing.
+Only the user's answer can change the owner. Record the name the user
 gives as the delegation's new `session`. Use `supervisor state set delegations --json` with the
 full current list, changing only that field.
 
@@ -56,10 +58,10 @@ full current list, changing only that field.
   were no delegation. Report the stale delegation once, deduped through `escalations` with the key
   `delegation-stale:<area>:<session>`. Never hand the area to another session without the user's
   word.
-- **Keep flake fixes moving.** If the owner session is missing and the user's answer is pending,
+- **Keep flake fixes moving.** If the owner session is missing and the user has yet to name one,
   dispatch an isolated worker to [fix the flake](failures.md#handling-a-failure) in the same tick
-  as if there were no delegation, subject to the usual sweep cap. Leave the question open and
-  the delegation unchanged until the user answers.
+  as if there were no delegation, subject to the usual sweep cap. Dispatch before asking a new
+  question. Leave any pending question open and the delegation unchanged until the user answers.
 - **Count it as a dispatch.** A message that hands work to an owner counts toward
   `sweepCap.dispatches`, the same as dispatching a worker. Work held back by the cap waits for the
   next sweep, as other dispatches do.
