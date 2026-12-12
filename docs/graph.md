@@ -1,43 +1,12 @@
-# The graph
+# How Supervisor coordinates agents
 
-supervisor is an autonomous, self-improving graph of coding agents. Its goals are:
+Supervisor runs in a local session. It routes events to the agent that owns the work, dispatches unclaimed tasks and brings unresolved decisions to a person. Start in report mode to compare its recommendations with your decisions. Use the [guardrail measures](guardrails.md#the-numbers) to decide when to expand its authority.
 
-1. **Autonomous.** Work goes from an event to a merged PR with no prompt to a person, wherever the merge policy allows it.
-2. **Self-improving.** Friction an agent records becomes a rule, a skill change or an issue, so the same mistake costs less next time.
+## Responsibilities
 
-_Coding harnesses are the commodity. Business impact is what we build the harness around._
-
-## What we don't build
-
-- **A coding harness.** Claude Code, Codex, Grok and Antigravity are a commodity, and they improve on their own. We don't build or tune one. We build workflows around them, and switch between them as they change.
-- **A dispatcher or runtime.** There is no dispatcher program. Dispatch decisions follow the ratchet `usage-aware-dispatch` skill plus the supervisor's reserve rule (see [dispatch.md](dispatch.md)). Everything runs locally. Sessions, panes and workers belong to a terminal multiplexer for agents, today [herdr](https://herdr.dev). The supervisor is designed to drive it rather than replace it (that integration is not built yet), and it is just as replaceable: if a better one appears, we switch.
-
-- **A reviewer.** The final review before a merge belongs to a separate review agent, [code-reviewer](https://github.com/jonathanong/code-reviewer), in its own session.
-- **A hosted service or CI job.** The supervisor is a local session, and a merge needs an attended one.
-- **New merge policy.** The supervisor encodes the installation's merge rules. It does not widen them.
-
-A change that adds a custom dispatcher, or works around a harness bug instead of reporting it upstream, is out of scope by design.
-
-## What we do build
-
-- **A harness around business impact.** The path from a business need to a shipped change that works: deciding which work matters, getting it done well with whichever coding harness is best that month, and checking whether it moved the outcome.
-
-## Why
-
-- **People focus on business outcomes and customer satisfaction,** not on babysitting agents.
-- **Engineers focus on principles.** Their work is the rules that let agents build well-designed systems without supervision. So principled rules, with feedback loops that keep them true, are a key part of this system.
-- **Engineers architect principles, not features.** Engineers should not need to design each feature. They design the principles that let agents design features well.
-- **A prototype is most of the way to production.** In the ideal case, a product manager prototypes a working feature with an agent, and an engineer ships it to production with minimal changes.
-- **Speed never costs quality.** More autonomy must not mean more incidents, reverts or regressions. Autonomy widens one category at a time, and only on evidence.
-- **Knowledge outlives models and sessions.** Lessons live in rules, eval cases and static checks, not in one model's habits or one session's memory. A new model, harness or vendor starts with everything learned so far.
-- **A lesson learned once helps everywhere.** A mistake found in one repository becomes a principle every repository gets, public ones included, without private details.
-- **People are interrupted only for real decisions,** in batches, each with the evidence and a recommended answer. The same question is never asked twice.
-- **Work is visible on GitHub.** Anyone can read who is doing what, and why, from the forge, not only the person running the agents.
-- **Smaller models do most of the work.** Principles in skills and guardrails such as static checks ([no-mistakes](https://github.com/jonathanong/no-mistakes)) carry the knowledge, so smaller, cheaper models can do the bulk of the work well. The largest models are saved for hard reasoning, review and decisions. Eval cases show which tier a kind of work needs, and each rule that lets a smaller model pass moves more work down a tier.
-- **Capacity is spent deliberately.** Usage limits and CI minutes go where they matter most, and none sits idle while ready work waits.
-- **Every goal has a number.** The measures in [guardrails.md](guardrails.md#the-numbers) show whether the system is improving, rather than assuming it is.
-
-This page is the overview. Each part of the graph has its own page, linked below.
+- The host runs sessions and isolated workers. Supervisor chooses where to send work using the [dispatch rules](dispatch.md).
+- A separate reviewer evaluates the current PR head. Supervisor checks the [merge policy](merge-policy.md) before acting and records merges. It cannot widen its own permissions.
+- The [Ratchet Stack workflow guide](https://github.com/jongleberry/ratchet-stack/tree/main/docs) explains how workers choose models, verify outcomes and share lessons across sessions.
 
 ## Who does what
 
