@@ -45,9 +45,14 @@ Look for a `was <old name>` note or a session working in the same repository's c
 Use the question tool to ask the user which session owns the area now, even if you find only
 one candidate or none. If the tool blocks the loop, defer the prompt until after the first
 sweep at startup or after the current tick's flake dispatches during routing.
-Only the user's answer can change the owner. Record the name the user
-gives as the delegation's new `session`. Use `supervisor state set delegations --json` with the
-full current list, changing only that field.
+
+Only the user can name a replacement. Follow the [handshake](#handshake) through step 3 with
+that session. Propose the lane and wait for confirmation. If the session declines, tell the
+user and leave the delegation unchanged.
+
+After confirmation, update the existing delegation with `supervisor state set delegations --json`
+using the full current list. Set `session` to the name the user gave and `since` to the confirmation
+time. In `source`, name both the user's answer and the session's confirmation message.
 
 ## Routing
 
