@@ -49,17 +49,17 @@ full current list, changing only that field.
 
 ## Routing
 
-Apply this check before choosing a fallback in any workflow. In particular, when routing a
-[flake](failures.md#handling-a-failure), check for a rename and wait for the user's answer
-before concluding that no owner session is running and choosing another fixer.
-
 - **Check liveness.** Before every routed message, confirm that the session is still listed. If the
-  name is missing, repeat the [startup check](#startup-check) for that area. Treat the delegation
-  as stale if the owner is gone or the harness reports a new session
-  under a previously used name. When it is stale, send the work to an isolated worker as if there
+  name is missing, repeat the [startup check](#startup-check) for that area unless the question
+  is already pending. Treat the delegation as stale if the owner is gone or the harness reports
+  a new session under a previously used name. When it is stale, send the work to an isolated worker as if there
   were no delegation. Report the stale delegation once, deduped through `escalations` with the key
   `delegation-stale:<area>:<session>`. Never hand the area to another session without the user's
   word.
+- **Keep flake fixes moving.** If the owner session is missing and the user's answer is pending,
+  dispatch an isolated worker to [fix the flake](failures.md#handling-a-failure) in the same tick
+  as if there were no delegation, subject to the usual sweep cap. Leave the question open and
+  the delegation unchanged until the user answers.
 - **Count it as a dispatch.** A message that hands work to an owner counts toward
   `sweepCap.dispatches`, the same as dispatching a worker. Work held back by the cap waits for the
   next sweep, as other dispatches do.
