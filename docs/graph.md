@@ -6,7 +6,7 @@ Supervisor runs in a local session. It routes events to the agent that owns the 
 
 - The host runs sessions and isolated workers. Supervisor chooses where to send work using the [dispatch rules](dispatch.md).
 - A separate reviewer evaluates the current PR head. Supervisor checks the [merge policy](merge-policy.md) before acting and records merges. It cannot widen its own permissions.
-- The [Ratchet Stack workflow guide](https://github.com/jongleberry/ratchet-stack/tree/main/docs) explains how workers choose models, verify outcomes and share lessons across sessions.
+- For model selection, verification and shared learning across sessions, see “How Ratchet Stack works” in the [Ratchet Stack README](https://github.com/jongleberry/ratchet-stack).
 
 ## Who does what
 
