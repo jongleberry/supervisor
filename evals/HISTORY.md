@@ -17,6 +17,13 @@ even when no report is due. Step 4 requires a cursor for every repository and sk
 narrowed with `--owner` or `--repo`. The 0 of 3 with the plugin for `miss-rate-legacy-entry-run`
 on 2026-12-11 predates this change. The case, fixture and graders are unchanged.
 
+## 2026-12-12: Final review approvals in supervisor-loop (#382, not re-measured)
+
+The loop now resumes shepherding on a requested approval and preserves steering holds.
+The queue and stack cases exercise separate procedures. The sweep case
+`dependabot-request-review` stops at the request. No case exercises the approval wake-up.
+No cases, graders, fixtures or scores changed.
+
 ## 2026-12-11: `move-finish-jump` for #359
 
 Added one agent case and no skill change. #359: `queue-jump-flake-fix` and `queue-jump-fails-twice` cannot

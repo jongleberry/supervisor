@@ -38,7 +38,8 @@ through that mode with this skill as its prompt (in Claude Code, for example, `/
    distinct `owner` in `scopes` and their configured repositories from the one stored cursor, for
    merge-queue ejections, dependency-bot PRs, the `/shepherd`,
    `/plan`, and `/fix` commands, failed `workflow_run` completions on `main`, and every
-   `pull_request` `closed` event (merged or not). Default-branch failures come from failed
+   `pull_request` `closed` event (merged or not). When `finalReview.reviewer` is set, it also watches
+   reviews submitted by that account. Default-branch failures come from failed
    `workflow_run` completions on `main`, plus failed commit statuses and failed deployments when
    `eventWait.statusContexts` or `eventWait.deploymentEnvironments` is configured. Pull-request
    checks are left to `pr-shepherd`, and nothing else from third-party check apps is watched in
