@@ -70,6 +70,8 @@ export interface SupervisorConfig {
     requiredAlwaysHuman?: Array<{ name: string; samples: string[] }>
     /** Rule `purpose` strings that report "would have merged" instead of enforcing. */
     shadowRules?: string[]
+    /** GitHub Apps whose stale change requests ready-and-merge may dismiss. */
+    dismissStaleBotReviews?: string[]
     /**
      * Per-repository carve-outs for built-in always-human content rules (`lock or isolation level`,
      * `irreversible delete`): hits of the rule on files matching a glob do not block. Path rules,

@@ -71,6 +71,7 @@ describe('supervisor wait', () => {
       'pull_request',
       'status',
       'deployment_status',
+      'pull_request_review',
       'pull_request',
       'pull_request',
       '/shepherd',
@@ -95,8 +96,8 @@ describe('supervisor wait', () => {
       branch: 'main',
       environment: ['staging', 'production'],
     })
-    expect(filters[4]).toMatchObject({ event: 'pull_request', action: 'dequeued' })
-    expect(filters[5]).toEqual({
+    expect(filters[5]).toMatchObject({ event: 'pull_request', action: 'dequeued' })
+    expect(filters[6]).toEqual({
       event: 'pull_request',
       action: ['opened', 'reopened'],
       sender: 'dependabot[bot]',
