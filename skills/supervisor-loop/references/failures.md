@@ -263,11 +263,12 @@ no commit broke `main`. Both the wait and the sweep surface these runs and route
   summary.
 - **Handling.** On both events and sweeps, check
   [dependency holds](../../supervisor-sweep/references/dependency-holds.md) before dispatch or
-  escalation. Stop on a matching hold. Otherwise skip duplicate work only if an open PR or issue
-  covers the same repository, ecosystem, directory and dependency **and** the current target
-  version (or the update run's head SHA when no target is available). If any part differs or
-  cannot be verified, assess the current revision and hold it if it needs significant work,
-  including a required manifest override.
+  escalation. Stop on a matching hold. Otherwise assess the current revision even when an open
+  PR or issue covers it. If it needs significant work, including a required manifest override,
+  hold it, report `held: needs significant work` once and stop.
+  For a mechanical repair, skip duplicate work only if an open PR or issue covers the same
+  repository, ecosystem, directory, dependency and current target version (or the update run's
+  head SHA when no target is available).
   In `enforce` mode, dispatch an implementation-tier worker in an isolated worktree
   to open a fix PR only for a small mechanical fix such as a compatible parent bump (up to
   the sweep's remaining `sweepCap.dispatches` budget). For a failure rooted in a dependency, change
