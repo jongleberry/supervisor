@@ -9,6 +9,12 @@ scores are in [EVALS.md](EVALS.md).
 The `supervisor-loop` preflight now checks configured bots’ stale change requests before
 starting shepherd, including on watched PRs. No cases or graders changed. No evals ran.
 
+## 2026-12-12: Confirm merges on GitHub (#383)
+
+No run. `supervisor-loop` now checks PR state, merge time and queue membership after each merge
+attempt. Only a confirmed merge permits promotion. Queue and stack procedures moved from
+`ready-and-merge.md` to `queue-and-stacks.md`. Cases, fixtures, graders and scores are unchanged.
+
 ## 2026-12-11: `move-finish-jump` for #359
 
 Added one agent case and no skill change. #359: `queue-jump-flake-fix` and `queue-jump-fails-twice` cannot

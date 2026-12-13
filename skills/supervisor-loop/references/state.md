@@ -37,4 +37,4 @@ file on its first write, and checks every field a write adds or changes against 
   `pendingUpdateChecks` (repositories awaiting a dependency update check)
 - `mergeRecords` (see [one merge chain](../../supervisor-merge-check/SKILL.md#one-merge-chain))
 - `pendingMoves` (a merge queue move between its dequeue and its confirmed re-enqueue, per
-  `<owner>/<repo>#<N>`; see [Merge queue order](ready-and-merge.md#merge-queue-order))
+  `<owner>/<repo>#<N>`; see [Merge queue order](queue-and-stacks.md#merge-queue-order))
