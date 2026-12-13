@@ -8,11 +8,9 @@ description: Use when asked to start, resume, or stop the supervisor, or to run 
 Read applicable `AGENTS.md` in each repository the supervisor acts on; a repository's own policy
 overrides these defaults there.
 
-Starts the supervisor: a facilitator and unblocker, not a doer of owned work. It picks up what no one
-owns and makes sure agents are unblocked. It is a long-lived session that reacts to repository events from one
-`hook-harness` wait over every owner and runs the `supervisor-sweep` skill on a fallback schedule and on
-demand. It runs from a parent directory (for example `~`), not inside one repository, and covers
-every repository its configuration selects, across every configured owner.
+Run the standing loop from a parent directory (for example `~`) across all configured owners and repositories.
+Unblock agents and pick up unowned work. Use one `hook-harness` wait for all owners and run
+`supervisor-sweep` on a fallback schedule and on demand.
 
 Requires `@jongleberry/supervisor` 0.5.28 or newer (`pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
 
@@ -21,8 +19,7 @@ Requires `@jongleberry/supervisor` 0.5.28 or newer (`pnpm add -g @jongleberry/su
 Local settings live in one JSON file: the path in `SUPERVISOR_CONFIG`, otherwise `.supervisor.json`
 in the launch directory. [references/config.md](references/config.md) documents every key. Read it
 first; stop and ask when the file or a required key is missing or malformed, and never guess.
-`supervisor-sweep` uses the same file. The file holds only local values; these skills own the
-procedure.
+`supervisor-sweep` uses the same file. The file holds local values. Skills define procedures.
 
 - **Scopes:** each entry of `scopes` is one owner (`org` or `user`), its repositories, its checkout
   root, and its mode. Every step below runs per scope. A scope in `report` mode is triaged and
@@ -30,8 +27,7 @@ procedure.
   [report mode](../supervisor-sweep/SKILL.md#rules-for-every-phase)). When moving a scope from
   `report` to `enforce`, follow [staged rollout](references/rollout.md) one scope at a time.
 - **Model tiers:** the mechanical tier lists, classifies, and harvests comments, one subagent per
-  owner rather than per repository; the implementation
-  tier fixes, judges changelogs and migrations, and verifies; the review tier is a second opinion on
+  owner. The implementation tier fixes, judges changelogs and migrations, and verifies. The review tier gives a second opinion on
   work it did not write and answers specific review questions; code-reviewer does the general final
   review (see [Who reviews](../supervisor-sweep/SKILL.md#rules-for-every-phase)). Use them for the work the supervisor itself picks up. The supervisor session itself only
   facilitates and decides.
@@ -45,6 +41,10 @@ procedure.
   `delegations` (for example a class of flaky test routed to a named agent session), changed only on
   the user's word. Sessions come and go, so never hardcode one.
   See [delegations](references/delegations.md) for areas, the handshake and routing.
+- **Lessons:** Keep standing merge and review decisions in supervisor policy or config.
+  File issues where the procedure is maintained. Only supervisor procedure gaps belong
+  in `jongleberry/supervisor`. Record host-specific routing as a delegation in `state.json` only on the user's word.
+  Keep transient conditions such as quota outages in the sweep summary only. Use harness memory only for other lessons.
 
 ## Capabilities
 

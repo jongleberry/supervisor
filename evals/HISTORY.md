@@ -10,6 +10,13 @@ Changed Phase A in `supervisor-sweep` and failed update job handling in `supervi
 Neither skill was re-measured. No cases, fixtures or graders changed. The earlier Dependabot
 results cover merge and review decisions, leaving hold and reassessment behavior unmeasured.
 
+## 2026-12-12 — Where supervisor-loop records lessons (#386, not re-measured)
+
+No run. The loop now directs standing decisions to policy or config, procedure gaps to the
+repository that owns them, host-specific routing to delegations, and transient conditions to
+the sweep summary. Harness memory is reserved for other lessons. The introduction and model
+tier guidance were shortened. All recorded `supervisor-loop` results predate this wording.
+
 ## 2026-12-12: Stale bot reviews (#385)
 
 The `supervisor-loop` preflight now checks configured bots’ stale change requests before
@@ -20,6 +27,13 @@ starting shepherd, including on watched PRs. No cases or graders changed. No eva
 No run. `supervisor-loop` now checks PR state, merge time and queue membership after each merge
 attempt. Only a confirmed merge permits promotion. Queue and stack procedures moved from
 `ready-and-merge.md` to `queue-and-stacks.md`. Cases, fixtures, graders and scores are unchanged.
+
+## 2026-12-12 — Legacy miss-rate cleanup (#375, not re-measured)
+
+No run. The sweep now checks for an open legacy entry after processing every repository,
+even when no report is due. Step 4 requires a cursor for every repository and skips passes
+narrowed with `--owner` or `--repo`. The 0 of 3 with the plugin for `miss-rate-legacy-entry-run`
+on 2026-12-11 predates this change. The case, fixture and graders are unchanged.
 
 ## 2026-12-12: Final review approvals in supervisor-loop (#382, not re-measured)
 
