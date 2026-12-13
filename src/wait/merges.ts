@@ -5,20 +5,19 @@ import { checkLateReview } from '../state/late-review.js'
 import { arrayField, loadState, saveState, timestamp, withStateLock } from '../state/store.js'
 import type { WaitContext } from './context.js'
 import { compact, isDependencyBot, isMerge, refOf } from './events.js'
+import { MARKER, requestedApproval } from './final-review.js'
 import { enrichment, markStale } from './stale.js'
 import { updateWatches } from './watches.js'
 
 /** How many clean merges state keeps until a wait reports them. */
 const QUIET_KEEP = 100
 const TRACKING = ['routed', 'delegations', 'escalations', 'intake']
-/** Prefix of the `escalations` keys that record a final-review request for one head. */
-const MARKER = 'final-review:'
 const DEFAULT_BOT = 'dependabot'
 
 export interface Sweep {
   /** One compact line per event that needs action. */
   lines: JsonObject[]
-  /** The same events as received, plus the live-state fields of a dequeue, for crash recovery. */
+  /** The same events as received, plus loop routing and live state, for crash recovery. */
   raw: JsonObject[]
   triggers: JsonObject[]
 }
@@ -119,6 +118,12 @@ export async function sweep(events: Json[], ctx: WaitContext): Promise<Sweep> {
     }
     if (!isMerge(event)) {
       const marked = await markStale(ctx, event, compact(event))
+      if (event.event === 'pull_request_review') {
+        if (!requestedApproval(event, marked, before, ctx.loaded.config.finalReview.reviewer)) {
+          continue
+        }
+        marked.resume = 'pr-shepherd'
+      }
       lines.push(marked)
       raw.push({ ...event, ...enrichment(marked) })
       continue

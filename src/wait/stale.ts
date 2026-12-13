@@ -29,9 +29,9 @@ async function readLive(ctx: WaitContext, ref: string): Promise<JsonObject | und
   }
 }
 
-const ENRICHED = ['stale', 'prState', 'prHeadSha', 'liveError']
+const ENRICHED = ['stale', 'prState', 'prHeadSha', 'liveError', 'resume']
 
-/** The fields `markStale` added to a line, so the saved event can carry them for crash recovery. */
+/** Fields added to a line, so the saved event can carry them for crash recovery. */
 export function enrichment(line: JsonObject): JsonObject {
   return Object.fromEntries(
     ENRICHED.filter((key) => line[key] !== undefined).map((key) => [key, line[key]!]),
