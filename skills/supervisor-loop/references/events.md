@@ -68,7 +68,10 @@ Never trust `authorAssociation`: it is wrong for private organization members.
 
 - **`pull_request_review` `submitted` with `resume: "pr-shepherd"`** means the trusted reviewer
   approved a head with a matching final-review request. For `repo` and `prs[0]`, check that the PR
-  is still open at `headSha`. Ignore a closed PR or a changed head. In enforce mode, resume
+  is still open at `headSha`. Ignore a closed PR or a changed head. Approval never clears a
+  `steered-hold`. Check the steering on the PR. If the requested fix is still pending or the held
+  head is unchanged, run `pr-shepherd` without `--merge` and leave the fresh review to a later
+  sweep (see [step 6](ready-and-merge.md)). Otherwise, in enforce mode, resume
   [ready and merge](ready-and-merge.md) with `--merge` at step 2. Run `pr-shepherd` first, then
   repeat the merge authority checks for that head. Never jump directly to `merge-record`.
   A review without `resume` triggers no merge work. Handle any slash command separately.

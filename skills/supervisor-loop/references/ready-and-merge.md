@@ -79,7 +79,8 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
        rule instead. The label add and the session message are mutations: `--dry-run` reports them
        ("would add `<label>`") and runs neither.
      - Either way leave the PR ready and report `awaiting-final-review`. An approval resumes at
-       step 2 via the [wait result](events.md#per-event). A later sweep also reruns the check.
+       step 2 via the [wait result](events.md#per-event), subject to the steering hold in step 6.
+       A later sweep also reruns the check.
    - When `finalReview.status` is configured, run it too: exit 0 means the newest final review
      approved the current head. Any other exit code means do not merge.
    - When the policy check's next step is `shepherd`, the policy allows the merge but
