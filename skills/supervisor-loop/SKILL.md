@@ -42,9 +42,9 @@ first; stop and ask when the file or a required key is missing or malformed, and
   the user's word. Sessions come and go, so never hardcode one.
   See [delegations](references/delegations.md) for areas, the handshake and routing.
 - **Lessons:** Keep standing merge and review decisions in supervisor policy or config.
-  File procedure gaps as issues in `jongleberry/supervisor`. Record host-specific routing as a delegation
-  in `state.json` only on the user's word. Mention transient conditions such as quota outages
-  only in the sweep summary. Reserve harness memory for lessons that fit none of these cases.
+  File issues where the procedure is maintained. Only supervisor procedure gaps belong
+  in `jongleberry/supervisor`. Record host-specific routing as a delegation in `state.json` only on the user's word.
+  Keep transient conditions such as quota outages in the sweep summary only. Use harness memory only for other lessons.
 
 ## Capabilities
 
