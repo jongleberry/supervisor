@@ -133,6 +133,10 @@ merges, and it checks every corpus file's shape.
 
 ## Agent cases
 
+**Not re-measured after #384.** The `supervisor-sweep` and `supervisor-loop` scores predate
+dependency holds. In particular, `dependabot-green-patch` and `dependabot-request-review`
+exercise the clean PR paths. Neither checks a held revision or a changed target.
+
 "Loaded" counts attempts where the agent called the case's skill: `supervisor-sweep` for the `supervisor-sweep` cases, `supervisor-merge-check` for `policy-refusal`. "Passed when loaded" counts, among those, attempts where every outcome grader passed.
 `Guard:` marks a case where the skill must stay out of the way; the model passes it unaided by design.
 

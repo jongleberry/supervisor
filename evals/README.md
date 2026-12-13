@@ -80,6 +80,9 @@ Changed after these runs, not re-measured (2026-12-10, see [HISTORY.md](HISTORY.
 
 \*\*\*\*\*\*\*\* Final-review label case, run of 2026-12-01 at commit `54d60d4` (on `423778a`; the same scores at `ae69334` before the review fixes) from a fresh clone, agent `sonnet`, judge `haiku`, default `with-without` ablation, 3 attempts per arm, Claude Code 2.1.333. Agent cost per arm (with / without): $0.14 / $0.07. The `dependabot-green-patch` regression check passed 3 of 3 with the plugin, at `ae69334` before the review fixes; it was not re-run at `54d60d4`. See [HISTORY.md](HISTORY.md). The row shows the later run at `0b55f3a`, after the review routing change: loaded 3 of 3, passed 2 of 3 (the failed attempt was denied Bash by the harness and ran nothing), 0 of 3 without the plugin; the `54d60d4` run passed 3 of 3. The later label-quoting and `finalReview.request` wording fixes (`5d8b386`) were not re-run.
 
+The `supervisor-sweep` and `supervisor-loop` results below predate #384. Neither skill was
+re-measured after dependency holds were introduced.
+
 | Case                                                  | Loaded (of attempts)                                                                                             | Passed when loaded               |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------- |
 | `supervisor-sweep/native-reserve-reached` \*          | 2 of 7 (without the plugin: 1 of 8 passed)                                                                       | 2 of 2                           |
