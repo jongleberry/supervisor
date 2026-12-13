@@ -4,6 +4,13 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-12 — Legacy miss-rate cleanup (#375, not re-measured)
+
+No run. The sweep now checks for an open legacy entry after processing every repository,
+even when no report is due. Step 4 requires a cursor for every repository and skips passes
+narrowed with `--owner` or `--repo`. The 0 of 3 with the plugin for `miss-rate-legacy-entry-run`
+on 2026-12-11 predates this change. The case, fixture and graders are unchanged.
+
 ## 2026-12-11: `move-finish-jump` for #359
 
 Added one agent case and no skill change. #359: `queue-jump-flake-fix` and `queue-jump-fails-twice` cannot
