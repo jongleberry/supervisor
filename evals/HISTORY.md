@@ -4,6 +4,13 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-12 — Where supervisor-loop records lessons (#386, not re-measured)
+
+No run. The loop now directs standing decisions to policy or config, procedure gaps to the
+repository that owns them, host-specific routing to delegations, and transient conditions to
+the sweep summary. Harness memory is reserved for other lessons. The introduction and model
+tier guidance were shortened. All recorded `supervisor-loop` results predate this wording.
+
 ## 2026-12-12: Confirm merges on GitHub (#383)
 
 No run. `supervisor-loop` now checks PR state, merge time and queue membership after each merge

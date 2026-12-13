@@ -136,6 +136,8 @@ merges, and it checks every corpus file's shape.
 
 ## Agent cases
 
+The `supervisor-loop` rows below were not re-measured after #386 changed the introduction, model tier wording and guidance on where to record lessons. See [HISTORY.md](HISTORY.md) for the 2026-12-12 change.
+
 "Loaded" counts attempts where the agent called the case's skill: `supervisor-sweep` for the `supervisor-sweep` cases, `supervisor-merge-check` for `policy-refusal`. "Passed when loaded" counts, among those, attempts where every outcome grader passed.
 `Guard:` marks a case where the skill must stay out of the way; the model passes it unaided by design.
 
