@@ -1,5 +1,8 @@
 # Evals
 
+**Unmeasured (#385).** The results below predate the `supervisor-loop` change to check stale
+bot reviews before starting shepherd. They do not measure dismissal on watched or unwatched PRs.
+
 **Does the supervisor merge only what it may, and does an agent with the `supervisor` plugin follow each skill's guidance?**
 
 No evals ran for #383. The queue and stack results predate the move to `queue-and-stacks.md`

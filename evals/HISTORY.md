@@ -11,6 +11,11 @@ repository that owns them, host-specific routing to delegations, and transient c
 the sweep summary. Harness memory is reserved for other lessons. The introduction and model
 tier guidance were shortened. All recorded `supervisor-loop` results predate this wording.
 
+## 2026-12-12: Stale bot reviews (#385)
+
+The `supervisor-loop` preflight now checks configured bots’ stale change requests before
+starting shepherd, including on watched PRs. No cases or graders changed. No evals ran.
+
 ## 2026-12-12: Confirm merges on GitHub (#383)
 
 No run. `supervisor-loop` now checks PR state, merge time and queue membership after each merge

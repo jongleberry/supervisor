@@ -17,7 +17,11 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    tool, never shell interpolation, and read it back in full.
 2. **Preflight.** Before every mutation below, run `supervisor stop --status` and go no further on
    any exit but 0 (see the [stop switch](stop-switch.md); a loop-only stop does not block merges), then re-read `headRefOid`; if it moved,
-   return for re-review. Run `pr-shepherd`; exit 17 (`WATCHED`) means another live `pr-shepherd`
+   return for re-review.
+   Before starting shepherd, if `mergeAuthority.dismissStaleBotReviews` is nonempty, follow
+   [dismiss stale bot reviews](dismiss-stale-bot-reviews.md) even when another shepherd watches
+   the PR. Never dismiss a person’s review or the trusted final reviewer’s review.
+   Run `pr-shepherd`; exit 17 (`WATCHED`) means another live `pr-shepherd`
    already watches the PR, so leave it.
 3. **Steer (optional).** Post the reviewed steering file as an ordinary comment with
    `gh pr comment <N> --repo <owner>/<repo> --body-file <path>`, a file written and checked per the

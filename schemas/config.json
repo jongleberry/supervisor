@@ -134,6 +134,12 @@
             "minLength": 1
           }
         },
+        "dismissStaleBotReviews": {
+          "description": "GitHub Apps whose stale change requests may be dismissed after every finding is resolved or answered. Excludes the trusted reviewer. Empty by default.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^bot:[a-z0-9][a-z0-9_-]*$" }
+        },
         "shadowRules": {
           "type": "array",
           "uniqueItems": true,
