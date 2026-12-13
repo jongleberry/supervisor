@@ -21,6 +21,10 @@ implicit layering), though `mergeAuthority.requiredAlwaysHuman` still applies wh
 `--supervisor-policy` or `--repo-dir` is given; explicit CLI flags always win. The file is
 private: never commit it, or the policy it names, to a public repository.
 
+`mergeAuthority.dismissStaleBotReviews` defaults to `[]`. List only exact `bot:<app slug>` accounts
+(for example `["bot:coderabbitai"]`). [Ready and merge](ready-and-merge.md) checks the author,
+head and findings before dismissal. The trusted final reviewer is always excluded.
+
 ## Scopes
 
 `scopes` is a list. Each entry is one GitHub owner and the repositories under it. Every phase of

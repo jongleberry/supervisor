@@ -1,5 +1,8 @@
 # Eval cases
 
+**Unmeasured (#385).** The results below predate the `supervisor-loop` change to check stale
+bot reviews before starting shepherd. They do not measure dismissal on watched or unwatched PRs.
+
 What each case checks and where its current result lives. The summary for people is in
 [README.md](README.md); every run and suite change is logged in [HISTORY.md](HISTORY.md).
 

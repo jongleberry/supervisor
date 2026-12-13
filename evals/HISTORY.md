@@ -4,6 +4,11 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-12: Stale bot reviews (#385)
+
+The `supervisor-loop` preflight now checks configured bots’ stale change requests before
+starting shepherd, including on watched PRs. No cases or graders changed. No evals ran.
+
 ## 2026-12-12: Confirm merges on GitHub (#383)
 
 No run. `supervisor-loop` now checks PR state, merge time and queue membership after each merge
