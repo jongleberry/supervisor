@@ -267,8 +267,8 @@ no commit broke `main`. Both the wait and the sweep surface these runs and route
   PR or issue covers it. If it needs significant work, including a required manifest override,
   hold it, report `held: needs significant work` once and stop.
   For a mechanical repair, skip duplicate work only if an open PR or issue covers the same
-  repository, ecosystem, directory, dependency and current target version (or the update run's
-  head SHA when no target is available).
+  repository, ecosystem, directory, dependency and current target version (when no target is
+  available, match on the first four alone).
   In `enforce` mode, dispatch an implementation-tier worker in an isolated worktree
   to open a fix PR only for a small mechanical fix such as a compatible parent bump (up to
   the sweep's remaining `sweepCap.dispatches` budget). For a failure rooted in a dependency, change
