@@ -125,8 +125,9 @@ Each applies even when the check says merge.
   as test-only or docs-only changes no production code, CI workflow, build, dependency or
   configuration. Agent instructions and skills are not documentation.
 - **Dependency major bump.** It merges only when it needs no migration or a small mechanical one,
-  and tests that ran in CI exercise the affected call sites. Escalate a significant migration, a
-  missing test, or a changelog breaking change CI cannot catch (a changed default, a runtime or
+  and tests that ran in CI exercise the affected call sites. For a significant migration, follow
+  [dependency holds](../supervisor-sweep/references/dependency-holds.md) and stop.
+  For other bumps, escalate a missing test or a breaking change CI cannot catch (a changed default, a runtime or
   engine requirement, a config or data format, deploy-time behavior). See sweep
   [Phase A](../supervisor-sweep/SKILL.md#phase-a---dependency-bot-prs).
 - **Flake trade-off.** A fix that adds a retry, widens a timeout, skips a test or serialises a suite

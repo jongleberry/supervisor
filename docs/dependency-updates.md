@@ -1,15 +1,15 @@
 # Dependency updates
 
-Dependency-bot PRs are the most routine work the supervisor merges. It triages them by update size and CI state, and repairs the ones that fail.
+The supervisor triages dependency-bot PRs by update size and CI state. It sends only small mechanical repairs to a fixer.
 
 [Back to the graph](graph.md)
 
-| Update                                 | Action                                                                                                       |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Patch or minor, green                  | Merge, as the [merge policy](merge-policy.md) allows                                                         |
-| Patch or minor, failing or conflicting | A fixer repairs it, then it merges as usual. A person is asked only when the fix takes it outside the policy |
-| Major                                  | Assess first, as below                                                                                       |
-| A lockfile-dedupe PR                   | Handled first in its repository                                                                              |
+| Update                                 | Action                                                                                  |
+| -------------------------------------- | --------------------------------------------------------------------------------------- |
+| Patch or minor, green                  | Merge, as the [merge policy](merge-policy.md) allows                                    |
+| Patch or minor, failing or conflicting | Hold significant work. A fixer handles small mechanical repairs under the merge policy. |
+| Major                                  | Assess first, as below. Hold significant migrations.                                    |
+| A lockfile-dedupe PR                   | Handled first in its repository                                                         |
 
 ## Major updates
 
@@ -19,9 +19,9 @@ A worker reads the release notes, changelog and migration guide, finds the affec
 - `small-migration`: mechanical edits with no runtime behaviour change
 - `significant-migration`
 
-With no migration or a small one, and the affected code covered by CI tests, the update merges as usual. A significant migration, or affected code without test coverage, goes to a person with the evidence.
+For a significant migration, follow [dependency holds](../skills/supervisor-sweep/references/dependency-holds.md). The supervisor reports `held: needs significant work` once per sweep and skips repair, escalation and merge until the PR head changes.
 
-When a bump needs code changes (a migration, new enum cases, a renamed type), the supervisor does not ask whether to upgrade. A fixer pushes the change to the bot's branch, and a person is asked only to approve a merge the policy does not cover.
+For other major updates, the supervisor takes missing test coverage or a breaking change CI cannot catch to a person with the evidence. Otherwise, a fixer pushes any small mechanical edits, such as a type rename, to the bot's branch. The usual merge policy applies.
 
 ## Repairing a bot's PR
 
