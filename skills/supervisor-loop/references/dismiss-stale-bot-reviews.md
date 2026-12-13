@@ -1,6 +1,6 @@
 # Dismiss stale bot reviews
 
-Run during [ready and merge](ready-and-merge.md) step 4, including for an already ready PR.
+Run during [ready and merge](ready-and-merge.md) step 2, including for an already ready PR.
 An absent or empty `mergeAuthority.dismissStaleBotReviews` grants no permission. In report mode
 or with `--dry-run`, only report what would be dismissed.
 
@@ -21,9 +21,9 @@ or with `--dry-run`, only report what would be dismissed.
    acknowledgement, outdated thread or unanswered follow-up does not count. Leave the review
    alone if any finding remains open without an answer, no findings can be identified, a read
    is incomplete or the evidence is ambiguous.
-4. Recheck the review and evidence, then repeat the stop and head checks in step 2 immediately before
-   each dismissal. Stop on a nonzero stop status or a changed head. Use only the verified numeric review ID and include
-   the checked SHA in the message.
+4. Recheck the review and evidence, then run `supervisor stop --status` and re-read `headRefOid`
+   immediately before each dismissal. Stop on a nonzero exit or a changed head. Use only the
+   verified numeric review ID and include the checked SHA in the message.
 
    ```bash
    gh api --method PUT repos/<owner>/<repo>/pulls/<N>/reviews/<id>/dismissals -f message="All findings resolved or answered at <sha>."
