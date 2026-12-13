@@ -4,6 +4,12 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-12: Confirm merges on GitHub (#383)
+
+No run. `supervisor-loop` now checks PR state, merge time and queue membership after each merge
+attempt. Only a confirmed merge permits promotion. Queue and stack procedures moved from
+`ready-and-merge.md` to `queue-and-stacks.md`. Cases, fixtures, graders and scores are unchanged.
+
 ## 2026-12-12 — Legacy miss-rate cleanup (#375, not re-measured)
 
 No run. The sweep now checks for an open legacy entry after processing every repository,
