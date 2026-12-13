@@ -126,7 +126,15 @@
         "seen": { "type": "array", "items": { "type": "string" } }
       }
     },
-    "handledFailures": { "type": "object" },
+    "handledFailures": {
+      "type": "object",
+      "properties": {
+        "heldDependencyUpdates": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "intake": { "type": "array" },
     "scheduledPrompts": {
       "type": "object",

@@ -257,13 +257,20 @@ no commit broke `main`. Both the wait and the sweep surface these runs and route
   could not be made: a parent that pins the vulnerable range, a peer conflict, an unreachable
   registry, or a version that does not exist. Note whether it is a security update (the run or its
   advisory names a vulnerability) or a version update.
-- **Dedupe.** On the repository and the dependency, never the run: two failed runs for one
-  dependency give one item. Skip it while an open PR or issue already names that dependency and
-  repository.
+- **Dedupe.** Group retries of the same update by repository, ecosystem, directory and dependency.
+  Use the latest target, so an old failure cannot replace a newer hold.
 - **Ranking.** A security update ranks above a version update, in the dispatch order and in the
   summary.
-- **Handling.** In `enforce` mode, dispatch an implementation-tier worker in an isolated worktree
-  to open a fix PR: bump the parent, or add a pnpm `overrides` entry for the vulnerable range (up to
+- **Handling.** On both events and sweeps, check
+  [dependency holds](../../supervisor-sweep/references/dependency-holds.md) before dispatch or
+  escalation. Stop on a matching hold. Otherwise assess the current revision even when an open
+  PR or issue covers it. If it needs significant work, including a required manifest override,
+  hold it, report `held: needs significant work` once and stop.
+  For a mechanical repair, skip duplicate work only if an open PR or issue covers the same
+  repository, ecosystem, directory, dependency and current target version (when no target is
+  available, match on the first four alone).
+  In `enforce` mode, dispatch an implementation-tier worker in an isolated worktree
+  to open a fix PR only for a small mechanical fix such as a compatible parent bump (up to
   the sweep's remaining `sweepCap.dispatches` budget). For a failure rooted in a dependency, change
   only that dependency, its lockfiles and its tests. In `report` mode, report the dependency, the
   reason, and the run ids, and dispatch nothing.

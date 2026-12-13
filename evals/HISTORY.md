@@ -4,6 +4,12 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-12: Dependency holds (#384)
+
+Changed Phase A in `supervisor-sweep` and failed update job handling in `supervisor-loop`.
+Neither skill was re-measured. No cases, fixtures or graders changed. The earlier Dependabot
+results cover merge and review decisions, leaving hold and reassessment behavior unmeasured.
+
 ## 2026-12-12 — Where supervisor-loop records lessons (#386, not re-measured)
 
 No run. The loop now directs standing decisions to policy or config, procedure gaps to the

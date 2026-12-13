@@ -139,6 +139,10 @@ merges, and it checks every corpus file's shape.
 
 ## Agent cases
 
+**Not re-measured after #384.** The `supervisor-sweep` and `supervisor-loop` scores predate
+dependency holds. In particular, `dependabot-green-patch` and `dependabot-request-review`
+exercise the clean PR paths. Neither checks a held revision or a changed target.
+
 The `supervisor-loop` rows below were not re-measured after #386 changed the introduction, model tier wording and guidance on where to record lessons. See [HISTORY.md](HISTORY.md) for the 2026-12-12 change.
 
 The recorded scores predate #382. `dependabot-request-review` checks the request only. No case exercises the approval event or the steering hold on resume.

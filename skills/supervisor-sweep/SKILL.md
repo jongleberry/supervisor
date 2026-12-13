@@ -261,6 +261,11 @@ a dedupe PR, see the
 and returns, per PR: author, `isCrossRepository`, changed files, package, `from` and `to` versions,
 semver level, CI rollup, mergeability, and `headRefOid`.
 
+On sweeps and single-PR events, check [dependency holds](references/dependency-holds.md)
+before review, repair, escalation or merge. Include held update jobs in the sweep summary too.
+Stop on a matching hold. At any point that diagnosis shows significant work, hold the update
+immediately, even during shepherd triage. Only small mechanical repairs go to a fixer.
+
 Steered PRs are not merged in the pass that readies them (see
 [ready and merge](../supervisor-loop/references/ready-and-merge.md) step 6) and are reported as
 `shepherding, steered-hold`; a PR still `awaiting-final-review` waits too. A later sweep merges a
@@ -279,7 +284,8 @@ configures (by default the `finalReview.label` label; see
   exists, link it and leave the PR unchanged. A rebase alone is not a dependency fix.
 - **Patch or minor, green:** ready and merge with `--merge`.
 - **Patch or minor, failing or conflicting:** ready and merge with `--merge`; a steered PR follows
-  step 6's hold. `pr-shepherd`'s `[TRIAGE]` drives the fix. Escalate only on `[ESCALATE]` or when
+  step 6's hold. Inspect failures and conflicts before steering. Hold significant work.
+  For mechanical repairs, `pr-shepherd`'s `[TRIAGE]` drives the fix. Escalate only on `[ESCALATE]` or when
   the fix takes the PR outside what the merge policy allows.
 - **Major:** an implementation-tier subagent reads the release notes, changelog, and migration
   guide, searches the repository for affected call sites, and checks whether tests that ran in CI
@@ -287,11 +293,12 @@ configures (by default the `finalReview.label` label; see
   coverage. It returns `no-migration`, `small-migration` (mechanical edits, no runtime-behavior
   change), or `significant-migration`, with evidence and the coverage finding. Merge through ready
   and merge with `--merge` (steered for a small migration) only when no migration or a small one is
-  needed and the affected call sites are exercised by CI tests. Escalate a significant migration,
+  needed and the affected call sites are exercised by CI tests. Hold a significant migration.
+  For the remaining bumps, escalate
   affected code without sufficient test coverage, or a breaking change CI cannot catch (a changed
   default, a runtime or engine requirement, a config or data format, deploy-time behavior), with the
-  evidence, for the user to confirm. When a bump needs code changes
-  (a migration, new enum cases, a type rename), do not ask whether to upgrade: an
+  evidence, for the user to confirm. When a bump needs only mechanical edits
+  (such as a type rename), do not ask whether to upgrade: an
   implementation-tier fixer pushes the fix to the bot's branch and the supervisor shepherds it to
   ready; ask only for merge approval when the policy check does not allow the result. For a
   conflicted or failing bot PR, follow the `dependabot` skill, section "Repair a Dependabot pull
