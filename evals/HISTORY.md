@@ -10,6 +10,12 @@ Changed Phase A in `supervisor-sweep` and failed update job handling in `supervi
 Neither skill was re-measured. No cases, fixtures or graders changed. The earlier Dependabot
 results cover merge and review decisions, leaving hold and reassessment behavior unmeasured.
 
+## 2026-12-12: Confirm merges on GitHub (#383)
+
+No run. `supervisor-loop` now checks PR state, merge time and queue membership after each merge
+attempt. Only a confirmed merge permits promotion. Queue and stack procedures moved from
+`ready-and-merge.md` to `queue-and-stacks.md`. Cases, fixtures, graders and scores are unchanged.
+
 ## 2026-12-11: `move-finish-jump` for #359
 
 Added one agent case and no skill change. #359: `queue-jump-flake-fix` and `queue-jump-fails-twice` cannot
