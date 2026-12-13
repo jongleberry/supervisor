@@ -27,16 +27,11 @@ export function waitFilters(eventWait: LoopConfig['eventWait'], reviewer?: strin
     })
   }
   if (reviewer) {
+    // Relay sender matching is case-sensitive. Check the login locally before waking the loop.
     filters.push({
       event: 'pull_request_review',
       action: 'submitted',
-      sender: reviewerLogin(reviewer),
     })
   }
   return filters
-}
-
-/** GitHub sends App logins with a [bot] suffix. Keep a bare human login distinct. */
-export function reviewerLogin(reviewer: string): string {
-  return reviewer.replace(/^bot:(.+)$/i, '$1[bot]')
 }

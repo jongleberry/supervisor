@@ -1,10 +1,13 @@
 import { isObject, type JsonObject } from '../state/json.js'
 import { fullRepo } from './events.js'
-import { reviewerLogin } from './filters.js'
 
 export const MARKER = 'final-review:'
 
-/** Other subscriptions can also deliver review commands. Check the sender again here. */
+/** GitHub sends App logins with a [bot] suffix. Keep a bare human login distinct. */
+function reviewerLogin(reviewer: string): string {
+  return reviewer.toLowerCase().replace(/^bot:(.+)$/, '$1[bot]')
+}
+
 export function requestedApproval(
   event: JsonObject,
   line: JsonObject,
@@ -12,11 +15,10 @@ export function requestedApproval(
   reviewer?: string,
 ): boolean {
   if (
-    event.event !== 'pull_request_review' ||
     event.action !== 'submitted' ||
     !reviewer ||
     typeof line.sender !== 'string' ||
-    line.sender.toLowerCase() !== reviewerLogin(reviewer).toLowerCase()
+    line.sender.toLowerCase() !== reviewerLogin(reviewer)
   ) {
     return false
   }

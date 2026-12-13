@@ -69,6 +69,30 @@ describe('final review submissions', () => {
     payload: { review: { state: 'approved', commit_id: 'abc' } },
   }
 
+  it('waits past another reviewer and matches a human login regardless of case', async () => {
+    const loop = await makeLoop({
+      ...ORG_ONLY,
+      finalReview: { request: ['label'], reviewer: 'example-reviewer' },
+    })
+    await loop.seed({ escalations: { 'final-review:example-org/example-repo#6@abc': 'requested' } })
+    const world = makeWorld({
+      replies: [
+        { events: [envelope(approval)] },
+        {
+          events: [
+            envelope({
+              ...approval,
+              id: 'human',
+              sender: { login: 'Example-Reviewer', type: 'User' },
+            }),
+          ],
+        },
+      ],
+    })
+    const out = lines((await loop.cli(['wait'], world.run, undefined, world.io)).stdout)
+    expect(out).toMatchObject([{ events: 1 }, { id: 'human', resume: 'pr-shepherd' }])
+  })
+
   it('resumes shepherding only for a trusted approval of the requested head, including on replay', async () => {
     const loop = await makeLoop(ORG_ONLY)
     await loop.seed({ escalations: { 'final-review:Example-Org/example-repo#6@abc': 'requested' } })
@@ -86,7 +110,6 @@ describe('final review submissions', () => {
     expect(JSON.parse(world.requests[0]!.filters!)).toContainEqual({
       event: 'pull_request_review',
       action: 'submitted',
-      sender: 'example-reviewer[bot]',
     })
     expect(out[1]).toMatchObject({
       repo: 'example-org/example-repo',
@@ -96,9 +119,7 @@ describe('final review submissions', () => {
     })
     const saved = JSON.parse(await readFile(`${loop.stateDir}/hh-last.json`, 'utf8'))
     for (const batch of [out.slice(1), saved.events]) {
-      expect(batch.filter((event: Record<string, unknown>) => event.resume)).toMatchObject([
-        { id: '0', resume: 'pr-shepherd' },
-      ])
+      expect(batch).toMatchObject([{ id: '0', resume: 'pr-shepherd' }])
     }
   })
 })

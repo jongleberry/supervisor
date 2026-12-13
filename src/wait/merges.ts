@@ -118,7 +118,10 @@ export async function sweep(events: Json[], ctx: WaitContext): Promise<Sweep> {
     }
     if (!isMerge(event)) {
       const marked = await markStale(ctx, event, compact(event))
-      if (requestedApproval(event, marked, before, ctx.loaded.config.finalReview.reviewer)) {
+      if (event.event === 'pull_request_review') {
+        if (!requestedApproval(event, marked, before, ctx.loaded.config.finalReview.reviewer)) {
+          continue
+        }
         marked.resume = 'pr-shepherd'
       }
       lines.push(marked)
