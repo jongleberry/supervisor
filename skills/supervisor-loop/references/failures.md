@@ -259,13 +259,15 @@ no commit broke `main`. Both the wait and the sweep surface these runs and route
   advisory names a vulnerability) or a version update.
 - **Dedupe.** Group retries of the same update by repository, ecosystem, directory and dependency.
   Use the latest target, so an old failure cannot replace a newer hold.
-  Skip it while an open PR or issue already names that dependency and
-  repository.
 - **Ranking.** A security update ranks above a version update, in the dispatch order and in the
   summary.
 - **Handling.** On both events and sweeps, check
   [dependency holds](../../supervisor-sweep/references/dependency-holds.md) before dispatch or
-  escalation. Stop on a match and hold significant work, including a required manifest override.
+  escalation. Stop on a matching hold. Otherwise skip duplicate work only if an open PR or issue
+  covers the same repository, ecosystem, directory and dependency **and** the current target
+  version (or the update run's head SHA when no target is available). If any part differs or
+  cannot be verified, assess the current revision and hold it if it needs significant work,
+  including a required manifest override.
   In `enforce` mode, dispatch an implementation-tier worker in an isolated worktree
   to open a fix PR only for a small mechanical fix such as a compatible parent bump (up to
   the sweep's remaining `sweepCap.dispatches` budget). For a failure rooted in a dependency, change
