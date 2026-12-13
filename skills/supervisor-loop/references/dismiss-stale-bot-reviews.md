@@ -29,6 +29,10 @@ or with `--dry-run`, only report what would be dismissed.
    gh api --method PUT repos/<owner>/<repo>/pulls/<N>/reviews/<id>/dismissals -f message="All findings resolved or answered at <sha>."
    ```
 
-   Verify the returned state is `DISMISSED`, re-read the head and report the review ID, head
-   and supporting links. On failure or a moved head, stop and report it. Refresh shepherd and
-   policy results before merging. Dismissal neither resolves threads nor grants merge authority.
+   After any attempt, re-read the head. Stop the entire procedure and report if the head changed
+   or cannot be verified. Report the review ID, head and supporting links. Count a dismissal
+   only if the returned state is `DISMISSED`. If GitHub rejects the request or the result is
+   uncertain, report the failure, leave the review as a blocker and skip further dismissals
+   this pass. Continue with `pr-shepherd` in preflight and the normal ready steps, subject to
+   the same stop and head checks. Refresh shepherd and policy results before merging.
+   Dismissal neither resolves threads nor grants merge authority.
