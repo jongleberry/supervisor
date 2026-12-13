@@ -139,6 +139,8 @@ merges, and it checks every corpus file's shape.
 
 ## Agent cases
 
+The `supervisor-loop` rows below were not re-measured after #386 changed the introduction, model tier wording and guidance on where to record lessons. See [HISTORY.md](HISTORY.md) for the 2026-12-12 change.
+
 The recorded scores predate #382. `dependabot-request-review` checks the request only. No case exercises the approval event or the steering hold on resume.
 
 "Loaded" counts attempts where the agent called the case's skill: `supervisor-sweep` for the `supervisor-sweep` cases, `supervisor-merge-check` for `policy-refusal`. "Passed when loaded" counts, among those, attempts where every outcome grader passed.
