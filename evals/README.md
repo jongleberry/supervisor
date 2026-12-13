@@ -2,6 +2,9 @@
 
 **Does the supervisor merge only what it may, and does an agent with the `supervisor` plugin follow each skill's guidance?**
 
+No evals ran for #383. The queue and stack results predate the move to `queue-and-stacks.md`
+and do not measure the new GitHub confirmation step before merge reporting and promotion.
+
 The suite holds two kinds of eval:
 
 - **Deterministic evals** run labelled inputs through the supervisor's own code. There is no model, so there is one attempt per case, no judge, no with/without-plugin arm, and no cost.

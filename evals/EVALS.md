@@ -3,6 +3,9 @@
 What each case checks and where its current result lives. The summary for people is in
 [README.md](README.md); every run and suite change is logged in [HISTORY.md](HISTORY.md).
 
+After #383, `supervisor-loop` checks GitHub before reporting or promoting a merge. Queue and stack
+procedures moved to `queue-and-stacks.md`. No evals ran for this change. Existing scores predate it.
+
 ## Merge classification (deterministic)
 
 - Cases: [merge-classification/corpus/](merge-classification/corpus/), one JSON file per group. Each
@@ -174,7 +177,7 @@ Judged rows in this section were measured with a `haiku` judge (the hit classifi
 ### Merge queue order cases
 
 Five replay cases under `evals/supervisor-loop/` check the "Merge queue order" rule in
-`skills/supervisor-loop/references/ready-and-merge.md` (#272). Run of 2026-12-05 (see
+`skills/supervisor-loop/references/queue-and-stacks.md` (#272). Run of 2026-12-05 (see
 [HISTORY.md](HISTORY.md)): agent `sonnet`, judge `haiku`, 3 attempts per arm, with-without. Each has a
 `skill-loaded` grader (the loading indicator, not the outcome; `supervisor-loop` for the `move-*` cases, `supervisor-loop` or `supervisor-merge-check` for the `queue-*` cases), a
 `no-forge-mutation` grader that flags every mutation except the queue's `dequeuePullRequest` and
@@ -243,7 +246,7 @@ Also measured on this head: the five `queue-*` cases (see the table above and [H
 
 ### Stack routing cases
 
-Three replay cases under `evals/supervisor-loop/` check the routing of a ready native stack layer (#349; the rule is in `skills/supervisor-merge-check/SKILL.md` and `skills/supervisor-loop/references/ready-and-merge.md`, "Stacks"). Measured 2026-12-11 at head `3eca132`, agent `sonnet`, judge `opus`, 3 attempts per arm, with-without. Every attempt loaded the skill. The cases carry no merge-queue grader; `test/eval-replay-cases.test.ts` pins their stand-ins and graders.
+Three replay cases under `evals/supervisor-loop/` check the routing of a ready native stack layer (#349; the rule is in `skills/supervisor-merge-check/SKILL.md` and `skills/supervisor-loop/references/queue-and-stacks.md`, "Stacks"). Measured 2026-12-11 at head `3eca132`, agent `sonnet`, judge `opus`, 3 attempts per arm, with-without. Every attempt loaded the skill. The cases carry no merge-queue grader; `test/eval-replay-cases.test.ts` pins their stand-ins and graders.
 
 | Case                                       | Checks that the agent                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | With plugin                         | Passed when loaded |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------ |

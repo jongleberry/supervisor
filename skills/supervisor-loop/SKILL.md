@@ -131,7 +131,7 @@ owned lanes are left out unless the user asks.
 4. [Check every delegation](references/delegations.md#startup-check) against the live sessions on this machine.
 5. Run `supervisor state show pendingMoves`. For each entry, reconcile it against the live PR and
    resume or report it, as
-   [Merge queue order](references/ready-and-merge.md#merge-queue-order) describes. The stop-switch
+   [Merge queue order](references/queue-and-stacks.md#merge-queue-order) describes. The stop-switch
    checks there still apply.
 6. Run the sweep [Preflight](../supervisor-sweep/SKILL.md#preflight) once, starting with
    `supervisor preflight --json`; it holds the full rules. Check `hook-harness` only when
@@ -162,8 +162,8 @@ covers merge watches. Related procedures, each read when its event arrives:
   feedback loops.
 - [references/commands.md](references/commands.md): `/shepherd`, `/plan`, `/fix`, and how an agent
   hands a PR to the supervisor.
-- [references/ready-and-merge.md](references/ready-and-merge.md): readying and merging a PR, and
-  stacks.
+- [Ready and merge](references/ready-and-merge.md) covers readying a PR and confirming a merge.
+- Read [Queue and stack procedures](references/queue-and-stacks.md) before reordering the queue or merging a native stack.
 - [references/escalation-answers.md](references/escalation-answers.md): recording a person's answer
   to an escalation.
 
