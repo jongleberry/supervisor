@@ -132,7 +132,7 @@ export async function hookHarnessWait(
       owner: ownersIn(repos),
       repos,
       on: ON_PRESETS,
-      filters: waitFilters(ctx.loaded.config.eventWait),
+      filters: waitFilters(ctx.loaded.config.eventWait, ctx.loaded.config.finalReview.reviewer),
       ...(after ? { after } : {}),
       since: new Date(ctx.now().getTime() - SINCE_MS),
       intervalMs,

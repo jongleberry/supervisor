@@ -9,7 +9,7 @@ import type { LoopConfig } from '../config/types.js'
  * A status event carries no branch, so the loop checks the commit against the default branch
  * itself; a deployment is limited to `main` like `workflow_run`.
  */
-export function waitFilters(eventWait: LoopConfig['eventWait']): EventFilter[] {
+export function waitFilters(eventWait: LoopConfig['eventWait'], reviewer?: string): EventFilter[] {
   const filters: EventFilter[] = [
     { event: 'workflow_run', action: 'completed', conclusion: 'failure', branch: 'main' },
     { event: 'pull_request', action: 'closed' },
@@ -24,6 +24,13 @@ export function waitFilters(eventWait: LoopConfig['eventWait']): EventFilter[] {
       conclusion: ['failure', 'error'],
       branch: 'main',
       environment: deploymentEnvironments,
+    })
+  }
+  if (reviewer) {
+    // Relay sender matching is case-sensitive. Check the login locally before waking the loop.
+    filters.push({
+      event: 'pull_request_review',
+      action: 'submitted',
     })
   }
   return filters
