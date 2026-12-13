@@ -1,6 +1,6 @@
 # Dependency holds
 
-Hold an update that requires a real migration, behavior changes, widespread edits or a manifest
+Hold an update that requires a real migration, behavior-changing edits, widespread edits or a manifest
 override to resolve a conflict. A major version alone is insufficient. Clean bumps follow normal
 policy and small mechanical repairs proceed as usual.
 
