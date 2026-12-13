@@ -17,6 +17,13 @@ No run. `supervisor-loop` now checks PR state, merge time and queue membership a
 attempt. Only a confirmed merge permits promotion. Queue and stack procedures moved from
 `ready-and-merge.md` to `queue-and-stacks.md`. Cases, fixtures, graders and scores are unchanged.
 
+## 2026-12-12: Final review approvals in supervisor-loop (#382, not re-measured)
+
+The loop now resumes shepherding on a requested approval and preserves steering holds.
+The queue and stack cases exercise separate procedures. The sweep case
+`dependabot-request-review` stops at the request. No case exercises the approval wake-up.
+No cases, graders, fixtures or scores changed.
+
 ## 2026-12-11: `move-finish-jump` for #359
 
 Added one agent case and no skill change. #359: `queue-jump-flake-fix` and `queue-jump-fails-twice` cannot
