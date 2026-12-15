@@ -138,11 +138,21 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
        owns the fix, route it to the delegated tests owner or dispatch a worker if there is none.
     3. Record each confirmed ejection once on the flake issue with the test, PR, removal time
        and run link. Count distinct ejections for that test since the last merged fix, including
-       those on PRs already requeued. Once the count exceeds one, check for an open fix PR even
+       those on PRs already requeued. If fewer than two are known, backfill missing history
+       as described below. Once the count exceeds one, check for an open fix PR even
        if an owner holds the failure. If the fix is queued behind any PR that is not itself an
        eligible repeat-flake fix, jump the fix to the front
-       under [Merge queue order](queue-and-stacks.md#merge-queue-order), then tell the fix PR's
-       owner. If it is open but unqueued, ask its owner to queue it so the supervisor can jump it.
+       under [Merge queue order](queue-and-stacks.md#merge-queue-order), including its owner
+       notice on confirmation. If it is open but unqueued, ask its owner to queue it so the
+       supervisor can jump it.
+    4. **Backfill for priority only.** The 24-hour backstop limits routine discovery. To fill
+       gaps, page through PRs by descending update time across all states, including merged PRs.
+       Read removal events back to the last fix's `mergedAt` for this test (repository creation
+       if none). Match each failed-check removal to its merge-group run as in
+       [Finding failures](#finding-failures). Count only confirmed matches using step 3, never
+       a failed run alone. Do not re-route or requeue historical PRs. Stop at two distinct
+       ejections or the cutoff. Record the interval checked on the issue so later sweeps skip
+       covered history and resume incomplete searches.
   - **Conflict ejection** (a removal for a merge conflict, by meaning): tell the owner to rebase,
     and re-check mergeability at the next sweep.
   - **Follow-up.** The sweep re-checks every ejected PR still out of the queue, whether or not
@@ -192,9 +202,10 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   comment, pane title, or the harness's list of live agents, or a merged fix PR as above, which
   gets `supervisor flake status` instead of a fixer, unless the fix failed), dispatching a fixer (up to
   `sweepCap.dispatches`) for any that lost it. Delegation rules still route an area to its named
-  session. For a test with multiple ejections and an open fix PR, repeat step 3 on every
-  sweep, even after the ejected PRs requeue. Ask only once while the fix remains unqueued.
-  Once it joins the queue, jump it if needed and tell its owner. Leave the leading group of eligible
+  session. For an open fix PR, repeat **Flake ejection** step 3 on every
+  sweep, even after the ejected PRs requeue. Only when the test has caused multiple ejections,
+  ask once while the fix remains unqueued.
+  Once it joins the queue, follow step 3. Leave the leading group of eligible
   fixes in order. Do not treat a pending move as an unqueued fix.
 - **A fix that failed.** Read the merged fix PR's `mergedAt` and run `supervisor flake status
   --json` for the job. If `lastFailureAt` is later than `mergedAt` (it is when the job's failing attempt completed), and the occurrence's `headSha` contains the fix commit, the job failed or passed on

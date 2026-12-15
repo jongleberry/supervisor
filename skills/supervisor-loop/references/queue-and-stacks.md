@@ -39,7 +39,10 @@ Who may change the GitHub merge queue:
        removal's `createdAt`, the supervisor's own dequeue. When there are more (another actor
        queued and removed the PR in between), or none is visible yet, attribution is uncertain: leave the
        record at `dequeue` and do not re-enqueue (see the `dequeue` step below).
-    3. After a re-enqueue is confirmed, clear it with
+    3. After a re-enqueue is confirmed, for a jump (`jump: true`) tell the PR's owner it
+       succeeded **before** clearing the record. This is the owner notice for a flake fix,
+       including when a retry, startup or later sweep completes the jump. Still report resumed
+       moves in the sweep summary. Then clear the record with
        `supervisor state remove pendingMoves '<owner>/<repo>#<N>'`. The enqueue mutation's own
        response confirms it: select `mergeQueueEntry { id state headCommit { oid } }` in the
        mutation, and a returned entry at that head (its `headCommit` oid, state queued) is enough.
@@ -50,7 +53,9 @@ Who may change the GitHub merge queue:
     merge-queue events (`added_to_merge_queue`, `removed_from_merge_queue`), newest last. Then:
     - **Clear without re-enqueuing** when the PR is queued again (the first re-enqueue may have
       landed though its response was lost), merged, closed, or at a different head than the
-      record's `head`.
+      record's `head`. If an `enqueue` step with `jump: true` finds the same head queued
+      after a lost response, tell the owner it is back in the queue before clearing. Report
+      only the observed position, since another actor may have queued it.
     - **Clear without re-enqueuing** when `step` is `enqueue` and a removal other than the one at `at`
       exists (one later than `at`, or a second one at or after it, since two removals can share a
       second): it is not the supervisor's dequeue (for example an ejection at the same head). It belongs to the
