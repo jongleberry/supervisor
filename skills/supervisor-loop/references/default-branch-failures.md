@@ -147,7 +147,10 @@ issue is still open:
   issue). A failure that has since cleared, and the verdict on a coordinating issue that has since
   closed, still count: never rebuild the report from Phase G's 24-hour scan, the older failures
   that still need a fix, or the open coordinating issues, which drop a failure once it is fixed.
-  Group its failed jobs by failing test file as above. When `uncoverable` is `true`, send the saved period
+  Group its failed jobs by failing test file as above. If an older CLI omits `uncoverable`, take
+  only the entries in `gaps` that say the period starts before retention or the ledger dropped
+  runs to stay within its row cap as `permanentGaps`. Treat `uncoverable` as true exactly when
+  that list is nonempty. When `uncoverable` is `true`, send the saved period
   under its id, plainly marked uncoverable, listing `permanentGaps` with no miss-rate figure.
   When `covered` and `uncoverable` are both `false`, send nothing, leave `pending` as saved with
   `through` unmoved, say so with the gaps in the summary, and let the next pass try again.
