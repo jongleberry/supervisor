@@ -6,7 +6,10 @@ import { withLock } from '../state/lock.js'
 /** The `job` of a row that stands for every job of a successful run attempt. */
 export const ALL_JOBS = '*'
 /** Rows kept at most: the oldest go first, so the file stays bounded however busy CI is. */
-export const MAX_ROWS = 50_000
+export const MAX_ROWS = 150_000
+const TARGET_ROWS = 50_000
+/** Cover a 7-day miss-rate period, a day of lag and the day the pass runs. */
+const EVICTION_FLOOR_DAYS = 9
 /** GitHub allows a re-run of a workflow run this many days after the run. */
 export const RERUN_LIMIT_DAYS = 30
 /** GitHub cancels a workflow run after this many days, waiting and approval time included. */
@@ -123,7 +126,7 @@ export function addRows(ledger: Ledger, rows: LedgerRow[]): number {
 }
 
 /**
- * Drop whole runs older than the retention window, then the oldest whole runs beyond `MAX_ROWS`.
+ * After retention, prune toward TARGET_ROWS unless only recent runs remain above that target.
  * A run is kept or dropped with all its attempts: dropping only a failed attempt would leave its
  * retry looking like a clean pass.
  */
@@ -142,7 +145,9 @@ export function prune(ledger: Ledger, now: Date, retentionDays: number): void {
     .sort((a, b) => a.newest.localeCompare(b.newest))
   let total = ordered.reduce((sum, run) => sum + run.rows.length, 0)
   let first = 0
-  while (total > MAX_ROWS && first < ordered.length - 1) {
+  const floor = new Date(now.getTime() - EVICTION_FLOOR_DAYS * 86_400_000).toISOString()
+  while (total > TARGET_ROWS) {
+    if (total <= MAX_ROWS && ordered[first]!.newest >= floor) break
     const dropped = ordered[first++]!
     total -= dropped.rows.length
     const repository = dropped.rows[0]!.repository.toLowerCase()

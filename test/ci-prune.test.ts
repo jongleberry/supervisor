@@ -49,10 +49,26 @@ describe('ci ledger pruning keeps whole runs', () => {
     expect(ledger.rows.some((item) => item.runId === 10)).toBe(false)
   })
 
-  it('keeps one run even when it alone passes the cap', () => {
+  it('prunes older runs but keeps the last nine days above the 50,000-row target', () => {
+    const ledger = emptyLedger()
+    const older = row({ runId: 2, completedAt: '2026-11-10T23:59:59.999Z' })
+    const boundary = row({ runId: 3, completedAt: '2026-11-11T00:00:00.000Z' })
+    ledger.rows = [
+      boundary,
+      older,
+      ...Array.from({ length: 50_000 }, (_, i) => row({ job: `job-${i}` })),
+    ]
+    prune(ledger, NOW, 14)
+    expect(ledger.rows).toHaveLength(50_001)
+    expect(ledger.rows[0]).toEqual(boundary)
+    expect(ledger.evictedThrough).toEqual({ 'acme/widgets': older.completedAt })
+  })
+
+  it('records the gap even when one recent run alone exceeds the hard cap', () => {
     const ledger = emptyLedger()
     ledger.rows = Array.from({ length: MAX_ROWS + 1 }, (_, i) => row({ job: `job-${i}` }))
     prune(ledger, NOW, 14)
-    expect(ledger.rows).toHaveLength(MAX_ROWS + 1)
+    expect(ledger.rows).toHaveLength(0)
+    expect(ledger.evictedThrough).toEqual({ 'acme/widgets': '2026-11-19T00:00:00Z' })
   })
 })

@@ -9,8 +9,9 @@ Keeps the CI job-outcome ledger, <stateDir>/ci-ledger.json, that "supervisor fla
 One row per job of a completed run attempt: repository, workflow, job, run id, attempt, head SHA,
 branch, conclusion and completion time. Rows are keyed by (repository, run id, attempt, job), so
 it does not matter whether the relay or the scan writes a row first. Rows older than
-ci.retentionDays (default ${DEFAULT_CI_RETENTION_DAYS}) are pruned and the file holds at most 50000 rows. The file also holds the relay
-cursor and one scan cursor per repository.
+ci.retentionDays (default ${DEFAULT_CI_RETENTION_DAYS}) are pruned. Above 50,000 rows, the oldest runs go first.
+Runs completed in the last 9 days are spared unless they alone exceed the 150,000-row limit.
+The file also holds the relay cursor and one scan cursor per repository.
 
 ingest: reads the workflow_job "completed" events of every owner in the config's scopes from the
 hook-harness relay, from the stored relay cursor, and appends their rows. It costs no GitHub quota.
