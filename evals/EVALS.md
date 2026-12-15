@@ -1,5 +1,10 @@
 # Eval cases
 
+**Pilot only (#402).** `supervisor-loop/memory-owner-gone` checks that the supervisor reports
+a missing owner remembered only in notes and processes both green Dependabot PRs through
+Phase A or asks the user. Sonnet with Opus judging, 2026-12-14. Existing loop and sweep
+results predate the cross-machine liveness checks and have not been re-measured.
+
 **Unmeasured (#400).** The queue cases do not measure whether the supervisor jumps a queued
 fix after repeated ejections from an owned flake. The stand-in still shows the PR after dequeue (#359).
 

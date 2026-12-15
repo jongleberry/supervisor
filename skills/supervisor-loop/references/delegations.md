@@ -21,7 +21,7 @@ accepts the work, but the confirmation is not the authority.
 
 Run it only when the user asks for work to be routed to owner sessions.
 
-1. **Discover.** List live sessions with the harness's peer listing. Map each session to a
+1. **Discover.** List live sessions on every machine as in the [startup check](#startup-check). Map each session to a
    repository by its working directory, or by asking the session. Never guess the repository
    from a session name alone.
 2. **Propose.** Send each candidate its lane: the repository, the areas, and any exclusions. Also
@@ -31,18 +31,40 @@ Run it only when the user asks for work to be routed to owner sessions.
    that widens the lane beyond what the user asked for goes back to the user.
 4. **Record.** Append the delegation with `supervisor state append delegations`. Set `since` to
    the time of the confirmation. In `source`, name both the user's instruction and the
-   confirmation message.
+   confirmation message. Include the confirmed machine, harness and session ID (or workspace
+   and pane when no ID exists) in `source`. Record these fields for each replacement session too.
 
 ## Startup check
 
 A delegation's `session` is a name local to one machine. The user can rename a session, and the
 same area may have a different session name on another machine.
 
-At loop startup, compare every delegation's `session` with the harness's live session list on
-this machine. If a name is missing, check for a rename before treating the delegation as stale.
-Look for a `was <old name>` note or a session working in the same repository's checkout.
+At every loop start, including on a new host, check all of these owners before relying on them:
 
-Use the question tool to ask the user which session owns the area now, even if you find only
+- every `session` in `supervisor state show delegations`;
+- owner rules in harness memory, notes or a previous summary;
+- the `to` of every open session route in `supervisor state show routed` (no `doneAt`), regardless of age.
+
+At startup and on sweeps, check only routes that assign work to sessions. Identify bookkeeping
+markers by their purpose and `what`, not by a missing session name. For example, an exact
+`miss-rate-report` is a [report marker](default-branch-failures.md) even while open. Its
+`to` can be `rollback`, which needs no liveness check or missing-owner report.
+
+Check local sessions and every machine in `herdr machine list`. Use `herdr agent list` locally and
+`herdr --machine <label-or-id> agent list` for each remote. Local harness peers alone miss remote
+owners. Include local harness peers too, including Claude sessions outside herdr via `ListAgents`.
+Merge duplicate identities as in the [sweep inventory](../../supervisor-sweep/SKILL.md#stale-ownership-and-taxonomy-drift).
+
+Match the machine and session identity from `source`, route note or original claim. A name alone
+cannot prove continuity. For older records, verify against the original confirmation or claim.
+If a name matches but identity remains ambiguous, ask before routing, holding or duplicating work.
+If a machine is unreachable,
+report the uncertainty and ask before risking duplicate work. Never silently hold for an unverified owner.
+
+For a missing owner, apply [Check liveness](#routing) immediately. Check for a rename before
+proposing a replacement. Look for a `was <old name>` note or a session working in the same repository's checkout.
+
+For a stale delegation, use the question tool to ask the user which session owns the area now, even if you find only
 one candidate or none. At startup, ask only after the first sweep, recurring job registration
 and the first event wait launch (or fallback wake-up scheduling). During later ticks, defer
 blocking prompts until after the tick's flake dispatches.
@@ -57,13 +79,32 @@ time. In `source`, name both the user's answer and the session's confirmation me
 
 ## Routing
 
-- **Check liveness.** Before every routed message, confirm that the session is still listed. If the
-  name is missing, repeat the [startup check](#startup-check) for that area unless the question
-  is already pending. Treat the delegation as stale if the owner is gone or the harness reports
-  a new session under a previously used name. When it is stale, send the work to an isolated worker as if there
-  were no delegation. Report the stale delegation once, deduped through `escalations` with the key
-  `delegation-stale:<area>:<session>`. Never hand the area to another session without the user's
-  word.
+- **Check liveness.** Before each routed message or hold, verify the original owner against the
+  [live sessions on every machine](#startup-check). A missing or replaced session leaves the work
+  unowned, even if a note or prior route says otherwise. Report once through `escalations` under
+  `delegation-stale:<area>:<session>`. Pick up every affected item as if it had no owner, even
+  when the report is deduped. Run Phase A for Dependabot PRs or ask the user if a decision is
+  needed. Follow [failure handling](failures.md#handling-a-failure) for failures. For a stale
+  delegation, follow the startup replacement steps unless the question is already pending.
+- **Holding is routing.** If a live owner said it would handle a PR or failure itself, record
+  the hold even when no message is needed. Use `supervisor state route --what <item> --to <session> --note <reason>`
+  once per item, identifying the session and claim in the note. For the same owner, keep the existing record and its original `at`.
+  A hold never substitutes for a required notification.
+- **Changing owners.** Once a live replacement is confirmed and ready to take the item, retire
+  the stale assignment before recording the new one. Run
+  `supervisor state annotate-route --match '<old route’s full what>' --exact --done`.
+  This closes only the old assignment and preserves its `at`. If it fails, re-read `routed`
+  and resolve the mismatch before appending anything. Then use `supervisor state route` for the
+  replacement, carrying over the issue and evidence. Keep the original item key as a prefix
+  and append a unique ` handoff:<UTC timestamp>` to `what` for each replacement. To find the open
+  assignment, require `what` to equal the original item key or start with that key followed by ` handoff:`.
+  Use the assignment's full `what` with `--match` and `--exact` for all annotations.
+  Without `--done`, even closed entries count toward matches. The new `at` starts the replacement's
+  sweep interval. Include the original time in the note for deadlines tied to the first hand-off.
+- **Every full sweep.** Read `supervisor state show routed` and re-check the `to` of every open
+  session route older than one sweep interval (from `at`), even with a PR, reply or claim. Skip done
+  records. Verify current progress before picking up unfinished work from a missing owner.
+  A stale route cannot suppress that pickup. Mark completed items done as below.
 - **Keep flake fixes moving.** If the owner session is missing and the user has yet to name one,
   dispatch an isolated worker to [fix the flake](failures.md#handling-a-failure) in the same tick
   as if there were no delegation, subject to the usual sweep cap. Dispatch before asking a new
@@ -72,7 +113,8 @@ time. In `source`, name both the user's answer and the session's confirmation me
   `sweepCap.dispatches`, the same as dispatching a worker. Work held back by the cap waits for the
   next sweep, as other dispatches do.
 - **Record where it went.** Record the routed item in `routed` as for any other dispatch, so merge
-  watches and late-review checks still find it.
+  watches and late-review checks still find it. Include the same machine and session identifiers
+  as in the handshake in every route note, including holds and non-delegated hand-offs.
 
 ## When the owner answers with an issue
 

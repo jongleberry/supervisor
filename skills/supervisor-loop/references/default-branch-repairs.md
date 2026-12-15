@@ -82,7 +82,8 @@ Group failures by failing test file, across jobs, shards, and consecutive defaul
 
 ## Who fixes it
 
-Hand the fix to the first live one, checked against the harness's list of live agents:
+Hand the fix to the first live one, using the [local and remote session inventory](delegations.md#startup-check)
+for every candidate. Verify the repository and [check liveness](delegations.md#routing) before hand-off:
 
 1. A [delegation](delegations.md) whose area covers the failure.
 2. A session named for this work in the repository, such as `<repo>-de-flake`.
@@ -92,7 +93,8 @@ Hand the fix to the first live one, checked against the harness's list of live a
 
 Steps 2 and 3 follow the user's naming convention. They are not delegations and carry no
 authority: the message names the issue, the run, and the job. Record each hand-off with a `routed`
-entry keyed `main-failure:<owner>/<repo>:<file>`.
+entry under `main-failure:<owner>/<repo>:<file>`. On reassignment, [close the old route and
+append a unique handoff suffix](delegations.md#routing) to the replacement key.
 
 The fixer adds the **root cause analysis** to the issue. The fixer picks the method: reading the
 log and diff, bisecting, or something else. The analysis keeps proven causes apart from suspected

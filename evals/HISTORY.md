@@ -4,6 +4,16 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-14 — Missing owner on resume (#402)
+
+Piloted `supervisor-loop/memory-owner-gone` at 6568ced and 4a8644a with Sonnet and Opus
+as judge, one attempt per arm each. The first pilot missed skill loading and the judge
+rejected a question that reported the absence. Between 6568ced and 4a8644a we revised the prompt
+and changed the decision grader to accept waiting for an explicit answer about both PRs
+even when the supervisor calls that wait a hold. On the second pilot the
+skill loaded and the response passed. The baseline asked but treated the memory as live
+without reporting the missing session. These are grader checks only. No broader remeasurement.
+
 ## 2026-12-14 — Repeat flake queue priority (#400)
 
 The supervisor now jumps a queued fix after repeated ejections even when an owner holds the
