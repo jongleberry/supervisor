@@ -4,6 +4,12 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-14 — Repeat flake queue priority (#400)
+
+The supervisor now jumps a queued fix after repeated ejections even when an owner holds the
+failure. No agent evals were run. The new case is blocked by #359 because the recorded queue
+never reflects the dequeue, so the supervisor must stop before re-enqueuing with a jump.
+
 ## 2026-12-12: Dependency holds (#384)
 
 Changed Phase A in `supervisor-sweep` and failed update job handling in `supervisor-loop`.

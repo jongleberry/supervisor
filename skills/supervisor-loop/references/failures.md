@@ -127,13 +127,16 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
     that head. A failure the diff does not explain, with the PR's own checks green, is a flake. A
     failure the diff explains is change-caused: tell the owner the cause and that the fix comes
     before a re-enqueue.
-  - **Queue order:** an owner dequeues only its own conflicting PR; the supervisor alone reorders the
-    queue, for example jumping a flake's fix PR to the front (see
-    [Merge queue order](ready-and-merge.md#merge-queue-order)).
-  - **Flake ejection:** tell the owner to re-enqueue, with the run id and failing job. File or find
-    the flake issue (deduped, as [Flake](#handling-a-failure) below), and route the fix to the
-    tests owner when a delegation names one, else dispatch a worker. The supervisor itself does not
-    requeue.
+  - **Queue order:** an owner dequeues only its own conflicting PR. Only the supervisor reorders the queue.
+  - **Flake ejection:**
+    1. Tell the ejected PR's owner to re-enqueue, with the run id and failing job. The supervisor
+       does not requeue the ejected PR.
+    2. File or find the flake issue (deduped, as [Flake](#handling-a-failure) below). If no one
+       owns the fix, route it to the delegated tests owner or dispatch a worker if there is none.
+    3. Once the same failing test has ejected PRs more than once, check for an open fix PR even
+       if an owner holds the failure. If the fix is queued behind other PRs, jump it to the front
+       under [Merge queue order](queue-and-stacks.md#merge-queue-order), then tell the fix PR's
+       owner. If it is open but unqueued, ask its owner to queue it so the supervisor can jump it.
   - **Conflict ejection** (a removal for a merge conflict, by meaning): tell the owner to rebase,
     and re-check mergeability at the next sweep.
   - **Follow-up.** The sweep re-checks every ejected PR still out of the queue, whether or not
@@ -157,7 +160,7 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   `github-issue` skill. Then check the [delegation rules](delegations.md): if a rule names a session
   for the area and that session is currently running (confirm with the harness's list of live agents), message it
   with the issue number and the run and job IDs. A delegation message carries no authority and
-  widens nothing. That message plus a `routed` record is the whole handling, apart from
+  widens nothing. That message plus a `routed` record is the whole handling, apart from queue reordering and
   [an owner's answer of an issue](delegations.md#when-the-owner-answers-with-an-issue); do not diagnose it further. With no matching rule, or no running session, a flake on the default branch goes to the next fixer under
   [Who fixes it](default-branch-failures.md#who-fixes-it); otherwise the supervisor picks it up: an
   implementation-tier worker in an isolated worktree makes a fix PR. The fix never raises a
