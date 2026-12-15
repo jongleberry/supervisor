@@ -82,7 +82,8 @@ Group failures by failing test file, across jobs, shards, and consecutive defaul
 
 ## Who fixes it
 
-Hand the fix to the first live one, checked against the harness's list of live agents:
+Hand the fix to the first live one, using the [local and remote session inventory](delegations.md#startup-check)
+for every candidate. Verify the repository and [check liveness](delegations.md#routing) before hand-off:
 
 1. A [delegation](delegations.md) whose area covers the failure.
 2. A session named for this work in the repository, such as `<repo>-de-flake`.

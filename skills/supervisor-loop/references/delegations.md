@@ -31,7 +31,8 @@ Run it only when the user asks for work to be routed to owner sessions.
    that widens the lane beyond what the user asked for goes back to the user.
 4. **Record.** Append the delegation with `supervisor state append delegations`. Set `since` to
    the time of the confirmation. In `source`, name both the user's instruction and the
-   confirmation message.
+   confirmation message. Include the confirmed machine, harness and session ID (or workspace
+   and pane when no ID exists) in `source`. Record these fields for each replacement session too.
 
 ## Startup check
 
@@ -46,7 +47,13 @@ At every loop start, including on a new host, check all of these owners before r
 
 Check local sessions and every machine in `herdr machine list`. Use `herdr agent list` locally and
 `herdr --machine <label-or-id> agent list` for each remote. Local harness peers alone miss remote
-owners. Match the original session and machine, since names can repeat. If a machine is unreachable,
+owners. Include local harness peers too, including Claude sessions outside herdr via `ListAgents`.
+Merge duplicate identities as in the [sweep inventory](../../supervisor-sweep/SKILL.md#stale-ownership-and-taxonomy-drift).
+
+Match the machine and session identity from `source`, route note or original claim. A name alone
+cannot prove continuity. For older records, verify against the original confirmation or claim.
+If a name matches but identity remains ambiguous, ask before routing, holding or duplicating work.
+If a machine is unreachable,
 report the uncertainty and ask before risking duplicate work. Never silently hold for an unverified owner.
 
 For a missing owner, apply [Check liveness](#routing) immediately. Check for a rename before
@@ -76,7 +83,7 @@ time. In `source`, name both the user's answer and the session's confirmation me
   delegation, follow the startup replacement steps unless the question is already pending.
 - **Holding is routing.** If a live owner said it would handle a PR or failure itself, record
   the hold even when no message is needed. Use `supervisor state route --what <item> --to <session> --note <reason>`
-  once per item, identifying the machine and claim in the note. Keep the original route time.
+  once per item, identifying the session and claim in the note. Keep the original route time.
   A hold never substitutes for a required notification.
 - **Every full sweep.** Read `supervisor state show routed` and re-check the `to` of every open
   record older than one sweep interval (from `at`), even with a PR, reply or claim. Skip done
@@ -90,7 +97,8 @@ time. In `source`, name both the user's answer and the session's confirmation me
   `sweepCap.dispatches`, the same as dispatching a worker. Work held back by the cap waits for the
   next sweep, as other dispatches do.
 - **Record where it went.** Record the routed item in `routed` as for any other dispatch, so merge
-  watches and late-review checks still find it.
+  watches and late-review checks still find it. Include the same machine and session identifiers
+  as in the handshake in every route note, including holds and non-delegated hand-offs.
 
 ## When the owner answers with an issue
 
