@@ -43,7 +43,7 @@ first; stop and ask when the file or a required key is missing or malformed, and
   See [delegations](references/delegations.md) for areas, the handshake and routing.
 - **Lessons:** Keep standing merge and review decisions in supervisor policy or config.
   File issues where the procedure is maintained. Only supervisor procedure gaps belong
-  in `jongleberry/supervisor`. Record host-specific routing as a delegation in `state.json` only on the user's word.
+  in `jongleberry/supervisor`. Record host-specific routing and any owner claim that makes you hold work in `delegations` only on the user's word. Never rely on memory alone.
   Keep transient conditions such as quota outages in the sweep summary only. Use harness memory only for other lessons.
 
 ## Capabilities
@@ -84,8 +84,8 @@ the exit codes, what still works while stopped, and who may stop and resume.
 ## Orchestrator role
 
 Check [delegations](references/delegations.md) first, then sessions that claimed the item or an open PR.
-Route owned work once to its owner. Do not re-diagnose it, run parallel workers on it, or chase it.
-One routed message plus a `routed` record is the whole handling, with two exceptions. If the owner
+[Check liveness](references/delegations.md#routing) before messaging or holding work for an owner. Record either route once.
+Each full sweep re-checks open routes older than one sweep interval. While owned, skip parallel work and re-diagnosis. If the owner
 answers with an issue, [re-check it until it has an owner](references/delegations.md#when-the-owner-answers-with-an-issue).
 Even when an owner holds the failure, only the supervisor can [reorder the merge queue](references/queue-and-stacks.md#merge-queue-order).
 The supervisor picks up only work no one owns:
@@ -128,7 +128,7 @@ owned lanes are left out unless the user asks.
    checkout of `<name>` is `<checkoutRoot>/<name>` of its scope; work in a temporary worktree, never
    on its current branch.
 3. Open `stateDir` and read the [state fields](references/state.md).
-4. [Check every delegation](references/delegations.md#startup-check) against the live sessions on this machine.
+4. [Check every owner](references/delegations.md#startup-check) against the live sessions on every machine.
 5. Run `supervisor state show pendingMoves`. For each entry, reconcile it against the live PR and
    resume or report it, as
    [Merge queue order](references/queue-and-stacks.md#merge-queue-order) describes. The stop-switch

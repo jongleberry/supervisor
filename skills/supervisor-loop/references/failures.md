@@ -117,8 +117,8 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
        `pr-shepherd` on a PR the supervisor does not shepherd to find out: a poll with no live
        watcher starts one (exit 17 comes only from a poll). `pr-shepherd` has no read-only probe
        yet (jongleberry/pr-shepherd#853), so an unknown watcher falls through to step 2.
-    2. Otherwise an owner session is identified and confirmed running (the harness's list of live
-       agents): message it with the run id, the failing job and the next step. A `routed` record
+    2. Otherwise an owner session is [confirmed live](delegations.md#routing) across machines:
+       message it with the run id, the failing job and the next step. A `routed` record
        without a message to a named, live session is not handling.
     3. Otherwise, with no owner session found or confirmed live, handle it as unowned: list a
        change-caused ejection in the summary with the cause and do nothing else (no fixer on the
@@ -174,10 +174,11 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   test name. If one matches, comment once on it with the run id, job, and the PR or commit, and use
   that issue number instead of reporting a new flake; otherwise file an issue through the
   `github-issue` skill. Then check the [delegation rules](delegations.md): if a rule names a session
-  for the area and that session is currently running (confirm with the harness's list of live agents), message it
-  with the issue number and the run and job IDs. A delegation message carries no authority and
-  widens nothing. That message plus a `routed` record is the whole handling, apart from queue reordering and
-  [an owner's answer of an issue](delegations.md#when-the-owner-answers-with-an-issue); do not diagnose it further. With no matching rule, or no running session, a flake on the default branch goes to the next fixer under
+  for the area, [check liveness](delegations.md#routing) across machines. Send the live owner the
+  issue number and run and job IDs. Record the route even if the owner already claimed the failure
+  and you hold it without another message. Do not diagnose owned work further. Still re-check
+  liveness each full sweep for routes older than one interval, follow up on
+  [issue replies](delegations.md#when-the-owner-answers-with-an-issue) and handle queue reordering. With no matching rule, or no running session, a flake on the default branch goes to the next fixer under
   [Who fixes it](default-branch-failures.md#who-fixes-it); otherwise the supervisor picks it up: an
   implementation-tier worker in an isolated worktree makes a fix PR. The fix never raises a
   timeout, skips or weakens a test, or adds a retry. Rebase first, and rerun only once the branch
