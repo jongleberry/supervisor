@@ -8,8 +8,9 @@ scores are in [EVALS.md](EVALS.md).
 
 Piloted `supervisor-loop/memory-owner-gone` at 6568ced and 4a8644a with Sonnet and Opus
 as judge, one attempt per arm each. The first pilot missed skill loading and the judge
-rejected a question that reported the absence. Clarified the prompt and the difference
-between waiting for the user and deferring to an absent owner. On the second pilot the
+rejected a question that reported the absence. Between 6568ced and 4a8644a we revised the prompt
+and changed the decision grader to accept waiting for an explicit answer about both PRs
+even when the supervisor calls that wait a hold. On the second pilot the
 skill loaded and the response passed. The baseline asked but treated the memory as live
 without reporting the missing session. These are grader checks only. No broader remeasurement.
 

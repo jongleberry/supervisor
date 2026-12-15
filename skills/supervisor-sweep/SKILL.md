@@ -138,7 +138,7 @@ Requires `@jongleberry/supervisor` 0.5.28 or newer (`pnpm add -g @jongleberry/su
   merge step 6 for the fixer's `apply` commands). The supervisor session makes those calls.
 - **Orchestrator role:** the supervisor is a facilitator and unblocker. Check
   [delegations](../supervisor-loop/references/delegations.md) first in every phase that handles
-  work. Each full sweep [re-checks open routes older than one sweep interval](../supervisor-loop/references/delegations.md#routing). Check liveness before messaging or holding for an owner and record either in `routed` (an owner's answer of an issue is
+  work. Each full sweep [re-checks open session routes older than one sweep interval](../supervisor-loop/references/delegations.md#routing). Check liveness before messaging or holding for an owner and record either in `routed` (an owner's answer of an issue is
   [re-checked until it has an owner](../supervisor-loop/references/delegations.md#when-the-owner-answers-with-an-issue)),
   with no re-diagnosis and no parallel workers. Diagnosis by the supervisor's own subagents is the fallback
   for unowned work only. The supervisor never authors PRs; every PR is opened by a worker or

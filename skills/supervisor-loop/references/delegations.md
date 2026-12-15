@@ -43,7 +43,12 @@ At every loop start, including on a new host, check all of these owners before r
 
 - every `session` in `supervisor state show delegations`;
 - owner rules in harness memory, notes or a previous summary;
-- the `to` of every open item in `supervisor state show routed` (no `doneAt`), regardless of age.
+- the `to` of every open session route in `supervisor state show routed` (no `doneAt`), regardless of age.
+
+At startup and on sweeps, check only routes that assign work to sessions. Identify bookkeeping
+markers by their purpose and `what`, not by a missing session name. For example, an exact
+`miss-rate-report` is a [report marker](default-branch-failures.md) even while open. Its
+`to` can be `rollback`, which needs no liveness check or missing-owner report.
 
 Check local sessions and every machine in `herdr machine list`. Use `herdr agent list` locally and
 `herdr --machine <label-or-id> agent list` for each remote. Local harness peers alone miss remote
@@ -83,10 +88,17 @@ time. In `source`, name both the user's answer and the session's confirmation me
   delegation, follow the startup replacement steps unless the question is already pending.
 - **Holding is routing.** If a live owner said it would handle a PR or failure itself, record
   the hold even when no message is needed. Use `supervisor state route --what <item> --to <session> --note <reason>`
-  once per item, identifying the session and claim in the note. Keep the original route time.
+  once per item, identifying the session and claim in the note. For the same owner, keep the existing record and its original `at`.
   A hold never substitutes for a required notification.
+- **Changing owners.** Once a live replacement is confirmed and ready to take the item, retire
+  the stale assignment before recording the new one. Run
+  `supervisor state annotate-route --match '<old route’s full what>' --exact --done`.
+  This closes only the old assignment and preserves its `at`. If it fails, re-read `routed`
+  and resolve the mismatch before appending anything. Then use `supervisor state route` for the
+  replacement with the item key, issue and evidence. The new `at` starts the replacement's
+  sweep interval. Include the original time in the note for deadlines tied to the first hand-off.
 - **Every full sweep.** Read `supervisor state show routed` and re-check the `to` of every open
-  record older than one sweep interval (from `at`), even with a PR, reply or claim. Skip done
+  session route older than one sweep interval (from `at`), even with a PR, reply or claim. Skip done
   records. Verify current progress before picking up unfinished work from a missing owner.
   A stale route cannot suppress that pickup. Mark completed items done as below.
 - **Keep flake fixes moving.** If the owner session is missing and the user has yet to name one,

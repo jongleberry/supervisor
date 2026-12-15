@@ -85,7 +85,7 @@ the exit codes, what still works while stopped, and who may stop and resume.
 
 Check [delegations](references/delegations.md) first, then sessions that claimed the item or an open PR.
 [Check liveness](references/delegations.md#routing) before messaging or holding work for an owner. Record either route once.
-Each full sweep re-checks open routes older than one sweep interval. While owned, skip parallel work and re-diagnosis. If the owner
+Each full sweep re-checks open session routes older than one sweep interval. While owned, skip parallel work and re-diagnosis. If the owner
 answers with an issue, [re-check it until it has an owner](references/delegations.md#when-the-owner-answers-with-an-issue).
 Even when an owner holds the failure, only the supervisor can [reorder the merge queue](references/queue-and-stacks.md#merge-queue-order).
 The supervisor picks up only work no one owns:
