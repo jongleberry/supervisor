@@ -38,10 +38,11 @@ function errorResult(err: unknown): CallToolResult {
   }
 }
 
-function auditNotes(audit: PrAudit): { advisories?: string[]; warnings?: string[] } {
+function auditNotes(audit: PrAudit, writeWarnings: string[] = []) {
+  const warnings = [...writeWarnings, ...audit.warnings]
   return {
     ...(audit.advisories.length > 0 ? { advisories: audit.advisories } : {}),
-    ...(audit.warnings.length > 0 ? { warnings: audit.warnings } : {}),
+    ...(warnings.length > 0 ? { warnings } : {}),
   }
 }
 
@@ -108,7 +109,6 @@ export async function handlePrCreate(
       const written = await finishPrWrite(args.repository, pull, prepared, deps.runProcess)
       // The advisory is best effort: the PR is written, so a failed setup is only a warning.
       let advisories: string[] = []
-      let warnings: string[] = []
       try {
         advisories = await adviseSupersession(
           deps.runProcess,
@@ -119,12 +119,11 @@ export async function handlePrCreate(
           await resolveRouteParser(deps.env, deps.cwd, args.repository),
         )
       } catch (err) {
-        warnings = [`The supersession advisory was skipped: ${(err as Error).message}`]
+        written.warnings.push(`The supersession advisory was skipped: ${(err as Error).message}`)
       }
       return okResult({
         ...written,
         ...(advisories.length > 0 ? { advisories } : {}),
-        ...(warnings.length > 0 ? { warnings } : {}),
       })
     } catch (err) {
       throw new PrToolError(
@@ -192,7 +191,7 @@ export async function handlePrUpdate(
       args.body === undefined,
     )
     const written = await finishPrWrite(args.repository, pull, prepared, deps.runProcess)
-    return okResult({ ...written, ...auditNotes(audit) })
+    return okResult({ ...written, ...auditNotes(audit, written.warnings) })
   } catch (err) {
     return errorResult(err)
   }

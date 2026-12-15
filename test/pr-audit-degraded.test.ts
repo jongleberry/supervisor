@@ -49,12 +49,16 @@ describe('a token without the project scope', () => {
     ])
   })
 
-  it('makes readIssueTaxonomy fail, as it did before the read was split', async () => {
+  it('keeps the open milestone and warns when the project read fails', async () => {
     const gh = world({
       issues: { '10': milestoneIssue('OPEN', M, [P]) },
       projectItems: fail('flaky'),
     })
-    await expect(readIssueTaxonomy(gh.run, REPO, 10)).rejects.toThrow('flaky')
+    await expect(readIssueTaxonomy(gh.run, REPO, 10)).resolves.toEqual({
+      milestone: { number: M.number, title: M.title },
+      projects: [],
+      warnings: [expect.stringContaining('flaky')],
+    })
   })
 })
 

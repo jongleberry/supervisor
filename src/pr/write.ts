@@ -4,7 +4,7 @@ import { PROVENANCE_END_MARKER, renderProvenanceLines, type ProvenanceInput } fr
 import { sanitizeProvenanceInput } from './provenance-sanitize.js'
 import { applyProvenanceSection, removeProvenanceSection } from './provenance-section.js'
 import { stripCredentials } from './redact.js'
-import { applyIssueTaxonomy, readIssueTaxonomy, type IssueTaxonomy } from './taxonomy.js'
+import { applyIssueTaxonomy, readIssueTaxonomy } from './taxonomy.js'
 import { extractClosingIssue } from './body-text.js'
 import { validatePr } from './validate.js'
 import type { RunProcess } from '../state/process.js'
@@ -16,6 +16,7 @@ export interface PrWriteResult {
   /** The provenance section as written in the description. */
   provenance: string
   redacted: boolean
+  warnings: string[]
   inherited: {
     issue: number | null
     milestone: { number: number; title: string } | null
@@ -30,7 +31,7 @@ export interface PreparedPrWrite {
   provenance: string
   redacted: boolean
   linkedIssue: number | undefined
-  taxonomy: IssueTaxonomy
+  taxonomy: Awaited<ReturnType<typeof readIssueTaxonomy>>
 }
 
 export async function preparePrWrite(
@@ -63,10 +64,10 @@ export async function preparePrWrite(
     throw new PrToolError('validation-failed', `PR validation failed:\n${details}`)
   }
   const linkedIssue = params.issue ?? extractClosingIssue(callerBody, params.repository)
-  const taxonomy: IssueTaxonomy =
+  const taxonomy =
     linkedIssue !== undefined
       ? await readIssueTaxonomy(runProcess, params.repository, linkedIssue)
-      : { milestone: null, projects: [] }
+      : { milestone: null, projects: [], warnings: [] }
   const provenance = `${lines}\n${PROVENANCE_END_MARKER}`
   return {
     title: cleanTitle.text,
@@ -91,6 +92,7 @@ export async function finishPrWrite(
     url: pull.url,
     provenance: prepared.provenance,
     redacted: prepared.redacted,
+    warnings: prepared.taxonomy.warnings,
     inherited: {
       issue: prepared.linkedIssue ?? null,
       milestone: prepared.taxonomy.milestone,
