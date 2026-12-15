@@ -36,7 +36,8 @@ describe('supervisor wait', () => {
     const saved = JSON.parse(await readFile(join(loop.stateDir, 'hh-last.json'), 'utf8'))
     expect(saved.events).toEqual([failure])
     expect(saved.gap).toBe(false)
-    expect(decodeCursor(saved.cursor)).toEqual({ v: 1, sk: '1767323045001#1', seen: ['e1'] })
+    const decoded = decodeCursor(saved.cursor)
+    expect(decoded).toEqual({ v: 1, sk: '1767323045001#1', seen: ['e1'], times: [1767323045000] })
     expect((await loop.state()).hookHarness).toEqual({ seen: [] })
   })
 
