@@ -96,8 +96,9 @@ time. In `source`, name both the user's answer and the session's confirmation me
   This closes only the old assignment and preserves its `at`. If it fails, re-read `routed`
   and resolve the mismatch before appending anything. Then use `supervisor state route` for the
   replacement, carrying over the issue and evidence. Keep the original item key as a prefix
-  and append a unique ` handoff:<UTC timestamp>` to `what` for each replacement. Use the prefix
-  to find the open assignment and its full `what` with `--match` and `--exact` for all annotations.
+  and append a unique ` handoff:<UTC timestamp>` to `what` for each replacement. To find the open
+  assignment, require `what` to equal the original item key or start with that key followed by ` handoff:`.
+  Use the assignment's full `what` with `--match` and `--exact` for all annotations.
   Without `--done`, even closed entries count toward matches. The new `at` starts the replacement's
   sweep interval. Include the original time in the note for deadlines tied to the first hand-off.
 - **Every full sweep.** Read `supervisor state show routed` and re-check the `to` of every open
