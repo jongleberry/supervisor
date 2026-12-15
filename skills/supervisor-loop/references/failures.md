@@ -188,7 +188,7 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
 - **Flakes are worked on immediately (bounded per sweep by `sweepCap`).** Every open flaky-test
   issue, and every flake the supervisor sees (CI failures, merge-queue ejections, intake reports),
   is fixed right away. In the tick it is seen, each one either gets that fixer dispatched or is
-  confirmed to have an owner: an open fix PR, an agent that has claimed it, or a merged fix PR
+  confirmed to have an owner: an open fix PR, a live agent that has claimed it, or a merged fix PR
   (linked by `Part of #N`, or a merged PR that names the issue) with the issue now waiting on the
   close threshold, and only while no failure of the job has occurred since that PR's `mergedAt`
   (see "Closing a flake issue"). During a sweep,
@@ -199,8 +199,8 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   dispatch was held back are not recorded in `handledFailures`. The supervisor does not ask a human
   for a milestone or dispatch decision first, and does not comment and wait. Every tick and every
   sweep lists open flake issues in every repository (`flake` or `flaky` in the title or body) and
-  re-checks that each still has an owner (an open fix PR, an agent that claimed it by issue
-  comment, pane title, or the harness's list of live agents, or a merged fix PR as above, which
+  re-checks that each still has an owner (an open fix PR, an [agent confirmed live](delegations.md#routing) that claimed it by issue
+  comment or pane title, or a merged fix PR as above, which
   gets `supervisor flake status` instead of a fixer, unless the fix failed), dispatching a fixer (up to
   `sweepCap.dispatches`) for any that lost it. Delegation rules still route an area to its named
   session. For an open fix PR, repeat **Flake ejection** step 3 on every
