@@ -1,9 +1,9 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { textContent } from './helpers/mcp.js'
-import { REPO, runPrCli } from './helpers/pr-list.js'
+import { REPO } from './helpers/pr-list.js'
 import {
   callMcpTool,
   createFakeGh,
@@ -69,27 +69,13 @@ it('creates with the open milestone and reports the skipped projects in both MCP
   ).toBe(false)
 })
 
-it.each([
-  ['create', create],
-  ['update', update],
-] as const)('prints write warnings from pr %s', async (command, input) => {
-  const path = join(temp, command + '.json')
-  await writeFile(path, JSON.stringify(input))
-  const result = await runPrCli(['pr', command, path], refusedProjects().run, env)
-  expect(result.stderr).toBe('')
-  expect(result.code).toBe(0)
-  const output = JSON.parse(result.stdout)
-  expect(output.warnings).toContain(warning)
-  if (command === 'update')
-    expect(output.warnings).toContainEqual(expect.stringContaining('files API metadata'))
-})
-
-it('reports usage, malformed input and tool errors', async () => {
-  const run = refusedProjects().run
-  expect((await runPrCli(['pr', 'create'], run)).code).toBe(2)
-  const path = join(temp, 'invalid.json')
-  await writeFile(path, 'null')
-  expect((await runPrCli(['pr', 'update', path], run)).stderr).toContain('Expected a JSON object')
-  await writeFile(path, '{}')
-  expect((await runPrCli(['pr', 'create', path], run)).stderr).toContain('repository')
+it('returns both project and audit warnings in both MCP outputs on update', async () => {
+  const result = await callMcpTool('pr_update', update, { env, runProcess: refusedProjects().run })
+  expect(result.structuredContent).toMatchObject({
+    pr: 42,
+    inherited: { issue: 17, milestone, projects: [] },
+    warnings: [warning, expect.stringContaining('files API metadata')],
+  })
+  expect(textContent(result)).toContain(warning)
+  expect(textContent(result)).toContain('files API metadata')
 })

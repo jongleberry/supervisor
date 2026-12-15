@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises'
-import { handlePrCreate, handlePrUpdate } from '../mcp/pr-tools.js'
 import { parseArgs } from 'node:util'
 import { resolvePrAudit } from '../config/pr-audit.js'
 import { REPOSITORY } from '../policy/facts-gh.js'
@@ -9,11 +7,10 @@ import { auditPr, formatAudit } from '../pr/pr-audit.js'
 import { listProvenancePulls } from '../pr/list.js'
 import { runOwnership } from './pr-ownership-cmd.js'
 import { FLAG, UsageError } from '../state/context.js'
-import { dumps, isObject } from '../state/json.js'
+import { dumps } from '../state/json.js'
 import type { CliIo } from './run.js'
 
 const PR_HELP = `Usage: supervisor pr list <owner>/<repo> [--json]
-       supervisor pr create|update <arguments.json>
        supervisor pr audit <owner>/<repo> <pr> [--json]
        supervisor pr ownership <owner>/<repo> --sessions <file> [--apply-taxonomy --pr <N>...] [--json]
 
@@ -24,9 +21,6 @@ marker). Paginates through the GitHub GraphQL API.
 
 Output is one line per pull request ("<owner>/<repo>#<N>  <title>", with "[draft] " for
 drafts) sorted by pull request number, or one JSON array with --json.
-
-"create" and "update" take the corresponding MCP tool arguments as a JSON file and print
-the JSON result, including warnings.
 
 "ownership" reports stale and unowned claims and taxonomy drift (supervisor pr ownership --help).
 
@@ -143,29 +137,6 @@ export async function runPrCommand(args: string[], io: CliIo): Promise<number> {
   if (subcommand === '--help' || subcommand === '-h') {
     io.stdout(PR_HELP)
     return 0
-  }
-  if (subcommand === 'create' || subcommand === 'update') {
-    if (rest.length !== 1) {
-      io.stderr(PR_HELP)
-      return 2
-    }
-    try {
-      const input: unknown = JSON.parse(await readFile(rest[0]!, 'utf8'))
-      if (!isObject(input)) throw new Error('Expected a JSON object')
-      const write = subcommand === 'create' ? handlePrCreate : handlePrUpdate
-      const result = await write(input, {
-        env: io.env,
-        cwd: process.cwd(),
-        runProcess: io.runProcess,
-      })
-      const [message] = result.content
-      if (result.isError) throw new Error(message.text)
-      io.stdout(message.text + '\n')
-      return 0
-    } catch (error) {
-      io.stderr(`supervisor pr ${subcommand}: ${(error as Error).message}\n`)
-      return 1
-    }
   }
   if (subcommand === 'list') {
     return await runList(rest, io)

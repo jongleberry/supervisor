@@ -21,16 +21,14 @@ export interface PrToolDeps {
   runProcess: RunProcess
 }
 
-type PrToolResult = CallToolResult & { content: [{ type: 'text'; text: string }] }
-
-function okResult(value: unknown): PrToolResult {
+function okResult(value: unknown): CallToolResult {
   return {
     content: [{ type: 'text', text: JSON.stringify(value, null, 2) }],
     structuredContent: value as Record<string, unknown>,
   }
 }
 
-function errorResult(err: unknown): PrToolResult {
+function errorResult(err: unknown): CallToolResult {
   const structured =
     err instanceof PrToolError ? { code: err.code, ...err.details } : { code: 'unexpected-error' }
   return {
@@ -51,7 +49,7 @@ function auditNotes(audit: PrAudit, writeWarnings: string[] = []) {
 export async function handlePrValidate(
   rawArgs: Record<string, unknown>,
   deps: PrToolDeps,
-): Promise<PrToolResult> {
+): Promise<CallToolResult> {
   try {
     const args = parsePrValidateArgs(rawArgs)
     const { extraFields } = await resolveProvenanceFields(deps.env, deps.cwd, args.repository)
@@ -84,7 +82,7 @@ export async function handlePrValidate(
 export async function handlePrCreate(
   rawArgs: Record<string, unknown>,
   deps: PrToolDeps,
-): Promise<PrToolResult> {
+): Promise<CallToolResult> {
   try {
     const args = parsePrCreateArgs(rawArgs)
     const { extraFields } = await resolveProvenanceFields(deps.env, deps.cwd, args.repository)
@@ -142,7 +140,7 @@ export async function handlePrCreate(
 export async function handlePrUpdate(
   rawArgs: Record<string, unknown>,
   deps: PrToolDeps,
-): Promise<PrToolResult> {
+): Promise<CallToolResult> {
   try {
     const args = parsePrUpdateArgs(rawArgs)
     const { extraFields } = await resolveProvenanceFields(deps.env, deps.cwd, args.repository)
