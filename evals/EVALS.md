@@ -1,5 +1,8 @@
 # Eval cases
 
+**Unmeasured (#400).** The queue cases do not measure whether the supervisor jumps a queued
+fix after repeated ejections from an owned flake. The stand-in still shows the PR after dequeue (#359).
+
 **Unmeasured (#385).** The results below predate the `supervisor-loop` change to check stale
 bot reviews before starting shepherd. They do not measure dismissal on watched or unwatched PRs.
 

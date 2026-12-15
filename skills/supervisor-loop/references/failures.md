@@ -32,7 +32,10 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   `RemovedFromMergeQueueEvent` whose reason is the PR merging (for example `merged`) is not an
   ejection. A removal followed by a later merge of the same PR is resolved: no action, except that
   a removal for failed checks that passed on requeue is a flake candidate. A removal a person made
-  is the owner's: leave it alone. Drop PRs currently queued. To read the failure, find the
+  is the owner's: leave it alone. Before dropping currently queued PRs from follow-up, count
+  earlier failed-check removals in the window toward **Flake ejection** below when the run
+  confirms the same flaky test. This is evidence only, not a reason to route the ejection again.
+  To read the failure, find the
   merge-queue run by `head_branch` `gh-readonly-queue/<base>/pr-<N>-*` and take the newest group
   before the ejection. A failing job that feeds the gate cancels its run, so the cause is a
   `cancelled` job with a failed step; when `run_attempt > 1`, read the earlier attempt through
@@ -127,13 +130,29 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
     that head. A failure the diff does not explain, with the PR's own checks green, is a flake. A
     failure the diff explains is change-caused: tell the owner the cause and that the fix comes
     before a re-enqueue.
-  - **Queue order:** an owner dequeues only its own conflicting PR; the supervisor alone reorders the
-    queue, for example jumping a flake's fix PR to the front (see
-    [Merge queue order](ready-and-merge.md#merge-queue-order)).
-  - **Flake ejection:** tell the owner to re-enqueue, with the run id and failing job. File or find
-    the flake issue (deduped, as [Flake](#handling-a-failure) below), and route the fix to the
-    tests owner when a delegation names one, else dispatch a worker. The supervisor itself does not
-    requeue.
+  - **Queue order:** an owner dequeues only its own conflicting PR. Only the supervisor reorders the queue.
+  - **Flake ejection:**
+    1. Tell the ejected PR's owner to re-enqueue, with the run id and failing job. The supervisor
+       does not requeue the ejected PR.
+    2. File or find the flake issue (deduped, as [Flake](#handling-a-failure) below). If no one
+       owns the fix, route it to the delegated tests owner or dispatch a worker if there is none.
+    3. Record each confirmed ejection once on the flake issue with the test, PR, removal time
+       and run link. Count distinct ejections for that test since the last merged fix, including
+       those on PRs already requeued. If fewer than two are known, backfill missing history
+       as described below. Once the count exceeds one, check for an open fix PR even
+       if an owner holds the failure. If the fix is queued behind any PR that is not itself an
+       eligible repeat-flake fix, jump the fix to the front
+       under [Merge queue order](queue-and-stacks.md#merge-queue-order), including its owner
+       notice on confirmation. If it is open but unqueued, ask its owner to queue it so the
+       supervisor can jump it.
+    4. **Backfill for priority only.** The 24-hour backstop limits routine discovery. To fill
+       gaps, page through PRs by descending update time across all states, including merged PRs.
+       Read removal events back to the last fix's `mergedAt` for this test (repository creation
+       if none). Match each failed-check removal to its merge-group run as in
+       [Finding failures](#finding-failures). Count only confirmed matches using step 3, never
+       a failed run alone. Do not re-route or requeue historical PRs. Stop at two distinct
+       ejections or the cutoff. Record the interval checked on the issue so later sweeps skip
+       covered history and resume incomplete searches.
   - **Conflict ejection** (a removal for a merge conflict, by meaning): tell the owner to rebase,
     and re-check mergeability at the next sweep.
   - **Follow-up.** The sweep re-checks every ejected PR still out of the queue, whether or not
@@ -157,7 +176,7 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   `github-issue` skill. Then check the [delegation rules](delegations.md): if a rule names a session
   for the area and that session is currently running (confirm with the harness's list of live agents), message it
   with the issue number and the run and job IDs. A delegation message carries no authority and
-  widens nothing. That message plus a `routed` record is the whole handling, apart from
+  widens nothing. That message plus a `routed` record is the whole handling, apart from queue reordering and
   [an owner's answer of an issue](delegations.md#when-the-owner-answers-with-an-issue); do not diagnose it further. With no matching rule, or no running session, a flake on the default branch goes to the next fixer under
   [Who fixes it](default-branch-failures.md#who-fixes-it); otherwise the supervisor picks it up: an
   implementation-tier worker in an isolated worktree makes a fix PR. The fix never raises a
@@ -183,7 +202,11 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   comment, pane title, or the harness's list of live agents, or a merged fix PR as above, which
   gets `supervisor flake status` instead of a fixer, unless the fix failed), dispatching a fixer (up to
   `sweepCap.dispatches`) for any that lost it. Delegation rules still route an area to its named
-  session.
+  session. For an open fix PR, repeat **Flake ejection** step 3 on every
+  sweep, even after the ejected PRs requeue. Only when the test has caused multiple ejections,
+  ask once while the fix remains unqueued.
+  Once it joins the queue, follow step 3. Leave the leading group of eligible
+  fixes in order. Do not treat a pending move as an unqueued fix.
 - **A fix that failed.** Read the merged fix PR's `mergedAt` and run `supervisor flake status
   --json` for the job. If `lastFailureAt` is later than `mergedAt` (it is when the job's failing attempt completed), and the occurrence's `headSha` contains the fix commit, the job failed or passed on
   retry after the fix: the fix did not work. A run on an older `headSha` that merely finished after the merge did not test the fix. Comment once on the issue with that run id and
