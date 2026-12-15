@@ -70,6 +70,7 @@ describe('MCP pr_update', () => {
       url: `https://github.com/${REPO}/pull/11`,
       provenance: VALID_RENDERED,
       redacted: false,
+      warnings: [],
       inherited: {
         issue: 17,
         milestone: { number: 2, title: 'M2' },

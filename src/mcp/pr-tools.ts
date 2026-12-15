@@ -21,14 +21,16 @@ export interface PrToolDeps {
   runProcess: RunProcess
 }
 
-function okResult(value: unknown): CallToolResult {
+type PrToolResult = CallToolResult & { content: [{ type: 'text'; text: string }] }
+
+function okResult(value: unknown): PrToolResult {
   return {
     content: [{ type: 'text', text: JSON.stringify(value, null, 2) }],
     structuredContent: value as Record<string, unknown>,
   }
 }
 
-function errorResult(err: unknown): CallToolResult {
+function errorResult(err: unknown): PrToolResult {
   const structured =
     err instanceof PrToolError ? { code: err.code, ...err.details } : { code: 'unexpected-error' }
   return {
@@ -38,17 +40,18 @@ function errorResult(err: unknown): CallToolResult {
   }
 }
 
-function auditNotes(audit: PrAudit): { advisories?: string[]; warnings?: string[] } {
+function auditNotes(audit: PrAudit, writeWarnings: string[] = []) {
+  const warnings = [...writeWarnings, ...audit.warnings]
   return {
     ...(audit.advisories.length > 0 ? { advisories: audit.advisories } : {}),
-    ...(audit.warnings.length > 0 ? { warnings: audit.warnings } : {}),
+    ...(warnings.length > 0 ? { warnings } : {}),
   }
 }
 
 export async function handlePrValidate(
   rawArgs: Record<string, unknown>,
   deps: PrToolDeps,
-): Promise<CallToolResult> {
+): Promise<PrToolResult> {
   try {
     const args = parsePrValidateArgs(rawArgs)
     const { extraFields } = await resolveProvenanceFields(deps.env, deps.cwd, args.repository)
@@ -81,7 +84,7 @@ export async function handlePrValidate(
 export async function handlePrCreate(
   rawArgs: Record<string, unknown>,
   deps: PrToolDeps,
-): Promise<CallToolResult> {
+): Promise<PrToolResult> {
   try {
     const args = parsePrCreateArgs(rawArgs)
     const { extraFields } = await resolveProvenanceFields(deps.env, deps.cwd, args.repository)
@@ -108,7 +111,6 @@ export async function handlePrCreate(
       const written = await finishPrWrite(args.repository, pull, prepared, deps.runProcess)
       // The advisory is best effort: the PR is written, so a failed setup is only a warning.
       let advisories: string[] = []
-      let warnings: string[] = []
       try {
         advisories = await adviseSupersession(
           deps.runProcess,
@@ -119,12 +121,11 @@ export async function handlePrCreate(
           await resolveRouteParser(deps.env, deps.cwd, args.repository),
         )
       } catch (err) {
-        warnings = [`The supersession advisory was skipped: ${(err as Error).message}`]
+        written.warnings.push(`The supersession advisory was skipped: ${(err as Error).message}`)
       }
       return okResult({
         ...written,
         ...(advisories.length > 0 ? { advisories } : {}),
-        ...(warnings.length > 0 ? { warnings } : {}),
       })
     } catch (err) {
       throw new PrToolError(
@@ -141,7 +142,7 @@ export async function handlePrCreate(
 export async function handlePrUpdate(
   rawArgs: Record<string, unknown>,
   deps: PrToolDeps,
-): Promise<CallToolResult> {
+): Promise<PrToolResult> {
   try {
     const args = parsePrUpdateArgs(rawArgs)
     const { extraFields } = await resolveProvenanceFields(deps.env, deps.cwd, args.repository)
@@ -192,7 +193,7 @@ export async function handlePrUpdate(
       args.body === undefined,
     )
     const written = await finishPrWrite(args.repository, pull, prepared, deps.runProcess)
-    return okResult({ ...written, ...auditNotes(audit) })
+    return okResult({ ...written, ...auditNotes(audit, written.warnings) })
   } catch (err) {
     return errorResult(err)
   }

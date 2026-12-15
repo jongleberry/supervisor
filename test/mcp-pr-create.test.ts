@@ -87,6 +87,7 @@ describe('MCP pr_create', () => {
       url: `https://github.com/${REPO}/pull/42`,
       provenance: VALID_RENDERED,
       redacted: false,
+      warnings: [],
       inherited: {
         issue: 17,
         milestone: { number: 3, title: 'Loop 4' },
@@ -146,6 +147,7 @@ describe('MCP pr_create', () => {
     expect(res.isError).toBeFalsy()
     expect(res.structuredContent).toMatchObject({
       redacted: true,
+      warnings: [],
       inherited: { issue: 12, milestone: null, projects: [] },
     })
     const serialized = JSON.stringify(gh.calls)

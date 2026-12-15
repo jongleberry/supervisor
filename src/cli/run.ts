@@ -108,6 +108,7 @@ Commands:
   repos --check <owner>/<repo>         Check live that a repository is not archived; exit 1 if it is
   git-locks [--remove-safe] [--json]   List .git/*.lock files in configured checkouts; remove stale ones
   session-ids [--json]                 Print this session's ids (harness, herdr pane, machine) for pr_create/pr_update
+  pr create|update <arguments.json>    Write a PR using MCP arguments and print JSON
   pr list <owner>/<repo> [--json]      List open PRs carrying a supervisor provenance section
   pr ownership <owner>/<repo> --sessions <f> [--apply-taxonomy --pr <N>...] [--json]
                                        Report PRs whose owner session is stale, unknown or unowned, and

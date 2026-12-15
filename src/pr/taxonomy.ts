@@ -139,10 +139,14 @@ export async function readIssueTaxonomy(
   run: RunProcess,
   repository: string,
   issue: number,
-): Promise<IssueTaxonomy> {
+): Promise<IssueTaxonomy & { warnings: string[] }> {
   const context = await readIssueContext(run, repository, issue)
-  if (context.projectsError) throw context.projectsError
   return {
+    warnings: context.projectsError
+      ? [
+          `Could not read projects for ${repository}#${issue}. Skipped copying projects: ${context.projectsError.message}`,
+        ]
+      : [],
     milestone: context.milestone?.open
       ? { number: context.milestone.number, title: context.milestone.title }
       : null,

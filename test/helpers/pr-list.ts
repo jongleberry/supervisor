@@ -47,11 +47,15 @@ export function makePullNode(input: PullNodeInput) {
   }
 }
 
-export async function runPrCli(args: string[], runProcess: RunProcess) {
+export async function runPrCli(
+  args: string[],
+  runProcess: RunProcess,
+  env: Record<string, string> = {},
+) {
   const stdout: string[] = []
   const stderr: string[] = []
   const io: CliIo = {
-    env: {},
+    env,
     stdout: (text) => stdout.push(text),
     stderr: (text) => stderr.push(text),
     startMcp: async () => undefined,

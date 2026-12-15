@@ -54,6 +54,7 @@ describe('MCP pr_update provenance section', () => {
     expect(res.isError).toBeFalsy()
     expect(res.structuredContent).toMatchObject({
       pr: 15,
+      warnings: [],
       inherited: { issue: null, milestone: null, projects: [] },
     })
     const patch = gh.calls.find((c) => c.args.includes('PATCH'))
