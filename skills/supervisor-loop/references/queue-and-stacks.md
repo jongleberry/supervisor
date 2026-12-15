@@ -77,8 +77,9 @@ Who may change the GitHub merge queue:
     queue and why, and leave the record in place with step `enqueue` so the next sweep resumes
     it: a stop check that blocked it passes later, and a restart finds the PR.
 - **Repeat flake:** once the same failing test has ejected PRs more than once, jump its queued
-  fix to the front unless it is already first, then tell its owner. This applies even to owned
-  failures (see [Flake ejection](failures.md#handling-a-failure)).
+  fix to the front and tell its owner. Leave the leading group of eligible fixes in place, even
+  when another fix jumps ahead of them, so they never displace each other on successive sweeps.
+  This applies even to owned failures (see [Flake ejection](failures.md#handling-a-failure)).
 - **Limits are unchanged.** Merge authority, the bot review and the two-ejection requeue limit
   still apply.
 

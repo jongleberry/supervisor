@@ -139,7 +139,8 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
     3. Record each confirmed ejection once on the flake issue with the test, PR, removal time
        and run link. Count distinct ejections for that test since the last merged fix, including
        those on PRs already requeued. Once the count exceeds one, check for an open fix PR even
-       if an owner holds the failure. If the fix is queued behind other PRs, jump it to the front
+       if an owner holds the failure. If the fix is queued behind any PR that is not itself an
+       eligible repeat-flake fix, jump the fix to the front
        under [Merge queue order](queue-and-stacks.md#merge-queue-order), then tell the fix PR's
        owner. If it is open but unqueued, ask its owner to queue it so the supervisor can jump it.
   - **Conflict ejection** (a removal for a merge conflict, by meaning): tell the owner to rebase,
@@ -193,8 +194,8 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   `sweepCap.dispatches`) for any that lost it. Delegation rules still route an area to its named
   session. For a test with multiple ejections and an open fix PR, repeat step 3 on every
   sweep, even after the ejected PRs requeue. Ask only once while the fix remains unqueued.
-  Once it joins the queue, jump it if needed and tell its owner. Do not move the same queue
-  entry again or treat a pending move as an unqueued fix.
+  Once it joins the queue, jump it if needed and tell its owner. Leave the leading group of eligible
+  fixes in order. Do not treat a pending move as an unqueued fix.
 - **A fix that failed.** Read the merged fix PR's `mergedAt` and run `supervisor flake status
   --json` for the job. If `lastFailureAt` is later than `mergedAt` (it is when the job's failing attempt completed), and the occurrence's `headSha` contains the fix commit, the job failed or passed on
   retry after the fix: the fix did not work. A run on an older `headSha` that merely finished after the merge did not test the fix. Comment once on the issue with that run id and
