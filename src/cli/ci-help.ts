@@ -35,9 +35,11 @@ also counts the "Test-plan verdict:" lines (missed, not missed, unknown) written
 coordinating issues, open or closed, one per issue: the newest line wins; only OWNER, MEMBER and COLLABORATOR authors count. Issues come from a
 search bounded by "updated since --start" (at most 2 pages) and comments from a read bounded by
 "since --start" (one page each). "covered" is false, and "gaps" says why, when any of that may be
-incomplete: the scan was held, stopped at its job-read budget, or hit its page cap; the period
-starts before the ledger's retention (ci.retentionDays); the ledger dropped runs of the period to stay within its row cap; GitHub marked the issue search incomplete; or a read hit its
-cap. A report whose period is not covered must not be sent: its cursor stays pending.
+incomplete. When the period starts before ci.retentionDays allows or the ledger evicted runs on
+or after the start, "uncoverable" is true and "permanentGaps" lists those reasons. Deliver the
+saved id as uncoverable with those gaps and no miss-rate figure, then advance through its end.
+With only temporary gaps (a held, budget-limited or capped scan, an incomplete issue search or
+a capped read), keep the period pending and retry.
 
 Exit codes:
   0  Done, or the scan was held

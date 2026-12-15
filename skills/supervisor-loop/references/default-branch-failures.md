@@ -149,13 +149,14 @@ issue is still open:
   issue). A failure that has since cleared, and the verdict on a coordinating issue that has since
   closed, still count: never rebuild the report from Phase G's 24-hour scan, the older failures
   that still need a fix, or the open coordinating issues, which drop a failure once it is fixed.
-  Group its failed jobs by failing test file as above. When `covered` is `false`, the ledger or the
-  issue reads may be missing part of the period (`gaps` says why: a held or capped scan, a period
-  that starts before `ci.retentionDays`, a full ledger, a capped issue search): send nothing, leave
-  `pending` as saved with `through` unmoved, say so with the gaps in the summary, and let the next
-  pass try again. A period that starts before the retention can never be covered; raise it
-  with the user through the usual escalation (deduped under `escalations`) rather than sending a
-  short report. After sending, record `supervisor state set missRateReports <owner>/<repo> --json '{"through":"<end>"}'`,
+  Group its failed jobs by failing test file as above. If an older CLI omits `uncoverable`, take
+  only the entries in `gaps` that say the period starts before retention or the ledger dropped
+  runs to stay within its row cap as `permanentGaps`. Treat `uncoverable` as true exactly when
+  that list is nonempty. When `uncoverable` is `true`, send the saved period
+  under its id, plainly marked uncoverable, listing `permanentGaps` with no miss-rate figure.
+  When `covered` and `uncoverable` are both `false`, send nothing, leave `pending` as saved with
+  `through` unmoved, say so with the gaps in the summary, and let the next pass try again.
+  After sending either report, record `supervisor state set missRateReports <owner>/<repo> --json '{"through":"<end>"}'`,
   which clears `pending`: delivery is the only way a saved period leaves. The CLI, under the state
   lock, refuses a write (set or remove) that erases a saved cursor, moves `through` back, saves a
   period starting on or before `through` or ending before it starts, saves a period that does not start the day after `through`, or changes or drops a saved

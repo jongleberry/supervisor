@@ -49,29 +49,32 @@ export function failuresInPeriod(
     .sort((a, b) => a.completedAt.localeCompare(b.completedAt) || a.runId - b.runId)
 }
 
-/**
- * Why the ledger may not hold every failure of the period, empty when it does. A report over a
- * period it cannot cover must not be sent: its cursor stays pending for a later pass.
- */
+/** Only retention and row eviction prevent a later scan from covering the period. */
 export function ledgerGaps(
   ledger: Ledger,
   scan: ScanResult,
   from: string,
   now: Date,
   retentionDays: number,
-): string[] {
-  const reasons: string[] = []
+): { temporaryGaps: string[]; permanentGaps: string[] } {
+  const permanentGaps: string[] = []
+  const temporaryGaps: string[] = []
   const evicted = ledger.evictedThrough?.[scan.repository.toLowerCase()]
   if (scan.held) {
-    reasons.push(`the CI scan was held (${scan.remaining} core calls remain, under ${scan.floor})`)
+    temporaryGaps.push(
+      `the CI scan was held (${scan.remaining} core calls remain, under ${scan.floor})`,
+    )
   }
-  if (scan.deferred) reasons.push('the CI scan stopped at its job-read budget; unread runs remain')
-  if (scan.truncated) reasons.push('older runs exist beyond the CI scan page cap')
+  if (scan.deferred)
+    temporaryGaps.push('the CI scan stopped at its job-read budget; unread runs remain')
+  if (scan.truncated) temporaryGaps.push('older runs exist beyond the CI scan page cap')
   if (from < new Date(now.getTime() - retentionDays * 86_400_000).toISOString()) {
-    reasons.push(`the CI ledger keeps ${retentionDays} days and the period starts before them`)
+    permanentGaps.push(
+      `the CI ledger keeps ${retentionDays} days and the period starts before them`,
+    )
   }
   if (evicted !== undefined && evicted >= from) {
-    reasons.push(`the CI ledger dropped runs up to ${evicted} to stay within its row cap`)
+    permanentGaps.push(`the CI ledger dropped runs up to ${evicted} to stay within its row cap`)
   }
-  return reasons
+  return { temporaryGaps, permanentGaps }
 }
