@@ -9,19 +9,28 @@ export interface MissRateReport {
   repository: string
   start: string
   end: string
-  /** False when the failures or verdicts may be incomplete: keep the cursor pending. */
+  /** False when the failures or verdicts may be incomplete. */
   covered: boolean
+  uncoverable: boolean
+  permanentGaps: string[]
   gaps: string[]
   failures: PeriodFailure[]
   verdicts: { missed: number; notMissed: number; unknown: number; issues: IssueVerdict[] }
+}
+
+function coverageStatus(report: MissRateReport): string {
+  if (report.covered) return 'covered'
+  return report.uncoverable ? 'NOT covered (uncoverable)' : 'NOT covered; keep the cursor pending'
 }
 
 function describe(report: MissRateReport): string {
   const { verdicts } = report
   const lines = [
     `${report.repository} ${report.start}..${report.end} (UTC days): ` +
-      `${report.covered ? 'covered' : 'NOT covered; keep the cursor pending'}`,
-    ...report.gaps.map((gap) => `gap: ${gap}`),
+      `${coverageStatus(report)}`,
+    ...report.gaps.map(
+      (gap) => `${report.permanentGaps.includes(gap) ? 'permanent gap' : 'gap'}: ${gap}`,
+    ),
     `failed jobs: ${report.failures.length}`,
     ...report.failures.map(
       (item) =>
@@ -59,13 +68,16 @@ export async function missRate(
   const to = `${nextDay(period.end)}T00:00:00Z`
   const failures = failuresInPeriod(ledger, repository, from, to)
   const read = await readVerdicts(io.runProcess, repository, from, to)
-  const gaps = [...ledgerGaps(ledger, scan, from, now, retentionDays), ...read.gaps]
+  const { temporaryGaps, permanentGaps } = ledgerGaps(ledger, scan, from, now, retentionDays)
+  const gaps = [...temporaryGaps, ...permanentGaps, ...read.gaps]
   const count = (verdict: IssueVerdict['verdict']) =>
     read.verdicts.filter((item) => item.verdict === verdict).length
   const report: MissRateReport = {
     repository,
     ...period,
     covered: gaps.length === 0,
+    uncoverable: permanentGaps.length > 0,
+    permanentGaps,
     gaps,
     failures,
     verdicts: {

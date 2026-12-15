@@ -31,11 +31,18 @@ describe('supervisor ci miss-rate coverage', () => {
     ]
     const { out } = await report(CLEARED, [], { argv })
     expect(out.covered).toBe(false)
+    expect(out.uncoverable).toBe(true)
+    expect(out.permanentGaps).toEqual(out.gaps)
+    const t = await flakeIo({ main: CLEARED, remaining: 5 })
+    expect(await runCli(argv.slice(0, -1), withIssues(t.io, []).io)).toBe(0)
+    expect(t.stdout()).toContain('NOT covered (uncoverable)\ngap: the CI scan was held')
+    expect(t.stdout()).toContain(`permanent gap: ${out.gaps[0]}`)
     expect(out.gaps).toEqual(['the CI ledger keeps 14 days and the period starts before them'])
   })
 
   it('is not covered when the scan was held, ran out of job reads, or hit its page cap', async () => {
     const held = await report(CLEARED, [], { remaining: 5 })
+    expect(held.out.uncoverable).toBe(false)
     expect(held.out.covered).toBe(false)
     expect(held.out.gaps[0]).toContain('the CI scan was held (5 core calls remain, under 1000)')
     expect(held.t.stderr()).toContain('scan held')
@@ -125,17 +132,17 @@ describe('ledgerGaps', () => {
       ...emptyLedger(),
       evictedThrough: { 'o/r': '2026-10-27T00:00:00Z', 'x/y': '2026-11-01T00:00:00Z' },
     }
-    expect(ledgerGaps(ledger, scan, '2026-10-26T00:00:00Z', now, 14)).toEqual([
+    expect(ledgerGaps(ledger, scan, '2026-10-27T00:00:00Z', now, 14).permanentGaps).toEqual([
       'the CI ledger dropped runs up to 2026-10-27T00:00:00Z to stay within its row cap',
     ])
     // Another repository's eviction, and one before the period, are no gap here.
-    expect(ledgerGaps(ledger, scan, '2026-10-28T00:00:00Z', now, 14)).toEqual([])
+    expect(ledgerGaps(ledger, scan, '2026-10-28T00:00:00Z', now, 14).permanentGaps).toEqual([])
   })
 
   it('matches the evicted repository whatever the capitalization', () => {
     const ledger = { ...emptyLedger(), evictedThrough: { 'owner/repo': '2026-10-27T00:00:00Z' } }
     const mixed = { ...scan, repository: 'Owner/Repo' } as ScanResult
-    expect(ledgerGaps(ledger, mixed, '2026-10-26T00:00:00Z', now, 14)).toHaveLength(1)
+    expect(ledgerGaps(ledger, mixed, '2026-10-26T00:00:00Z', now, 14).permanentGaps).toHaveLength(1)
   })
 
   it('records the newest evicted run when prune drops the oldest runs over the cap', () => {
