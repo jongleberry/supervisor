@@ -93,7 +93,8 @@ for every candidate. Verify the repository and [check liveness](delegations.md#r
 
 Steps 2 and 3 follow the user's naming convention. They are not delegations and carry no
 authority: the message names the issue, the run, and the job. Record each hand-off with a `routed`
-entry keyed `main-failure:<owner>/<repo>:<file>`.
+entry under `main-failure:<owner>/<repo>:<file>`. On reassignment, [close the old route and
+append a unique handoff suffix](delegations.md#routing) to the replacement key.
 
 The fixer adds the **root cause analysis** to the issue. The fixer picks the method: reading the
 log and diff, bisecting, or something else. The analysis keeps proven causes apart from suspected

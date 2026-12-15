@@ -77,8 +77,10 @@ issue is still open:
   `Test-plan verdict:` line gets the [test-plan check](#did-the-test-plan-miss-it).
 
 - **Stalled fix.** A coordinating issue with no linked fix PR 4 hours after its `routed` hand-off
-  gets one nudge to the fixer, recorded on that `routed` entry. Still none 4 hours later, it gets
-  one escalation, deduped through `escalations` under the same key. A fixer that is no longer live
+  gets one nudge to the fixer. Find the open assignment by its `main-failure:` item key and record
+  the nudge with `supervisor state annotate-route --match '<full what including any handoff suffix>' --exact --note '<updated note>'`.
+  Preserve the identity and original hand-off time in the note. Still none 4 hours later, it gets
+  one escalation, deduped through `escalations` under the original item key. A fixer that is no longer live
   loses the fix: hand it to the next one under [Who fixes it](#who-fixes-it).
 - **Fix quality.** When a fix PR has merged and the same test file fails on the default branch
   within 7 days of `mergedAt`, the fix did not work. If the coordinating issue is still open,
