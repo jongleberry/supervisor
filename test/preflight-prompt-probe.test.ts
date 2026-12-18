@@ -16,6 +16,8 @@ describe('promptProbe', () => {
   it('lists the root for a glob with no directory or a leading slash', () => {
     expect(promptProbe('*.md').expression).toBe('HEAD:')
     expect(promptProbe('/prompts/?.md').expression).toBe('HEAD:prompts')
+    expect(promptProbe('./*.md').expression).toBe('HEAD:')
+    expect(promptProbe('./docs//./prompts/*.md').expression).toBe('HEAD:docs/prompts')
   })
 
   it('matches one named file for a glob with no wildcard', () => {

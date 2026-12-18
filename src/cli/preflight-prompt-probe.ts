@@ -21,7 +21,7 @@ export interface PromptProbe {
  * exists, so a repository Phase G3 could list is never left out.
  */
 export function promptProbe(glob: string): PromptProbe {
-  const segments = glob.replace(/^\/+/, '').split('/')
+  const segments = glob.split('/').filter((segment) => segment !== '' && segment !== '.')
   const first = segments.findIndex((segment) => WILDCARD.test(segment))
   if (first === -1) {
     const name = segments.pop()!
