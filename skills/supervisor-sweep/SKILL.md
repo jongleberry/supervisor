@@ -224,7 +224,10 @@ is passed for a [staged rollout](../supervisor-loop/references/rollout.md) pre-c
 that `labels.followUp` (default `follow-up`) and, when configured, `labels.needsHuman` exist in every
 selected repository of those scopes, plus `labels.scheduledPrompt` (default `scheduled prompt`) in
 each of those repositories where `scheduledPrompts.glob` matches a file on the default branch, in one
-query per batch. A repository with no prompt file is never reported missing `labels.scheduledPrompt`. When a label is missing in a
+query per batch. For a glob whose wildcard part is one `*` or `?` file-name segment, a repository with
+no matching file is never reported missing `labels.scheduledPrompt`; for a shape one directory listing
+cannot settle (`**`, a wildcard directory, brackets or braces), every repository where the glob's
+literal directory exists is checked. When a label is missing in a
 repository, `labels` reports `ok` with detail `missing: <owner>/<repo> (<label>); ...` (without
 making `supervisor preflight` exit 1): report the affected `<owner>/<repo>` in the summary (and send
 one deduped notification on first sight), do not skip phases or hold back dispatches, and never
