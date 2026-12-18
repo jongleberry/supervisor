@@ -70,21 +70,49 @@ describe('supervisor preflight labels follow-up check', () => {
     return { args, stdout: result.stdout }
   }
 
-  it('checks the default scheduled prompt label when scheduledPrompts is configured', async () => {
+  const PROMPT = { entries: [{ name: 'weekly.md', type: 'blob' }] }
+
+  it('checks the default scheduled prompt label in a repository that holds prompts', async () => {
     const { args, stdout } = await preflightWith(
       { scheduledPrompts: { glob: 'prompts/*.md' }, labels: {} },
-      { l0: { name: 'follow-up' }, l1: { name: 'scheduled prompt' } },
+      { l0: { name: 'follow-up' }, l1: { name: 'scheduled prompt' }, p: PROMPT },
     )
-    expect(args).toEqual(expect.arrayContaining(['l0=follow-up', 'l1=scheduled prompt']))
-    expect(stdout).toContain('ok   labels: 1 repo checked (follow-up, scheduled prompt)\n')
+    expect(args).toEqual(
+      expect.arrayContaining(['l0=follow-up', 'l1=scheduled prompt', 'p=HEAD:prompts']),
+    )
+    expect(stdout).toContain(
+      'ok   labels: 1 repo checked (follow-up, scheduled prompt in 1 repo)\n',
+    )
   })
 
-  it('checks a configured labels.scheduledPrompt name and reports a missing one', async () => {
+  it('reports a missing labels.scheduledPrompt in a repository that holds prompts', async () => {
     const { args, stdout } = await preflightWith(
       { scheduledPrompts: { glob: 'prompts/*.md' }, labels: { scheduledPrompt: 'maintenance' } },
-      { l0: { name: 'follow-up' }, l1: null },
+      { l0: { name: 'follow-up' }, l1: null, p: PROMPT },
     )
     expect(args).toContain('l1=maintenance')
     expect(stdout).toContain('ok   labels: missing: example-org/example-repo (maintenance)\n')
+  })
+
+  it('ignores a missing labels.scheduledPrompt in a repository with no prompts', async () => {
+    for (const p of [null, { entries: [{ name: 'notes.txt', type: 'blob' }] }, {}]) {
+      const { stdout } = await preflightWith(
+        { scheduledPrompts: { glob: 'prompts/*.md' }, labels: {} },
+        { l0: { name: 'follow-up' }, l1: null, p },
+      )
+      expect(stdout).toContain(
+        'ok   labels: 1 repo checked (follow-up, scheduled prompt in 0 repos)\n',
+      )
+    }
+  })
+
+  it('leaves the scheduled prompt label out when scheduledPrompts has no glob', async () => {
+    const { args, stdout } = await preflightWith(
+      { scheduledPrompts: {}, labels: {} },
+      { l0: { name: 'follow-up' } },
+    )
+    expect(args.join(' ')).not.toContain('l1=')
+    expect(args.join(' ')).not.toContain('p=')
+    expect(stdout).toContain('ok   labels: 1 repo checked (follow-up)\n')
   })
 })

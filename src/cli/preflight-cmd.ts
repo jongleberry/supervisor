@@ -53,7 +53,8 @@ name, ok, and detail:
                 passed via --enforce-scope). Reported ok with "skipped: no scopes in enforce
                 mode" when every scope is in report mode; labels.needsHuman is left out when
                 it is not configured. labels.scheduledPrompt (default "scheduled prompt") is also
-                checked when scheduledPrompts is configured.
+                checked when scheduledPrompts.glob is configured, only in the
+                repositories where that glob matches a file on the default branch.
                 Missing repository labels are reported in the detail ("missing: ...") with ok
                 status so preflight does not exit 1; labels are never created automatically
 

@@ -140,7 +140,8 @@ owned lanes are left out unless the user asks.
    (`detail` starts with `missing:`), report the affected repositories and continue without creating
    labels: escalation still proceeds without `labels.needsHuman`, and Phase F skips repositories
    missing `labels.followUp`; scheduled prompts that open a PR are held back in repositories missing
-   `labels.scheduledPrompt`.
+   `labels.scheduledPrompt` (preflight checks that label only where `scheduledPrompts.glob` matches a
+   file).
 
 ## Step 2 - Schedule and event waits
 
