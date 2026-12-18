@@ -4,6 +4,7 @@ import type { Scope } from '../config/types.js'
 import { isObject } from '../state/json.js'
 import type { RunProcess } from '../state/process.js'
 import { firstLine, type Check } from './preflight-checks.js'
+import { holdsPrompts, promptProbe, type PromptProbe } from './preflight-prompt-probe.js'
 
 const DEFAULT_FOLLOW_UP = 'follow-up'
 const DEFAULT_SCHEDULED_PROMPT = 'scheduled prompt'
@@ -13,6 +14,10 @@ const LABEL_BATCH_SIZE = 25
 interface RepoRef {
   owner: string
   name: string
+}
+
+function countRepos(count: number): string {
+  return `${count} ${count === 1 ? 'repo' : 'repos'}`
 }
 
 async function runGh(run: RunProcess, args: string[]): Promise<string> {
@@ -40,16 +45,34 @@ function graphqlErrorMessage(errors: unknown): string | undefined {
   return 'GraphQL request returned errors'
 }
 
+/** The scheduled-prompt label, checked only in repositories whose probe finds a prompt. */
+interface PromptLabel {
+  name: string
+  probe: PromptProbe
+}
+
+interface BatchResult {
+  missing: string[]
+  withPrompts: number
+}
+
 async function checkBatch(
   run: RunProcess,
   batch: readonly RepoRef[],
-  labelNames: readonly string[],
-): Promise<string[]> {
+  baseLabels: readonly string[],
+  prompt: PromptLabel | undefined,
+): Promise<BatchResult> {
+  const labelNames = prompt === undefined ? baseLabels : [...baseLabels, prompt.name]
   const vars = labelNames.map((_, j) => `$l${j}:String!`)
   const fields: string[] = []
   const args = ['api', 'graphql']
   labelNames.forEach((labelName, j) => args.push('-f', `l${j}=${labelName}`))
-  const labelFields = labelNames.map((_, j) => `l${j}:label(name:$l${j}){name}`).join(' ')
+  let labelFields = labelNames.map((_, j) => `l${j}:label(name:$l${j}){name}`).join(' ')
+  if (prompt !== undefined) {
+    vars.push('$p:String!')
+    args.push('-f', `p=${prompt.probe.expression}`)
+    labelFields += ' p:object(expression:$p){... on Tree{entries{name type}}}'
+  }
   for (let i = 0; i < batch.length; i += 1) {
     const repo = batch[i]!
     vars.push(`$o${i}:String!`, `$n${i}:String!`)
@@ -77,27 +100,34 @@ async function checkBatch(
   }
 
   const missing: string[] = []
+  let withPrompts = 0
   for (let i = 0; i < batch.length; i += 1) {
     const repo = batch[i]!
     const entry = parsed.data[`r${i}`]
     if (!isObject(entry)) {
       throw new Error(`repository ${repo.owner}/${repo.name} not found in GraphQL response`)
     }
+    const prompts = prompt !== undefined && holdsPrompts(prompt.probe, entry.p)
+    if (prompts) {
+      withPrompts += 1
+    }
     labelNames.forEach((labelName, j) => {
-      if (!isObject(entry[`l${j}`])) {
+      const skipped = j === baseLabels.length && !prompts
+      if (!skipped && !isObject(entry[`l${j}`])) {
         missing.push(`${repo.owner}/${repo.name} (${labelName})`)
       }
     })
   }
-  return missing
+  return { missing, withPrompts }
 }
 
 /**
  * Verify that `labels.followUp` (default `follow-up`) and the configured `labels.needsHuman` exist in every repository selected by scopes in
  * `enforce` mode (plus any owner named with `--enforce-scope` for pre-switch rollout checks).
  * Only `labels.needsHuman` is skipped when not configured. `labels.scheduledPrompt` (default
- * `scheduled prompt`) is also checked when `scheduledPrompts` is configured. Both labels are read in one GraphQL
- * query per batch. Missing labels are
+ * `scheduled prompt`) is also checked, when `scheduledPrompts.glob` is configured, in the repositories
+ * where that glob matches a file on the default branch (see `promptProbe`). The labels and the probe
+ * are read in one GraphQL query per batch. Missing labels are
  * reported in the detail with `ok: true` so preflight does not exit 1; creating labels is left to
  * a person.
  */
@@ -128,9 +158,14 @@ export async function checkLabels(
   const needsHuman = loaded.config.labels?.needsHuman
   const followUp = loaded.config.labels?.followUp ?? DEFAULT_FOLLOW_UP
   const labelNames = needsHuman === undefined ? [followUp] : [needsHuman, followUp]
-  if (loaded.config.scheduledPrompts !== undefined) {
-    labelNames.push(loaded.config.labels?.scheduledPrompt ?? DEFAULT_SCHEDULED_PROMPT)
-  }
+  const glob = loaded.config.scheduledPrompts?.glob
+  const prompt =
+    glob === undefined
+      ? undefined
+      : {
+          name: loaded.config.labels?.scheduledPrompt ?? DEFAULT_SCHEDULED_PROMPT,
+          probe: promptProbe(glob),
+        }
   if (!ghOk) {
     return { name, ok: false, detail: 'skipped: gh check failed' }
   }
@@ -140,19 +175,21 @@ export async function checkLabels(
       return { name, ok: true, detail: 'no repositories matched' }
     }
     const missing: string[] = []
+    let withPrompts = 0
     for (let i = 0; i < repos.length; i += LABEL_BATCH_SIZE) {
       const batch = repos.slice(i, i + LABEL_BATCH_SIZE)
-      missing.push(...(await checkBatch(run, batch, labelNames)))
+      const result = await checkBatch(run, batch, labelNames, prompt)
+      missing.push(...result.missing)
+      withPrompts += result.withPrompts
     }
     if (missing.length > 0) {
       return { name, ok: true, detail: `missing: ${missing.join('; ')}` }
     }
-    const noun = repos.length === 1 ? 'repo' : 'repos'
-    return {
-      name,
-      ok: true,
-      detail: `${repos.length} ${noun} checked (${labelNames.join(', ')})`,
-    }
+    const checked = [
+      ...labelNames,
+      ...(prompt === undefined ? [] : [`${prompt.name} in ${countRepos(withPrompts)}`]),
+    ]
+    return { name, ok: true, detail: `${countRepos(repos.length)} checked (${checked.join(', ')})` }
   } catch (error) {
     return { name, ok: false, detail: firstLine((error as Error).message) }
   }
