@@ -100,6 +100,8 @@ Changed after these runs, not re-measured (2026-12-10, see [HISTORY.md](HISTORY.
 
 The `supervisor-sweep` and `supervisor-loop` results below predate #384. Neither skill was
 re-measured after dependency holds were introduced.
+The `supervisor-loop` results were not re-measured after #410 either (closing duplicate routes
+with `annotate-route --all`).
 
 | Case                                                  | Loaded (of attempts)                                                                                             | Passed when loaded               |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------- |

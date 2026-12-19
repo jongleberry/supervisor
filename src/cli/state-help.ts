@@ -110,10 +110,10 @@ Subcommands:
                                           seen ids kept)
   route --what <text> --to <text> [--evidence <text>] [--issue <text>] [--note <text>]
                                           Record where an item was routed
-  annotate-route --match <text> [--exact] [--note <text>] [--issue <text>] [--done]
+  annotate-route --match <text> [--exact] [--all] [--note <text>] [--issue <text>] [--done]
                                           Annotate the one routed item whose "what" contains <text>
                                           (--exact: equals <text>, so a longer "what" that holds it
-                                          does not match);
+                                          does not match; --all: every match, printed as a list);
                                           --note is required without --done; --done marks it finished
                                           (doneAt), so a merge of its PR no longer counts as tracked.
                                           route and annotate-route drop items done over 7 days ago

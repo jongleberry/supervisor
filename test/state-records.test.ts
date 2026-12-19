@@ -41,6 +41,34 @@ describe('supervisor state record subcommands', () => {
     expect((await loop.state()).routed[0]).toEqual({ what: 'flaky test', note: 'n', issue: 'i#1' })
   })
 
+  it('annotates every match with --all and still refuses none', async () => {
+    const loop = await makeLoop()
+    const none = await loop.cli(['state', 'annotate-route', '--match', 'x', '--all', '--done'])
+    expect(none.stderr).toBe("annotate-route: 0 entries match 'x'; need at least 1\n")
+    await loop.seed({
+      routed: [
+        { what: 'eject #7', to: 'a' },
+        { what: 'eject #7', to: 'b' },
+        { what: 'eject #7', to: 'c', doneAt: '2026-01-01T00:00:00Z' },
+        { what: 'eject #70', to: 'd' },
+      ],
+    })
+    const args = ['state', 'annotate-route', '--match', 'eject #7', '--exact', '--done', '--all']
+    const both = await loop.cli([...args, '--note', 'closed'])
+    expect(both.code).toBe(0)
+    expect(JSON.parse(both.stdout)).toEqual([
+      { what: 'eject #7', to: 'a', note: 'closed', doneAt: NOW },
+      { what: 'eject #7', to: 'b', note: 'closed', doneAt: NOW },
+    ])
+    const routed = (await loop.state()).routed
+    expect(routed).toEqual([
+      { what: 'eject #7', to: 'a', note: 'closed', doneAt: NOW },
+      { what: 'eject #7', to: 'b', note: 'closed', doneAt: NOW },
+      { what: 'eject #7', to: 'c', doneAt: '2026-01-01T00:00:00Z' },
+      { what: 'eject #70', to: 'd' },
+    ])
+  })
+
   it('marks a sweep done', async () => {
     const loop = await makeLoop()
     const done = await loop.cli(['state', 'sweep-done', '--id', 'a'])

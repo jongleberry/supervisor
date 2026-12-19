@@ -4,6 +4,14 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-19 — Closing duplicate routes (#410, not re-measured)
+
+No run. `supervisor state annotate-route --all` now annotates every match, and the "Finished" step
+in `skills/supervisor-loop/references/delegations.md` uses it with `--exact` when the same finished
+item was routed twice. No case, fixture or grader changed, and no case routes an item twice; the
+`miss-rate-legacy-entry-run` stand-in still answers the single-entry path only (the several-entry
+path stays open in #376).
+
 ## 2026-12-14 — Missing owner on resume (#402)
 
 Piloted `supervisor-loop/memory-owner-gone` at 6568ced and 4a8644a with Sonnet and Opus
