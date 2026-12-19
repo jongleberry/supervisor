@@ -4,6 +4,12 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-19 — Policy log names files no rule approved (#411, not re-measured)
+
+No run. Policy log entries now carry `unapprovedFiles`, and Phase P's loosen step in
+`skills/supervisor-sweep/references/policy-review.md` reads it. No case runs Phase P, and no case,
+fixture or grader changed.
+
 ## 2026-12-19 — Closing duplicate routes (#410, not re-measured)
 
 No run. `supervisor state annotate-route --all` now annotates every match, and the "Finished" step

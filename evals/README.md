@@ -102,6 +102,8 @@ The `supervisor-sweep` and `supervisor-loop` results below predate #384. Neither
 re-measured after dependency holds were introduced.
 The `supervisor-loop` results were not re-measured after #410 either (closing duplicate routes
 with `annotate-route --all`).
+The `supervisor-sweep` results were not re-measured after #411 either (the policy log's
+`unapprovedFiles` in Phase P).
 
 | Case                                                  | Loaded (of attempts)                                                                                             | Passed when loaded               |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------- |

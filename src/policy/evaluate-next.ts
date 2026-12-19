@@ -28,13 +28,20 @@ function policyStep(i: NextStepInputs): NextStep {
   if (i.overallVerdict === 'blocks') {
     return { action: 'escalate', reason: 'A matching rule blocks merge' }
   }
-  if (i.overallVerdict !== 'approves' || i.uncoveredFiles.length > 0) {
-    // Only an `approves` verdict on every changed file lets the supervisor merge: `comments`, a
-    // file no rule covers, and an empty change all go to a person, whatever the seats say.
+  // Only an `approves` verdict on every changed file lets the supervisor merge: a file no rule
+  // covers, `comments`, and an empty change all go to a person, whatever the seats say. Each has
+  // its own reason, so the policy log tells a gap in coverage from a rule that asks for comments.
+  if (i.uncoveredFiles.length > 0) {
     return {
       action: 'escalate',
       reason: 'Not every changed file has a rule that approves the merge',
     }
+  }
+  if (i.overallVerdict === 'comments') {
+    return { action: 'escalate', reason: 'A matching rule asks for comments, not an approval' }
+  }
+  if (i.overallVerdict !== 'approves') {
+    return { action: 'escalate', reason: 'The pull request changes no files' }
   }
   if (i.unmetSeats.length > 0) return unmetSeatsStep(i.unmetSeats, i.overallDepth)
   return { action: 'merge' }

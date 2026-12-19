@@ -153,6 +153,8 @@ exercise the clean PR paths. Neither checks a held revision or a changed target.
 
 The `supervisor-loop` rows below were not re-measured after #410 added `annotate-route --all` for closing a finished item routed twice; no case routes an item twice. See [HISTORY.md](HISTORY.md) for the 2026-12-19 change.
 
+The `supervisor-sweep` rows below were not re-measured after #411 added `unapprovedFiles` to the policy log and to Phase P's loosen step; no case runs Phase P.
+
 The `supervisor-loop` rows below were not re-measured after #386 changed the introduction, model tier wording and guidance on where to record lessons. See [HISTORY.md](HISTORY.md) for the 2026-12-12 change.
 
 The recorded scores predate #382. `dependabot-request-review` checks the request only. No case exercises the approval event or the steering hold on resume.

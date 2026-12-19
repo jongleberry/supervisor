@@ -93,7 +93,7 @@ describe('policy evaluation against fixtures', () => {
     expect(approved.seats[0]!.remaining).toBe(0)
     expect(approved.nextStep).toEqual({
       action: 'escalate',
-      reason: 'Not every changed file has a rule that approves the merge',
+      reason: 'A matching rule asks for comments, not an approval',
     })
 
     const errored = evaluatePolicies(policies, {
@@ -166,7 +166,7 @@ rules:
     })
     expect(evaluatePolicies([policy], { changedFiles: [] }).nextStep).toEqual({
       action: 'escalate',
-      reason: 'Not every changed file has a rule that approves the merge',
+      reason: 'The pull request changes no files',
     })
 
     const noneApplied = evaluatePolicies([policy], { changedFiles: ['src/a.ts'] })

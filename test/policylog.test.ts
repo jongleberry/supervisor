@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildEntry, outcomeOf } from '../src/policylog/entry.js'
+import { formatEntry } from '../src/policylog/format.js'
 import { AT, checkOf, HEAD } from './helpers/policylog.js'
 
 describe('policy log entry', () => {
@@ -44,6 +45,23 @@ describe('policy log entry', () => {
       { key: 'k1', rule: 'r1', file: 'a.ts', line: 3, reason: 'safe' },
       { key: 'k2', rule: 'r2', file: 'b.ts' },
     ])
+  })
+
+  it('lists the changed files whose verdict is not approves, and leaves the field out when none', () => {
+    const files = [
+      { file: 'a.ts', verdict: 'approves', rules: [] },
+      { file: 'b.ts', verdict: 'comments', rules: [] },
+      { file: 'c.ts', verdict: null, rules: [] },
+    ]
+    expect(buildEntry(checkOf({ files }), 'policy-check', AT).unapprovedFiles).toEqual([
+      'b.ts',
+      'c.ts',
+    ])
+    const entry = buildEntry(checkOf({ files }), 'policy-check', AT)
+    expect(formatEntry(entry)).toContain('\n  uncovered: c.ts\n  not approved: b.ts, c.ts\n')
+    const approved = buildEntry(checkOf({ files: files.slice(0, 1) }), 'policy-check', AT)
+    expect(approved).not.toHaveProperty('unapprovedFiles')
+    expect(formatEntry(approved)).not.toContain('not approved')
   })
 
   it('clips a long classifier reason and keeps one without a reason as it is', () => {

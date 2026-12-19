@@ -62,6 +62,7 @@ export function formatEntry(entry: LogEntry): string {
     lines.push(`  waiting for classifier results: ${nextStep.missing.join(', ')}`)
   }
   if (entry.uncoveredFiles.length > 0) lines.push(`  uncovered: ${entry.uncoveredFiles.join(', ')}`)
+  if (entry.unapprovedFiles) lines.push(`  not approved: ${entry.unapprovedFiles.join(', ')}`)
   for (const blocker of entry.blockers) lines.push(`  blocker: ${blocker}`)
   for (const warning of entry.authorOnlyWarnings) lines.push(`  author-only: ${warning}`)
   const shepherd = `${entry.readiness.action} (${entry.readiness.ready ? 'ready' : 'not ready'})`

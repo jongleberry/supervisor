@@ -51,6 +51,8 @@ export interface LogEntry {
   blockers: string[]
   authorOnlyWarnings: string[]
   uncoveredFiles: string[]
+  /** Changed files whose verdict is not `approves`: uncovered, `comments` or `blocks`. Set when any. */
+  unapprovedFiles?: string[]
   readiness: { action: string; ready: boolean; summary?: string }
   /** Set by merge-record and merge-stack: whether this head's merge record was written. */
   recorded?: boolean
@@ -113,6 +115,7 @@ export function buildEntry(
     seats.set(dumps([count, from]), { count, from, filledBy, remaining })
   }
   const { readiness } = check
+  const unapproved = check.files.filter((f) => f.verdict !== 'approves').map((f) => f.file)
   const nextStep =
     'reason' in check.nextStep && check.nextStep.reason
       ? { ...check.nextStep, reason: clip(check.nextStep.reason) }
@@ -138,6 +141,7 @@ export function buildEntry(
     blockers: check.blockers.map(clip),
     authorOnlyWarnings: check.authorOnlyWarnings,
     uncoveredFiles: check.uncoveredFiles,
+    ...(unapproved.length > 0 ? { unapprovedFiles: unapproved } : {}),
     readiness: {
       action: readiness.action,
       ready: readiness.ready,
