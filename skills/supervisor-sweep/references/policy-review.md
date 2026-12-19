@@ -67,7 +67,8 @@ when deciding whether a hold was cleared: discard an earlier hold only when a la
 for the same PR and head supersedes it, and no other check clears it (a person merging unchanged
 is the loosen signal). For each
 resulting `person` or `blocked` decision, record what the PR changed, which rule, override or blocker
-held it (`rules`, `blockers`, missing classifiers), and how it ended on GitHub:
+held it (`rules`, `blockers`, missing classifiers, and `unapprovedFiles`: the changed files whose
+verdict was not `approves`, on entries from supervisor 0.5.29 or newer), and how it ended on GitHub:
 
 - Merged unchanged by a person: a candidate to loosen.
 - Changed before merging, or closed: the person was needed. Not a candidate.
