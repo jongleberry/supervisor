@@ -43,6 +43,7 @@ export async function annotateRoute(args: string[], ctx: StateContext): Promise<
       issue: TEXT,
       done: { type: 'boolean' },
       exact: { type: 'boolean' },
+      all: { type: 'boolean' },
     },
   })
   const match = need(values.match, 'match')
@@ -57,23 +58,25 @@ export async function annotateRoute(args: string[], ctx: StateContext): Promise<
       // Marking done looks only at open records, so a done route does not block a redispatch.
       !(values.done && entry.doneAt !== undefined),
   )
-  const hit = hits[0]
-  if (hit === undefined || hits.length !== 1) {
-    throw new StateError(`annotate-route: ${hits.length} entries match '${match}'; need exactly 1`)
-  }
-  if (note !== undefined) {
-    hit.note = note
-  }
-  if (values.issue) {
-    hit.issue = values.issue
+  if (hits.length === 0 || (hits.length > 1 && !values.all)) {
+    const want = values.all ? 'need at least 1' : 'need exactly 1'
+    throw new StateError(`annotate-route: ${hits.length} entries match '${match}'; ${want}`)
   }
   const now = ctx.now()
-  if (values.done) {
-    hit.doneAt = now
+  for (const hit of hits) {
+    if (note !== undefined) {
+      hit.note = note
+    }
+    if (values.issue) {
+      hit.issue = values.issue
+    }
+    if (values.done) {
+      hit.doneAt = now
+    }
   }
   pruneDone(state, now)
   await saveState(ctx.dir, state)
-  ctx.print(hit)
+  ctx.print(values.all ? hits : (hits[0] as JsonObject))
 }
 
 function commentId(value: Json): number {
