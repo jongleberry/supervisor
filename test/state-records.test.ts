@@ -61,7 +61,9 @@ describe('supervisor state record subcommands', () => {
       { what: 'eject #7', to: 'b', note: 'closed', doneAt: NOW },
     ])
     const routed = (await loop.state()).routed
-    expect(routed.slice(2)).toEqual([
+    expect(routed).toEqual([
+      { what: 'eject #7', to: 'a', note: 'closed', doneAt: NOW },
+      { what: 'eject #7', to: 'b', note: 'closed', doneAt: NOW },
       { what: 'eject #7', to: 'c', doneAt: '2026-01-01T00:00:00Z' },
       { what: 'eject #70', to: 'd' },
     ])
