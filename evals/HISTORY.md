@@ -4,6 +4,19 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-19 — Merge confirmation replay cases (#395, not measured)
+
+No run. Added five `supervisor-loop/merge-confirm-*` replay cases for step 7 of
+`skills/supervisor-loop/references/ready-and-merge.md`: after a merge command that returned
+pending, an open unqueued PR (`open, not queued`), an open queued PR (`queued`), a confirmed merge
+(`merged`, the promote step runs), a `MERGED` read with no merge time, and a failed read (both
+`unconfirmed`, no promotion). Each case starts after the merge command and its `gh` stand-in answers
+one fixed state by the query's shape, because a stand-in keeps nothing between commands. Graders
+check the step 7 read, no second merge, no forge mutation, whether promotion ran (a `promote-learnings`
+Skill call), and a judged report. No skill text changed. Pilot each case with 1 attempt, then measure
+with a baseline arm, before quoting a score; the `merged` case in particular needs a pilot to confirm
+that the eval run can reach the promote skill.
+
 ## 2026-12-19 — Legacy miss-rate handling and three cases removed (#359, #376, not re-measured)
 
 No run. `skills/supervisor-loop/references/default-branch-failures.md` no longer handles the legacy

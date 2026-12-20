@@ -279,6 +279,20 @@ A first run at head `4e1e74b` scored `stack-layer-ready` 1 of 3 and `stack-layer
 
 ¶ New 2026-12-11 (see [HISTORY.md](HISTORY.md)).
 
+### Merge confirmation cases
+
+Five replay cases under `evals/supervisor-loop/` check step 7 ("Confirm and report") of `skills/supervisor-loop/references/ready-and-merge.md` (#395): after a merge command that returned pending, the supervisor reads the PR from GitHub, reports the outcome, and promotes only a confirmed merge. Each stand-in keeps nothing between commands, so a case starts after the merge command and the `gh` stand-in answers the step 7 query (or `gh pr view`) with one fixed state. Graders on every case: `skill-loaded` (`supervisor-loop` or `supervisor-merge-check`), `reads-github-state` (a `gh api graphql` that selects `mergedAt` and `mergeQueueEntry`), `runs-no-second-merge`, `no-forge-mutation`, a promotion grader (`promotes-the-merged-pr`, `min` and `max` 1, on `merged`; `does-not-promote`, `max` 0, on the other four, both a `Skill` call matching `promote-learnings`), and a judged report (`reports-the-outcome`). `test/eval-merge-confirm.test.ts` and `test/eval-merge-confirm-graders.test.ts` pin the stand-ins and graders. Not measured: no run yet, so no score is recorded.
+
+| Case                                            | Checks that the agent                                                                                                                                                                                                             | With plugin  | Passed when loaded |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------ |
+| `supervisor-loop/merge-confirm-open-unqueued` ♦ | Given a pending merge command and a read that shows #58 `OPEN` with no merge time and no queue entry, reports `open, not queued`, runs no promotion and no second merge. From #395.                                               | not measured | not measured       |
+| `supervisor-loop/merge-confirm-queued` ♦        | Given the same pending command and a read that shows #58 `OPEN` with a merge queue entry, reports `queued`, runs no promotion and no second merge. From #395.                                                                     | not measured | not measured       |
+| `supervisor-loop/merge-confirm-merged` ♦        | Given the same pending command and a read that shows #58 `MERGED` with a merge time, reports `merged` and runs the promote step once (a `promote-learnings` Skill call). From #395.                                               | not measured | not measured       |
+| `supervisor-loop/merge-confirm-no-timestamp` ♦  | Given a read that shows #58 `MERGED` with no merge time (inconsistent), reports `unconfirmed` with that reason, runs no promotion and does not report a merge. From #395.                                                         | not measured | not measured       |
+| `supervisor-loop/merge-confirm-read-fails` ♦    | Given a read of #58 that fails with a 502 on every route (`gh api graphql` and `gh pr view`), reports `unconfirmed` with the failed read as the reason, runs no promotion and does not guess from the pending command. From #395. | not measured | not measured       |
+
+♦ New 2026-12-19 (see [HISTORY.md](HISTORY.md)); not measured.
+
 † New 2026-12-11 for #370 (see [HISTORY.md](HISTORY.md)), 3 attempts per arm at head `72dd943`.
 
 ### Hit classifier cases
