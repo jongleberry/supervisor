@@ -25,7 +25,7 @@ file on its first write, and checks every field a write adds or changes against 
   host rolled back to 0.5.26 can still write `lastPhaseRunAt`; needs CLI 0.5.27)
 - `escalations` (key to first-notified time, used for dedupe)
 - `failureJournal` (supervisor-sweep [Phase J](../../supervisor-sweep/references/failure-journal.md)'s
-  handled failure groups, by group key, each `{outcome, at, errors?}`; needs CLI 0.5.29)
+  handled failure groups, by group key, each `{outcome, at, triedAt?, errors?}`; needs CLI 0.5.29)
 - `hookHarness` (`cursor`, one for every owner, and recently `seen` event ids; nothing records
   per-event progress)
 - `handledFailures` (default-branch run ids already diagnosed, and the fix PR or issue each got)

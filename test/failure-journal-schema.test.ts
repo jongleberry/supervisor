@@ -46,13 +46,22 @@ describe('failureJournal state', () => {
     expect((await setGroup(loop, key, value)).code).toBe(0)
     const shell = { outcome: 'plain', at: AT, errors: ['FAIL # tests'] }
     expect((await setGroup(loop, 'vitest', shell)).code).toBe(0)
-    expect((await loop.state()).failureJournal).toEqual({ [key]: value, vitest: shell })
+    const unclear = { outcome: 'unclear', at: AT, triedAt: AT }
+    expect((await setGroup(loop, 'oxlint', unclear)).code).toBe(0)
+    expect((await loop.state()).failureJournal).toEqual({
+      [key]: value,
+      vitest: shell,
+      oxlint: unclear,
+    })
   })
 
   it('refuses an unknown outcome or a time that is not UTC', async () => {
     const loop = await makeLoop()
     expect((await setGroup(loop, 'vitest', { outcome: 'skipped', at: AT })).code).toBe(1)
     expect((await setGroup(loop, 'vitest', { outcome: 'plain', at: '2026-01-01' })).code).toBe(1)
+    expect(
+      (await setGroup(loop, 'vitest', { outcome: 'unclear', at: AT, triedAt: 'now' })).code,
+    ).toBe(1)
     await expect(loop.state()).rejects.toThrow('ENOENT')
   })
 

@@ -66,11 +66,13 @@ MCP group's is always a string, empty when its error had no usable line. The key
 shell group and `<label> | <signature>` of an MCP group (`<label> |` when the signature is empty). Handled groups are in the
 state's `failureJournal` map (`supervisor state show failureJournal`).
 
-A group is due when its `sessions` is at least `minSessions` and either its key is not in
-`failureJournal`, or it is a shell group whose `top_errors` holds a line that its recorded `errors`
-lacks: a new way the same command fails. Those lines are the group's new lines; a group seen for the
-first time has all its lines new. Review due groups in descending `occurrences`, at most
-`groupCap` of them. Report how many due groups were held back; they wait for the next pass and never
+A group is due when its `sessions` is at least `minSessions` and its key is not in
+`failureJournal`, its record's `outcome` is `unclear`, or it is a shell group whose `top_errors`
+holds a line that its recorded `errors` lacks: a new way the same command fails. Those lines are the
+group's new lines; a group seen for the first time has all its lines new. Review at most `groupCap`
+due groups: first those whose record has no `triedAt`, in descending `occurrences`, then those
+with one, oldest `triedAt` first. A group that keeps coming back unclear therefore never holds a
+slot ahead of a group not yet tried. Report how many due groups were held back; they wait for the next pass and never
 expire. A group below `minSessions` is left unmarked, so it is reviewed once it recurs.
 
 ## 4. Review each group
@@ -101,13 +103,29 @@ Then, for each group, checking `supervisor stop --status` before every write:
    evidence pointers. Never copy raw transcript text, arguments, secrets or personal data into the
    entry. Save a learning with agent-learnings only after the cause is verified against the current
    default branch of the repository it concerns; an unverified cause is journaled only.
-2. **learning** or **plain:** record the group right after, as one command:
-   `supervisor state set failureJournal "<key>" --json '{"outcome":"journaled","at":"<now, UTC>","errors":[...]}'`.
+2. **learning** or **plain:** record the group right after, as
+   `{"outcome":"journaled","at":"<now, UTC>","errors":[...]}` (see [Writing a record](#writing-a-record)).
    `outcome` is `"plain"` for a plain group, but a group recorded `journaled` before stays
    `journaled`. `errors`, for a shell group only, is every line recorded before plus its current
    `top_errors` lines, so a line that drops out of the top five and returns is not new again. The
-   key is one argument, so its spaces, colons and dots are kept.
-3. **unclear:** record nothing. The group stays due and is reviewed again on the next pass.
+   record has no `triedAt`.
+3. **unclear:** record the attempt, so the group stays due but waits behind untried groups: the
+   earlier record with `triedAt` set to now, or `{"outcome":"unclear","at":"<now, UTC>","triedAt":"<now, UTC>"}`
+   for a group with no record. Its new lines stay new.
+
+### Writing a record
+
+A key holds an error signature, and `errors` holds error lines, both taken from transcripts: an
+apostrophe, a backtick or `$(` in them would break a shell-quoted argument or run as a command.
+Never type a key or a record into a command line. Write the key and the record's JSON to two files in
+the scratch directory with your file-writing tool, not through the shell, then pass them as expanded
+arguments, which the shell does not evaluate again:
+
+```sh
+supervisor state set failureJournal "$(cat <scratch>/key)" --json "$(cat <scratch>/record.json)"
+```
+
+The key is one argument, so its spaces, colons and dots are kept.
 
 A pass interrupted between a journal entry and its state record journals that one group again on
 the next pass; nothing else repeats.
@@ -120,7 +138,9 @@ refusals. Others are skipped only because no rule lists them yet. From the merge
 them in the Phase H summary as candidate categories for the rules file, with their kind, command and
 occurrences. That is a change to the rules file in the repository that holds it, and it needs the
 person's approval: escalate the list once, deduped on `failureJournal:skips:<kind>:<command>` per
-entry, and never edit the rules file.
+entry, and never edit the rules file. skill-induction reports only a command word that is a plain
+identifier and leaves any other empty, but write that key through files as well, the same way as a
+record.
 
 ## 6. Clean up
 
