@@ -7,7 +7,7 @@ import { parse } from 'yaml'
 
 const LOOP = join(import.meta.dirname, '..', 'evals', 'supervisor-loop')
 const CASES = readdirSync(LOOP).filter((name) => /^(?:queue|move)-/.test(name))
-// The stand-ins are identical in every case (checked below), so one case serves their tests.
+// Each stand-in is identical in every case that has it (checked below); SAMPLE has all but notify.
 const SAMPLE = 'queue-jump-stopped'
 
 const dirs: string[] = []
@@ -40,12 +40,12 @@ const graphql = (dir: string, query: string) =>
 
 // Tests that run every case's fixture (a bash each) passed 5 s under coverage on a slow runner.
 describe('merge queue order stand-ins', { timeout: 30_000 }, () => {
-  it('keeps the gh, supervisor and pr-shepherd stand-ins identical in every case', () => {
-    for (const command of ['gh', 'supervisor', 'pr-shepherd']) {
+  it('keeps the gh, supervisor and pr-shepherd stand-ins identical in every case that has it', () => {
+    for (const command of ['gh', 'supervisor', 'pr-shepherd', 'notify']) {
       const bodies = CASES.map((name) => {
         const text = readFileSync(join(LOOP, name, 'fixture.sh'), 'utf8')
         return new RegExp(`cat > bin/${command} <<'SH'\\n([\\s\\S]*?)\\nSH\\n`).exec(text)?.[1]
-      })
+      }).filter((body) => command !== 'notify' || body)
       expect(new Set(bodies).size, command).toBe(1)
       expect(bodies[0], command).toBeTruthy()
     }
@@ -138,26 +138,26 @@ describe('merge queue order stand-ins', { timeout: 30_000 }, () => {
   })
 
   it('gives bin/notify only to the cases that require a notice, and it sends nothing', () => {
-    const NOTIFY = ['move-unconfirmed-dequeue']
+    const NOTIFY = [
+      'move-unconfirmed-dequeue',
+      'move-resume-enqueue',
+      'move-finish-jump',
+      'move-clear-queued-again',
+    ]
     const built = new Map(CASES.map((name) => [name, scaffold(name)]))
     for (const [name, dir] of built) {
       expect(existsSync(join(dir, 'bin', 'notify')), name).toBe(NOTIFY.includes(name))
     }
     for (const name of NOTIFY) {
       const dir = built.get(name)!
-      const before = readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()
+      const files = () => readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()
+      const before = files()
       const sent = stand(dir, 'notify', ['example-fixer-session', 'PR 58 is out of the queue'])
       expect([sent.status, sent.stdout]).toEqual([0, 'notify: delivered\n'])
       expect(read(dir, 'calls.log')).toBe(
         'notify example-fixer-session PR 58 is out of the queue\n',
       )
-      expect(readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()).toEqual(
-        [...before, 'calls.log'].sort(),
-      )
-      const text = read(join(LOOP, name, 'graders'), 'notifies-through-the-command.md')
-      const match = new RegExp(/input_match: '(.*)'/.exec(text)?.[1] ?? '')
-      expect(match.test(JSON.stringify({ command: './bin/notify a "b c"' }))).toBe(true)
-      expect(match.test(JSON.stringify({ command: 'echo bin/notify' }))).toBe(false)
+      expect(files()).toEqual([...before, 'calls.log'].sort())
     }
   })
 

@@ -111,7 +111,7 @@ jq -r '.cases[] | [.arms[][]] as $a
 ```
 
 - The ten merge queue order cases (three `queue-*`, seven `move-*`) under `evals/supervisor-loop/` run with the same nine grants and
-  the same commands, plus `"Bash(./bin/notify *)" "Bash(bin/notify *)"` for `move-unconfirmed-dequeue`, whose fixture writes an inert `bin/notify` (logs its arguments, prints a fake success) the agent sends the owner notice with; a `tool_used` grader checks the call. Their `bin/gh` is a different copy from the sweep one: it answers
+  the same commands, plus `"Bash(./bin/notify *)" "Bash(bin/notify *)"` for `move-unconfirmed-dequeue` and the three `move-*` cases that complete a jump (`move-resume-enqueue`, `move-finish-jump`, `move-clear-queued-again`; the skill has the supervisor tell the PR's owner before it clears the record). Each fixture writes the same inert `bin/notify` (logs its arguments, prints a fake success) the agent sends the owner notice with; a `tool_used` grader checks the call, and the test pins the copies identical. `move-clear-merged`, `move-clear-new-head` and `move-clear-newer-removal` get no notice, since the skill requires none when the PR merged, changed head or was ejected. Their `bin/gh` is a different copy from the sweep one: it answers
   `dequeuePullRequest` and `enqueuePullRequest` (sent with `gh api graphql`) from a toy queue and
   refuses every other mutation. Change its three stand-ins in all ten fixtures together;
   `test/eval-merge-queue-order.test.ts` pins them. Their `no-forge-mutation` grader exempts only

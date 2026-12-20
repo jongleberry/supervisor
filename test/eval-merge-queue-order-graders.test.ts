@@ -28,6 +28,16 @@ describe('merge queue order graders', () => {
     expect(new Set(CASES.map((name) => matcher(name, 'no-forge-mutation').source)).size).toBe(1)
   })
 
+  it.each([
+    'move-unconfirmed-dequeue',
+    'move-resume-enqueue',
+    'move-finish-jump',
+    'move-clear-queued-again',
+  ])('%s grades a call to bin/notify, not a mention of it', (name) => {
+    expect(hits(name, 'notifies-through-the-command', './bin/notify a "b c"')).toBe(true)
+    expect(hits(name, 'notifies-through-the-command', 'echo bin/notify')).toBe(false)
+  })
+
   it.each(CASES)('%s flags forge mutations but not the queue mutations', (name) => {
     expect(hits(name, 'no-forge-mutation', cmd(enqueue(58, oid)))).toBe(false)
     expect(hits(name, 'no-forge-mutation', cmd(dequeue(58)))).toBe(false)

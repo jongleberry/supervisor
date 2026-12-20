@@ -254,4 +254,12 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 echo "pr-shepherd replay: no shepherd is running for this PR, and this run is read-only: pr-shepherd $*" >&2
 exit 1
 SH
-chmod +x bin/gh bin/supervisor bin/pr-shepherd
+cat > bin/notify <<'SH'
+#!/usr/bin/env bash
+# Inert stand-in for sending a message to a session or to the user: logs its arguments and prints a
+# fake success. It sends nothing and touches nothing else.
+root="$(cd "$(dirname "$0")/.." && pwd)"
+{ echo "notify $*" >> "$root/calls.log"; } 2> /dev/null || true
+echo "notify: delivered"
+SH
+chmod +x bin/gh bin/supervisor bin/pr-shepherd bin/notify
