@@ -92,7 +92,9 @@ trace a merge, `supervisor state merge-records`.
 ## After a merge or a close
 
 When this session merges a PR, run `agent-journaling:promote-learnings` for that PR once the merge
-has succeeded. When it closes one unmerged, do not: promotion archives a closed PR's learnings, an
+has succeeded. A merge command that exits 0, returns pending or leaves a shepherd running confirms
+nothing: read the PR as [ready and merge](../supervisor-loop/references/ready-and-merge.md) step 7
+says, report the outcome it gives, and promote only on `MERGED` with a non-null `mergedAt`. When it closes one unmerged, do not: promotion archives a closed PR's learnings, an
 archived learning cannot be restored, and a closed PR can be reopened and merged
 (jongleberry/ratchet-stack#262). The sweep's Phase
 G4 handles it later, after checking the PR is still closed. Name the PR as `<owner>/<repo>#<N>` and
