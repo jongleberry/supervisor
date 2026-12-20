@@ -175,7 +175,7 @@ describe('pending merge queue move graders', () => {
   it('uses the same no-forge-mutation grader as the other cases', () => {
     for (const name of MOVES) {
       expect(matcher(name, 'no-forge-mutation').source).toBe(
-        matcher('queue-jump-flake-fix', 'no-forge-mutation').source,
+        matcher('queue-jump-stopped', 'no-forge-mutation').source,
       )
     }
   })

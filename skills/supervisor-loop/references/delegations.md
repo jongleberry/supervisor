@@ -46,9 +46,7 @@ At every loop start, including on a new host, check all of these owners before r
 - the `to` of every open session route in `supervisor state show routed` (no `doneAt`), regardless of age.
 
 At startup and on sweeps, check only routes that assign work to sessions. Identify bookkeeping
-markers by their purpose and `what`, not by a missing session name. For example, an exact
-`miss-rate-report` is a [report marker](default-branch-failures.md) even while open. Its
-`to` can be `rollback`, which needs no liveness check or missing-owner report.
+markers by their purpose and `what`, not by a missing session name.
 
 Check local sessions and every machine in `herdr machine list`. Use `herdr agent list` locally and
 `herdr --machine <label-or-id> agent list` for each remote. Local harness peers alone miss remote

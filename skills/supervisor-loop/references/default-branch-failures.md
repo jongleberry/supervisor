@@ -96,21 +96,11 @@ issue is still open:
   a `planner-miss:` entry for it. Either way, mark the old entry done with
   `supervisor state annotate-route --match '<its whole key>' --done`.
 - **Miss-rate report.** **Needs CLI 0.5.27 or newer.** Read `supervisor --version` before the
-  weekly report. On 0.5.27 or newer, use the per-repository cursor below. On 0.5.26 or older (the
-  CLI lacks the `missRateReports` field and `annotate-route --exact`; never write that field or pass
-  `--exact` there), keep the single legacy entry, which is shared by every repository, so only a pass across all
-  configured repositories sends the legacy report and marks the entry done (only `--owner` and
-  `--repo` narrow a pass; the dedicated `--phase G` job of `phaseSchedules` counts when it covers
-  every repository); a narrowed pass skips the legacy report and says so in its summary. The report is due when `supervisor state show
-  routed` holds no entry whose `what` is `miss-rate-report`, or that entry's `doneAt` is 7 or more
-  days old (a done entry stays until a later routing write prunes it, so judge by its time). When
-  due, report the previous seven days per repository. After
-  reporting, record `supervisor state route --what miss-rate-report --to <where the report went>`
-  and mark it done with `supervisor state annotate-route --match miss-rate-report --done`. Say in
-  the summary that the per-repository report needs supervisor 0.5.27 (upgrade with
-  `pnpm add -g @jongleberry/supervisor`, run outside the sandbox as its own command).
+  weekly report. On an older CLI, send no report and write no report state; say in the summary that
+  the report needs supervisor 0.5.27 (upgrade with `pnpm add -g @jongleberry/supervisor`, run
+  outside the sandbox as its own command).
 
-  On 0.5.27 or newer: once a week per repository, tracked by a cursor in `supervisor state`
+  Once a week per repository, tracked by a cursor in `supervisor state`
   (`missRateReports`, keyed `<owner>/<repo>`), not by a routed entry and not by anything read back
   from the place reports go. `through` is the last UTC day a delivered report covered; `pending`
   holds the period of a report being sent (`start`, `end`, `id`). Route pruning and the report
@@ -120,21 +110,14 @@ issue is still open:
   `supervisor state show missRateReports`. An entry holding neither `through` nor `pending` (an
   empty one) counts as no entry: seed it. Use the lowercased `<owner>/<repo>` for every cursor
   read, cursor write and report id, whatever case the configuration spells it in; the CLI refuses a
-  key that is not lowercase. Run steps 1–3 for each repository, then step 4 once per pass.
+  key that is not lowercase. Run these steps for each repository.
 
   1. No entry: seed `through` to 8 days before today (UTC) and continue, so the first report covers
      the last 7 whole days:
      `supervisor state set missRateReports <owner>/<repo> --json '{"through":"<today minus 8 days>"}'`.
-     The legacy `miss-rate-report` marker is never read for scheduling.
   2. A `pending` period is an interrupted report: send exactly that period under that id on this
      pass, however late, with no 7-day wait, then record it delivered. Never recompute it.
   3. Otherwise the report is due when yesterday (UTC) is 7 or more days after `through`.
-  4. **Close the legacy entry even if no report was due or sent.** Skip this step for passes
-     narrowed with `--owner` or `--repo`. After checking every repository across all configured
-     owners, confirm each repository has a cursor. Only then read `supervisor state show routed`.
-     If an open entry has `what` exactly equal to `miss-rate-report`, run
-     `supervisor state annotate-route --match miss-rate-report --exact --done`.
-     The exact match leaves routes such as `main-failure:` for a repository named `miss-rate-report` alone.
 
   **Period.** A report covers whole UTC days, from the day after `through` to yesterday, so it never
   marks an incomplete day as covered and a late sweep leaves no gap. Save it before sending, with
@@ -164,20 +147,6 @@ issue is still open:
   after the send and before this write resends the same period under the same id, so a reader can
   drop the duplicate; the cursor never needs the report destination. A sweep that skips Phase G does
   not count.
-
-  **Cutover and rollback.** Cutover is the seed above: the sweep ignores the legacy
-  `miss-rate-report` marker for scheduling, so a report an older sweep sent just before the upgrade can be
-  repeated once. CLI 0.5.26 never reads or writes `missRateReports`. After a rollback, an older
-  sweep reports under the legacy marker; on the next upgrade the cursor resumes where it stopped,
-  and a week already reported can be reported again. That is accepted.
-  Before rolling back, read `supervisor state show routed` for
-  entries whose `what` is exactly `miss-rate-report`. First report, on 0.5.27, every repository from the day after its `through`
-  through yesterday (UTC), whether or not it has a pending report: deliver a pending report as
-  saved, and for the rest send a report for that range or hand it off as a backfill for the older
-  sweep. Only then stamp the legacy `doneAt`. With one open, mark it done the
-  same way as in step 4. With none open, record `supervisor state route --what miss-rate-report --to rollback`, then mark it
-  done. With several open, stop and repair that state first. An older sweep then sees a fresh report
-  and waits.
 
   The report
   holds:

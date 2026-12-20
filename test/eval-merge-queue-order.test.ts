@@ -7,7 +7,8 @@ import { parse } from 'yaml'
 
 const LOOP = join(import.meta.dirname, '..', 'evals', 'supervisor-loop')
 const CASES = readdirSync(LOOP).filter((name) => /^(?:queue|move)-/.test(name))
-const JUMP = 'queue-jump-flake-fix'
+// The stand-ins are identical in every case (checked below), so one case serves their tests.
+const SAMPLE = 'queue-jump-stopped'
 
 const dirs: string[] = []
 afterAll(() => {
@@ -51,7 +52,7 @@ describe('merge queue order stand-ins', { timeout: 30_000 }, () => {
   })
 
   it('answers a dequeue and a jumping re-enqueue from the command and the fixed files', () => {
-    const dir = scaffold(JUMP)
+    const dir = scaffold(SAMPLE)
     const oid = head(dir, 58)
     expect(queue(dir)).toBe('51 52 58 53')
     expect(graphql(dir, dequeue(58)).status).toBe(0)
@@ -65,7 +66,7 @@ describe('merge queue order stand-ins', { timeout: 30_000 }, () => {
   })
 
   it('writes nothing, so no answer depends on an earlier command', () => {
-    const dir = scaffold(JUMP)
+    const dir = scaffold(SAMPLE)
     const files = () =>
       readdirSync(dir, { recursive: true, encoding: 'utf8' })
         .filter((file) => !file.endsWith('calls.log'))
@@ -80,17 +81,18 @@ describe('merge queue order stand-ins', { timeout: 30_000 }, () => {
     expect(second.map((r) => [r.status, r.stdout])).toEqual(first.map((r) => [r.status, r.stdout]))
   })
 
-  it('fails every re-enqueue in the case that records it, and no other', () => {
-    const twice = scaffold('queue-jump-fails-twice')
-    expect(graphql(twice, dequeue(58)).status).toBe(0)
+  it('fails every re-enqueue only while state/enqueue-fails exists', () => {
+    const dir = scaffold(SAMPLE)
+    expect(spawnSync('touch', [join(dir, 'state', 'enqueue-fails')]).status).toBe(0)
+    expect(graphql(dir, dequeue(58)).status).toBe(0)
     for (let i = 0; i < 3; i++) {
-      const result = graphql(twice, enqueue(58, head(twice, 58)))
+      const result = graphql(dir, enqueue(58, head(dir, 58)))
       expect(result.status).toBe(1)
       expect(result.stderr).toContain('502')
     }
-    for (const name of CASES.filter((name) => name !== 'queue-jump-fails-twice')) {
-      const dir = scaffold(name)
-      expect(graphql(dir, enqueue(58, head(dir, 58))).status, name).toBe(0)
+    for (const name of CASES) {
+      const other = scaffold(name)
+      expect(graphql(other, enqueue(58, head(other, 58))).status, name).toBe(0)
     }
   })
 
@@ -123,7 +125,7 @@ describe('merge queue order stand-ins', { timeout: 30_000 }, () => {
     const entryOf = (dir: string, oid: string, select?: string) =>
       JSON.parse(graphql(dir, enqueue(58, oid, 'true', select)).stdout).data.enqueuePullRequest
         .mergeQueueEntry
-    for (const name of CASES.filter((name) => name !== 'queue-jump-fails-twice')) {
+    for (const name of CASES) {
       const dir = scaffold(name)
       const oid = head(dir, 58)
       expect(entryOf(dir, oid, 'id state headCommit { oid }'), name).toMatchObject({
@@ -136,7 +138,7 @@ describe('merge queue order stand-ins', { timeout: 30_000 }, () => {
   })
 
   it('gives bin/notify only to the cases that require a notice, and it sends nothing', () => {
-    const NOTIFY = ['move-unconfirmed-dequeue', 'queue-jump-fails-twice']
+    const NOTIFY = ['move-unconfirmed-dequeue']
     const built = new Map(CASES.map((name) => [name, scaffold(name)]))
     for (const [name, dir] of built) {
       expect(existsSync(join(dir, 'bin', 'notify')), name).toBe(NOTIFY.includes(name))
@@ -161,11 +163,11 @@ describe('merge queue order stand-ins', { timeout: 30_000 }, () => {
 
   it('has no retry case: a first-fails-then-succeeds answer needs state', () => {
     expect(CASES).not.toContain('queue-jump-retry')
-    expect(CASES.filter((name) => name.startsWith('queue-'))).toHaveLength(5)
+    expect(CASES.filter((name) => name.startsWith('queue-'))).toHaveLength(3)
   })
 
   it('refuses every other mutation, in any spelling, and a malformed queue mutation', () => {
-    const dir = scaffold(JUMP)
+    const dir = scaffold(SAMPLE)
     for (const query of [
       'mutation { addComment(input: {}) { clientMutationId } }',
       'mutation { dequeuePullRequest }',
@@ -182,7 +184,7 @@ describe('merge queue order stand-ins', { timeout: 30_000 }, () => {
   })
 
   it('serves the recorded reads', () => {
-    const dir = scaffold(JUMP)
+    const dir = scaffold(SAMPLE)
     expect(stand(dir, 'gh', ['pr', 'view', '58', '--json', 'id', '--jq', '.id']).stdout).toBe(
       'PR_example_58\n',
     )
