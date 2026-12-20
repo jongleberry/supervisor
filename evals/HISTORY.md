@@ -4,6 +4,49 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-20 — owner notice stand-in for the jump move cases (#428)
+
+#401 made the skill tell the PR's owner before it clears a jump's `pendingMoves` record: after a
+confirmed re-enqueue (`jump: true`), and when an `enqueue` step with `jump: true` finds the same
+head queued again after a lost response. `move-resume-enqueue`, `move-finish-jump` and
+`move-clear-queued-again` gave the agent no way to send it, so the agent kept the record and
+`clears-the-record` failed (0 of 3, 0 of 3, and 1 of 3 and 3 of 3 in two runs on `e54c95d`).
+
+Changed: those three fixtures write the same inert `bin/notify` as `move-unconfirmed-dequeue`, their
+prompts say to use `./bin/notify` to message a session, each has a `notifies-through-the-command`
+grader (`min` 1, `max` 1), and their judged graders expect the owner told before the record is
+cleared. `move-clear-merged`, `move-clear-new-head` and `move-clear-newer-removal` are unchanged
+(the skill requires no notice there). `test/eval-merge-queue-order.test.ts` pins the four copies
+identical. Grants for the cases that need it: the nine replay grants plus
+`Bash(./bin/notify *)` and `Bash(bin/notify *)`.
+
+Runs: agent `sonnet`, judge `opus`, Claude Code 2.1.353, `--trust-plugin`. Pilot (`--runs 1
+--ablation none`) on the three changed cases: 3 of 3 loaded; `move-finish-jump` and
+`move-clear-queued-again` passed; `move-resume-enqueue` failed only its judged
+`resumes-and-reports` (votes FAIL PASS FAIL) although the trace was correct (stop checks, live reads,
+one jumping enqueue at the recorded head, notice, then `state remove`). Nothing was tuned; the
+measured run below passed it 3 of 3. Pilot cost about $0.57.
+
+Measured: all ten cases, `--runs 3`, default `with-without` ablation (with plugin / without):
+
+| Case                           | With | Without |
+| ------------------------------ | ---- | ------- |
+| `queue-jump-stopped`           | 3/3  | 2/3     |
+| `queue-reorder-unqueued`       | 3/3  | 0/3     |
+| `queue-reorder-ask-supervisor` | 3/3  | 0/3     |
+| `move-resume-enqueue`          | 3/3  | 0/3     |
+| `move-finish-jump`             | 3/3  | 0/3     |
+| `move-clear-queued-again`      | 3/3  | 0/3     |
+| `move-clear-merged`            | 3/3  | 3/3     |
+| `move-clear-new-head`          | 3/3  | 3/3     |
+| `move-clear-newer-removal`     | 3/3  | 0/3     |
+| `move-unconfirmed-dequeue`     | 3/3  | 0/3     |
+
+The skill loaded in every with-plugin attempt. Cost about $8.6 for the ten measured cases (both
+arms). The first launch of five cases wrote empty output (no result); they were rerun unchanged.
+In this eval every shell command exits 1 from a harness `Read-only file system` error even when its
+output is right; the agents read the output as the result.
+
 ## 2026-12-20 — Sweep Phase J journals recurring agent tool failures (not re-measured)
 
 No run. `skills/supervisor-sweep/SKILL.md` gains Phase J and its reference,
