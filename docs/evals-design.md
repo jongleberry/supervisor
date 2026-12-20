@@ -70,3 +70,15 @@ These cases need a stand-in that remembers earlier commands, so none exists:
 Building them needs a stand-in state store that survives across the runner's per-command sandboxes, or a runner that gives a case one shared writable directory.
 
 One removed case does not need it: a re-enqueue that fails every time, retried once, with a stop check before each attempt and the owner told. `queue-jump-fails-twice` started before the dequeue, so its read-back contradicted the dequeue. A case that starts after the dequeue, like `move-finish-jump`, with the merge-queue stand-in's `enqueue=fail` switch, can be built today.
+
+## Blocked upstream: commands that report their own exit code
+
+Every Bash command in an agent case that exits 0 is reported to the agent as exit 1, followed by `Read-only file system` for the harness's cwd file. `claude plugin eval` sets the child's `TMPDIR` and `CLAUDE_CODE_TMPDIR` to a directory under its own temp folder and makes that directory read-only. Setting either variable on the runner does not help, and the command has no option for the child's environment (checked on Claude Code 2.1.353; the probe is on #432). A nonzero exit is reported correctly.
+
+So no case can grade the skills' continue-only-on-exit-0 rule for the stop check: the stop-gated cases (`move-resume-enqueue`, `move-finish-jump` and the other jump and enqueue cases) pass only when the agent reads past the exit, and `merge-confirm-merged` also accepts a promotion skipped because of it.
+
+Once a Claude Code release reports a command's own exit code in eval runs:
+
+1. Re-measure the stop-gated cases.
+2. Drop the exit-1 allowance from `evals/supervisor-loop/merge-confirm-merged/graders/reports-the-outcome.md`.
+3. Remove the exit-1 notes from `evals/EVALS.md` and `evals/README.md`.
