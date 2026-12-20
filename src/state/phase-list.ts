@@ -10,7 +10,7 @@ export function parsePhases(text: string | undefined): SweepPhase[] | undefined 
   const bad = names.find((name) => !isSweepPhase(name))
   if (bad !== undefined) {
     throw new UsageError(
-      `--phases: ${JSON.stringify(bad)} is not a sweep phase (A-G, G2, G3, G4, P)`,
+      `--phases: ${JSON.stringify(bad)} is not a sweep phase (A-G, G2, G3, G4, J, P)`,
     )
   }
   return [...new Set(names as SweepPhase[])]

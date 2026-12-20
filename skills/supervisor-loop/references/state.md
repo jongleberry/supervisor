@@ -21,9 +21,11 @@ file on its first write, and checks every field a write adds or changes against 
 - `lastPhaseRunAt` (phase letter to the time that phase's own scheduled run last finished; for a
   phase with its own schedule this is the only baseline: a missing entry means the phase is
   overdue, and `lastSweepAt` is never used for it)
-- `addedPhaseRunAt` (the same for a phase added after CLI 0.5.26, which is G4; kept apart so a
+- `addedPhaseRunAt` (the same for a phase added after CLI 0.5.26, which is G4 or J; kept apart so a
   host rolled back to 0.5.26 can still write `lastPhaseRunAt`; needs CLI 0.5.27)
 - `escalations` (key to first-notified time, used for dedupe)
+- `failureJournal` (supervisor-sweep [Phase J](../../supervisor-sweep/references/failure-journal.md)'s
+  handled failure groups, by group key, each `{outcome, at, triedAt?, errors?}`; needs CLI 0.5.29)
 - `hookHarness` (`cursor`, one for every owner, and recently `seen` event ids; nothing records
   per-event progress)
 - `handledFailures` (default-branch run ids already diagnosed, and the fix PR or issue each got)

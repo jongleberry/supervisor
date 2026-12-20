@@ -2,7 +2,7 @@ import { STOPPED_EXIT } from '../state/stop.js'
 import { FIELDS } from '../state/schema.js'
 
 const FIELD_NAMES = Object.keys(FIELDS)
-const FIELD_LINES = [0, 6, 12, 18]
+const FIELD_LINES = Array.from({ length: Math.ceil(FIELD_NAMES.length / 6) }, (_, row) => row * 6)
   .map((start) => `  ${FIELD_NAMES.slice(start, start + 6).join(', ')}`)
   .join(',\n')
 

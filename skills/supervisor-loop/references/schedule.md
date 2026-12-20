@@ -59,7 +59,7 @@ through that mode with this skill as its prompt (in Claude Code, for example, `/
    or when the fallback job has missed a fire. A job has missed a fire when its cron had a scheduled
    fire time after its last run, not when an interval has elapsed since that run, because a run
    records when it finished, not the fire it served. A phase with its own schedule is judged only by
-   `lastPhaseRunAt.<phase>` (`addedPhaseRunAt.G4` for G4): it is overdue when that entry is missing or its cron fired after it,
+   `lastPhaseRunAt.<phase>` (`addedPhaseRunAt.<phase>` for G4 and J): it is overdue when that entry is missing or its cron fired after it,
    never by `lastSweepAt`; run an overdue phase alone with `--phase`. Stop wake-ups once the wait is
    healthy again.
 
@@ -70,6 +70,6 @@ skips when that exits 1 (see supervisor-sweep's
 [rules for every phase](../../supervisor-sweep/SKILL.md#rules-for-every-phase)). When two jobs come
 due together, the second finds the claim held and skips. After any sweep releases the claim, the loop
 runs every job that missed a fire in the meantime (its cron had a fire time after its last run:
-`lastPhaseRunAt`, or `addedPhaseRunAt` for G4, for a phase with its own schedule, `lastSweepAt` for the fallback job), so a refused job runs right after the sweep
+`lastPhaseRunAt`, or `addedPhaseRunAt` for G4 and J, for a phase with its own schedule, `lastSweepAt` for the fallback job), so a refused job runs right after the sweep
 that held the claim instead of waiting for its next fire. Offset each `phaseSchedules` cron from
 `fallbackCron` (for example `7 */12 * * *` against `0 */6 * * *`) so the jobs rarely collide.

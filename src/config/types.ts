@@ -108,9 +108,20 @@ export interface SupervisorConfig {
   flake?: { closeAfterGreenRuns?: number }
   ci?: { retentionDays?: number; rateLimitFloor?: number }
   distill?: { sessionDays?: number; archive?: boolean }
+  failureJournal?: FailureJournal
 }
 
-/** The configuration after `~/` expansion, with every documented default filled in. */
+/** Phase J's settings; the sweep skill reads them and fills the documented defaults. */
+export interface FailureJournal {
+  classifier: string
+  localHost: string
+  hosts?: string[]
+  checkpoint?: string
+  groupCap?: number
+  minSessions?: number
+}
+
+/** The configuration after `~/` expansion, with documented defaults filled in (not Phase J's). */
 export interface LoopConfig extends Omit<SupervisorConfig, 'trustedLogins' | 'mergeAuthority'> {
   mergeAuthority: Omit<SupervisorConfig['mergeAuthority'], 'attendedOnly'>
   fallbackCron: string

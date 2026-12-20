@@ -350,6 +350,7 @@
         "G2": { "$ref": "#/$defs/phaseCron" },
         "G3": { "$ref": "#/$defs/phaseCron" },
         "G4": { "$ref": "#/$defs/phaseCron" },
+        "J": { "$ref": "#/$defs/phaseCron" },
         "P": { "$ref": "#/$defs/phaseCron" }
       }
     },
@@ -527,6 +528,49 @@
         },
         "archive": {
           "type": "boolean"
+        }
+      }
+    },
+    "failureJournal": {
+      "type": "object",
+      "description": "Phase J: scan failed agent tool calls on every host with skill-induction, merge the reports, and journal each recurring pattern once. Omit it to skip Phase J.",
+      "additionalProperties": false,
+      "required": ["classifier", "localHost"],
+      "properties": {
+        "classifier": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The skill-induction rules file, at the same path on every host."
+        },
+        "localHost": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The --host label of the machine running the sweep."
+        },
+        "hosts": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 },
+          "default": [],
+          "description": "SSH aliases of the other hosts to scan; each alias is also that host's --host label."
+        },
+        "checkpoint": {
+          "type": "string",
+          "minLength": 1,
+          "default": "~/.cache/supervisor/failure-journal.state",
+          "description": "The skill-induction --state checkpoint on each host, one writer per host."
+        },
+        "groupCap": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 10,
+          "description": "Most groups reviewed in one pass; the rest wait for the next pass."
+        },
+        "minSessions": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 2,
+          "description": "Fewest sessions a group needs before it is reviewed."
         }
       }
     }

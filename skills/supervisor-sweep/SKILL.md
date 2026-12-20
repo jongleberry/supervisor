@@ -1,6 +1,6 @@
 ---
 name: supervisor-sweep
-description: Use when asked to run a sweep (including a dry-run sweep of just the agent-opened PRs), a triage pass, or one phase of it across the supervisor's repositories, and as the supervisor loop's scheduled fallback. Runs one pass per scope - dependency-bot PRs, automation PRs, intake, issue triage, journal distill, late reviews, CI failures, missed commands, scheduled prompts, branch-learning promotion, a weekly merge-policy review - hands owned work to its owner, picks up only unowned work, unblocks stalled agents, then reports blockers and escalates.
+description: Use when asked to run a sweep (including a dry-run sweep of just the agent-opened PRs), a triage pass, or one phase of it across the supervisor's repositories, and as the supervisor loop's scheduled fallback. Runs one pass per scope - dependency-bot PRs, automation PRs, intake, issue triage, journal distill, late reviews, CI failures, missed commands, scheduled prompts, branch-learning promotion, recurring agent tool failures to journal, a weekly merge-policy review - hands owned work to its owner, picks up only unowned work, unblocks stalled agents, then reports blockers and escalates.
 ---
 
 # Supervisor sweep
@@ -34,7 +34,7 @@ Requires `@jongleberry/supervisor` 0.5.28 or newer (`pnpm add -g @jongleberry/su
 - **One sweep at a time:** after the stop-switch check, claim the sweep with
   `supervisor state sweep-start --id <id>` (add `--phases <letters>` for every `--phase` run, for
   example `--phases A`, whether or not that phase has its own schedule; list only lettered phases A
-  to G4 and P, since Phase H runs in every pass and is never listed, and a run narrowed to Phase H alone
+  to G4, J and P, since Phase H runs in every pass and is never listed, and a run narrowed to Phase H alone
   claims without `--phases` and releases with `supervisor state sweep-release --id <id>`, so it advances no
   last-run time), where `<id>` names this run (for example the session
   name and the start time). Exit 1 means another sweep holds a claim newer than two hours: do
@@ -45,7 +45,7 @@ Requires `@jongleberry/supervisor` 0.5.28 or newer (`pnpm add -g @jongleberry/su
   covered only some repositories, so it never sets `lastSweepAt`: it keeps the cursors it set and
   ends with `supervisor state sweep-release --id <id>`, since the loop reads `lastSweepAt` to tell
   whether the fallback job ran and a narrowed pass that set it would hide a firing it made skip. Every `--phase` run, scheduled or on demand, ends with
-  `supervisor state sweep-done --id <id> --phases <letters>` instead, which sets only `lastPhaseRunAt` (`addedPhaseRunAt` for G4) for
+  `supervisor state sweep-done --id <id> --phases <letters>` instead, which sets only `lastPhaseRunAt` (`addedPhaseRunAt` for G4 and J) for
   those phases and leaves `lastSweepAt` alone, so a narrowed run never makes an overdue full sweep
   look fresh and each phase's staleness is judged by its own last run. A `--phase` run narrowed with
   `--owner` or `--repo` leaves `G4` out of that list (see [Phase G4](#phase-g4---promote-learnings)). An interrupted sweep releases the claim with
@@ -650,6 +650,18 @@ release the claim with `supervisor state sweep-release --id <id>`, so no last-ru
 missed firing runs again once the supervisor resumes. If the run dies before either, every cursor
 set so far is already right and the claim expires as any interrupted sweep's does.
 
+## Phase J - Failure journal
+
+When `failureJournal` is configured, each full sweep scans every configured host's agent
+transcripts for failed tool calls with skill-induction, merges the reports, and reviews at most
+`failureJournal.groupCap` recurring failure groups it has not handled: each becomes one journal
+entry, or is marked plain when its cause teaches nothing. It runs once per sweep, not per scope; a
+pass narrowed with `--owner` or `--repo` skips it unless it is run as `--phase J`. It
+needs CLI 0.5.29 or newer (for `--phases J` and the `failureJournal` state field) and
+skill-induction 0.2.0 or newer; otherwise it is skipped with the reason. It never edits the rules
+file: the largest skipped categories go to Phase H as candidates for the person. Follow
+[references/failure-journal.md](references/failure-journal.md).
+
 ## Phase P - Merge policy review
 
 Once a week the sweep reviews its own merge decisions and proposes policy tuning in both directions:
@@ -813,6 +825,9 @@ run, say so rather than reporting zero. Report journal coverage per repository f
 example `journal coverage: 3/5` (agent-authored PRs merged in the window whose session wrote an
 entry, over all of them; human-authored PRs excluded); when it could not be read or the window could not be fully listed, say so (`incomplete`) instead of a ratio.
 
+Report Phase J in one line: groups journaled, marked plain, left unclear, and held back by
+`groupCap`, plus the hosts left out and why; list its candidate rule categories as one decision.
+
 When `sweepCap` held back work, report the held-back counts for new issues and dispatches (by phase
 and repository, and total) so the user knows how much work waits for the next sweep. When preflight
 reported missing `labels.needsHuman`, list the affected repositories in the summary and note any
@@ -820,7 +835,7 @@ escalation sent without it.
 
 Run `supervisor state sweep-done --id <id>`, which sets `lastSweepAt` and releases the sweep claim (the
 fallback job with `--skip-phases` still ends this way; every `--phase` run, scheduled or on demand,
-runs `sweep-done --id <id> --phases <letters>` instead and sets just those phases' `lastPhaseRunAt`, or `addedPhaseRunAt` for G4), except on `--dry-run`, which writes no state. Return the next suggested wake delay to the loop.
+runs `sweep-done --id <id> --phases <letters>` instead and sets just those phases' `lastPhaseRunAt`, or `addedPhaseRunAt` for G4 and J), except on `--dry-run`, which writes no state. Return the next suggested wake delay to the loop.
 
 The consumer owns nothing beyond the supervisor configuration file, the policy it names, and each
 repository's own `AGENTS.md`.
