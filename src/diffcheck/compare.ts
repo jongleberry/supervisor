@@ -6,6 +6,8 @@ export interface Entry {
   key: string
   value: number | null
   line: DiffLine
+  /** A fixture option: asked about even when its value is unreadable. */
+  ask?: boolean
 }
 
 export function hit(rule: string, file: DiffFile, line: DiffLine, note = ''): Hit {
@@ -112,7 +114,9 @@ export function changeHits(
       const note = old ? `was: ${hitLine(old.line.text, 80)}` : unpaired
       const readable = found.every(
         (entry) =>
-          !entry.old && !removedKeys.has(entry.add.key) && Number.isFinite(entry.add.value),
+          !entry.old &&
+          !removedKeys.has(entry.add.key) &&
+          (Number.isFinite(entry.add.value) || entry.add.ask === true),
       )
       hits.push(
         ask && readable ? asked(rule, file, add.line, note) : hit(rule, file, add.line, note),

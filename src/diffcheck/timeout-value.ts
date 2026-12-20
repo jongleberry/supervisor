@@ -164,7 +164,7 @@ function numericArgument(text: string, match: RegExpMatchArray) {
 }
 
 /** Every timeout setting on a line, by name, with its number or `null` when it is not a plain number. */
-export function namedTimeouts(text: string): { key: string; value: number | null }[] {
+export function namedTimeouts(text: string): { key: string; value: number | null; at?: number }[] {
   // Each flag is its own entry, keyed by its name and the line with every flag's value blanked.
   const flagLine = normalize(text.replace(FLAG, (_, name: string, sep: string) => `${name}${sep}#`))
   const flags = [...text.matchAll(FLAG)].map(([, name, , expr]) => ({
@@ -175,7 +175,8 @@ export function namedTimeouts(text: string): { key: string; value: number | null
   const keyed = [...rest.matchAll(KEYED)].flatMap((match) => {
     const [whole, name, sep, expr] = match
     if (sep!.endsWith('(') && !SETTER.test(name!)) return numericArgument(text, match)
-    return [{ key: blank(text, match.index + whole.length, expr!), value: timeoutOf(expr!) }]
+    const key = blank(text, match.index + whole.length, expr!)
+    return [{ key, value: timeoutOf(expr!), ...(sep!.trim() === ':' && { at: match.index }) }]
   })
   const bare = [...text.matchAll(SHORTHAND)].map(([, name]) => ({
     key: `${name!.toLowerCase()}#shorthand`,

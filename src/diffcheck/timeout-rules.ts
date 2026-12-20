@@ -1,5 +1,6 @@
 import { changeHits, isComment, type Entry } from './compare.js'
 import { isProtectedPath } from '../policy/protected.js'
+import { inFixtureCall } from './fixture-timeout.js'
 import { closesTestCall } from './opener.js'
 import { stripComment } from './strip-comment.js'
 import { bareTimeout, namedTimeouts, positional } from './timeout-value.js'
@@ -65,7 +66,11 @@ function entriesOf(line: DiffLine, testFile: boolean): Entry[] {
     return keyed('timeout argument #', alone)
   }
   const slow = testFile && SLOW.test(text) ? keyed('slow#', null) : []
-  return [...namedTimeouts(text).flatMap(({ key, value }) => keyed(key, value)), ...slow]
+  const named = namedTimeouts(text).flatMap(({ key, value, at }) => {
+    const ask = testFile && at !== undefined && inFixtureCall(text, at)
+    return keyed(key, value).map((entry) => (ask ? { ...entry, ask } : entry))
+  })
+  return [...named, ...slow]
 }
 
 /**
