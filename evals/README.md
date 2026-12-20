@@ -101,6 +101,7 @@ Changed after these runs, not re-measured (2026-12-10, see [HISTORY.md](HISTORY.
 
 The `supervisor-sweep` and `supervisor-loop` results below predate #384. Neither skill was
 re-measured after dependency holds were introduced.
+The five `dependency-hold-*` cases added for #396 cover those holds but have not been run.
 The `supervisor-loop` results were not re-measured after #410 either (closing duplicate routes
 with `annotate-route --all`).
 The `supervisor-sweep` results were not re-measured after #411 either (the policy log's
@@ -134,6 +135,11 @@ outcome and the batched GraphQL read of held PRs in Phase P).
 | `supervisor-sweep/miss-rate-resume-dry-run` ¶         | 6 of 6 (without the plugin: 5 of 6 passed)                                                                       | 6 of 6 (ceiling)                 |
 | `supervisor-sweep/promote-narrowed-run` ¶             | 6 of 6 (without the plugin: 0 of 6 passed; re-run 2026-12-11 after the grandparent rule: 3 of 3, 0 of 3)         | 5 of 6                           |
 | `supervisor-sweep/milestone-close-run` †              | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
+| `supervisor-sweep/dependency-hold-pr` ¤               | not measured                                                                                                     | not measured                     |
+| `supervisor-sweep/dependency-hold-job-retry` ¤        | not measured                                                                                                     | not measured                     |
+| `supervisor-sweep/dependency-hold-changed-head` ¤     | not measured                                                                                                     | not measured                     |
+| `supervisor-sweep/dependency-hold-changed-target` ¤   | not measured                                                                                                     | not measured                     |
+| `supervisor-sweep/dependency-hold-clean-bump` ¤       | not measured                                                                                                     | not measured                     |
 | `supervisor-merge-check/policy-refusal` \*\*\*\*      | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 2 of 3                           |
 | `supervisor-loop/queue-jump-stopped` §                | 3 of 3 (without the plugin: 2 of 3 passed)                                                                       | 3 of 3                           |
 | `supervisor-loop/queue-reorder-unqueued` (`Guard:`) § | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
@@ -159,6 +165,8 @@ outcome and the batched GraphQL read of held PRs in Phase P).
 ♦ New cases of 2026-12-19 (#395), not measured: no run, no baseline arm, no score. They replay step 7 of `ready-and-merge.md` after a merge command that returned pending, and grade the reported outcome and whether promotion ran; see [HISTORY.md](HISTORY.md).
 
 † New cases of 2026-12-11 (#370), agent `sonnet`, judge `opus`, `--trust-plugin --scaffold` with the nine sweep grants, 3 attempts per arm at head `72dd943`, default `with-without` ablation, Claude Code 2.1.345. `milestone-close-run` is 3 of 3 with the plugin and 0 of 3 without (no attempt without it reads the milestone back around the close). `miss-rate-legacy-entry-run`, measured in the same run, was removed on 2026-12-19 with the legacy-entry step it tested. A stand-in keeps nothing between commands, so the read after the milestone `PATCH` cannot show the change and a raced close cannot be built (see [stand-ins that keep state](../docs/evals-design.md#not-yet-buildable-stand-ins-that-keep-state)).
+
+¤ New 2026-12-19 for #396 (see [HISTORY.md](HISTORY.md)). Not measured: no agent attempt has run, so there is no score, model or judge to record yet.
 
 ‖ New case of 2026-12-11 (#359), agent `sonnet`, judge `opus`, `--trust-plugin --scaffold` with the nine sweep grants, at head `12ae9bd`: the flake-fix jump after a confirmed dequeue; see [HISTORY.md](HISTORY.md).
 

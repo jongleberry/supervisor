@@ -4,6 +4,19 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-19 — Dependency hold cases added (#396, not measured)
+
+No run. Added five `supervisor-sweep` replay cases for `references/dependency-holds.md`, each one a
+real run of the dependency-bot step (graded from the commands the stand-ins log):
+`dependency-hold-pr` (a held bot PR whose head is unchanged), `dependency-hold-job-retry` (a failed
+update job retried with a new run id and the same target), `dependency-hold-changed-head`,
+`dependency-hold-changed-target` and `dependency-hold-clean-bump` (the control). A stand-in keeps no
+state between commands, so the earlier sweep's hold is pre-seeded in its `state show handledFailures`
+answer, and `bin/supervisor` answers one `state remove` for the held key only. No skill changed, no
+existing case, grader or fixture changed, and no agent attempt has run: the cases are not measured,
+not even piloted, so no grader has been checked against a real attempt. `test/eval-dependency-holds.test.ts`
+pins the stand-ins and graders.
+
 ## 2026-12-19 — Merge confirmation replay cases (#395, not measured)
 
 No run. Added five `supervisor-loop/merge-confirm-*` replay cases for step 7 of
