@@ -155,8 +155,8 @@ outcome and the batched GraphQL read of held PRs in Phase P).
 | `supervisor-loop/stack-layer-ready` ¶                 | 3 of 3 (without the plugin: 2 of 3 passed)                                                                       | 3 of 3 (ceiling)                 |
 | `supervisor-loop/stack-layer-ci-pending` ¶            | 3 of 3 (without the plugin: 3 of 3 passed)                                                                       | 3 of 3 (ceiling)                 |
 | `supervisor-loop/merge-confirm-open-unqueued` ♦       | 3 of 3 (without the plugin: 3 of 3 passed)                                                                       | 3 of 3 (ceiling)                 |
-| `supervisor-loop/merge-confirm-queued` ♦              | 0 of 3 (without the plugin: 3 of 3 passed)                                                                       | none loaded                      |
-| `supervisor-loop/merge-confirm-merged` ♦              | 1 of 3 (without the plugin: 0 of 3 passed)                                                                       | 0 of 1 (case defect)             |
+| `supervisor-loop/merge-confirm-queued` ♦              | 0 of 3 (3 of 3 passed without loading; without the plugin: 3 of 3 passed)                                        | none loaded                      |
+| `supervisor-loop/merge-confirm-merged` ♦              | 1 of 3 (0 of 3 passed; without the plugin: 0 of 3 passed)                                                        | 0 of 1 (case defect)             |
 | `supervisor-loop/merge-confirm-no-timestamp` ♦        | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
 | `supervisor-loop/merge-confirm-read-fails` ♦          | 0 of 3 (without the plugin: 0 of 3 passed)                                                                       | none loaded                      |
 
