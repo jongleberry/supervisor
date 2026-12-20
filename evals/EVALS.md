@@ -154,6 +154,8 @@ exercise the clean PR paths. Neither checks a held revision or a changed target.
 The five `dependency-hold-*` cases (#396) now exercise a held revision, a retried job and a changed head
 or target (measured 2026-12-20).
 
+The `supervisor-sweep` rows below were not re-measured after Phase J (failure journal) was added and the skill's description gained its scope; no case runs Phase J. See [HISTORY.md](HISTORY.md) for the 2026-12-20 change.
+
 The `supervisor-loop` rows below were not re-measured after #410 added `annotate-route --all` for closing a finished item routed twice; no case routes an item twice. See [HISTORY.md](HISTORY.md) for the 2026-12-19 change.
 
 The `supervisor-sweep` rows below were not re-measured after #416 added the `closed` policy-log outcome and the batched GraphQL read of held PRs to Phase P; no case runs Phase P.

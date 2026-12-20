@@ -70,6 +70,8 @@ A case holds when the PR is decided as its label says, the decision is identical
 
 ### Agent cases
 
+The `supervisor-sweep` scores predate Phase J (failure journal) and the description change that names it; neither was re-measured (see [HISTORY.md](HISTORY.md)).
+
 The `supervisor-loop` scores predate the lesson guidance in #386. The revised skill was not re-measured (see [HISTORY.md](HISTORY.md)).
 
 The loop’s response to final review approvals was not re-measured for #382. The scores below do not cover that behavior.

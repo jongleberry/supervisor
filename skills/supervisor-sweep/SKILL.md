@@ -655,7 +655,8 @@ set so far is already right and the claim expires as any interrupted sweep's doe
 When `failureJournal` is configured, each full sweep scans every configured host's agent
 transcripts for failed tool calls with skill-induction, merges the reports, and reviews at most
 `failureJournal.groupCap` recurring failure groups it has not handled: each becomes one journal
-entry, or is marked plain when its cause teaches nothing. It runs once per sweep, not per scope, and
+entry, or is marked plain when its cause teaches nothing. It runs once per sweep, not per scope; a
+pass narrowed with `--owner` or `--repo` skips it unless it is run as `--phase J`. It
 needs CLI 0.5.29 or newer (for `--phases J` and the `failureJournal` state field) and
 skill-induction 0.2.0 or newer; otherwise it is skipped with the reason. It never edits the rules
 file: the largest skipped categories go to Phase H as candidates for the person. Follow

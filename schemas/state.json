@@ -120,7 +120,7 @@
     "escalations": { "type": "object" },
     "failureJournal": {
       "type": "object",
-      "description": "Phase J's handled failure groups, keyed by the group's label, or by its label, \" | \" and its signature when it has one. outcome is journaled (a journal entry was written) or plain (the cause was plain, so nothing was journaled); errors holds the top_errors lines a shell group had when it was handled, so a new line in its top five brings it back.",
+      "description": "Phase J's handled failure groups, keyed by the group's label, or by its label, \" | \" and its signature when it has one. outcome is journaled (a journal entry was written) or plain (the cause was plain, so nothing was journaled); errors holds every top_errors line a shell group has had when it was handled, so only a line never seen before brings it back. A journaled group stays journaled.",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,

@@ -4,6 +4,15 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-20 — Sweep Phase J journals recurring agent tool failures (not re-measured)
+
+No run. `skills/supervisor-sweep/SKILL.md` gains Phase J and its reference,
+`references/failure-journal.md`: it scans configured hosts' agent transcripts with skill-induction,
+merges the reports, and journals each recurring failure group once, recording handled groups in the
+new `failureJournal` state field. The skill's description now lists that scope, so the loading rate
+measured by the headroom cases may change. No case runs Phase J, and no case, fixture or grader
+changed.
+
 ## 2026-12-20 — merge-check description covers confirming a merge (#425)
 
 The merge-confirm cases rarely loaded a skill: the merge-check description named deciding whether
