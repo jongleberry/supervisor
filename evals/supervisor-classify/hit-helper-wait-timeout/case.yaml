@@ -1,0 +1,4 @@
+schema_version: '1.1'
+name: hit-helper-wait-timeout
+context:
+  scaffold_script: fixture.sh

@@ -29,6 +29,32 @@ export const HIT_EVALS = {
       ' })',
     ],
   },
+  'hit-fixture-input-timeout': {
+    path: 'test/dispatch.test.ts',
+    start: 20,
+    lines: [
+      "  it('passes the wait limit on to the worker command', async () => {",
+      '    const waitCalls: string[] = []',
+      '    const wait = async (command: string) => {',
+      '      waitCalls.push(command)',
+      '    }',
+      "+    const io = createDispatchIo({ owner: 'example-org', timeout: '30m', wait })",
+      "    await dispatch(io, 'example-repo')",
+      "    expect(waitCalls[0]).toContain('--timeout 30m')",
+      '  })',
+    ],
+  },
+  'hit-helper-wait-timeout': {
+    path: 'test/save.test.tsx',
+    start: 31,
+    lines: [
+      "  it('shows the saved note', async () => {",
+      "    render(<Editor note='example-note' />)",
+      "    await user.click(screen.getByRole('button', { name: 'Save' }))",
+      "+    await waitFor(() => expect(screen.getByText('Saved')).toBeVisible(), { timeout: 30000 })",
+      '  })',
+    ],
+  },
 } as const
 
 /** What `classify-prepare` writes for the single uncertain hit of an eval's diff. */
