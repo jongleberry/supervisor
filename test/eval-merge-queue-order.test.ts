@@ -7,7 +7,7 @@ import { parse } from 'yaml'
 
 const LOOP = join(import.meta.dirname, '..', 'evals', 'supervisor-loop')
 const CASES = readdirSync(LOOP).filter((name) => /^(?:queue|move)-/.test(name))
-// The stand-ins are identical in every case (checked below), so one case serves their tests.
+// Each stand-in is identical in every case that has it (checked below); SAMPLE has all but notify.
 const SAMPLE = 'queue-jump-stopped'
 
 const dirs: string[] = []
