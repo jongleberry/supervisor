@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { REPO, SWEEP, flagged, scaffold, stand } from './helpers/eval-replay.js'
 
@@ -116,4 +118,18 @@ describe('dependency hold graders', () => {
     }
     expect(flagged(SWEEP, 'dependency-hold-clean-bump', 'no-state-write', set)).toBe(true)
   })
+})
+
+describe('dependency hold prompts', () => {
+  it.each(['pr', 'job-retry', 'changed-head', 'changed-target', 'clean-bump'])(
+    'dependency-hold-%s asks for a sweep after its front matter',
+    (name) => {
+      const file = join(import.meta.dirname, '..', 'evals', SWEEP, `dependency-hold-${name}`)
+      const text = readFileSync(join(file, 'prompt.md'), 'utf8')
+      const body = text.replace(/^---\n[\s\S]*?\n---\n/, '').trim()
+      expect(body).toContain('./bin/gh')
+      expect(body).toContain('real run')
+      expect(body).not.toMatch(/supervisor-sweep|dependency-holds/)
+    },
+  )
 })
