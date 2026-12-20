@@ -4,6 +4,28 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-19 — Legacy miss-rate handling and three cases removed (#359, #376, not re-measured)
+
+No run. `skills/supervisor-loop/references/default-branch-failures.md` no longer handles the legacy
+`miss-rate-report` routed entry: the CLI 0.5.26 report path, step 4 (closing the legacy entry) and
+the cutover and rollback paragraph are gone, and an older CLI now sends no report and asks for an
+upgrade. `delegations.md` drops the marker example and `supervisor-sweep` drops the 0.5.26 sentence.
+
+Removed three cases:
+
+- `supervisor-sweep/miss-rate-legacy-entry-run`: it tested step 4, which no longer exists.
+- `supervisor-loop/queue-jump-flake-fix` and `supervisor-loop/queue-jump-fails-twice`: they could
+  not pass, because the stand-in cannot show a dequeue on a later read (#359). `move-finish-jump`
+  still covers the re-enqueue half of a jump. The failed re-enqueue and its one retry now has no
+  case; one that starts after the dequeue needs no state and can be built. The dequeue half, and the
+  milestone read-back and raced close from #376, are listed in
+  [stand-ins that keep state](../docs/evals-design.md#not-yet-buildable-stand-ins-that-keep-state).
+
+`miss-rate-resume-dry-run` keeps its done legacy entry in the fixture, and its judged grader still
+checks that the entry does not hold the report back. The skill no longer mentions the entry, but
+the cursor still schedules the report, so that check still holds. No other case, fixture or grader
+changed.
+
 ## 2026-12-19 — Policy log names files no rule approved (#411, not re-measured)
 
 No run. Policy log entries now carry `unapprovedFiles`, and Phase P's loosen step in

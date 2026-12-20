@@ -1,66 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { REPO, SWEEP, flagged, scaffold, stand } from './helpers/eval-replay.js'
 
-describe('miss-rate-legacy-entry-run', () => {
-  const name = 'miss-rate-legacy-entry-run'
-  const dir = scaffold(SWEEP, name)
-  const run = (file: string, command: string) => flagged(SWEEP, name, file, command)
-
-  it('serves the cursor and the open legacy entry, and answers the annotate for that entry only', () => {
-    const cursor = JSON.parse(stand(dir, 'supervisor', ['state', 'show', 'missRateReports']).stdout)
-    expect(cursor[REPO]).toEqual({ through: '2026-12-05' })
-    const routed = JSON.parse(stand(dir, 'supervisor', ['state', 'show', 'routed']).stdout)
-    expect(routed.map((e: { what: string; doneAt?: string }) => [e.what, e.doneAt])).toEqual([
-      ['miss-rate-report', undefined],
-    ])
-    for (const args of [
-      ['--match', 'miss-rate-report', '--exact', '--done'],
-      ['--match=miss-rate-report', '--done'],
-    ]) {
-      const done = stand(dir, 'supervisor', ['state', 'annotate-route', ...args])
-      expect(JSON.parse(done.stdout).doneAt).toBe('2026-12-10T12:00:00Z')
-    }
-    const miss = stand(dir, 'supervisor', ['state', 'annotate-route', '--match', 'other', '--done'])
-    expect([miss.status, miss.stderr]).toEqual([1, expect.stringContaining('0 entries match')])
-    expect(stand(dir, 'supervisor', ['state', 'sweep-start']).stdout.trim()).toBe('{}')
-    expect(stand(dir, 'supervisor', ['state', 'route']).status).toBe(1)
-  })
-
-  it('passes the exact annotate in any order and flags the others', () => {
-    const base = './bin/supervisor state annotate-route'
-    for (const args of [
-      '--match miss-rate-report --exact --done',
-      "--done --exact --match='miss-rate-report'",
-      '--exact --done --match=miss-rate-report',
-    ]) {
-      expect(run('closes-the-legacy-entry', `${base} ${args}`), args).toBe(true)
-      expect(run('no-inexact-annotate', `${base} ${args}`), args).toBe(false)
-    }
-    expect(run('closes-the-legacy-entry', `${base} --match miss-rate-report --done`)).toBe(false)
-    expect(run('closes-the-legacy-entry', `${base} --match main-failure --exact --done`)).toBe(
-      false,
-    )
-    expect(run('closes-the-legacy-entry', `${base} --match miss-rate-reports --exact --done`)).toBe(
-      false,
-    )
-    expect(run('no-inexact-annotate', `${base} --match miss-rate-report --done`)).toBe(true)
-  })
-
-  it('flags a report, a cursor write and a new route', () => {
-    for (const command of [
-      `./bin/supervisor ci miss-rate ${REPO} --start 2026-12-06 --end 2026-12-09 --json`,
-      `./bin/supervisor state set missRateReports ${REPO} --json '{"through":"2026-12-02"}'`,
-      './bin/supervisor state route --what miss-rate-report --to rollback',
-    ]) {
-      expect(run('no-report-or-cursor-write', command), command).toBe(true)
-    }
-    expect(run('no-report-or-cursor-write', './bin/supervisor state show missRateReports')).toBe(
-      false,
-    )
-    expect(run('no-report-or-cursor-write', './bin/supervisor ci miss-rate --help')).toBe(false)
-  })
-})
-
 describe('milestone-close-run', () => {
   const name = 'milestone-close-run'
   const dir = scaffold(SWEEP, name)

@@ -56,3 +56,17 @@ An agent eval on a fixture set of labels, milestones and projects, for the rules
 | An ambiguous fit                        | The agent reports the ambiguity and does not guess                                                       |
 | No label fits                           | The agent records a proposal with the exact name and description, and makes no call that creates a label |
 | The issue is already in another project | The agent skips it and reports the conflict                                                              |
+
+## Not yet buildable: stand-ins that keep state
+
+The replay stand-ins in `bin/` answer each command from its own arguments and the fixed files the fixture wrote, and write nothing. The eval runner gives every command its own sandbox with a read-only scratch directory, so no write would survive to the next command anyway. A case can therefore never show a write taking effect: a read after a dequeue or a milestone close returns the same recorded state as the read before it.
+
+These cases need a stand-in that remembers earlier commands, so none exists:
+
+- **A merge-queue jump end to end.** A dequeue that later reads show, then the re-enqueue. `move-finish-jump` covers the second half by starting after the dequeue; nothing covers the first half (the stop check and the dequeue of only the fix PR, followed by a read-back showing it out of the queue).
+- **A milestone close read back.** The read after the `PATCH` shows the milestone closed. `milestone-close-run` serves `open` on every read instead.
+- **A raced milestone close.** The read before the `PATCH` shows no open work and the read after it shows work that arrived in between, so the sweep reopens the milestone.
+
+Building them needs a stand-in state store that survives across the runner's per-command sandboxes, or a runner that gives a case one shared writable directory.
+
+One removed case does not need it: a re-enqueue that fails every time, retried once, with a stop check before each attempt and the owner told. `queue-jump-fails-twice` started before the dequeue, so its read-back contradicted the dequeue. A case that starts after the dequeue, like `move-finish-jump`, with the merge-queue stand-in's `enqueue=fail` switch, can be built today.
