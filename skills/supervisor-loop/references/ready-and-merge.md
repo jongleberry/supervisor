@@ -131,17 +131,10 @@ In a scope in `report` mode, run step 1 only and report what the later steps wou
    its steering and any required fix are carried out.
 
 7. **Confirm and report.** After every merge command, even if it fails, returns pending or
-   leaves a shepherd running, read each affected PR from GitHub before reporting or promoting it.
-   Use `gh api graphql` without `--repo` (this command does not accept that flag). Pass the target
-   owner and repository name as variables to `repository(owner: $owner, name: $repo)` and query
-   `pullRequest(number: $number) { isDraft state mergedAt mergeQueueEntry { id } }` inside it.
-   Command success alone confirms neither a merge nor a place in the queue.
-
-   - Only `MERGED` with a non-null `mergedAt` confirms a merge. Report `merged` and run the
-     [promote step](../../supervisor-merge-check/SKILL.md#after-a-merge-or-a-close).
-   - For `OPEN` with no merge timestamp, report `queued` only if `mergeQueueEntry` is present.
-     Otherwise report `open, not queued`. For `CLOSED` without a timestamp, report `closed without merge`.
-   - If the read fails or fields are missing or inconsistent, report `unconfirmed` and the reason.
+   leaves a shepherd running, read each affected PR from GitHub and report its outcome as
+   [after a merge or a close](../../supervisor-merge-check/SKILL.md#after-a-merge-or-a-close)
+   says, and promote only a confirmed merge. Command success alone confirms neither a merge nor a
+   place in the queue.
 
    Without a merge attempt or running shepherd, check readiness with
    `gh pr view <N> --repo <owner>/<repo> --json isDraft,state`. Report readiness, steering,
