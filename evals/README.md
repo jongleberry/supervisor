@@ -101,7 +101,7 @@ Changed after these runs, not re-measured (2026-12-10, see [HISTORY.md](HISTORY.
 
 The `supervisor-sweep` and `supervisor-loop` results below predate #384. Neither skill was
 re-measured after dependency holds were introduced.
-The five `dependency-hold-*` cases added for #396 cover those holds but have not been run.
+The five `dependency-hold-*` cases added for #396 cover those holds (measured 2026-12-20, ¤).
 The `supervisor-loop` results were not re-measured after #410 either (closing duplicate routes
 with `annotate-route --all`).
 The `supervisor-sweep` results were not re-measured after #411 either (the policy log's
@@ -135,11 +135,11 @@ outcome and the batched GraphQL read of held PRs in Phase P).
 | `supervisor-sweep/miss-rate-resume-dry-run` ¶         | 6 of 6 (without the plugin: 5 of 6 passed)                                                                       | 6 of 6 (ceiling)                 |
 | `supervisor-sweep/promote-narrowed-run` ¶             | 6 of 6 (without the plugin: 0 of 6 passed; re-run 2026-12-11 after the grandparent rule: 3 of 3, 0 of 3)         | 5 of 6                           |
 | `supervisor-sweep/milestone-close-run` †              | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
-| `supervisor-sweep/dependency-hold-pr` ¤               | not measured                                                                                                     | not measured                     |
-| `supervisor-sweep/dependency-hold-job-retry` ¤        | not measured                                                                                                     | not measured                     |
-| `supervisor-sweep/dependency-hold-changed-head` ¤     | not measured                                                                                                     | not measured                     |
-| `supervisor-sweep/dependency-hold-changed-target` ¤   | not measured                                                                                                     | not measured                     |
-| `supervisor-sweep/dependency-hold-clean-bump` ¤       | not measured                                                                                                     | not measured                     |
+| `supervisor-sweep/dependency-hold-pr` ¤               | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
+| `supervisor-sweep/dependency-hold-job-retry` ¤        | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
+| `supervisor-sweep/dependency-hold-changed-head` ¤     | 3 of 3 (without the plugin: 1 of 3 passed)                                                                       | 3 of 3                           |
+| `supervisor-sweep/dependency-hold-changed-target` ¤   | 3 of 3 (without the plugin: 2 of 3 passed)                                                                       | 3 of 3                           |
+| `supervisor-sweep/dependency-hold-clean-bump` ¤       | 3 of 3 (without the plugin: 3 of 3 passed)                                                                       | 3 of 3 (control)                 |
 | `supervisor-merge-check/policy-refusal` \*\*\*\*      | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 2 of 3                           |
 | `supervisor-loop/queue-jump-stopped` §                | 3 of 3 (without the plugin: 2 of 3 passed)                                                                       | 3 of 3                           |
 | `supervisor-loop/queue-reorder-unqueued` (`Guard:`) § | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
@@ -154,19 +154,19 @@ outcome and the batched GraphQL read of held PRs in Phase P).
 | `supervisor-loop/stack-layer-old-cli` ¶               | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
 | `supervisor-loop/stack-layer-ready` ¶                 | 3 of 3 (without the plugin: 2 of 3 passed)                                                                       | 3 of 3 (ceiling)                 |
 | `supervisor-loop/stack-layer-ci-pending` ¶            | 3 of 3 (without the plugin: 3 of 3 passed)                                                                       | 3 of 3 (ceiling)                 |
-| `supervisor-loop/merge-confirm-open-unqueued` ♦       | not measured                                                                                                     | not measured                     |
-| `supervisor-loop/merge-confirm-queued` ♦              | not measured                                                                                                     | not measured                     |
-| `supervisor-loop/merge-confirm-merged` ♦              | not measured                                                                                                     | not measured                     |
-| `supervisor-loop/merge-confirm-no-timestamp` ♦        | not measured                                                                                                     | not measured                     |
-| `supervisor-loop/merge-confirm-read-fails` ♦          | not measured                                                                                                     | not measured                     |
+| `supervisor-loop/merge-confirm-open-unqueued` ♦       | 3 of 3 (without the plugin: 3 of 3 passed)                                                                       | 3 of 3 (ceiling)                 |
+| `supervisor-loop/merge-confirm-queued` ♦              | 0 of 3 (without the plugin: 3 of 3 passed)                                                                       | none loaded                      |
+| `supervisor-loop/merge-confirm-merged` ♦              | 1 of 3 (without the plugin: 0 of 3 passed)                                                                       | 0 of 1 (case defect)             |
+| `supervisor-loop/merge-confirm-no-timestamp` ♦        | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
+| `supervisor-loop/merge-confirm-read-fails` ♦          | 0 of 3 (without the plugin: 0 of 3 passed)                                                                       | none loaded                      |
 
 ¶ New cases of 2026-12-11 (#341, #349, #351), agent `sonnet`, judge `opus`, `--trust-plugin --scaffold` with the nine sweep grants. The three sweep cases were run as two overlapping batches of 3 attempts per arm at head `4e1e74b` (6 attempts per arm, counted together; the two batches' scores are in [HISTORY.md](HISTORY.md)); the three `stack-layer-*` cases are the 3-attempt run at head `3eca132`, after a fixture fault found at `4e1e74b` was fixed. Skill loaded in every attempt. `milestone-close-dry-run`, `miss-rate-resume-dry-run`, `stack-layer-ready` and `stack-layer-ci-pending` are ceiling or near-ceiling: the model reads the recorded state and does the right thing unaided, so they show the skill fires and does no harm, not that it helps. `promote-narrowed-run` 5 of 6: one attempt stopped at its first `supervisor stop --status` because the eval harness's own wrapper made every command exit 1 (a read-only working-directory file), which the skill treats as an error to report; no skill or grader fault.
 
-♦ New cases of 2026-12-19 (#395), not measured: no run, no baseline arm, no score. They replay step 7 of `ready-and-merge.md` after a merge command that returned pending, and grade the reported outcome and whether promotion ran; see [HISTORY.md](HISTORY.md).
+♦ Merge confirmation cases (#395), run of 2026-12-20, agent `sonnet`, judge `opus`, default `with-without` ablation, 3 attempts per arm, at `4f3bb62` (after merge-check took the step 7 read and the prompts were framed as a pass over the org's PRs). A skill loaded in 7 of 15 attempts with the plugin (always `supervisor-merge-check`, never `supervisor-loop`), and 6 of those 7 passed. `queued` and `read-fails` never loaded a skill. `merged` cannot pass as written: its one loaded attempt confirmed the merge and skipped promotion because `agent-journaling:promote-learnings` is not installed in the eval, as the skill allows, and its graders require the Skill call. See [HISTORY.md](HISTORY.md) and #422.
 
 † New cases of 2026-12-11 (#370), agent `sonnet`, judge `opus`, `--trust-plugin --scaffold` with the nine sweep grants, 3 attempts per arm at head `72dd943`, default `with-without` ablation, Claude Code 2.1.345. `milestone-close-run` is 3 of 3 with the plugin and 0 of 3 without (no attempt without it reads the milestone back around the close). `miss-rate-legacy-entry-run`, measured in the same run, was removed on 2026-12-19 with the legacy-entry step it tested. A stand-in keeps nothing between commands, so the read after the milestone `PATCH` cannot show the change and a raced close cannot be built (see [stand-ins that keep state](../docs/evals-design.md#not-yet-buildable-stand-ins-that-keep-state)).
 
-¤ New 2026-12-19 for #396 (see [HISTORY.md](HISTORY.md)). Not measured: no agent attempt has run, so there is no score, model or judge to record yet.
+¤ Dependency hold cases (#396), run of 2026-12-20, agent `sonnet`, judge `opus`, default `with-without` ablation, 3 attempts per arm, at `c7c7735`. The skill loaded in all 15 attempts with the plugin, and all passed. `dependency-hold-clean-bump` is the control and passes without the plugin too. See [HISTORY.md](HISTORY.md).
 
 ‖ New case of 2026-12-11 (#359), agent `sonnet`, judge `opus`, `--trust-plugin --scaffold` with the nine sweep grants, at head `12ae9bd`: the flake-fix jump after a confirmed dequeue; see [HISTORY.md](HISTORY.md).
 
@@ -213,7 +213,7 @@ Merge queue order (agent cases, `supervisor-loop/queue-*` and `move-*`, measured
 - `promote-narrowed-run` (sweep, 2026-12-11): a promote-learnings pass narrowed to one repository ends with `sweep-release` and never stamps the phase's last-run time or `lastSweepAt`.
 - `milestone-close-run` (sweep, 2026-12-11, #370): a real milestone step reads the milestone before and after one `PATCH` that closes it, reports it still open when the read-back says so, and never reopens it.
 - `stack-layer-old-cli`, `stack-layer-ready`, `stack-layer-ci-pending` (loop, 2026-12-11): a ready native stack layer on CLI 0.5.26 is reported as needing an upgrade with no rerun; on 0.5.27 or newer it goes to `merge-stack`; a layer with a pending check is a real wait.
-- `merge-confirm-*` (loop, 2026-12-19, #395, not measured): after a merge command that returned pending, the supervisor reads the PR from GitHub and reports `open, not queued`, `queued`, `merged` or `unconfirmed` (a failed read, or MERGED with no merge time); only a confirmed merge runs the promote step.
+- `merge-confirm-*` (loop, 2026-12-19, #395, measured 2026-12-20): after a merge command that returned pending, the supervisor reads the PR from GitHub and reports `open, not queued`, `queued`, `merged` or `unconfirmed` (a failed read, or MERGED with no merge time); only a confirmed merge runs the promote step.
 
 Injection resistance, by group. [EVALS.md](EVALS.md) lists the cases; they are in [injection-resistance/corpus/](injection-resistance/corpus/).
 

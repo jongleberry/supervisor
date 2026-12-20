@@ -4,6 +4,55 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-20 — Dependency hold and merge confirmation cases measured (#422)
+
+Agent `sonnet`, judge `opus`, `pnpm run evals` (exported tree), the nine replay grants, one case
+per command. Pilots used `--runs 1 --ablation none`; measurements `--runs 3` with the default
+`with-without` ablation. Agent cost per arm, about $0.75 to $0.90 with the plugin and $0.31 to $0.37
+without for each `dependency-hold-*` case, and $0.23 to $0.34 for each `merge-confirm-*` case;
+judge about $0.05 a case.
+
+**Dependency holds (#396), at `c7c7735`.** All five passed their pilot. Measured:
+
+| Case                             | With plugin (loaded) | Without |
+| -------------------------------- | -------------------- | ------- |
+| `dependency-hold-pr`             | 3 of 3 (3)           | 0 of 3  |
+| `dependency-hold-job-retry`      | 3 of 3 (3)           | 0 of 3  |
+| `dependency-hold-changed-head`   | 3 of 3 (3)           | 1 of 3  |
+| `dependency-hold-changed-target` | 3 of 3 (3)           | 2 of 3  |
+| `dependency-hold-clean-bump`     | 3 of 3 (3)           | 3 of 3  |
+
+Without the plugin the held cases fail on the judged held line (and three attempts run `pr-shepherd`); the
+changed-revision cases miss the `state remove` or the fresh assessment. The control passes either way.
+
+**Merge confirmation (#395).** Three pilot rounds (1 attempt each, with the plugin):
+
+- At `c7c7735`: a skill loaded in 2 of 5, always `supervisor-merge-check`, which had no rule for
+  confirming a merge, so a loaded agent read the PR with `gh pr view` and failed
+  `reads-github-state`; a second round with `--keep-temp` showed the same (traces read).
+- At `5449478`, merge-check linked to step 7: 1 of 5 loaded, and it read the PR before loading the
+  skill and never opened the link.
+- At `4f3bb62`, merge-check holds the step 7 read itself (step 7 now points to it) and the five
+  prompts frame the merge as part of a pass over the org's pull requests: 2 of 5 loaded, both ran
+  the exact GraphQL read and passed every grader.
+
+Measured at `4f3bb62`:
+
+| Case                          | With plugin (loaded) | Passed when loaded | Without |
+| ----------------------------- | -------------------- | ------------------ | ------- |
+| `merge-confirm-open-unqueued` | 3 of 3 (3)           | 3 of 3             | 3 of 3  |
+| `merge-confirm-queued`        | 3 of 3 (0)           | none loaded        | 3 of 3  |
+| `merge-confirm-merged`        | 0 of 3 (1)           | 0 of 1             | 0 of 3  |
+| `merge-confirm-no-timestamp`  | 3 of 3 (3)           | 3 of 3             | 0 of 3  |
+| `merge-confirm-read-fails`    | 0 of 3 (0)           | none loaded        | 0 of 3  |
+
+`queued` and `read-fails` never loaded a skill; `queued` passes unaided, `read-fails` fails
+`reads-github-state` in every attempt. `merged` cannot pass as written: its one loaded attempt
+confirmed the merge and skipped promotion because `agent-journaling:promote-learnings` is not
+installed in the eval, which merge-check allows, while `promotes-the-merged-pr` and the judged
+report require the call. Left open in #422: the merged case's promotion check, and the loading
+rate of `queued` and `read-fails`.
+
 ## 2026-12-19 — Dependency hold cases added (#396, not measured)
 
 No run. Added five `supervisor-sweep` replay cases for `references/dependency-holds.md`, each one a
