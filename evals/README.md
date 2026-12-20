@@ -107,6 +107,9 @@ The `supervisor-sweep` results were not re-measured after #411 either (the polic
 `unapprovedFiles` in Phase P).
 Neither was re-measured after the legacy `miss-rate-report` handling was removed (2026-12-19).
 
+The `supervisor-sweep` results were not re-measured after #416 either (the policy log's `closed`
+outcome and the batched GraphQL read of held PRs in Phase P).
+
 | Case                                                  | Loaded (of attempts)                                                                                             | Passed when loaded               |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------- |
 | `supervisor-sweep/native-reserve-reached` \*          | 2 of 7 (without the plugin: 1 of 8 passed)                                                                       | 2 of 2                           |
