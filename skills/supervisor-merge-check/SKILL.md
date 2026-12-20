@@ -105,15 +105,16 @@ archived learning cannot be restored, and a closed PR can be reopened and merged
 G4 handles it later, after checking the PR is still closed. Name the PR as `<owner>/<repo>#<N>` and
 tell the skill to pass `--repo <owner>/<repo>` to every `gh` call, since the session may not run
 from a checkout of that repository. A native stack merge lands several layers at once: run it for each layer the
-merge confirmed merged, oldest first. Skip it silently when the agent-learnings tools are not
-connected, and skip a PR from a fork (`gh pr view <N> --repo <owner>/<repo> --json
+merge confirmed merged, oldest first. Skip a PR from a fork (`gh pr view <N> --repo <owner>/<repo> --json
 isCrossRepository` is `true`), reporting `skipped: fork PR`: learnings are keyed by branch name, and
 a fork's branch can share its name with a branch of the repository whose learnings it must not
 archive. Promotion writes learnings, so run `supervisor stop --status` right before each promotion
 (each layer of a stack included) and promote only when it exits 0. Exit 3 means the stop switch is
 set: skip the promotion and report `deferred: supervisor stopped`, and the sweep's Phase G4
 promotes the PR once the supervisor resumes, from its cursor however long that takes. Any other
-exit is an error: skip the promotion and report that error. Tell the skill to run
+exit is an error: skip the promotion and report that error. When the stop check exits 0 but the
+agent-learnings tools are not connected, skip the promotion and report `skipped: agent-learnings
+not connected`, never silently: Phase G4 promotes the PR once they are. Tell the skill to run
 `supervisor stop --status` again before each learning it writes and to write only when it exits 0,
 stopping on exit 3 and reporting the error on any other exit. It is not
 part of the chain and never blocks it: report a failure there, and do not
