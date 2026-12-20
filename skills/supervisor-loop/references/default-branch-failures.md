@@ -152,8 +152,7 @@ issue is still open:
   holds:
   - the default-branch test failures;
   - how many were `missed`, `not missed`, and `unknown`, counted from `Test-plan verdict:` lines
-    on coordinating issues, as `supervisor ci miss-rate` counts them (on 0.5.26 and older, from
-    the open coordinating issues).
+    on coordinating issues, as `supervisor ci miss-rate` counts them.
 
   This is the evidence for whether running only selected tests on PRs is safe.
 
