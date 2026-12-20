@@ -17,6 +17,9 @@ const none = { missing: [], refused: [], cleared: [] }
 describe('the built-in hit classifier', () => {
   it('is defined in code, on haiku, with one criteria output', () => {
     expect(HIT_DEF.model).toBe('haiku')
+    expect(HIT_DEF.prompt).toContain('input data passed to the code under test')
+    expect(HIT_DEF.prompt).toContain('waitFor(fn, { timeout: 30000 })')
+    expect(HIT_DEF.prompt).toContain('answer `unsure`')
     expect(HIT_DEF.outputs).toEqual({
       raises: { type: 'criteria', values: ['yes', 'no', 'unsure'] },
     })
