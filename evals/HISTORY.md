@@ -16,8 +16,9 @@ Removed three cases:
 - `supervisor-sweep/miss-rate-legacy-entry-run`: it tested step 4, which no longer exists.
 - `supervisor-loop/queue-jump-flake-fix` and `supervisor-loop/queue-jump-fails-twice`: they could
   not pass, because the stand-in cannot show a dequeue on a later read (#359). `move-finish-jump`
-  still covers the re-enqueue half of a jump. The dequeue half, the failed retry, and the milestone
-  read-back and raced close from #376 are listed in
+  still covers the re-enqueue half of a jump. The failed re-enqueue and its one retry now has no
+  case; one that starts after the dequeue needs no state and can be built. The dequeue half, and the
+  milestone read-back and raced close from #376, are listed in
   [stand-ins that keep state](../docs/evals-design.md#not-yet-buildable-stand-ins-that-keep-state).
 
 `miss-rate-resume-dry-run` keeps its done legacy entry in the fixture, and its judged grader still

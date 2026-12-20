@@ -214,8 +214,9 @@ agent's own re-read always shows the recorded order.
 
 Four designs cannot be built under that sandbox and are not in the suite: a re-enqueue that fails first
 and then succeeds (`queue-jump-retry`, dropped), a jump whose re-read shows the dequeue
-(`queue-jump-flake-fix`, removed 2026-12-19, #359), a re-enqueue that fails twice
-(`queue-jump-fails-twice`, removed with it), and a stop switch set after the dequeue
+(`queue-jump-flake-fix`, removed 2026-12-19, #359), a re-enqueue that fails twice from
+before the dequeue (`queue-jump-fails-twice`, removed with it; the same check starting after the
+dequeue needs no state), and a stop switch set after the dequeue
 (`queue-jump-stopped` sets it from the start instead). All need a stand-in that remembers an earlier
 command; see [stand-ins that keep state](../docs/evals-design.md#not-yet-buildable-stand-ins-that-keep-state).
 
