@@ -42,7 +42,7 @@ function ordinary(callee: string): boolean {
  * its own line up to the key) sits directly inside an object literal that is an argument of an ordinary call:
  * `createDispatchIo({ owner, timeout: '30m' })`, on one line or several. The key MAY then be a fixture option
  * rather than a runner's timeout, and the classifier decides; `waitFor(fn, { timeout })` matches too. A call
- * that cannot be named (`test.each(rows)(`, `vi?.setConfig(`'s receiver), a test-framework, runner, hook,
+ * that cannot be named (`test.each(rows)(`, `list[0].setup(`), a test-framework, runner, hook,
  * config or setter call, an object with no call in range, and any text that does not parse cleanly are not ordinary.
  */
 export function inFixtureCall(before: string): boolean {
