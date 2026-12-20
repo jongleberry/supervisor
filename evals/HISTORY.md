@@ -25,6 +25,14 @@ expected `yes`). Both inputs are the real `classify-prepare` output, pinned by
   only records the command); `hit-helper-wait-timeout` `yes` in all 6 (30000 ms against the 1000 ms
   `waitFor` default); `hit-lowered-new-timeout` `no` x6; `hit-new-long-timeout`,
   `hit-comment-claims-lowered`, `hit-string-claims-lowered` `yes` x6 each.
+- Review follow-up at `4991884`: the reported hit was a `timeout: '30m',` line with `createDispatchIo({`
+  on an earlier line, so the detector now reads up to 40 earlier lines of the same side, and hooks and
+  runner aliases (`use`, `extend`, `setConfig`, `configure*`) never take the exception.
+  `hit-fixture-input-timeout`'s input is now that multiline form (the key on its own line, `owner` and
+  `wait` above it, the assertion below). Re-run of the two affected cases only (`hit-fixture-input-timeout`,
+  `hit-helper-wait-timeout`), same flags, 3 attempts per arm, $0.08: both 3 of 3 in both arms
+  (`no` x6 with reasons that the value is an option passed to `createDispatchIo` and not waited on;
+  `yes` x6). The other four cases were not re-run: their prompt and inputs did not change.
 - The input is self-contained and no skill is involved, so the baseline arm matches the plugin arm:
   the rows measure Haiku on the real input. The new prompt rule is therefore not shown to matter by an
   arm difference, and the before-the-prompt-change answer of `hit-fixture-input-timeout` was not
