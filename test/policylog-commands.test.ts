@@ -60,6 +60,16 @@ describe('policy decision log written by commands', () => {
     expect(entry.blockers[0]).toContain('draft')
   })
 
+  it('logs a check of a closed pull request as closed, with its blocker', async () => {
+    const loop = await policyLoop()
+    await check(loop, fixture({ pull: { state: 'closed', draft: true } }))
+    const [entry] = (await entries(loop)) as [Record<string, any>]
+    expect(entry.outcome).toBe('closed')
+    expect(entry.blockers[0]).toBe('The pull request is not open')
+    const shown = await loop.cli(['policy', 'log', '--outcome', 'closed'])
+    expect(shown.stdout).toContain(' closed ')
+  })
+
   it('warns and keeps the result when the log cannot be written', async () => {
     const loop = await policyLoop()
     await mkdir(join(loop.stateDir, 'policy-log.jsonl'), { recursive: true })

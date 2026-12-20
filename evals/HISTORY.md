@@ -26,6 +26,12 @@ checks that the entry does not hold the report back. The skill no longer mention
 the cursor still schedules the report, so that check still holds. No other case, fixture or grader
 changed.
 
+## 2026-12-19 — Closed-PR policy log outcome and batched held-PR read (#416, not re-measured)
+
+No run. Policy checks of a merged or closed PR now log `closed` instead of `blocked`, and Phase P in
+`skills/supervisor-sweep/references/policy-review.md` drops `closed` entries and reads how held PRs
+ended in one batched GraphQL query. No case runs Phase P, and no case, fixture or grader changed.
+
 ## 2026-12-19 — Policy log names files no rule approved (#411, not re-measured)
 
 No run. Policy log entries now carry `unapprovedFiles`, and Phase P's loosen step in

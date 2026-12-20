@@ -1,3 +1,4 @@
+import { NOT_OPEN_BLOCKER } from '../policy/facts.js'
 import type { PullCheckResult } from '../policy/pull-check.js'
 import type { ClassifierResult, FileEvaluation, NextStep } from '../policy/types.js'
 import { dumps, type Json } from '../state/json.js'
@@ -6,15 +7,23 @@ import { dumps, type Json } from '../state/json.js'
 export type LogSource = 'policy-check' | 'merge-record' | 'merge-stack'
 
 /**
- * merge: the next step is merge. blocked: a blocker (a draft, a closed pull request, a diff hit)
- * forced it to a person. person: the policy needs a person, such as an unmet seat a person can fill.
+ * merge: the next step is merge. blocked: a blocker (a draft, a diff hit) forced it to a person.
+ * closed: the pull request was already merged or closed when checked, so nothing was decided about
+ * it; entries from before `closed` existed say `blocked` for these, and still read. person: the policy needs a person, such as an unmet seat a person can fill.
  * pending: nobody is needed yet (run pr-shepherd, request a review, collect classifiers) or only a
  * shadow rule would merge it. held: `merge-stack` stopped on an operational stack hold (queue state,
  * receipt), before or after its policy check, so the hold is not a policy decision, and
  * never evidence for tightening or loosening it.
  */
-export type Outcome = 'merge' | 'person' | 'blocked' | 'pending' | 'held'
-export const OUTCOMES: readonly Outcome[] = ['merge', 'person', 'blocked', 'pending', 'held']
+export type Outcome = 'merge' | 'person' | 'blocked' | 'closed' | 'pending' | 'held'
+export const OUTCOMES: readonly Outcome[] = [
+  'merge',
+  'person',
+  'blocked',
+  'closed',
+  'pending',
+  'held',
+]
 
 const REASON_MAX = 500
 
@@ -61,6 +70,7 @@ export interface LogEntry {
 export function outcomeOf(check: PullCheckResult): Outcome {
   const { action } = check.nextStep
   if (action === 'merge') return 'merge'
+  if (check.blockers.includes(NOT_OPEN_BLOCKER)) return 'closed'
   // A blocker, or a diff hit a classifier confirmed (which escalates without a blocker), forced a
   // step the policy alone did not give.
   const forced = check.blockers.length > 0 || check.policyNextStep.action !== action

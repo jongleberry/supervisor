@@ -22,18 +22,37 @@ escalation itself.
   with the decisions they came from, whatever their age.
 - Decisions: `supervisor policy log --since <window start> --json`; drop entries recorded after
   `cutoff`. Each entry is one policy evaluation:
-  `outcome` (`merge`, `person`, `blocked`, `pending`), the rules that matched, overrides, missing
+  `outcome` (`merge`, `person`, `blocked`, `closed`, `pending`), the rules that matched, overrides, missing
   classifiers, classifier answers with reasons, seats, blockers and whether it was recorded. The
   log keeps the newest 1000 entries and never reads GitHub. Drop every entry whose `outcome` is
   `held` (`merge-stack` stopped on a stack hold such as an unknown queue state or a missing READY
   receipt): it is not a policy decision, so it is no tighten or loosen
   signal and does not count toward the counts per outcome. It may explain why a stack did not merge.
+  Drop every entry whose `outcome` is `closed` the same way (a check of a PR that was already merged
+  or closed, so nothing was decided). An older entry may say `blocked` for such a PR, with the blocker
+  "The pull request is not open": drop it too.
 - Merges: `supervisor state merge-records` (one JSON line per autonomous merge). A record is
   written before the merge or enqueue, so confirm each on GitHub (`mergedAt` set, merge commit on
   the default branch) before treating it as a merge; a PR ejected from the queue or still open is
   not one yet: list it under "unlanded" and carry it, and when it lands later it gets the tighten
   checks in that later review. Also read `supervisor state show routed`.
-- GitHub, read only (`gh pr view`, `gh api` GETs, `gh pr list`), for each PR you examine.
+- GitHub, read only (`gh pr view`, `gh api` GETs, `gh pr list`), for each PR you examine. The log
+  records no final outcome, so read how every held PR ended (`person` or `blocked` decision, and each
+  carried "open" item) in ONE batched GraphQL query, not one read per PR: one aliased `pullRequest`
+  field per PR under a `repository` block per repository (split into a few queries only when the
+  list is long):
+
+  ```
+  gh api graphql -f query='query {
+    r0: repository(owner: "OWNER", name: "REPO") {
+      p12: pullRequest(number: 12) { state merged mergedAt closedAt headRefOid mergedBy { login } }
+      p15: pullRequest(number: 15) { state merged mergedAt closedAt headRefOid mergedBy { login } }
+    }
+  }'
+  ```
+
+  `headRefOid` differing from the logged `head` means it changed after that decision. A PR missing
+  from the answer, or an error, goes under "unchecked".
 
 Read the policy file the config names for context only. Do not paste its content into the report
 outside the proposal that quotes the line it would change.

@@ -154,6 +154,8 @@ exercise the clean PR paths. Neither checks a held revision or a changed target.
 
 The `supervisor-loop` rows below were not re-measured after #410 added `annotate-route --all` for closing a finished item routed twice; no case routes an item twice. See [HISTORY.md](HISTORY.md) for the 2026-12-19 change.
 
+The `supervisor-sweep` rows below were not re-measured after #416 added the `closed` policy-log outcome and the batched GraphQL read of held PRs to Phase P; no case runs Phase P.
+
 The `supervisor-sweep` rows below were not re-measured after #411 added `unapprovedFiles` to the policy log and to Phase P's loosen step; no case runs Phase P.
 
 The `supervisor-loop` and `supervisor-sweep` rows below were not re-measured after the legacy `miss-rate-report` handling was removed (2026-12-19). `miss-rate-resume-dry-run` is the only case that runs the weekly miss-rate report; its path through the cursor did not change.

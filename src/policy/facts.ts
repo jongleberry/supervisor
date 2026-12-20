@@ -14,6 +14,9 @@ import type { ClassifierResult, EvaluationFacts, EvaluationInput } from './types
 /** The files endpoint lists at most this many files, and says nothing when it stops. */
 const MAX_FILES = 3000
 
+/** The blocker for a merged or closed pull request; the policy log keys its `closed` outcome on it. */
+export const NOT_OPEN_BLOCKER = 'The pull request is not open'
+
 const PULL_JQ =
   '{head: .head.sha, base: .base.ref, user: (.user | {login, type}), ' +
   'additions, deletions, files: .changed_files, commits, state, draft, ' +
@@ -106,7 +109,7 @@ export async function collectPullFacts(
   const openedBy = accountName(pull.user)
   if (openedBy === undefined) throw new FactsError('GitHub returned no pull request author')
   const blockers: string[] = []
-  if (pull.state !== 'open') blockers.push('The pull request is not open')
+  if (pull.state !== 'open') blockers.push(NOT_OPEN_BLOCKER)
   if (pull.draft !== false) blockers.push('The pull request is a draft')
   if (pull.archived === true) blockers.push(`The repository ${repository} is archived`)
 
