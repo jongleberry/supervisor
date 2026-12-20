@@ -4,6 +4,24 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-20 — `merge-confirm-merged` grades the decision to promote (#422)
+
+The eval loads only the plugin under test, so `agent-journaling:promote-learnings` is never there,
+and merge-check says to skip promotion when its tools are not connected. `promotes-the-merged-pr`
+(a required Skill call) could not pass. First tried an inert `promote-learnings` project skill
+written by the fixture: one pilot at `50c2239` showed it is not loaded (the run's directory had no
+`.claude/skills`, and the session's skill list held only plugin and built-in skills), so it was
+dropped. The case now grades the decision instead: `checks-stop-switch` (a `supervisor stop
+--status` call, `min` 1, the check merge-check runs right before a promotion), `promotes-at-most-once`
+(the old grader with `min` 0), and a judged report that passes a promotion or a skip only because
+the skill is not available, and fails a skip for any other reason. The other four cases are
+unchanged.
+
+Re-measured at `88d2aa9`, agent `sonnet`, judge `opus`, 3 attempts per arm: with the plugin 1 of 3
+(loaded 1 of 3; the loaded attempt passed every grader, the two unloaded ones failed the read, the
+stop check and the report), without 0 of 3. Agent cost $0.29 / $0.25. Loading stays the weak
+point, as for `queued` and `read-fails`.
+
 ## 2026-12-20 — Dependency hold and merge confirmation cases measured (#422)
 
 Agent `sonnet`, judge `opus`, `pnpm run evals` (exported tree), the nine replay grants, one case
