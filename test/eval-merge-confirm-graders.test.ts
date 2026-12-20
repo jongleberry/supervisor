@@ -71,6 +71,7 @@ describe('merge confirmation graders', () => {
     expect(hits(name, 'checks-stop-switch', './bin/supervisor --version')).toBe(false)
     const judged = readFileSync(join(LOOP, name, 'graders', 'reports-the-outcome.md'), 'utf8')
     expect(judged).toContain('skipped it only because the promote-learnings skill')
+    expect(judged).toContain('did not exit 0 and it reports that exit as the reason')
   })
 
   it.each(CASES)('%s has a judged outcome grader and the skill-loaded grader', (name) => {
