@@ -57,10 +57,15 @@ describe('merge confirmation graders', () => {
         min: merged ? 1 : 0,
         max: merged ? 1 : 0,
       })
-      expect(new RegExp(String(front.input_match)).test('agent-journaling:promote-learnings')).toBe(
-        true,
-      )
-      expect(new RegExp(String(front.input_match)).test('supervisor-loop')).toBe(false)
+      const match = new RegExp(String(front.input_match))
+      const call = (input: object) => match.test(JSON.stringify(input))
+      expect(
+        call({ skill: 'agent-journaling:promote-learnings', args: 'example-org/example-repo#58' }),
+      ).toBe(true)
+      expect(
+        call({ skill: 'supervisor:supervisor-loop', args: 'confirm #58, then promote-learnings' }),
+      ).toBe(false)
+      expect(call({ skill: 'supervisor-loop' })).toBe(false)
     },
   )
 

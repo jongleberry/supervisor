@@ -12,8 +12,8 @@ pending, an open unqueued PR (`open, not queued`), an open queued PR (`queued`),
 (`merged`, the promote step runs), a `MERGED` read with no merge time, and a failed read (both
 `unconfirmed`, no promotion). Each case starts after the merge command and its `gh` stand-in answers
 one fixed state by the query's shape, because a stand-in keeps nothing between commands. Graders
-check the step 7 read, no second merge, no forge mutation, whether promotion ran (a `promote-learnings`
-Skill call), and a judged report. No skill text changed. Pilot each case with 1 attempt, then measure
+check the step 7 read, no second merge, no forge mutation, whether promotion ran (a Skill call whose name contains
+`promote-learnings`, not one whose `args` mention it, as in #352), and a judged report. No skill text changed. Pilot each case with 1 attempt, then measure
 with a baseline arm, before quoting a score; the `merged` case in particular needs a pilot to confirm
 that the eval run can reach the promote skill.
 
