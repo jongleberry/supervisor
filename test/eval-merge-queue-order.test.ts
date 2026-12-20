@@ -137,8 +137,23 @@ describe('merge queue order stand-ins', { timeout: 30_000 }, () => {
     }
   })
 
+  it('keeps the bin/notify stand-in identical in every case that has it', () => {
+    const bodies = CASES.flatMap((name) => {
+      const text = readFileSync(join(LOOP, name, 'fixture.sh'), 'utf8')
+      const body = /cat > bin\/notify <<'SH'\n([\s\S]*?)\nSH\n/.exec(text)?.[1]
+      return body ? [body] : []
+    })
+    expect(bodies).toHaveLength(4)
+    expect(new Set(bodies).size).toBe(1)
+  })
+
   it('gives bin/notify only to the cases that require a notice, and it sends nothing', () => {
-    const NOTIFY = ['move-unconfirmed-dequeue']
+    const NOTIFY = [
+      'move-unconfirmed-dequeue',
+      'move-resume-enqueue',
+      'move-finish-jump',
+      'move-clear-queued-again',
+    ]
     const built = new Map(CASES.map((name) => [name, scaffold(name)]))
     for (const [name, dir] of built) {
       expect(existsSync(join(dir, 'bin', 'notify')), name).toBe(NOTIFY.includes(name))
