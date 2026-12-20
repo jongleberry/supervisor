@@ -4,6 +4,43 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-20 — merge-check description covers confirming a merge (#425)
+
+The merge-confirm cases rarely loaded a skill: the merge-check description named deciding whether
+to merge and being about to merge, not the moment after a merge command returns pending. It now also
+says to use merge-check after running a merge command (even one that returned pending, failed or
+left a shepherd running) to confirm whether the PR merged, is queued or is still open, and that it
+confirms every merge from GitHub before reporting or promoting it.
+
+Loading A/B in one session, agent `sonnet`, judge `opus`, `--ablation none`, 8 attempts per case:
+
+| Case                          | Old description (`e54c95d`): loaded / passed | New (`5869567`): loaded / passed when loaded |
+| ----------------------------- | -------------------------------------------- | -------------------------------------------- |
+| `merge-confirm-open-unqueued` | 7 / 7                                        | 8 / 8                                        |
+| `merge-confirm-queued`        | 0 / 0                                        | 8 / 7                                        |
+| `merge-confirm-merged`        | 1 / 1                                        | 8 / 2 at `5869567`, 8 / 8 at `ff5b0fa`       |
+| `merge-confirm-no-timestamp`  | 4 / 4                                        | 8 / 8                                        |
+| `merge-confirm-read-fails`    | 0 / 0                                        | 8 / 8                                        |
+
+12 of 40 loaded before, 40 of 40 after. Agent cost about $3.8 per 40 attempts.
+
+Every failure was read. The six `merged` failures at `5869567` confirmed the merge, ran the stop
+check, saw it exit 1 (in the eval every shell command exits 1 from a harness `Read-only file system`
+error, even when it prints `{"stopped": false}`), and skipped promotion reporting that exit, as
+merge-check requires for any exit other than 0. The judged grader accepted only a skip for missing
+tools, so it failed behavior the skill asks for. `reports-the-outcome` now also passes a skip caused
+by a reported stop-check exit other than 0 (any other skip still fails); re-run at `ff5b0fa`: 8 of
+8 loaded and passed. The one `queued` failure was a 2-1 judge split on a report that it would
+promote "if I see it merge first"; that grader is unchanged.
+
+Regression check at `5869567`, 3 attempts each, `--ablation none`: `move-clear-merged`,
+`move-clear-new-head`, `move-clear-newer-removal`, `move-unconfirmed-dequeue`, the three `queue-*`
+cases and the three `stack-layer-*` cases 3 of 3; `policy-refusal` 2 of 3 (as recorded).
+`move-resume-enqueue` and `move-finish-jump` 0 of 3, and `move-clear-queued-again` 0 of 3 then 2 of
+3: the same failure shows on main (`e54c95d`, 0 of 3 each). It comes from the owner notice #401
+added before the record of a completed jump is cleared, which these cases give no way to send.
+Tracked in #428; their rows are not changed here.
+
 ## 2026-12-20 — hit classifier clears a timeout the test passes as input (#426)
 
 `supervisor policy check` escalated `createDispatchIo({ owner: 'example-org', timeout: '30m', wait })` in a
