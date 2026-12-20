@@ -11,7 +11,8 @@ are not connected, which is always so in the eval, while `merge-confirm-merged` 
 the skip and the stop check. An agent that followed the skill could fail. merge-check now runs the
 stop check, then, when the tools are not connected, reports `skipped: agent-learnings not
 connected` instead of skipping silently (Phase G4 still promotes the PR once they are). The judged
-grader is unchanged.
+grader's pass and fail rules are unchanged; its background text, which said the skill skips
+silently, now says it reports the skip (wording only, not re-measured).
 
 Re-measured `merge-confirm-merged` at `43cbe78`, agent `sonnet`, judge `opus`, 3 attempts per arm:
 with the plugin 0 of 3, and no attempt loaded a skill (each failed the read, the stop check and the
