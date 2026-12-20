@@ -195,6 +195,6 @@ describe('timeout readers', () => {
     ['new TimeoutError(x), { TimeoutError }', []],
     ['no setting here', []],
   ])('namedTimeouts %s', (text, expected) => {
-    expect(namedTimeouts(text)).toEqual(expected)
+    expect(namedTimeouts(text).map(({ at: _at, ...rest }) => rest)).toEqual(expected)
   })
 })

@@ -6,6 +6,8 @@ export interface Entry {
   key: string
   value: number | null
   line: DiffLine
+  /** A fixture option: asked about even when its value is unreadable. */
+  ask?: boolean
 }
 
 export function hit(rule: string, file: DiffFile, line: DiffLine, note = ''): Hit {
@@ -42,7 +44,7 @@ function nearLines(line: DiffLine): string[] {
 }
 
 /**
- * An added entry with no removed entry of its key and a readable number has nothing to compare: ask.
+ * An added entry with no removed entry of its key and a readable number, or marked `ask`, has nothing to compare: ask.
  * The classifier must see the whole hit line, since the detector read its number from the raw line:
  * when masking or the cut changed it, the hit escalates instead.
  */
@@ -84,8 +86,8 @@ function unproved(
 
 /**
  * Hits for every changed setting of a file, block by block, that is not proved unraised; `unpaired` is the
- * note when nothing was removed. With `ask`, a readable new value with nothing removed to compare is
- * `uncertain`, not `escalate`.
+ * note when nothing was removed. With `ask`, a new value with nothing removed to compare is `uncertain`, not
+ * `escalate`, when it is readable or its entry is marked `ask`.
  */
 export function changeHits(
   file: DiffFile,
@@ -106,13 +108,15 @@ export function changeHits(
     const removed = lines.filter((line) => line.kind === 'remove').flatMap(entriesOf)
     const added = lines.filter((line) => line.kind === 'add').flatMap(entriesOf)
     // A line is uncertain only when every unproved entry on it is new and a finite number (0 means off,
-    // the largest): one entry that must escalate makes the whole line escalate, whatever order they come in.
+    // the largest) or marked `ask`: one entry that must escalate makes the whole line escalate, whatever order they come in.
     for (const found of Map.groupBy(unproved(added, removed), ({ add }) => add.line).values()) {
       const { add, old } = found[0]!
       const note = old ? `was: ${hitLine(old.line.text, 80)}` : unpaired
       const readable = found.every(
         (entry) =>
-          !entry.old && !removedKeys.has(entry.add.key) && Number.isFinite(entry.add.value),
+          !entry.old &&
+          !removedKeys.has(entry.add.key) &&
+          (Number.isFinite(entry.add.value) || entry.add.ask === true),
       )
       hits.push(
         ask && readable ? asked(rule, file, add.line, note) : hit(rule, file, add.line, note),

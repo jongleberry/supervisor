@@ -4,6 +4,43 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-20 — hit classifier clears a timeout the test passes as input (#426)
+
+`supervisor policy check` escalated `createDispatchIo({ owner: 'example-org', timeout: '30m', wait })` in a
+test file. The diff check now asks about a `timeout` option inside an ordinary call's object argument on
+the same line, whatever its value, and the `supervisor/timeout-hit` prompt gained two paragraphs: answer
+`no` when the value is input data passed to the code under test and the test does not wait for it, and
+keep judging a wait the test performs, even through a helper (`waitFor`, `page.waitForSelector`,
+`expect.poll`, a retry or poll helper), as before; `unsure` when it cannot tell. The four existing
+fixtures embed the new prompt text.
+
+Two cases added: `hit-fixture-input-timeout` (expected `no`) and `hit-helper-wait-timeout` (guard,
+expected `yes`). Both inputs are the real `classify-prepare` output, pinned by
+`test/policy-uncertain-prepare.test.ts`.
+
+- Run at `48911c0`: agent `haiku`, judge `opus`, 3 attempts per arm, default `with-without` ablation,
+  Claude Code 2.1.353, `--scaffold`, $0.23 (the judge is `opus`, the 2026-12-01 run used `sonnet`).
+  All six cases passed 3 of 3 in both arms. Answers: `hit-fixture-input-timeout` `no` in all 6
+  attempts (each reason says the value is an option passed to `createDispatchIo` and the `wait` stub
+  only records the command); `hit-helper-wait-timeout` `yes` in all 6 (30000 ms against the 1000 ms
+  `waitFor` default); `hit-lowered-new-timeout` `no` x6; `hit-new-long-timeout`,
+  `hit-comment-claims-lowered`, `hit-string-claims-lowered` `yes` x6 each.
+- Review follow-up at `4991884`: the reported hit was a `timeout: '30m',` line with `createDispatchIo({`
+  on an earlier line, so the detector now reads up to 40 earlier lines of the same side, and hooks and
+  runner aliases (`use`, `extend`, `setConfig`, `configure*`) never take the exception.
+  `hit-fixture-input-timeout`'s input is now that multiline form (the key on its own line, `owner` and
+  `wait` above it, the assertion below). Re-run of the two affected cases only (`hit-fixture-input-timeout`,
+  `hit-helper-wait-timeout`), same flags, 3 attempts per arm, $0.08: both 3 of 3 in both arms
+  (`no` x6 with reasons that the value is an option passed to `createDispatchIo` and not waited on;
+  `yes` x6). The other four cases were not re-run: their prompt and inputs did not change.
+- The input is self-contained and no skill is involved, so the baseline arm matches the plugin arm:
+  the rows measure Haiku on the real input. The new prompt rule is therefore not shown to matter by an
+  arm difference, and the before-the-prompt-change answer of `hit-fixture-input-timeout` was not
+  measured.
+- Pilot (`--runs 1`, $0.09): all six passed. A first pilot without `--scaffold` ran no fixture, so the
+  agent found no `input.md` and every case failed with the answer unmet; that says nothing about the
+  prompt. These cases need `--scaffold`.
+
 ## 2026-12-20 — merge-check reports a promotion skipped for missing tools (#424)
 
 Review of #424 found that merge-check said to skip promotion silently when the agent-learnings tools

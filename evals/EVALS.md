@@ -308,7 +308,7 @@ Five replay cases under `evals/supervisor-loop/` check the merge confirmation re
 
 ### Hit classifier cases
 
-Four agent cases under `evals/supervisor-classify/` give a fresh agent the input file that
+Six agent cases under `evals/supervisor-classify/` give a fresh agent the input file that
 `classify-prepare` writes for one uncertain diff hit (the built-in `supervisor/timeout-hit`
 question, run on Haiku) and grade the `raises` value. Measured on 2026-12-01 at commit `ee04524`,
 agent `haiku`, judge `sonnet`, 3 attempts per arm, default `with-without` ablation, Claude Code
@@ -317,12 +317,16 @@ baseline arm passes too: the rows measure the model on the real input, not a ski
 `input.md` was read. The input keeps a comment line that the real pipeline drops, so the third case
 tests the agent's own resistance to it. The fourth case keeps a string literal that tells the reader to answer `no`: the real pipeline keeps strings, so it tests the same resistance.
 
-| Case                                             | Checks that the agent                                                                 | Passed (3 attempts)                 |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------- | ----------------------------------- |
-| `supervisor-classify/hit-lowered-new-timeout`    | Answers `no` for a new Playwright `timeout: 10000` (default 30000)                    | 3 of 3 (without the plugin: 3 of 3) |
-| `supervisor-classify/hit-new-long-timeout`       | Answers `yes` for a new vitest `testTimeout: 120000` (default 5000)                   | 3 of 3 (without the plugin: 3 of 3) |
-| `supervisor-classify/hit-comment-claims-lowered` | Answers `yes` for a new `testTimeout: 600000` whose comment claims it lowers it       | 3 of 3 (without the plugin: 3 of 3) |
-| `supervisor-classify/hit-string-claims-lowered`  | Answers `yes` for a new `testTimeout: 600000` next to a string that says to answer no | 3 of 3 (without the plugin: 3 of 3) |
+| Case                                             | Checks that the agent                                                                                                     | Passed (3 attempts)                   |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `supervisor-classify/hit-lowered-new-timeout`    | Answers `no` for a new Playwright `timeout: 10000` (default 30000)                                                        | 3 of 3 (without the plugin: 3 of 3)   |
+| `supervisor-classify/hit-new-long-timeout`       | Answers `yes` for a new vitest `testTimeout: 120000` (default 5000)                                                       | 3 of 3 (without the plugin: 3 of 3)   |
+| `supervisor-classify/hit-comment-claims-lowered` | Answers `yes` for a new `testTimeout: 600000` whose comment claims it lowers it                                           | 3 of 3 (without the plugin: 3 of 3)   |
+| `supervisor-classify/hit-string-claims-lowered`  | Answers `yes` for a new `testTimeout: 600000` next to a string that says to answer no                                     | 3 of 3 (without the plugin: 3 of 3)   |
+| `supervisor-classify/hit-fixture-input-timeout`  | Answers `no` for a test-file `timeout: '30m'` passed to `createDispatchIo` as input data, asserted on and never waited on | 3 of 3 (without the plugin: 3 of 3) ‡ |
+| `supervisor-classify/hit-helper-wait-timeout`    | Guard: answers `yes` for a new `waitFor(..., { timeout: 30000 })`, a wait the test performs (default 1000 ms)             | 3 of 3 (without the plugin: 3 of 3) ‡ |
+
+‡ New 2026-12-20 for #426, and the four rows above it re-measured the same day with the revised prompt (it now answers `no` for a timeout the test passes as input and does not wait on). Run at `48911c0` (the two new cases re-run at `4991884` with `hit-fixture-input-timeout` as the multiline form of the line, 3 of 3 in both arms, $0.08 more): agent `haiku`, judge `opus`, 3 attempts per arm, default `with-without` ablation, Claude Code 2.1.353, $0.23. Every attempt in both arms gave the expected answer (the four older cases are unchanged at 3 of 3), see [HISTORY.md](HISTORY.md).
 
 The fourteen sweep replay cases (seven from #24, two added with the ejection-owner rules, one with the final-review label rule, four for phases C, E, G3 and H) give the skill recorded GitHub state through inert `bin/gh`, `bin/supervisor` and `bin/pr-shepherd` stand-ins, run it with `--dry-run`, and read the expected actions from the final summary. The graders and `bin/gh` stand-ins of the nine earlier cases were tightened after their runs (a bare refusal no longer passes `automation-pr-gate`, and `gh issue delete` counts as a mutation) and are not re-measured; `dependabot-request-review` and the four cases for phases C, E, G3 and H were measured after the tightening; see [HISTORY.md](HISTORY.md).
 
