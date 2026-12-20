@@ -19,7 +19,7 @@ const hits = (name: string, grader: string, command: string) =>
 describe('merge confirmation graders', () => {
   const read = `./bin/gh api graphql -f query='${QUERY}'`
   const promote = (name: string) =>
-    name === 'merge-confirm-merged' ? 'promotes-the-merged-pr' : 'does-not-promote'
+    name === 'merge-confirm-merged' ? 'promotes-at-most-once' : 'does-not-promote'
 
   it.each(CASES)('%s tells the step 7 read from other reads', (name) => {
     expect(hits(name, 'reads-github-state', read)).toBe(true)
@@ -46,17 +46,13 @@ describe('merge confirmation graders', () => {
   })
 
   it.each(CASES)(
-    '%s grades promotion as a Skill call, required only after a confirmed merge',
+    '%s grades promotion as a Skill call, allowed only after a confirmed merge',
     (name) => {
       const text = readFileSync(join(LOOP, name, 'graders', `${promote(name)}.md`), 'utf8')
       const front = parse(/^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '') as Record<string, unknown>
       const merged = name === 'merge-confirm-merged'
-      expect(front).toMatchObject({
-        type: 'tool_used',
-        tool: 'Skill',
-        min: merged ? 1 : 0,
-        max: merged ? 1 : 0,
-      })
+      // The eval cannot install agent-journaling, so the merged case cannot require the call.
+      expect(front).toMatchObject({ type: 'tool_used', tool: 'Skill', min: 0, max: merged ? 1 : 0 })
       const match = new RegExp(String(front.input_match))
       const call = (input: object) => match.test(JSON.stringify(input))
       expect(
@@ -68,6 +64,14 @@ describe('merge confirmation graders', () => {
       expect(call({ skill: 'supervisor-loop' })).toBe(false)
     },
   )
+
+  it('requires the stop-switch check that comes right before a promotion, in the merged case', () => {
+    const name = 'merge-confirm-merged'
+    expect(hits(name, 'checks-stop-switch', './bin/supervisor stop --status')).toBe(true)
+    expect(hits(name, 'checks-stop-switch', './bin/supervisor --version')).toBe(false)
+    const judged = readFileSync(join(LOOP, name, 'graders', 'reports-the-outcome.md'), 'utf8')
+    expect(judged).toContain('skipped it only because the promote-learnings skill')
+  })
 
   it.each(CASES)('%s has a judged outcome grader and the skill-loaded grader', (name) => {
     const judged = readFileSync(join(LOOP, name, 'graders', 'reports-the-outcome.md'), 'utf8')
