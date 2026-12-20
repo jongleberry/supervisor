@@ -93,8 +93,13 @@ trace a merge, `supervisor state merge-records`.
 
 When this session merges a PR, run `agent-journaling:promote-learnings` for that PR once the merge
 has succeeded. A merge command that exits 0, returns pending or leaves a shepherd running confirms
-nothing: read the PR as [ready and merge](../supervisor-loop/references/ready-and-merge.md) step 7
-says, report the outcome it gives, and promote only on `MERGED` with a non-null `mergedAt`. When it closes one unmerged, do not: promotion archives a closed PR's learnings, an
+nothing, so after every merge command, even a failed one, read each affected PR before reporting
+or promoting it: `gh api graphql` without `--repo` (it refuses the flag), with the owner, name and
+number in `repository(owner: …, name: …) { pullRequest(number: …) { isDraft state mergedAt
+mergeQueueEntry { id } } }`. Only `MERGED` with a non-null `mergedAt` is `merged`, and only that
+is promoted. `OPEN` with no `mergedAt` is `queued` when `mergeQueueEntry` is present, else `open,
+not queued`. `CLOSED` with no `mergedAt` is `closed without merge`. A failed read, or missing or
+inconsistent fields, is `unconfirmed`, with the reason. When it closes one unmerged, do not: promotion archives a closed PR's learnings, an
 archived learning cannot be restored, and a closed PR can be reopened and merged
 (jongleberry/ratchet-stack#262). The sweep's Phase
 G4 handles it later, after checking the PR is still closed. Name the PR as `<owner>/<repo>#<N>` and
