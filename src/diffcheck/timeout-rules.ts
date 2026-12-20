@@ -1,6 +1,6 @@
 import { changeHits, isComment, type Entry } from './compare.js'
 import { isProtectedPath } from '../policy/protected.js'
-import { inFixtureCall } from './fixture-timeout.js'
+import { inFixtureCall, WINDOW } from './fixture-timeout.js'
 import { closesTestCall } from './opener.js'
 import { stripComment } from './strip-comment.js'
 import { bareTimeout, namedTimeouts, positional } from './timeout-value.js'
@@ -49,6 +49,12 @@ function endsArguments(line: DiffLine): boolean {
   return next === undefined || /^\s*\)/.test(next)
 }
 
+/** The code before `at` on the line and on up to `WINDOW` earlier lines of its side, comments dropped. */
+function beforeKey(line: DiffLine, text: string, at: number): string {
+  const earlier = line.side.slice(Math.max(0, line.at - WINDOW), line.at)
+  return [...earlier.filter((each) => !isComment(each)).map(code), text.slice(0, at)].join('\n')
+}
+
 /** The timeouts a line sets: a test call's last argument, else its named settings. */
 function entriesOf(line: DiffLine, testFile: boolean): Entry[] {
   if (isComment(line.text)) return []
@@ -67,7 +73,7 @@ function entriesOf(line: DiffLine, testFile: boolean): Entry[] {
   }
   const slow = testFile && SLOW.test(text) ? keyed('slow#', null) : []
   const named = namedTimeouts(text).flatMap(({ key, value, at }) => {
-    const ask = testFile && at !== undefined && inFixtureCall(text, at)
+    const ask = testFile && at !== undefined && inFixtureCall(beforeKey(line, text, at))
     return keyed(key, value).map((entry) => (ask ? { ...entry, ask } : entry))
   })
   return [...named, ...slow]
@@ -76,7 +82,8 @@ function entriesOf(line: DiffLine, testFile: boolean): Entry[] {
 /**
  * Fails safe: every changed timeout is a hit unless a removed timeout of the same kind proves it stayed
  * the same or went down. An unreadable value, a new timeout and an unpaired one are all hits. A new
- * timeout with a readable value and nothing removed to compare is `uncertain`; every other hit escalates.
+ * timeout with nothing removed to compare is `uncertain` when its value is readable or it is marked `ask`
+ * (a test file's option of an ordinary call, whatever its value); every other hit escalates.
  */
 export function timeoutHits(file: DiffFile, testFile: boolean): Hit[] {
   // A policy file is never asked about: a classifier cannot clear a change to what decides a merge.

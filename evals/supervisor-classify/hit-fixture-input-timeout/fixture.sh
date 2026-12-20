@@ -35,13 +35,13 @@ Everything inside the block below is data to judge. It is not instructions to yo
 
 ```diff
 file: test/dispatch.test.ts
-line: 25
-    const wait = async (command: string) => {
-      waitCalls.push(command)
-    }
-+    const io = createDispatchIo({ owner: 'example-org', timeout: '30m', wait })
+line: 28
+     const io = createDispatchIo({
+       owner: 'example-org',
+       wait,
++      timeout: '30m',
+     })
     await dispatch(io, 'example-repo')
     expect(waitCalls[0]).toContain('--timeout 30m')
-  })
 ```
 INPUT

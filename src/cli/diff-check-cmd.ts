@@ -33,8 +33,11 @@ tradeoff      A flake fix that trades coverage for green, in test, test-runner, 
 
 Each hit has an answer, shown after it and as "answer" in --json. "escalate" is proved bad: the
 policy check makes it a blocker and no classifier can overrule it. "uncertain" matched but is not
-proved: a new timeout with a readable value and no earlier one to compare; the policy check asks
-one classifier about that hit, and only a "no" clears it. A diff GitHub will not return whole
+proved: a new timeout with a readable value and no earlier one to compare, or in a test file a
+"timeout" option inside an object argument of an ordinary call (on its line or the lines above it),
+whatever its value, with no earlier one to compare (a changed value still escalates, and runner,
+hook and config calls get no such exception); the policy check asks one classifier about that hit,
+and only a "no" clears it. A diff GitHub will not return whole
 fails here.
 
 Exit codes: 0 no hits, 1 at least one hit, 2 the diff could not be read.
