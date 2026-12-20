@@ -1,6 +1,6 @@
 ---
 name: supervisor-merge-check
-description: Use when an orchestrator session wants to know whether it may merge a pull request in its repository without asking the person, or is about to merge one or ask for merge approval, or when an agent is about to dequeue, enqueue, reorder or jump a pull request in the merge queue. Runs the stop check and `supervisor policy check`, merges only through the merge-record chain, journals a carve-out proposal when the policy refuses a safe class of change, and says who may change the queue.
+description: Use when an orchestrator session wants to know whether it may merge a pull request in its repository without asking the person, is about to merge one or ask for merge approval, or has just run a merge command (even one that returned pending, failed or left a shepherd running) and must confirm whether the pull request merged, is queued or is still open; or when an agent is about to dequeue, enqueue, reorder or jump a pull request in the merge queue. Runs the stop check and `supervisor policy check`, merges only through the merge-record chain, confirms every merge from GitHub before reporting or promoting it, journals a carve-out proposal when the policy refuses a safe class of change, and says who may change the queue.
 ---
 
 # Supervisor: check whether you may merge
