@@ -108,6 +108,17 @@ export interface SupervisorConfig {
   flake?: { closeAfterGreenRuns?: number }
   ci?: { retentionDays?: number; rateLimitFloor?: number }
   distill?: { sessionDays?: number; archive?: boolean }
+  failureJournal?: FailureJournal
+}
+
+/** Phase J's settings; the sweep skill reads them and fills the documented defaults. */
+export interface FailureJournal {
+  classifier: string
+  localHost: string
+  hosts?: string[]
+  checkpoint?: string
+  groupCap?: number
+  minSessions?: number
 }
 
 /** The configuration after `~/` expansion, with every documented default filled in. */

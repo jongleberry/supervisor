@@ -52,6 +52,13 @@ burst:
 For an extra-cautious first pass, the user may temporarily lower `sweepCap` (even to `0` for issues
 or dispatches) or run a narrowed pass (`--owner <owner>`, `--repo <owner>/<repo>`, or `--phase`).
 
+## Rolling back below CLI 0.5.29
+
+An older CLI rejects a config that holds `failureJournal` or `phaseSchedules.J`, and a
+`set schedules` whose records name `J`. Remove both from the config and reconcile the recurring
+jobs (as below for G4) before downgrading. The `failureJournal` state field can stay: an older CLI
+never writes it.
+
 ## Rolling back below CLI 0.5.27
 
 CLI 0.5.26 rejects a config that holds `phaseSchedules.G4`, and a `set schedules` whose records name

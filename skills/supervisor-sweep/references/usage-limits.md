@@ -46,6 +46,8 @@ launched, so it is checked again before each launch in a fan-out.
   - `promotedThrough.<owner>/<repo>` and `promotedRecent.<owner>/<repo>` (Phase G4) move only as far
     as that repository's promotions completed (see [Phase G4](../SKILL.md#phase-g4---promote-learnings)); a `report` repository's
     entry stays put.
+  - `failureJournal` (Phase J) gets an entry only for a group whose review finished; delete
+    Phase J's scratch reports.
   - `scheduledPrompts.next` and `scheduledPrompts.runs` (Phase G3) are not recorded for a prompt
     that did not finish.
 - **Keep already-recorded per-item facts** from steps that finished before the stop

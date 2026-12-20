@@ -37,11 +37,12 @@ describe('phaseSchedules config', () => {
     const names = [...SWEEP_PHASES]
     expect(Object.keys(config.properties.phaseSchedules.properties)).toEqual(names)
     expect(Object.keys(stateSchema.properties.lastPhaseRunAt.properties)).toEqual(
-      names.filter((name) => name !== 'G4'),
+      names.filter((name) => name !== 'G4' && name !== 'J'),
     )
     expect(stateSchema.properties.schedules.items.properties.phases.items.enum).toEqual(names)
     expect(isSweepPhase('G3')).toBe(true)
     expect(isSweepPhase('G4')).toBe(true)
+    expect(isSweepPhase('J')).toBe(true)
     expect(isSweepPhase('P')).toBe(true)
     expect(isSweepPhase('H')).toBe(false)
   })
