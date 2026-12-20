@@ -45,7 +45,10 @@ Measured: all ten cases, `--runs 3`, default `with-without` ablation (with plugi
 The skill loaded in every with-plugin attempt. Cost about $8.6 for the ten measured cases (both
 arms). The first launch of five cases wrote empty output (no result); they were rerun unchanged.
 In this eval every shell command exits 1 from a harness `Read-only file system` error even when its
-output is right; the agents read the output as the result.
+output is right; the agents read the output as the result. That includes `supervisor stop --status`
+(it prints `{"stopped": false}`), while the skill continues only when it exits 0, so the cases that
+re-enqueue pass because the agent reads past that exit, not because it follows the rule (CodeRabbit
+on #431; #432 tracks making eval commands report their own exit code).
 
 ## 2026-12-20 — Sweep Phase J journals recurring agent tool failures (not re-measured)
 
