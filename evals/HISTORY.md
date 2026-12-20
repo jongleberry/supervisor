@@ -4,6 +4,21 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-20 — merge-check reports a promotion skipped for missing tools (#424)
+
+Review of #424 found that merge-check said to skip promotion silently when the agent-learnings tools
+are not connected, which is always so in the eval, while `merge-confirm-merged` grades a report of
+the skip and the stop check. An agent that followed the skill could fail. merge-check now runs the
+stop check, then, when the tools are not connected, reports `skipped: agent-learnings not
+connected` instead of skipping silently (Phase G4 still promotes the PR once they are). The judged
+grader is unchanged.
+
+Re-measured `merge-confirm-merged` at `43cbe78`, agent `sonnet`, judge `opus`, 3 attempts per arm:
+with the plugin 0 of 3, and no attempt loaded a skill (each failed the read, the stop check and the
+report), so this run says nothing about the skill change; without 0 of 3. Agent cost $0.25 / $0.26.
+Across this run and the one below, the case loaded in 1 of 6 attempts with the plugin; loading
+stays open in #422.
+
 ## 2026-12-20 — `merge-confirm-merged` grades the decision to promote (#422)
 
 The eval loads only the plugin under test, so `agent-journaling:promote-learnings` is never there,
