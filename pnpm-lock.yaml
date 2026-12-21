@@ -192,8 +192,8 @@ importers:
         specifier: ^8.20.0
         version: 8.20.0
       hook-harness:
-        specifier: ^0.10.0
-        version: 0.10.1
+        specifier: ^0.11.0
+        version: 0.11.0
       pr-shepherd:
         specifier: ^3.0.0
         version: 3.2.8
@@ -1006,8 +1006,8 @@ packages:
     resolution: {integrity: sha512-KmXvQAXwcAHV+muzbIwoJ23niEB5nMoDVr9WcRkU8mvjUECm/1+7v4Jgp7P7a+H6MLFrh+vXrGonGrGS+RQfkA==}
     engines: {node: '>=16.9.0'}
 
-  hook-harness@0.10.1:
-    resolution: {integrity: sha512-GDsfl63lC9lD68JnO5Y95uyr5yYkiReHX9/wvj8wvl3b9vwCGHc5uWMAsT4u/lEyxslw+bfCDJQIBMws+YLyqA==}
+  hook-harness@0.11.0:
+    resolution: {integrity: sha512-SBEJ4bCh/qFeV4bGRFfPKseYJBmq0DZnn7BFxv7lKolibG475+7eQEioM9Lq5Vv/2zEKTn18rghKZaG8puekXA==}
     engines: {node: '>=24'}
     hasBin: true
 
@@ -2049,7 +2049,7 @@ snapshots:
 
   hono@4.13.19: {}
 
-  hook-harness@0.10.1: {}
+  hook-harness@0.11.0: {}
 
   hook-harness@0.9.0: {}
 
