@@ -177,7 +177,8 @@ describe('supervisor ci ingest', () => {
     const world = makeWorld({ replies: () => new Error('boom') })
     const failed = await loop.cli(INGEST, world.run, undefined, world.io)
     expect(failed.code).toBe(1)
-    expect(failed.stderr).toContain('supervisor ci ingest: hook-harness: boom')
+    expect(failed.stderr).toContain('supervisor ci ingest: hook-harness: ')
+    expect(failed.stderr).toContain('(boom)')
     delete loop.env.HOOK_HARNESS_URL
     delete loop.env.HOOK_HARNESS_TOKEN
     const missing = await loop.cli(INGEST, world.run, undefined, world.io)
