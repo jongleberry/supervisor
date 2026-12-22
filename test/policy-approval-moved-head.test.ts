@@ -1,6 +1,8 @@
+import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
+import { reviewedHead } from '../src/policy/code-review.js'
 import { check, DEV, fakeGh, fixture, HEAD, OLD_HEAD, REPO, REVIEWER } from './helpers/pull.js'
-import { collectPullFacts } from '../src/policy/facts.js'
+import { collectPullFacts, REVIEWS_JQ } from '../src/policy/facts.js'
 import type { GhFixture } from './helpers/pull.js'
 
 const BEFORE = '2026-01-01T10:00:00Z'
@@ -73,6 +75,9 @@ describe('an approval whose commit GitHub moved onto a force-pushed head', () =>
     await expect(approvedBy({ reviews, forcePushes: [{ at: null }] })).rejects.toThrow(
       'force-push time',
     )
+    await expect(approvedBy({ reviews, forcePushes: [{ at: 'soon' }] })).rejects.toThrow(
+      'not a date',
+    )
     await expect(approvedBy({ reviews, raw: { '/timeline?': 1 } })).rejects.toThrow('exited 1')
   })
 
@@ -84,5 +89,40 @@ describe('an approval whose commit GitHub moved onto a force-pushed head', () =>
         .action
     expect(await step(fresh)).toBe('merge')
     expect(await step(stale)).toBe('request_review')
+  })
+})
+
+describe('the filter that cuts the marker out of a review body', () => {
+  /** The shape of a real final review: another comment that starts alike comes first. */
+  const final = (line: string) =>
+    `<!-- final-review-id 0b1c -->\n${line}\n<!-- final-review-description 2f2f -->\n\n## [Approve]\n`
+
+  it.each([
+    ['a final review', final(marker(OLD_HEAD)), OLD_HEAD],
+    ['a marker with a stray >', final('<!-- final-review sha=> -->'), null],
+    ['a marker that never closes', final('<!-- final-review sha=abc'), null],
+    ['a body with no marker', 'Looks good', undefined],
+    ['an empty body', '', undefined],
+    ['no body', null, undefined],
+  ])('reads %s', (_name, body, expected) => {
+    const raw = {
+      user: { login: 'example-reviewer[bot]', type: 'Bot', id: 1 },
+      state: 'APPROVED',
+      commit_id: HEAD,
+      submitted_at: AFTER,
+      body,
+    }
+    const out = execFileSync('jq', ['-c', REVIEWS_JQ], {
+      input: JSON.stringify([raw]),
+      encoding: 'utf8',
+    })
+    const { marker: cut, ...kept } = JSON.parse(out)
+    expect(reviewedHead(cut)).toBe(expected)
+    expect(kept).toEqual({
+      user: { login: 'example-reviewer[bot]', type: 'Bot' },
+      state: 'APPROVED',
+      commit: HEAD,
+      submitted: AFTER,
+    })
   })
 })

@@ -1,6 +1,6 @@
 import type { RunProcess } from '../state/process.js'
 import { reviewedHead } from './code-review.js'
-import { accountName, ghObjects, text } from './facts-gh.js'
+import { accountName, FactsError, ghObjects, text } from './facts-gh.js'
 
 type Review = Record<string, unknown>
 
@@ -17,7 +17,10 @@ async function lastForcePush(
   const endpoint = `repos/${repository}/issues/${number}/timeline?per_page=100`
   const pushes = await ghObjects(run, endpoint, FORCE_PUSHES_JQ, true)
   if (pushes.length === 0) return undefined
-  return Math.max(...pushes.map((push) => Date.parse(text(push.at, 'force-push time'))))
+  const last = Math.max(...pushes.map((push) => Date.parse(text(push.at, 'force-push time'))))
+  if (Number.isNaN(last))
+    throw new FactsError('GitHub returned a force-push time that is not a date')
+  return last
 }
 
 /**
@@ -52,7 +55,7 @@ export async function approvers(
   if (unmarked.length === 0) return approved
   const pushed = await lastForcePush(run, repository, number)
   for (const [reviewer, review] of unmarked) {
-    // A missing or unreadable time is NaN, which is after nothing: the approval does not count.
+    // After a force-push, a missing or unreadable time is NaN: the approval does not count.
     if (pushed === undefined || Date.parse(String(review.submitted)) > pushed) {
       approved.push(reviewer)
     }

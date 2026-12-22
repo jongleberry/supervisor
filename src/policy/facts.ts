@@ -26,13 +26,13 @@ const PULL_JQ =
 const AFTER_JQ = '{head: .head.sha, archived: .base.repo.archived}'
 const FILES_JQ = '.[] | {filename, previous: .previous_filename, status}'
 /**
- * The one part of a body a seat needs is the final-review marker, so the filter cuts it out. Whole
- * bodies are read only to map a final review.
+ * The one part of a body a seat needs is the final-review marker, so the filter cuts out the line that
+ * opens one, well formed or not. Whole bodies are read only to map a final review.
  */
 const REVIEW_FIELDS =
   'user: (.user | {login, type}), state, commit: .commit_id, submitted: .submitted_at, ' +
-  'marker: ([(.body // "") | match("<!-- final-review\\\\s[^>]*-->") | .string] | .[0])'
-const REVIEWS_JQ = `.[] | {${REVIEW_FIELDS}}`
+  'marker: ([(.body // "") | match("<!-- final-review\\\\s[^\\\\n]*") | .string] | .[0])'
+export const REVIEWS_JQ = `.[] | {${REVIEW_FIELDS}}`
 const REVIEWS_WITH_BODY_JQ = `.[] | {${REVIEW_FIELDS}, body}`
 
 /**
