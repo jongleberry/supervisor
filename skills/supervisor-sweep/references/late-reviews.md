@@ -4,8 +4,8 @@ Phase F is incremental: it reads only PRs with activity since its cursors, and n
 window. The state file keeps, per repository, `lateReview.<owner>/<repo>` with:
 
 - `scannedThrough` (ISO time): PRs merged after it are new merges;
-- `activityThrough` (ISO time): older merges are read again only when updated after it. It advances
-  only after a complete scan, and falls back to `scannedThrough`.
+- `activityThrough` (ISO time): older merges are read again only when updated after it, less the
+  10-minute overlap below. It advances only after a complete scan, and falls back to `scannedThrough`.
 
 State written by an older version may also hold `fullScanAt`. Ignore it, and do not write it.
 
@@ -72,7 +72,10 @@ changes no time GitHub reports, so it is found only when the PR has other new ac
 3. **Read new review comments** (REST), in one paginated list for the repository:
    `gh api --paginate "repos/<owner>/<repo>/pulls/comments?since=<since>&per_page=100"`. Its `since`
    is about updates, so keep only a comment on a PR from step 1 that was created after that PR's
-   `mergedAt`. This finds comments in threads that are already resolved.
+   `mergedAt`. This finds comments in threads that are already resolved. When a kept
+   comment has `in_reply_to_id`, read that root with
+   `gh api repos/<owner>/<repo>/pulls/comments/<in_reply_to_id>` and judge the reply with it, as for
+   an unresolved thread.
 4. **Read review bodies** (REST). Step 3 does not return them. For each PR from step 1, read
    `gh api --paginate "repos/<owner>/<repo>/pulls/<N>/reviews?per_page=100"` and keep a review with a
    non-empty body submitted after `mergedAt`.
@@ -93,8 +96,8 @@ REST. Record that number in `reviewedComments`.
    `supervisor state set lateReview <owner>/<repo> scannedThrough --json '"<ISO time>"'`) so the
    lagging cursor carries it forward. On a first scan, `since` is the window start.
 2. **Active older merges:** PRs merged earlier but still in the window, updated after
-   `activityThrough`. Never use `lastSweepAt`: it advances even when Phase F is skipped or fails, so
-   activity in that gap would be missed. A failed call leaves `activityThrough` where it is.
+   `since` (so the overlap counts). Never use `lastSweepAt`: it advances even when Phase F is
+   skipped or fails, so activity in that gap would be missed. A failed call leaves `activityThrough` where it is.
 
 ### Rate-limit window
 
