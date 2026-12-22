@@ -43,15 +43,16 @@ export interface PrValidationResult {
   provenance?: string
 }
 
-const MAX_TITLE_LENGTH = 72
+export const MAX_TITLE_LENGTH = 72
 const BARE_ISSUE_RE =
   /^(?:(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+)?(?:[\w.-]+\/[\w.-]+)?#\d+$/i
 const HEADING_RE = /^##\s+(.+?)\s*$/
 
-const REQUIRED_SECTIONS: ReadonlyArray<{ heading: string; rule: ValidatorRuleId }> = [
-  { heading: 'problem', rule: 'section-problem' },
-  { heading: 'change', rule: 'section-change' },
-  { heading: 'verification', rule: 'section-verification' },
+/** The `##` sections every description needs, as the tool descriptions and errors name them. */
+export const REQUIRED_SECTIONS: ReadonlyArray<{ heading: string; rule: ValidatorRuleId }> = [
+  { heading: 'Problem', rule: 'section-problem' },
+  { heading: 'Change', rule: 'section-change' },
+  { heading: 'Verification', rule: 'section-verification' },
 ]
 
 function parseSections(markdown: string): Map<string, string> {
@@ -127,12 +128,11 @@ export function validatePr(input: {
 
   const sections = parseSections(input.body)
   for (const { heading, rule } of REQUIRED_SECTIONS) {
-    const content = sections.get(heading)
+    const content = sections.get(heading.toLowerCase())
     if (content === undefined || content === '') {
-      const label = heading[0]!.toUpperCase() + heading.slice(1)
       errors.push({
         rule,
-        message: `Description must include a non-empty \`## ${label}\` section.`,
+        message: `Description must include a non-empty \`## ${heading}\` section.`,
       })
     }
   }
