@@ -1,4 +1,5 @@
-import { ALL_JOBS, type Ledger } from '../ci/ledger.js'
+import { ALL_JOBS } from '../ci/compact.js'
+import type { Ledger } from '../ci/ledger.js'
 import { failed } from '../ci/runs.js'
 import { countedRuns, type FlakeQuery, type Occurrence } from './status.js'
 

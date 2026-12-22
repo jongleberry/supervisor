@@ -1,4 +1,5 @@
-import { ALL_JOBS, tracked, type Ledger, type LedgerRow } from './ledger.js'
+import { ALL_JOBS } from './compact.js'
+import { tracked, type Ledger, type LedgerRow } from './ledger.js'
 
 /** One workflow run as the ledger knows it: its rows, grouped by attempt. */
 export interface LedgerRun {
@@ -46,18 +47,14 @@ export function workflowRuns(ledger: Ledger, repository: string, workflow: strin
 }
 
 /**
- * One job's row in a run's latest attempt, else the attempt's all-green row, else the job's row
- * from the newest earlier attempt: a re-run of other jobs carries this job's result over, so a
+ * One job's row in a run's latest attempt, else the attempt's all-green row, else the same from
+ * the newest earlier attempt that has either: a re-run of other jobs carries this job's result over, so a
  * failure it did not re-run still stands.
  */
 export function jobRow(run: LedgerRun, job: string): LedgerRow | undefined {
-  const rows = run.attempts.get(run.latest)!
-  const own = rows.find((row) => row.job === job) ?? rows.find((row) => row.job === ALL_JOBS)
-  if (own !== undefined) return own
-  const earlier = [...run.attempts].filter(([attempt]) => attempt < run.latest)
-  for (const [, older] of earlier.sort(([x], [y]) => y - x)) {
-    const carried = older.find((row) => row.job === job)
-    if (carried !== undefined) return carried
+  for (const [, rows] of [...run.attempts].sort(([x], [y]) => y - x)) {
+    const own = rows.find((row) => row.job === job) ?? rows.find((row) => row.job === ALL_JOBS)
+    if (own !== undefined) return own
   }
   return undefined
 }

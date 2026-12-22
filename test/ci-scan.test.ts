@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { addRows, ALL_JOBS, updateLedger, type LedgerRow } from '../src/ci/ledger.js'
+import { ALL_JOBS } from '../src/ci/compact.js'
+import { addRows, updateLedger, type LedgerRow } from '../src/ci/ledger.js'
 import { MAX_JOB_READS, scanRepository } from '../src/ci/scan.js'
 import { cleanupScans, fakeGh, runs, scanned, SHA, type FakeHistory } from './helpers/flake.js'
 

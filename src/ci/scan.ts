@@ -1,7 +1,7 @@
 import type { RunProcess } from '../state/process.js'
+import { ALL_JOBS } from './compact.js'
 import {
   addRows,
-  ALL_JOBS,
   emptyLedger,
   gapDays,
   readLedger,
