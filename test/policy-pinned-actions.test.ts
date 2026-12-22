@@ -44,6 +44,9 @@ describe('the pr/pinned_actions_only fact', () => {
     ['another action', [BUMP[0]!, `+${uses('b', 'other/checkout')}`]],
     ['an added action', [`+${uses('b')}`]],
     ['a removed action', [`-${uses('a')}`]],
+    ['a new indent', [BUMP[0]!, `+  ${uses('b')}`]],
+    ['a list dash dropped', [BUMP[0]!, `+        ${uses('b').trim().slice(2)}`]],
+    ['only a new version comment', [BUMP[0]!, `+${uses('a')} # v6.0.0`]],
     ['another changed line', [...BUMP, '+      - run: make']],
   ])('does not hold for %s', (_name, lines) => {
     expect(only({ path: CI, lines })).toBe(false)

@@ -122,7 +122,7 @@ Loading the supervisor policy fails unless its root file sends each required pat
 
 There are two exceptions, both for a workflow action bump.
 
-**By code.** `pr/pinned_actions_only = true` holds when every changed file is under `.github/workflows/` or `.github/actions/` and every changed line moves an existing action to another full 40-hex commit SHA. An action swapped, added or removed, a tag or branch ref, any other changed line, or any other changed file makes it false. An always-human rule whose paths are all workflow paths may have an override that approves on it, alone or as a term of an AND. Put that override before one that reads a classifier, so no classifier is asked. Keep the reviewer's seat on it: the fact says nothing about whether the new commit is safe. For example:
+**By code.** `pr/pinned_actions_only = true` holds when every changed file is under `.github/workflows/` or `.github/actions/` and every changed line moves an existing action to another full 40-hex commit SHA. An action swapped, added or removed, a tag or branch ref, a changed indent, a version comment changed on its own, any other changed line, or any other changed file makes it false. It reads lines, not YAML, so it cannot tell a `uses:` line inside a block of text from a real step. An always-human rule whose paths are all workflow paths may have an override that approves on it, alone or as a term of an AND. Put that override before one that reads a classifier, so no classifier is asked. Keep the reviewer's seat on it: the fact says nothing about whether the new commit is safe. For example:
 
 ```yaml
 - purpose: Workflow changes go to a person, except pinned action updates.
