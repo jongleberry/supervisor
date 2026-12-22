@@ -201,7 +201,8 @@ Requires `@jongleberry/supervisor` 0.5.28 or newer (`pnpm add -g @jongleberry/su
   diff may only be version updates of existing dependencies in manifests or lockfiles, never an
   added or removed dependency), is a dependency bump that merges once the trusted reviewer
   approves; a tag or branch ref, a new or removed `uses:` step, or any other change there still
-  waits, and with no `repo/classify` result, or any outcome but `merge`, it is not a bump.
+  waits. It is a bump only when `repo/classify` answers `merge`, or when the policy approves on
+  `pr/pinned_actions_only = true` and the policy check's next step is `merge`.
 - **Escalate** anything the merge authority does not allow, anything uncertain, and every subagent
   ESCALATE.
 

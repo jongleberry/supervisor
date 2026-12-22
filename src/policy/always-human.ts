@@ -1,4 +1,5 @@
 import { SINGLE_CLASSIFIER } from './classify-find.js'
+import { PINNED_ACTIONS_FACT } from './condition-validate.js'
 import { matchesRulePaths } from './glob.js'
 import {
   PolicyLoadError,
@@ -76,6 +77,21 @@ function requiresMergeOutcome(expr: ConditionExpr): boolean {
   )
 }
 
+/**
+ * Whether a condition cannot hold unless the diff only moves pinned workflow actions: it is
+ * `pr/pinned_actions_only = true`, or an AND with it as a term. Code decides this fact, not a model.
+ */
+function requiresPinnedActions(expr: ConditionExpr): boolean {
+  if (expr.kind === 'logical') return expr.op === 'AND' && expr.items.some(requiresPinnedActions)
+  return (
+    expr.kind === 'comparison' &&
+    expr.lhs.kind === 'fact' &&
+    expr.lhs.name === PINNED_ACTIONS_FACT &&
+    expr.rhs.kind === 'string' &&
+    expr.rhs.value === 'true'
+  )
+}
+
 /** Whether every path a rule covers is under `.github/workflows/` or `.github/actions/`. */
 function onlyWorkflowPaths(paths: readonly string[]): boolean {
   const positive = paths.filter((pattern) => !pattern.startsWith('!'))
@@ -100,12 +116,13 @@ function asksAPerson(claude: ClaudeAction, seats: SeatSet[]): boolean {
  * An always-human rule holds in every repository and always goes to a person: it is enforced,
  * marked `nested: inherit`, has no `if`, and its verdict, alone and under each override, blocks
  * or comments with a human seat. A rule that comments with no seat, or with only a bot's, asks
- * nobody. The one exception is an override gated on `repo/classify = merge`, the single
+ * nobody. One exception is an override gated on `pr/pinned_actions_only = true`, a fact code reads
+ * from the diff, and it must keep a seat, since the fact does not show that the new commit is safe. The other is an override gated on `repo/classify = merge`, the single
  * classifier, which answers merge only when every criterion passes (for a workflow diff, that
  * every change is a SHA-pinned `uses:` ref or an existing dependency's version update): it may
  * approve, and only when that classifier answers merge, so a missing or errored result leaves
- * the rule's verdict. It counts only on a rule whose paths are all workflow paths, so it never
- * opens payments, signing or release paths.
+ * the rule's verdict. Both count only on a rule whose paths are all workflow paths, so they never
+ * open payments, signing or release paths.
  */
 export function isAlwaysHumanRule(rule: PolicyRule): boolean {
   const { verdict } = rule
@@ -118,7 +135,10 @@ export function isAlwaysHumanRule(rule: PolicyRule): boolean {
     asksAPerson(verdict.claude, verdict.seats) &&
     rule.override.every(
       (override) =>
-        (onlyWorkflowPaths(rule.paths) && requiresMergeOutcome(override.if)) ||
+        (onlyWorkflowPaths(rule.paths) &&
+          (requiresMergeOutcome(override.if) ||
+            (requiresPinnedActions(override.if) &&
+              (override.verdict?.seats ?? verdict.seats).some((seat) => seat.count > 0)))) ||
         asksAPerson(
           override.verdict?.claude ?? verdict.claude,
           override.verdict?.seats ?? verdict.seats,

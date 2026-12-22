@@ -17,6 +17,8 @@ export interface DiffFindings {
   blockers: string[]
   uncertain: Hit[]
   excluded: string[]
+  /** Whether the diff only moves pinned actions; left out when the diff could not be read. */
+  pinnedActionsOnly?: boolean
 }
 
 const failed = (err: unknown): DiffFindings => ({
@@ -32,12 +34,13 @@ const failed = (err: unknown): DiffFindings => ({
  */
 export function diffFindings(diff: string, scope?: ExclusionScope): DiffFindings {
   try {
-    const { hits, excluded } = scanDiffDetailed(diff, undefined, scope)
+    const { hits, excluded, pinnedActionsOnly } = scanDiffDetailed(diff, undefined, scope)
     const blockers = hitBlockers(hits)
     return {
       blockers,
       uncertain: blockers.length > 0 ? [] : uncertainOf(hits),
       excluded: excluded.map(formatHit),
+      pinnedActionsOnly,
     }
   } catch (err) {
     return failed(err)

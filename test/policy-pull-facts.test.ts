@@ -38,6 +38,7 @@ describe('supervisor policy check <owner>/<repo> <pr> --print-input', () => {
         authors: ['dev-one'],
         approvedBy: ['bot:example-reviewer'],
         base: 'main',
+        pinnedActionsOnly: false,
         repository: REPO,
       },
       pull: { repository: REPO, number: 7, head: HEAD },

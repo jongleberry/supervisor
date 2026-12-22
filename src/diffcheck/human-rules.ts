@@ -82,29 +82,41 @@ export const CONTENT_RULES: readonly ContentRule[] = [
   },
 ]
 
-const PINNED_USES = /^\s*(-\s+)?uses:\s*([\w.-]+\/[\w./-]+)@[0-9a-f]{40}\s*(#.*)?$/
+/** The line up to its ref (indent, list dash and action), then the commit SHA. */
+const PINNED_USES = /^(\s*(?:-\s+)?uses:\s*[\w.-]+\/[\w./-]+)@([0-9a-f]{40})\s*(#.*)?$/
 const WORKFLOW_FILE = /^\.github\/(workflows|actions)\//
 
-function pinnedName(text: string): string | undefined {
-  return PINNED_USES.exec(text)?.[2]
+/** Whether two lines are the same pinned `uses:` line, indent included, at different commits. */
+function movesPin(from: string, to: string): boolean {
+  const [, before, oldSha] = PINNED_USES.exec(from) ?? []
+  const [, after, newSha] = PINNED_USES.exec(to) ?? []
+  return before !== undefined && before === after && oldSha !== newSha
 }
 
 /**
  * A workflow edit that only moves existing actions to other SHA-pinned refs: every changed line is a
  * pinned `uses:` line, and within each run of changes the removed and added lines pair up in order
- * with the same action name.
+ * with the same indent and action name and a different SHA.
  */
 export function isPinnedActionBump(file: DiffFile): boolean {
   if (file.status !== 'modified' || file.lines.length === 0) return false
   const blocks = Map.groupBy(file.lines, (line) => line.block)
   return [...blocks.values()].every((lines) => {
-    const removed = lines.filter((line) => line.kind === 'remove').map((l) => pinnedName(l.text))
-    const added = lines.filter((line) => line.kind === 'add').map((l) => pinnedName(l.text))
+    const removed = lines.filter((line) => line.kind === 'remove')
+    const added = lines.filter((line) => line.kind === 'add')
     return (
       removed.length === added.length &&
-      removed.every((name, i) => name !== undefined && name === added[i])
+      removed.every((line, i) => movesPin(line.text, added[i]!.text))
     )
   })
+}
+
+/** Whether every changed file is a workflow or action file that only moves pinned actions. */
+export function isPinnedActionsOnly(files: readonly DiffFile[]): boolean {
+  return (
+    files.length > 0 &&
+    files.every((file) => WORKFLOW_FILE.test(file.path) && isPinnedActionBump(file))
+  )
 }
 
 function pathHit(rule: string, file: string): Hit {
