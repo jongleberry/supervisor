@@ -98,6 +98,20 @@ describe('an always-human rule with a pinned-action override', () => {
     expect(() => assertRule(`ALL pr/authors = bot:dependabot AND ${FACT}`)).not.toThrow()
   })
 
+  it('does not count when the approval asks for no seat', () => {
+    const bot = "[{ count: 1, from: ['bot:example-reviewer'] }]"
+    const assertSeats = (seats: string) => {
+      const source = policy(FACT).replace(`, seats: ${bot}`, seats)
+      const parsed = parsePolicySource(source, { supervisorPolicy: true })
+      assertAlwaysHumanRules(parsed, 'policy.yml', required)
+    }
+    for (const seats of [', seats: 0', ', seats: []', `, seats: ${bot.replace('1', '0')}`]) {
+      expect(() => assertSeats(seats), seats).toThrow(PolicyLoadError)
+    }
+    // With no seats of its own, the override keeps the rule's human seat.
+    expect(() => assertSeats('')).not.toThrow()
+  })
+
   it('does not count when the approval can hold without it, or beyond workflow paths', () => {
     for (const condition of [
       `ALL pr/authors = bot:dependabot OR ${FACT}`,

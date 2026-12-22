@@ -117,7 +117,7 @@ function asksAPerson(claude: ClaudeAction, seats: SeatSet[]): boolean {
  * marked `nested: inherit`, has no `if`, and its verdict, alone and under each override, blocks
  * or comments with a human seat. A rule that comments with no seat, or with only a bot's, asks
  * nobody. One exception is an override gated on `pr/pinned_actions_only = true`, a fact code reads
- * from the diff. The other is an override gated on `repo/classify = merge`, the single
+ * from the diff, and it must keep a seat, since the fact does not show that the new commit is safe. The other is an override gated on `repo/classify = merge`, the single
  * classifier, which answers merge only when every criterion passes (for a workflow diff, that
  * every change is a SHA-pinned `uses:` ref or an existing dependency's version update): it may
  * approve, and only when that classifier answers merge, so a missing or errored result leaves
@@ -136,7 +136,9 @@ export function isAlwaysHumanRule(rule: PolicyRule): boolean {
     rule.override.every(
       (override) =>
         (onlyWorkflowPaths(rule.paths) &&
-          (requiresMergeOutcome(override.if) || requiresPinnedActions(override.if))) ||
+          (requiresMergeOutcome(override.if) ||
+            (requiresPinnedActions(override.if) &&
+              (override.verdict?.seats ?? verdict.seats).some((seat) => seat.count > 0)))) ||
         asksAPerson(
           override.verdict?.claude ?? verdict.claude,
           override.verdict?.seats ?? verdict.seats,
