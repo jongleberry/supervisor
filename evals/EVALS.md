@@ -154,6 +154,8 @@ exercise the clean PR paths. Neither checks a held revision or a changed target.
 The five `dependency-hold-*` cases (#396) now exercise a held revision, a retried job and a changed head
 or target (measured 2026-12-20).
 
+The `supervisor-loop` and `supervisor-sweep` rows below were not re-measured after the check of what a dispatched run built was added (2026-12-22); no case holds a dispatched run. See [HISTORY.md](HISTORY.md).
+
 The `dependabot-green-patch`, `queue-ejection`, `main-branch-failure` and `milestone-close-run` rows below were not re-measured after their fixtures were made to work on macOS; on Linux the fixtures give the same output as before. See [HISTORY.md](HISTORY.md) for the 2026-12-22 change.
 
 The `supervisor-sweep` rows below were not re-measured after Phase J (failure journal) was added and the skill's description gained its scope; no case runs Phase J. See [HISTORY.md](HISTORY.md) for the 2026-12-20 change.

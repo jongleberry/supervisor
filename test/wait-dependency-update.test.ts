@@ -53,7 +53,9 @@ describe('supervisor wait: dependency-bot update job', () => {
   })
 
   it('does not mark a run with no run payload', async () => {
-    expect((await waitLine(envelope({}))).dependencyUpdate).toBeUndefined()
+    const line = await waitLine(envelope({}))
+    expect(line.dependencyUpdate).toBeUndefined()
+    expect(line).not.toHaveProperty('runEvent')
   })
 
   it('does not mark a different event', async () => {
@@ -62,6 +64,12 @@ describe('supervisor wait: dependency-bot update job', () => {
       action: 'closed',
       payload: { workflow_run: UPDATE_RUN, pull_request: { merged: false } },
     })
-    expect((await waitLine(other)).dependencyUpdate).toBeUndefined()
+    const line = await waitLine(other)
+    expect(line.dependencyUpdate).toBeUndefined()
+    expect(line).not.toHaveProperty('runEvent')
+  })
+
+  it.each(['push', 'workflow_dispatch'])('names what started the run: %s', async (event) => {
+    expect((await waitLine(run({ event }))).runEvent).toBe(event)
   })
 })
