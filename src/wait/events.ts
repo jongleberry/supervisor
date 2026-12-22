@@ -49,6 +49,10 @@ export function compact(event: JsonObject): JsonObject {
   if (sender) {
     line.sender = isObject(sender) ? (get(sender, 'login') ?? null) : null
   }
+  const trigger = event.event === 'workflow_run' ? runOf(event)?.event : undefined
+  if (!isEmpty(trigger)) {
+    line.runEvent = trigger!
+  }
   if (isDependencyUpdateRun(event)) {
     line.dependencyUpdate = true
   }

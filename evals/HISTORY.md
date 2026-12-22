@@ -4,6 +4,13 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-22 — what a dispatched run built (`supervisor-loop`, not re-measured)
+
+No run. The loop and the sweep now check which ref a failed `workflow_dispatch` or
+`repository_dispatch` run built before blaming the default branch's commit, and `supervisor wait`
+prints what started a run in `runEvent`. No case holds a dispatched run, and no case, grader or
+fixture changed.
+
 ## 2026-12-22 — four sweep fixtures work on macOS (not re-measured)
 
 No run. The `dependabot-green-patch`, `queue-ejection` and `main-branch-failure` fixtures called GNU

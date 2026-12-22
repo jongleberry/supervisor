@@ -55,6 +55,15 @@ recent merge-queue event is an unhandled ejection and is not queued again (see
   branch are the failed jobs, each with its run id and attempt. A `cancelled` job is neither a
   failure nor a pass. Runs of the dependency bot's own update job are not ordinary
   failures: route them to [Dependency-bot update job failed](#dependency-bot-update-job-failed).
+- **What a dispatched run built:** a `workflow_dispatch` or `repository_dispatch` run is listed under
+  the default branch's head commit, but its inputs can make it build another ref, such as an unmerged
+  PR. The wait line names the trigger in `runEvent`; when it has none (an older CLI, a listing or a
+  ledger row), read it with `gh api repos/<owner>/<repo>/actions/runs/<id> --jq .event`. Before
+  blaming that commit or its PR, find the ref the run checked out in its job log (the API does not
+  show inputs). A run that built another ref is not a default-branch failure: record it in
+  `handledFailures`, file nothing, and leave it out of a miss-rate report. If the log does not
+  settle it, say so in the summary and blame no commit. A passing `push` run of the same workflow on
+  that commit is evidence that the commit is not the cause.
 - **Finding retry-only flakes:** a flake that passes on retry never ejects a PR or fails a
   default-branch run, so nothing above finds it. Once per sweep, run `supervisor ci ingest`
   (it appends the relay's `workflow_job` events to the CI ledger); then, per repository, run

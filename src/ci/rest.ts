@@ -33,9 +33,10 @@ const RUNS_JQ =
   'name, path, repo: .head_repository.full_name, created: .created_at, updated: .updated_at}'
 
 /**
- * A run on the default branch tests that commit whatever started it (push, merge queue, manual
+ * A run on the default branch is counted whatever started it (push, merge queue, manual
  * `workflow_dispatch`, schedule), so only pull request runs are left out, with runs whose head is
- * another repository's: a fork's run on a branch of the same name.
+ * another repository's: a fork's run on a branch of the same name. A manual run may have built
+ * another ref named in its inputs, which the API does not show, so it can be counted wrongly.
  */
 const isPullRequest = (event: unknown) => String(event).startsWith('pull_request')
 

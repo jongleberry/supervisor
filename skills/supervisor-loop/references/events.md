@@ -40,7 +40,7 @@ relaunched waits in `hh-last.json`), and `advanced?`. Each
 following line is one event with only its non-empty fields, in the order `id`, `repo` (as
 `<owner>/<repo>`), `event`,
 `action`, `prs`, `issue`, `reason`, `conclusion`, `workflow`, `runId`, `command`, `commentId`,
-`headSha`, `context`, `environment`, `statusId`, `deploymentId`, `deploymentStatusId`, `sender`, `dependencyUpdate` (a `workflow_run` of the dependency bot's own update
+`headSha`, `context`, `environment`, `statusId`, `deploymentId`, `deploymentStatusId`, `sender`, `runEvent` (what started a `workflow_run`, such as `push` or `workflow_dispatch`), `dependencyUpdate` (a `workflow_run` of the dependency bot's own update
 job), `merged`, and for a merge `unresolved`, `late`, `truncated`, or
 `lateReviewError`. A watch trigger is `{event: "watch", id, notify, note, prs}`.
 
@@ -76,7 +76,9 @@ Never trust `authorAssociation`: it is wrong for private organization members.
   repeat the merge authority checks for that head. Never jump directly to `merge-record`.
   A review without `resume` triggers no merge work. Handle any slash command separately.
 
-- **`ejection`, failed `workflow_run` on `main`:** see [failures](failures.md). An ejection goes to
+- **`ejection`, failed `workflow_run` on `main`:** see [failures](failures.md). When `runEvent` is
+  `workflow_dispatch` or `repository_dispatch`, or absent, first check
+  [what the run built](failures.md#finding-failures). An ejection goes to
   the PR's owner session (never to a delegation), unless a live `pr-shepherd` is known to watch it (never start one to find out), and
   an ejection for failed checks is classified from its `merge_group` run's jobs first. A dequeue carries no
   run: find it with
