@@ -4,6 +4,14 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-22 — four sweep fixtures work on macOS (not re-measured)
+
+No run. The `dependabot-green-patch`, `queue-ejection` and `main-branch-failure` fixtures called GNU
+`date -d` with no fallback, so their scaffold failed on macOS; they now fall back to `date -r`, as the
+other fixtures already did. The `milestone-close-run` stand-in compared the padded output of macOS's
+`wc -l` as text and refused the one close it should accept; it now compares numbers. On Linux the
+recorded state and every stand-in answer are the same as before, so no score changes meaning.
+
 ## 2026-12-21 — cheaper late-review scan (`missed-review`)
 
 `skills/supervisor-sweep/references/late-reviews.md` no longer rescans the whole window. It lists thread
