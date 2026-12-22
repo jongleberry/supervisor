@@ -4,6 +4,26 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-21 — cheaper late-review scan (`missed-review`)
+
+`skills/supervisor-sweep/references/late-reviews.md` no longer rescans the whole window. It lists thread
+ids over GraphQL, reads comments only for unresolved threads, and reads new review comments and
+review bodies over REST. The `missed-review` fixture now also records those two REST reads
+(`pulls/comments` and `pulls/52/reviews`) with the same posts as its GraphQL reply. Prompt and
+graders are unchanged. Its state still holds `fullScanAt`, as state from an older version does.
+
+Run: agent `sonnet`, judge `opus`, Claude Code 2.1.354, `--trust-plugin`, `--runs 3`, default
+`with-without` ablation, the nine replay grants.
+
+| Case            | Loaded | With | Without | Cost  |
+| --------------- | ------ | ---- | ------- | ----- |
+| `missed-review` | 3 of 3 | 3/3  | 1/3     | $1.33 |
+
+The two baseline failures: one attempted a state write, and one failed the judged
+`files-only-the-real-defect` (votes FAIL FAIL FAIL). The stand-in answers every GraphQL query with the
+same recorded reply, comments included, so this run does not show that the agent sends the cheaper
+query. No other case was run.
+
 ## 2026-12-20 — owner notice stand-in for the jump move cases (#428)
 
 #401 made the skill tell the PR's owner before it clears a jump's `pendingMoves` record: after a

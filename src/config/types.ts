@@ -99,6 +99,7 @@ export interface SupervisorConfig {
   /** A 5-field cron per sweep phase that runs on its own schedule; other phases run on `fallbackCron`. */
   phaseSchedules?: Partial<Record<SweepPhase, string>>
   lateReviewDays?: number
+  /** Deprecated and ignored. */
   fullRescanDays?: number
   layerCap?: number
   sweepCap?: SweepCap
@@ -126,7 +127,6 @@ export interface LoopConfig extends Omit<SupervisorConfig, 'trustedLogins' | 'me
   mergeAuthority: Omit<SupervisorConfig['mergeAuthority'], 'attendedOnly'>
   fallbackCron: string
   lateReviewDays: number
-  fullRescanDays: number
   layerCap: number
   sweepCap: Required<SweepCap>
   scheduledPrompts?: ScheduledPrompts & { quota: number; history: number }

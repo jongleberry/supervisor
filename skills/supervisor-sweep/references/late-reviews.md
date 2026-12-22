@@ -1,56 +1,91 @@
 # Phase F - Missed code reviews
 
-Phase F is incremental. The state file keeps, per repository, `lateReview.<owner>/<repo>` with:
+Phase F is incremental: it reads only PRs with activity since its cursors, and never rescans the whole
+window. The state file keeps, per repository, `lateReview.<owner>/<repo>` with:
 
-- `scannedThrough` (ISO time): only PRs merged after it get a full scan;
-- `activityThrough` (ISO time): the `since` for the review-activity signal in step 2, advanced only
-  after that step succeeds, falling back to `scannedThrough`;
-- `fullScanAt`: the time of the last full window rescan.
+- `scannedThrough` (ISO time): PRs merged after it are new merges;
+- `activityThrough` (ISO time): older merges are read again only when updated after it, less the
+  10-minute overlap below. It advances only after a complete scan, and falls back to `scannedThrough`.
+
+State written by an older version may also hold `fullScanAt`. Ignore it, and do not write it.
 
 ## Harvest
 
-The harvest is GraphQL-first. A mechanical-tier subagent per owner loops over that owner's
-repositories in two passes. The listing pass runs first and is cheap: one query per page of 50
-merged PRs, ordered by update time (GraphQL cannot order by `mergedAt`), fetching only `number`,
-`mergedAt`, and `updatedAt`, and it stops when a PR's `updatedAt` is older than the window. Then sort the listed PRs
-by `mergedAt`, oldest first. The fetch pass reads each PR in that order: `reviewThreads`
-(`isResolved`, `comments` with `createdAt` and author) and `reviews`. Do not use REST per-PR calls
-for the scan. The page sizes are starting values. When a PR's `reviewThreads` or `reviews`, or a
-thread's `comments`, has `hasNextPage`, follow it with a per-PR query until it is exhausted. The
-filter needs only a thread's root comment and its last comment, so fetch `comments` as `first: 1`
-plus `last: 1` instead of paging. An owner-wide search that returns 1000 results (the search cap) is
-truncated: split it per repository or into narrower date ranges and rerun.
+A mechanical-tier subagent per owner scans that owner's repositories one at a time. For each
+repository, take `since`: the older of the two cursors, minus 10 minutes. GitHub does not always move a
+PR's update time for a second comment posted seconds after the first, and the overlap covers that;
+`reviewedComments` dedupes what is seen twice. Known gap: reopening a thread on a merged PR
+changes no time GitHub reports, so it is found only when the PR has other new activity.
 
-### Rate-limit window
+1. **List the active PRs and their threads** (GraphQL). Page through merged PRs, 50 at a time, newest
+   update first, and stop at the first PR whose `updatedAt` is older than `since`. Ask for thread ids
+   and nothing inside a thread: nested comments make one page cost about 40 times as much.
 
-A first scan or a backstop rescan can be bigger than one GraphQL rate-limit window. The harvest
-spreads it over several sweeps instead of waiting:
+   ```graphql
+   query ($owner: String!, $name: String!, $cursor: String) {
+     rateLimit {
+       cost
+       remaining
+       resetAt
+     }
+     repository(owner: $owner, name: $name) {
+       pullRequests(
+         first: 50
+         after: $cursor
+         states: MERGED
+         orderBy: { field: UPDATED_AT, direction: DESC }
+       ) {
+         pageInfo {
+           hasNextPage
+           endCursor
+         }
+         nodes {
+           number
+           mergedAt
+           updatedAt
+           author {
+             login
+           }
+           reviewThreads(first: 100) {
+             pageInfo {
+               hasNextPage
+               endCursor
+             }
+             nodes {
+               id
+               isResolved
+             }
+           }
+         }
+       }
+     }
+   }
+   ```
 
-- Run the fetch pass oldest `mergedAt` first, and run scan part 1 (new merges) before parts 2 and 3
-  so new merges get the budget first. Part 1 resumes with the PRs merged after `scannedThrough`
-  (all of them on a first scan, where it is unset). A PR tied with the first unharvested one stays
-  selectable because the cursor stops strictly before it, and `reviewedComments` dedupes any
-  candidates seen again. Do not skip a PR as already harvested: the
-  listing pass cannot see new review activity, and a PR with no candidates leaves no record.
-- Parts 2 and 3 always start at the window start, never at `scannedThrough`. If either stops at the
-  rate limit, leave `activityThrough` and `fullScanAt` unadvanced so the next sweep retries it from
-  the window start; never set `fullScanAt` after an incomplete rescan, and a stop in part 2 or 3
-  never moves `scannedThrough`. Known limit: a backstop bigger than one rate-limit window keeps
-  retrying, and the summary reports it each sweep.
-- If the listing pass itself hits the limit, stop and advance nothing, except seed an unset
-  `scannedThrough` to that sweep's window start as part 1 says.
-- Add `rateLimit { remaining resetAt }` to every query. Stop that owner's harvest before the
-  remaining budget runs out, or as soon as GraphQL returns `RATE_LIMITED`. Never sleep until
-  `resetAt`, never retry in a loop, and add no REST fallback. The general 403 wait-and-retry in
-  [Rules for every phase](../SKILL.md#rules-for-every-phase) does not apply to the harvest.
-- A rate-limit stop is not a failure of the phase. Handle what was harvested, then advance
-  `scannedThrough` only as in [Verify and file](#verify-and-file) below, and leave
-  `activityThrough` and `fullScanAt` unadvanced for that owner's repositories.
-- Report "harvest stopped at rate limit" with the count of PRs left, per owner, in the summary.
+   When a PR's `reviewThreads` has `hasNextPage`, follow it with a per-PR query until it is
+   exhausted. Drop a PR merged before the window start (below).
 
-The scan has three parts:
+2. **Read the unresolved threads** (GraphQL). Pass their ids, up to 50 at a time, to
+   `nodes(ids: [...])` and ask for `comments(first: 1)` and `comments(last: 1)` of each: the root
+   comment and the last one are all the filter needs. Ask for `databaseId`, `createdAt`, `author`
+   and `body`. When no thread is unresolved, make no call.
+3. **Read new review comments** (REST), in one paginated list for the repository:
+   `gh api --paginate "repos/<owner>/<repo>/pulls/comments?since=<since>&per_page=100"`. Its `since`
+   is about updates, so keep only a comment on a PR from step 1 that was created after that PR's
+   `mergedAt`. This finds comments in threads that are already resolved. When a kept
+   comment has `in_reply_to_id`, read that root with
+   `gh api repos/<owner>/<repo>/pulls/comments/<in_reply_to_id>` and judge the reply with it, as for
+   an unresolved thread.
+4. **Read review bodies** (REST). Step 3 does not return them. For each PR from step 1, read
+   `gh api --paginate "repos/<owner>/<repo>/pulls/<N>/reviews?per_page=100"` and keep a review with a
+   non-empty body submitted after `mergedAt`.
 
-1. **New merges:** fully scan every PR merged after `scannedThrough`. Start the scan window at
+A comment found by both step 2 and step 3 is one candidate: `databaseId` in GraphQL is the `id` in
+REST. Record that number in `reviewedComments`.
+
+### Which PRs
+
+1. **New merges:** every PR merged after `scannedThrough`. Start the scan window at
    `scannedThrough` whenever it is set and older than `lateReviewDays` (default the last 14 days),
    otherwise at the `lateReviewDays` window start. `scannedThrough` lags only when work was held
    back by `sweepCap.issues` (see [Per-sweep cap](../SKILL.md#rules-for-every-phase)), blocked by a
@@ -59,15 +94,30 @@ The scan has three parts:
    the repository's window (a label skip, a cap hold, or a rate-limit stop before any PR is fully
    harvested), set `scannedThrough` to that sweep's `lateReviewDays` window start (for a label skip,
    `supervisor state set lateReview <owner>/<repo> scannedThrough --json '"<ISO time>"'`) so the
-   lagging cursor carries it forward.
-2. **Active older merges:** PRs merged earlier but still in the window are rescanned only when they
-   have new review activity since `activityThrough` (falling back to `scannedThrough` when unset).
-   Never use `lastSweepAt`: it advances even when Phase F is skipped or fails, so activity in that
-   gap would be missed. The same GraphQL page carries the signal: a thread comment or review newer
-   than the cursor, which also catches a review with only a body. A failed query fails step 2, so
-   `activityThrough` stays put.
-3. **Backstop:** when `fullScanAt` is unset or older than `fullRescanDays` (default 7), rescan every
-   PR in the window as before.
+   lagging cursor carries it forward. On a first scan, `since` is the window start.
+2. **Active older merges:** PRs merged earlier but still in the window, updated after
+   `since` (so the overlap counts). Never use `lastSweepAt`: it advances even when Phase F is
+   skipped or fails, so activity in that gap would be missed. A failed call leaves `activityThrough` where it is.
+
+### Rate-limit window
+
+The GraphQL limit is shared by every agent on the account, and running out blocks their `gh pr` and
+`gh issue` commands too.
+
+- Read `rateLimit` from the query's own answer, not `gh api rate_limit`. Either can report points
+  left when the next query is refused, so a `RATE_LIMITED` answer always wins over the number.
+- Stop that owner's harvest before the remaining budget runs out, or as soon as GraphQL returns
+  `RATE_LIMITED`. Never sleep until `resetAt`, never retry in a loop, and read no threads over REST
+  instead. The general 403 wait-and-retry in
+  [Rules for every phase](../SKILL.md#rules-for-every-phase) does not apply to the GraphQL calls.
+- Read the PRs of steps 2 and 4 oldest `mergedAt` first, new merges before active older ones, so a
+  stop leaves a complete prefix.
+- A stop during step 1 advances nothing, except to seed an unset `scannedThrough` as above.
+- A rate-limit stop is not a failure of the phase. Handle what was harvested, then advance
+  `scannedThrough` only as in [Verify and file](#verify-and-file) below, and leave
+  `activityThrough` unadvanced for that owner's repositories. A stop while reading active older
+  merges never moves `scannedThrough`.
+- Report "harvest stopped at rate limit" with the count of PRs left, per owner, in the summary.
 
 "Unresolved at merge" cannot be read from the API. Scan for threads unresolved now, plus comments or
 non-empty review bodies created after `mergedAt`, that are not yet in the state file's
@@ -126,18 +176,15 @@ succeeds (a seeded cursor is only ever replaced by a later one, never moved back
 candidates for a repository, advance `scannedThrough` only up to the `mergedAt` of the last PR
 whose candidates were all handled and whose `mergedAt` is strictly earlier than the first PR with
 held-back candidates (a PR that shares that timestamp must stay selectable; leave it unadvanced
-when no complete prefix finished), and leave both `activityThrough` and `fullScanAt` unadvanced for
+when no complete prefix finished), and leave `activityThrough` unadvanced for
 that repository so the next sweep picks up the remaining candidates.
 A harvest that stopped at the rate limit follows the same rule: advance `scannedThrough` only
 through the last fully harvested `mergedAt` that is strictly earlier than the first PR left
 unharvested (a PR that shares that timestamp stays selectable), or leave it unadvanced when no
-complete prefix finished, and leave `activityThrough` and `fullScanAt` unadvanced. The next sweep
-resumes from that cursor, and held-back work never expires there either. If a `gh search prs` stands in
-for the GraphQL listing, it has no `mergedAt` field (for a merged PR `closedAt` equals the merge
-time) and takes dates, not times, so filter by exact time after fetching; a `--limit 1000` search
-is ten search-API calls, so batch it.
-Advance `activityThrough` to the sweep start only after step 2 succeeds with no held-back
-candidates, and set `fullScanAt` after a full rescan with no held-back candidates. Pass each key as
+complete prefix finished, and leave `activityThrough` unadvanced. The next sweep
+resumes from that cursor, and held-back work never expires there either.
+Advance `activityThrough` to the sweep start only after the whole scan succeeds with no held-back
+candidates. Pass each key as
 its own argument, because a repository name can contain a dot:
 `supervisor state set lateReview <owner>/<repo> scannedThrough --json '"<ISO time>"'`.
 

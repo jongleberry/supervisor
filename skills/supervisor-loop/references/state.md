@@ -5,7 +5,7 @@ file on its first write, and checks every field a write adds or changes against 
 
 - `lastSweepAt`
 - `reviewedComments` per `<owner>/<repo>` (late-review comment ids already harvested)
-- `lateReview.<owner>/<repo>` with `scannedThrough`, `activityThrough`, and `fullScanAt` (see
+- `lateReview.<owner>/<repo>` with `scannedThrough` and `activityThrough` (older state may also hold an unused `fullScanAt`; see
   supervisor-sweep [Phase F](../../supervisor-sweep/SKILL.md#phase-f---missed-code-reviews))
 - `commandsThrough` (the `since` for supervisor-sweep Phase G2's command-comment scan)
 - `promotedThrough.<owner>/<repo>` (where supervisor-sweep Phase G4's next promote listing starts, per repository;

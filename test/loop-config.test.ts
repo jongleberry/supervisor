@@ -56,7 +56,6 @@ describe('loop config loading', () => {
     expect(loaded.config).toMatchObject({
       fallbackCron: '0 */6 * * *',
       lateReviewDays: 14,
-      fullRescanDays: 7,
       layerCap: 10,
       sweepCap: { issues: 10, dispatches: 5 },
       scheduledPrompts: { glob: 'prompts/*.md', quota: 1, history: 5 },

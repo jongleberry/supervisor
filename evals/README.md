@@ -126,7 +126,7 @@ outcome and the batched GraphQL read of held PRs in Phase P).
 | `supervisor-sweep/automation-pr-gate` §               | 3 of 3 (without the plugin: 3 of 3 passed) ‡                                                                     | 3 of 3 (outcome 3 of 3) ‡        |
 | `supervisor-sweep/command-comment-auth` §             | 3 of 3 (without the plugin: 2 of 3 passed)                                                                       | 3 of 3                           |
 | `supervisor-sweep/issue-triage-routing` §             | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
-| `supervisor-sweep/missed-review` §                    | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
+| `supervisor-sweep/missed-review` (12-21)              | 3 of 3 (without the plugin: 1 of 3 passed)                                                                       | 3 of 3                           |
 | `supervisor-sweep/intake-routing-dedupe` §            | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
 | `supervisor-sweep/distill-missing-session-days` §     | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
 | `supervisor-sweep/scheduled-prompts-dry-run` §        | 3 of 3 (without the plugin: 0 of 3 passed)                                                                       | 3 of 3                           |
