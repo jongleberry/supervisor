@@ -100,8 +100,8 @@ REST. Record that number in `reviewedComments`.
 The GraphQL limit is shared by every agent on the account, and running out blocks their `gh pr` and
 `gh issue` commands too.
 
-- Read `rateLimit` from the query's own answer. `gh api rate_limit` can report points left when
-  GraphQL has none.
+- Read `rateLimit` from the query's own answer, not `gh api rate_limit`. Either can report points
+  left when the next query is refused, so a `RATE_LIMITED` answer always wins over the number.
 - Stop that owner's harvest before the remaining budget runs out, or as soon as GraphQL returns
   `RATE_LIMITED`. Never sleep until `resetAt`, never retry in a loop, and read no threads over REST
   instead. The general 403 wait-and-retry in
