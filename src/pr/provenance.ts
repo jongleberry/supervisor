@@ -153,7 +153,10 @@ export function validateProvenanceSection(
   )
   if (missingExtra.length > 0 || unexpectedExtra.length > 0) {
     const parts: string[] = []
-    if (missingExtra.length > 0) parts.push(`missing required fields: ${missingExtra.join(', ')}`)
+    if (missingExtra.length > 0) {
+      const args = missingExtra.map((name) => `\`provenance.fields.${name}\``)
+      parts.push(`missing required fields: ${missingExtra.join(', ')}; set ${args.join(', ')}`)
+    }
     if (unexpectedExtra.length > 0) {
       parts.push(`unconfigured fields: ${unexpectedExtra.join(', ')}`)
     }

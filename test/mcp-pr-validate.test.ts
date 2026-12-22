@@ -121,7 +121,9 @@ describe('MCP pr_validate behavior', () => {
       'provenance-models',
       'provenance-scope-fields',
     ])
-    expect(bsData.errors[1]!.message).toContain('missing required fields: machine')
+    expect(bsData.errors[1]!.message).toContain(
+      'missing required fields: machine; set `provenance.fields.machine`',
+    )
     expect(bsData.errors[1]!.message).toContain('unconfigured fields: unexpected')
   })
 })

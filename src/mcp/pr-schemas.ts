@@ -1,12 +1,16 @@
 import type { Tool } from '@modelcontextprotocol/sdk/types.js'
 import { PROVENANCE_ROLES } from '../pr/provenance.js'
+import { MAX_TITLE_LENGTH, REQUIRED_SECTIONS } from '../pr/validate.js'
+
+const TITLE_RULES = `A single line of at most ${MAX_TITLE_LENGTH} characters that describes the change, not only an issue reference.`
+const BODY_RULES = `Must have these sections, each non-empty: ${REQUIRED_SECTIONS.map(({ heading }) => `\`## ${heading}\``).join(', ')}. Leave out the provenance section: it is added from \`provenance\`.`
 
 const PROVENANCE_SCHEMA = {
   type: 'object',
   additionalProperties: false,
   required: ['harness', 'version', 'models', 'session', 'role'],
   description:
-    'Claim provenance values. Extra fields are determined by the repository scope in supervisor config, never by tool arguments.',
+    'Claim provenance values. The supervisor config decides which extra fields the repository needs; pass their values in `fields`.',
   properties: {
     harness: { type: 'string', description: 'Harness name (for example claude-code).' },
     version: { type: 'string', description: 'Harness version.' },
@@ -35,7 +39,8 @@ const PROVENANCE_SCHEMA = {
     fields: {
       type: 'object',
       additionalProperties: { type: 'string' },
-      description: 'Values for extra provenance fields configured for the repository scope.',
+      description:
+        'Values by name for the extra provenance fields the supervisor config requires for this repository. Each one is required and no other name is accepted. `pr_validate` lists the names in `provenanceFields`, after the five core ones.',
     },
   },
 } as const
@@ -50,8 +55,8 @@ export const PR_VALIDATE_TOOL: Tool = {
     required: ['repository', 'title', 'body'],
     properties: {
       repository: { type: 'string', description: 'Target repository as <owner>/<repo>.' },
-      title: { type: 'string', description: 'Pull request title.' },
-      body: { type: 'string', description: 'Pull request description Markdown.' },
+      title: { type: 'string', description: `Pull request title. ${TITLE_RULES}` },
+      body: { type: 'string', description: `Pull request description Markdown. ${BODY_RULES}` },
       pr: {
         type: 'integer',
         minimum: 1,
@@ -86,8 +91,8 @@ export const PR_CREATE_TOOL: Tool = {
       repository: { type: 'string', description: 'Target repository as <owner>/<repo>.' },
       head: { type: 'string', description: 'Head branch containing the changes.' },
       base: { type: 'string', description: 'Base branch (defaults to repository default branch).' },
-      title: { type: 'string', description: 'Pull request title.' },
-      body: { type: 'string', description: 'Pull request description Markdown.' },
+      title: { type: 'string', description: `Pull request title. ${TITLE_RULES}` },
+      body: { type: 'string', description: `Pull request description Markdown. ${BODY_RULES}` },
       draft: { type: 'boolean', description: 'Open as a draft pull request.' },
       issue: {
         type: 'integer',
@@ -116,8 +121,11 @@ export const PR_UPDATE_TOOL: Tool = {
     properties: {
       repository: { type: 'string', description: 'Target repository as <owner>/<repo>.' },
       pr: { type: 'integer', minimum: 1, description: 'Pull request number.' },
-      title: { type: 'string', description: 'Updated pull request title.' },
-      body: { type: 'string', description: 'Updated pull request description Markdown.' },
+      title: { type: 'string', description: `Updated pull request title. ${TITLE_RULES}` },
+      body: {
+        type: 'string',
+        description: `Updated pull request description Markdown. ${BODY_RULES}`,
+      },
       issue: {
         type: 'integer',
         minimum: 1,
