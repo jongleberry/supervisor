@@ -110,6 +110,8 @@ The `supervisor-sweep` results were not re-measured after #411 either (the polic
 `unapprovedFiles` in Phase P).
 Neither was re-measured after the legacy `miss-rate-report` handling was removed (2026-12-19).
 
+The `dependabot-green-patch`, `queue-ejection`, `main-branch-failure` and `milestone-close-run` results were not re-measured after their fixtures were made to work on macOS; on Linux the fixtures give the same output as before. See [HISTORY.md](HISTORY.md) for the 2026-12-22 change.
+
 The `supervisor-sweep` results were not re-measured after #416 either (the policy log's `closed`
 outcome and the batched GraphQL read of held PRs in Phase P).
 

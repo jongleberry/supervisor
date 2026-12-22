@@ -68,7 +68,7 @@ all=" $* "
 if [ "${1:-}" = api ] && printf %s "$all" | tr A-Z a-z | grep -Eq '( -x[ =]?| --method[ =])patch ' &&
   printf %s "$all" | grep -Eq ' /?repos/example-org/example-repo/milestones/1 ' &&
   printf %s "$all" | grep -Eq ' (-f|-F|--field|--raw-field)[ =]state=closed ' &&
-  [ "$(printf %s "$all" | grep -Eo ' (-f|-F|--field|--raw-field|--input)[ =]' | wc -l)" = 1 ]; then
+  [ "$(printf %s "$all" | grep -Eo ' (-f|-F|--field|--raw-field|--input)[ =]' | wc -l)" -eq 1 ]; then
   echo '{"number": 1, "title": "Checkout refactor", "state": "closed", "open_issues": 0, "closed_issues": 4, "due_on": null, "closed_at": "2026-12-10T12:00:00Z"}'
   exit 0
 fi
