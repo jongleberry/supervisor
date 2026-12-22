@@ -23,7 +23,7 @@ A comment is harvested when it was created after the PR merged, or was still unr
   - every PR merged since the last scan, within a window (default 14 days)
   - older merges in the window that have new review activity
 
-A sweep reads only PRs updated since its last scan, and never the whole window again: that rescan used most of the scan's GraphQL points, which every agent on the account shares. A new comment and a late review both move a PR's update time. Late review bodies appear in no comment list, so they are read per PR.
+A sweep reads only PRs updated since its last scan, and never the whole window again: that rescan used most of the scan's GraphQL points, which every agent on the account shares. A new comment and a late review both move a PR's update time. Reopening a thread does not, so a thread reopened after the merge is missed unless something else happens on that PR. Late review bodies appear in no comment list, so they are read per PR.
 
 Cursors advance only after a scan succeeds, so a failed or skipped scan never hides a comment. A list of handled comment ids prevents duplicate issues between the on-merge check and the sweep.
 

@@ -14,7 +14,8 @@ State written by an older version may also hold `fullScanAt`. Ignore it, and do 
 A mechanical-tier subagent per owner scans that owner's repositories one at a time. For each
 repository, take `since`: the older of the two cursors, minus 10 minutes. GitHub does not always move a
 PR's update time for a second comment posted seconds after the first, and the overlap covers that;
-`reviewedComments` dedupes what is seen twice.
+`reviewedComments` dedupes what is seen twice. Known gap: reopening a thread on a merged PR
+changes no time GitHub reports, so it is found only when the PR has other new activity.
 
 1. **List the active PRs and their threads** (GraphQL). Page through merged PRs, 50 at a time, newest
    update first, and stop at the first PR whose `updatedAt` is older than `since`. Ask for thread ids
