@@ -57,7 +57,8 @@ function classify(run: LedgerRun, job: string): Outcome {
   // A pass after an earlier failed attempt of the same commit passed on retry.
   const earlier = retriedFailure(run, job, latest.headSha)
   if (earlier !== undefined) return { kind: 'pass-on-retry', row: earlier }
-  // The pass is dated by this job's own row, not by a sibling job that finished later.
+  // The pass is dated by this job's own row, else by the attempt's all-jobs row, which carries the
+  // earliest time of the job rows folded into it (see compact.ts).
   return { kind: 'green', at: latest.completedAt }
 }
 

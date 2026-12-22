@@ -8,7 +8,8 @@ export const CI_HELP = `Usage: supervisor ci ingest [--json]
 Keeps the CI job-outcome ledger, <stateDir>/ci-ledger.json, that "supervisor flake status" reads.
 One row per job of a completed run attempt: repository, workflow, job, run id, attempt, head SHA,
 branch, conclusion and completion time. Rows are keyed by (repository, run id, attempt, job), so
-it does not matter whether the relay or the scan writes a row first. Rows older than
+it does not matter whether the relay or the scan writes a row first. Once a scan records an attempt
+as all green, its successful job rows are folded into that one row. Rows older than
 ci.retentionDays (default ${DEFAULT_CI_RETENTION_DAYS}) are pruned. Above 50,000 rows, the oldest runs go first.
 Runs completed in the last 9 days are spared unless they alone exceed the 150,000-row limit.
 The file also holds the relay cursor and one scan cursor per repository.

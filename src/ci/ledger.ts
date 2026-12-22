@@ -2,9 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { withLock } from '../state/lock.js'
+import { compactGreen } from './compact.js'
 
-/** The `job` of a row that stands for every job of a successful run attempt. */
-export const ALL_JOBS = '*'
 /** Rows kept at most: the oldest go first, so the file stays bounded however busy CI is. */
 export const MAX_ROWS = 150_000
 const TARGET_ROWS = 50_000
@@ -170,7 +169,7 @@ export function tracked(ledger: Ledger, repository: string, branch: string): boo
 }
 
 /**
- * Read, change, prune and atomically replace the ledger under a lock. The change runs inside the
+ * Read, change, compact, prune and atomically replace the ledger under a lock. The change runs inside the
  * lock, so keep it to memory work: do REST reads and relay polls before calling this.
  */
 export async function updateLedger<T>(
@@ -183,6 +182,7 @@ export async function updateLedger<T>(
   return await withLock(join(dir, 'ci-ledger.lock'), async () => {
     const ledger = await readLedger(dir)
     const result = change(ledger)
+    compactGreen(ledger)
     prune(ledger, now, retentionDays)
     if (ledger.legacy === true) {
       ledger.upgradedAt = now.toISOString()
