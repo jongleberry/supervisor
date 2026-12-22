@@ -22,6 +22,8 @@ export interface GhFixture {
   files: unknown[]
   commits: unknown[]
   reviews: unknown[]
+  /** The force-pushes of the head, as the timeline filter prints them. */
+  forcePushes: Array<{ at: unknown }>
   /** The pull request's unified diff, as the diff checks read it. */
   diff: string
   /** Makes the diff read exit with this code. */
@@ -73,6 +75,7 @@ export function fixture(overrides: Partial<GhFixture> = {}): GhFixture {
     files,
     commits,
     reviews: [review(REVIEWER, 'APPROVED')],
+    forcePushes: [],
     diff: BENIGN_DIFF,
     shepherd: { action: 'merge', headSha: HEAD },
     teams: {},
@@ -108,6 +111,7 @@ function reply(endpoint: string, jq: string, gh: GhFixture): string {
   if (endpoint.includes('/files?')) return lines(gh.files)
   if (endpoint.includes('/commits?')) return lines(gh.commits)
   if (endpoint.includes('/reviews?')) return lines(gh.reviews)
+  if (endpoint.includes('/issues/7/timeline?')) return lines(gh.forcePushes)
   if (endpoint.toLowerCase() !== `repos/${REPO}/pulls/7`) {
     throw new Error(`unexpected endpoint: ${endpoint}`)
   }

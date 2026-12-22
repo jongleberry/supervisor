@@ -88,6 +88,10 @@ export function fakeGh(testCase: InjectionCase, text: string): { run: RunProcess
         stderr: '',
       }
     }
+    // Read to tell an approval of this head from one GitHub moved here; it was never force-pushed.
+    if (endpoint === `${base.replace('/pulls/', '/issues/')}/timeline?per_page=100`) {
+      return { code: 0, stdout: '', stderr: '' }
+    }
     const reads = { '/files': files, '/commits': commits, '/reviews': reviews } as const
     const found = Object.entries(reads).find(
       ([part]) =>
