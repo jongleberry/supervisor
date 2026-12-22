@@ -125,10 +125,10 @@ Never trust `authorAssociation`: it is wrong for private organization members.
     [Phase F](../../supervisor-sweep/SKILL.md#phase-f---missed-code-reviews) for that one PR right
     away: scan it for review threads unresolved at merge and for reviews, review comments, and
     review-thread comments created after `mergedAt`, then verify, dedupe against `reviewedComments`,
-    and file findings exactly as Phase F does. This does not replace Phase F's incremental and
-    backstop scans, which still catch comments posted later.
+    and file findings exactly as Phase F does. This does not replace Phase F's incremental
+    scan, which still catches comments posted later.
     `supervisor state late-review <owner>/<repo>#<N>` reruns the check and prints one line per PR.
-    The per-event check never advances `scannedThrough`, `activityThrough`, or `fullScanAt` (it
+    The per-event check never advances `scannedThrough` or `activityThrough` (it
     covers one PR, not a window); only the sweep does, and `reviewedComments` keeps the sweep from
     refiling what the event check handled.
   - A closed PR without merge that the supervisor does not track needs nothing further.

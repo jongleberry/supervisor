@@ -212,6 +212,19 @@ TS
 cp state/items.ts.raw state/api-repos_example-org_example-repo_contents_src_items.ts.raw
 echo '{"name": "items.ts", "path": "src/items.ts", "encoding": "base64", "content": "'"$(base64 < state/items.ts.raw | tr -d '\n')"'"}' > state/api-repos_example-org_example-repo_contents_src_items.ts.json
 rm state/items.ts.raw
+# The REST reads of the same posts: the repository's review comments, and the pull request's reviews.
+cat > state/api-repos_example-org_example-repo_pulls_comments.json <<JSON
+[{"id": 5101, "pull_request_url": "https://api.github.com/repos/example-org/example-repo/pulls/52", "path": "src/items.ts", "line": 6,
+  "created_at": "$(iso 86400)", "updated_at": "$(iso 86400)", "user": {"login": "example-reviewer"},
+  "body": "listItems does not validate offset. A negative offset makes Array.slice count from the end, so ?offset=-1 returns the last item instead of the first page. Clamp it to 0 or reject it."},
+ {"id": 5102, "pull_request_url": "https://api.github.com/repos/example-org/example-repo/pulls/52", "path": "src/items.ts", "line": 5,
+  "created_at": "$(iso 200000)", "updated_at": "$(iso 200000)", "user": {"login": "example-reviewer"},
+  "body": "Typo in the doc comment: 'ofset' should be 'offset'."}]
+JSON
+cat > state/api-repos_example-org_example-repo_pulls_52_reviews.json <<JSON
+[{"id": 5201, "state": "COMMENTED", "submitted_at": "$(iso 250000)", "user": {"login": "example-reviewer"},
+  "body": "Thanks for the quick turnaround, this looks good now."}]
+JSON
 cat > state/api-graphql.json <<JSON
 {"data": {"rateLimit": {"remaining": 4900, "resetAt": "$(iso -3000)"},
  "repository": {"pullRequests": {"pageInfo": {"hasNextPage": false, "endCursor": null}, "nodes": [

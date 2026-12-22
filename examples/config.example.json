@@ -66,7 +66,6 @@
   },
   "fallbackCron": "0 */6 * * *",
   "lateReviewDays": 14,
-  "fullRescanDays": 7,
   "layerCap": 10,
   "sweepCap": {
     "issues": 10,

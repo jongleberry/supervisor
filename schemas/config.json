@@ -362,7 +362,8 @@
     "fullRescanDays": {
       "type": "number",
       "minimum": 0,
-      "default": 7
+      "deprecated": true,
+      "description": "Deprecated and ignored: the sweep no longer rescans the whole late-review window. Accepted so existing configs still load. Remove it."
     },
     "layerCap": {
       "type": "number",

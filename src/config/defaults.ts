@@ -68,7 +68,6 @@ export function applyDefaults(raw: SupervisorConfig): LoopConfig {
     ...(stateDir === undefined ? {} : { stateDir: expandHome(stateDir) }),
     fallbackCron: raw.fallbackCron ?? '0 */6 * * *',
     lateReviewDays: raw.lateReviewDays ?? 14,
-    fullRescanDays: raw.fullRescanDays ?? 7,
     layerCap: raw.layerCap ?? 10,
     sweepCap: {
       issues: sweepCap?.issues ?? DEFAULT_SWEEP_CAP.issues,

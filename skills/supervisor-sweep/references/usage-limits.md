@@ -39,7 +39,7 @@ launched, so it is checked again before each launch in a fan-out.
 - **Do not advance `lastSweepAt`:** leave it unset if no sweep has finished yet, or at the previous
   completed sweep's timestamp.
 - **Do not advance incomplete phase cursors:**
-  - `lateReview.<owner>/<repo>` (`scannedThrough`, `activityThrough`, `fullScanAt`) stays put for
+  - `lateReview.<owner>/<repo>` (`scannedThrough`, `activityThrough`) stays put for
     any repository whose Phase F scan did not finish.
   - `commandsThrough` (Phase G2) stays put unless G2 completed for every selected repository (and
     none is in `report` mode).
