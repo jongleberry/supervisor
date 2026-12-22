@@ -196,7 +196,7 @@ importers:
         version: 0.11.0
       pr-shepherd:
         specifier: ^3.0.0
-        version: 3.2.8
+        version: 3.3.0
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1006,13 +1006,13 @@ packages:
     resolution: {integrity: sha512-KmXvQAXwcAHV+muzbIwoJ23niEB5nMoDVr9WcRkU8mvjUECm/1+7v4Jgp7P7a+H6MLFrh+vXrGonGrGS+RQfkA==}
     engines: {node: '>=16.9.0'}
 
-  hook-harness@0.11.0:
-    resolution: {integrity: sha512-SBEJ4bCh/qFeV4bGRFfPKseYJBmq0DZnn7BFxv7lKolibG475+7eQEioM9Lq5Vv/2zEKTn18rghKZaG8puekXA==}
+  hook-harness@0.10.1:
+    resolution: {integrity: sha512-GDsfl63lC9lD68JnO5Y95uyr5yYkiReHX9/wvj8wvl3b9vwCGHc5uWMAsT4u/lEyxslw+bfCDJQIBMws+YLyqA==}
     engines: {node: '>=24'}
     hasBin: true
 
-  hook-harness@0.9.0:
-    resolution: {integrity: sha512-MXteaOoMB3kwkIOgfrS3pEkZEliko3Cv5Usv75hDgXqn+WCdosZk0lHFtHSbrZ8ms0mdFvxkVsQ3Xry7/Q8GgQ==}
+  hook-harness@0.11.0:
+    resolution: {integrity: sha512-SBEJ4bCh/qFeV4bGRFfPKseYJBmq0DZnn7BFxv7lKolibG475+7eQEioM9Lq5Vv/2zEKTn18rghKZaG8puekXA==}
     engines: {node: '>=24'}
     hasBin: true
 
@@ -1239,8 +1239,8 @@ packages:
     resolution: {integrity: sha512-RVHEU9/Pp1Fnjr/MpAJsZoADukCKhfIi15OunEYiGktIkYLkPVvC1sioWolGDS7XByMTx9m/IGbro0Js13zhnQ==}
     engines: {node: ^10 || ^12 || >=14}
 
-  pr-shepherd@3.2.8:
-    resolution: {integrity: sha512-QeCCzRkM45Qxl6OhX2U0BR0++0Z/YeN1HXhziuBSvYXbdK5K2Qd4T89RgE1BkkMZJQfTpgo65dAVcIFD50+x7w==}
+  pr-shepherd@3.3.0:
+    resolution: {integrity: sha512-8b7Zqsl1rLmzUqYfG5FlFralJQ7ULMdAUTx5QvirfrLXzBLp+0bX0u9s3jNF4DHDpxKwr3MOgVCVR5dq0+tS+Q==}
     engines: {node: '>=24'}
     hasBin: true
 
@@ -2049,9 +2049,9 @@ snapshots:
 
   hono@4.13.19: {}
 
-  hook-harness@0.11.0: {}
+  hook-harness@0.10.1: {}
 
-  hook-harness@0.9.0: {}
+  hook-harness@0.11.0: {}
 
   http-errors@2.0.1:
     dependencies:
@@ -2240,10 +2240,10 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.2
 
-  pr-shepherd@3.2.8:
+  pr-shepherd@3.3.0:
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
-      hook-harness: 0.9.0
+      hook-harness: 0.10.1
       picomatch: 4.0.7
       undici: 8.12.4
       yaml: 2.9.1
