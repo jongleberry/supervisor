@@ -1,5 +1,5 @@
 import { splitExcluded, type AlwaysHumanExclusion } from './exclusions.js'
-import { alwaysHumanHits } from './human-rules.js'
+import { alwaysHumanHits, isPinnedActionsOnly } from './human-rules.js'
 import { parseDiff } from './parse.js'
 import { tradeoffHits } from './tradeoff-rules.js'
 import { CHECKS, type CheckName, type Hit } from './types.js'
@@ -22,7 +22,7 @@ export function scanDiffDetailed(
   diff: string,
   checks: readonly CheckName[] = CHECKS,
   scope?: ExclusionScope,
-): { hits: Hit[]; excluded: Hit[] } {
+): { hits: Hit[]; excluded: Hit[]; pinnedActionsOnly: boolean } {
   const files = parseDiff(diff)
   const human = checks.includes('always-human') ? alwaysHumanHits(files) : []
   const split = scope ? splitExcluded(human, scope.repository, scope.exclusions) : undefined
@@ -32,6 +32,7 @@ export function scanDiffDetailed(
       ...(checks.includes('tradeoff') ? tradeoffHits(files) : []),
     ],
     excluded: split ? split.excluded : [],
+    pinnedActionsOnly: isPinnedActionsOnly(files),
   }
 }
 

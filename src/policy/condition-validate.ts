@@ -25,7 +25,9 @@ export const NUMERIC_FACTS = new Set([
 
 const LIST_FACTS = new Set(['pr/authors', 'pr/approved_by'])
 const SCALAR_FACTS = new Set(['pr/opened_by', 'pr/base'])
-const SUPERVISOR_SCALAR_FACTS = new Set(['pr/repository'])
+/** True when the diff only moves existing workflow actions to other SHA-pinned refs. */
+export const PINNED_ACTIONS_FACT = 'pr/pinned_actions_only'
+const SUPERVISOR_SCALAR_FACTS = new Set(['pr/repository', PINNED_ACTIONS_FACT])
 const REVIEW_LEVELS = new Set(['quick', 'standard', 'deep'])
 const SEVERITY_VALUES = new Set(['none', 'minimal', 'low', 'medium', 'high', 'critical'])
 const ORDER_OPS = new Set<ComparisonOp>(['<', '<=', '>', '>='])
@@ -73,6 +75,11 @@ function validateFact(
   if (SCALAR_FACTS.has(name) || SUPERVISOR_SCALAR_FACTS.has(name)) {
     if (quantifier) throw new Error(`Quantifier not allowed on '${name}'`)
     if (ORDER_OPS.has(op)) throw new Error(`Operator '${op}' is not valid for '${name}'`)
+    if (name === PINNED_ACTIONS_FACT) {
+      if (op !== '=' || rhs.kind !== 'string' || !['true', 'false'].includes(rhs.value)) {
+        throw new Error(`'${name}' only supports '= true' or '= false'`)
+      }
+    }
     return
   }
   throw new Error(`Unknown fact '${name}'`)

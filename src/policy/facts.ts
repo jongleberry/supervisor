@@ -147,6 +147,9 @@ export async function collectPullFacts(
     approvedBy,
     base: text(pull.base, 'base branch'),
     repository,
+    ...(found.pinnedActionsOnly === undefined
+      ? {}
+      : { pinnedActionsOnly: found.pinnedActionsOnly }),
   }
   if (options.teams.length > 0) facts.teams = await collectTeams(run, options.teams)
   if (options.writers) {

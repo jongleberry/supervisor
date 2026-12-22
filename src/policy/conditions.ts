@@ -1,3 +1,4 @@
+import { PINNED_ACTIONS_FACT } from './condition-validate.js'
 import { matchGlob } from './glob.js'
 import {
   DEPTH_RANK,
@@ -141,6 +142,12 @@ export function evaluateCondition(expr: ConditionExpr, ctx: EvalContext): TriBoo
     if (actual === undefined) return 'unknown'
     const matched = rhsToList(expr.rhs).some((pattern) => matchGlob(actual, pattern))
     return (expr.op === '=' ? matched : !matched) ? 'true' : 'false'
+  }
+
+  if (name === PINNED_ACTIONS_FACT) {
+    const actual = ctx.facts.pinnedActionsOnly
+    if (actual === undefined) return 'unknown'
+    return rhsToList(expr.rhs).includes(String(actual)) ? 'true' : 'false'
   }
 
   if (name === 'pr/opened_by') {

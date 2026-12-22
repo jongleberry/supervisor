@@ -10,6 +10,8 @@ export interface EvaluationFacts {
   openedBy?: string
   base?: string
   repository?: string
+  /** Whether the diff only moves existing workflow actions to other SHA-pinned refs. */
+  pinnedActionsOnly?: boolean
   teams?: Record<string, string[]>
   /** The accounts among the authors, opener and approvers with push access to `repository`. */
   writers?: string[]

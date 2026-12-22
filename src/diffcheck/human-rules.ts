@@ -107,6 +107,14 @@ export function isPinnedActionBump(file: DiffFile): boolean {
   })
 }
 
+/** Whether every changed file is a workflow or action file that only moves pinned actions. */
+export function isPinnedActionsOnly(files: readonly DiffFile[]): boolean {
+  return (
+    files.length > 0 &&
+    files.every((file) => WORKFLOW_FILE.test(file.path) && isPinnedActionBump(file))
+  )
+}
+
 function pathHit(rule: string, file: string): Hit {
   return { check: 'always-human', rule, file, answer: 'escalate' }
 }
