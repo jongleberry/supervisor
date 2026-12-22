@@ -1,5 +1,6 @@
 import type { AlwaysHumanExclusion } from '../diffcheck/index.js'
 import type { RunProcess } from '../state/process.js'
+import { approvers } from './approvals.js'
 import { pullReviews } from './classify-gh.js'
 import { mapFinalReview } from './code-review.js'
 import { accountName, commitSha, count, FactsError, ghObjects, text } from './facts-gh.js'
@@ -24,12 +25,15 @@ const PULL_JQ =
 /** The closing read: the head, and whether the repository was archived while facts were read. */
 const AFTER_JQ = '{head: .head.sha, archived: .base.repo.archived}'
 const FILES_JQ = '.[] | {filename, previous: .previous_filename, status}'
-/** Bodies are read only to map a final review, which needs the marker in one. */
-const REVIEWS_JQ = '.[] | {user: (.user | {login, type}), state, commit: .commit_id}'
-const REVIEWS_WITH_BODY_JQ =
-  '.[] | {user: (.user | {login, type}), state, commit: .commit_id, body}'
-/** A `COMMENTED` or `PENDING` review leaves a reviewer's earlier decision standing. */
-const DECIDING_STATES = new Set(['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'])
+/**
+ * The one part of a body a seat needs is the final-review marker, so the filter cuts out the line that
+ * opens one, well formed or not. Whole bodies are read only to map a final review.
+ */
+const REVIEW_FIELDS =
+  'user: (.user | {login, type}), state, commit: .commit_id, submitted: .submitted_at, ' +
+  'marker: ([(.body // "") | match("<!-- final-review\\\\s[^\\\\n]*") | .string] | .[0])'
+export const REVIEWS_JQ = `.[] | {${REVIEW_FIELDS}}`
+const REVIEWS_WITH_BODY_JQ = `.[] | {${REVIEW_FIELDS}, body}`
 
 /**
  * A pull request's facts as `supervisor policy check --input` reads them, plus what the policy
@@ -71,17 +75,6 @@ function changedFiles(files: Array<Record<string, unknown>>): string[] {
     if (file.previous !== null) names.add(text(file.previous, 'previous file name'))
   }
   return [...names]
-}
-
-/** Each reviewer whose latest decision is an approval of this head. */
-function approvers(reviews: Array<Record<string, unknown>>, head: string): string[] {
-  const latest = new Map<string, boolean>()
-  for (const review of reviews) {
-    const reviewer = accountName(review.user)
-    if (reviewer === undefined || !DECIDING_STATES.has(review.state as string)) continue
-    latest.set(reviewer, review.state === 'APPROVED' && review.commit === head)
-  }
-  return [...latest].filter(([, approved]) => approved).map(([reviewer]) => reviewer)
 }
 
 /** The given classifier results, with `claude/code_review` mapped from the one read of the reviews. */
@@ -140,6 +133,7 @@ export async function collectPullFacts(
   const everyAuthorKnown = fromCommits.blockers.length === 0
   const reviewsJq = options.reviewer ? REVIEWS_WITH_BODY_JQ : REVIEWS_JQ
   const reviews = await ghObjects(run, `${endpoint}/reviews?per_page=100`, reviewsJq, true)
+  const approvedBy = await approvers(run, repository, number, reviews, head)
 
   const facts: EvaluationFacts = {
     filesChanged: files.length,
@@ -150,13 +144,13 @@ export async function collectPullFacts(
     // With an author unknown the list is left out: the evaluator then cannot decide a
     // condition on `pr/authors`, instead of deciding it on a partial list.
     ...(everyAuthorKnown ? { authors: [...authors] } : {}),
-    approvedBy: approvers(reviews, head),
+    approvedBy,
     base: text(pull.base, 'base branch'),
     repository,
   }
   if (options.teams.length > 0) facts.teams = await collectTeams(run, options.teams)
   if (options.writers) {
-    const accounts = [openedBy, ...authors, ...approvers(reviews, head)]
+    const accounts = [openedBy, ...authors, ...approvedBy]
     facts.writers = await collectWriters(run, repository, accounts)
   }
   const classifiers = withCodeReview(options, reviews, head)

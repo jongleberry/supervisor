@@ -44,7 +44,8 @@ describe('supervisor policy check <owner>/<repo> <pr> --print-input', () => {
       readiness: { ready: true, action: 'merge' },
       blockers: [],
     })
-    // Every call is a GET through an argument array, and its filter names no title or body.
+    // Every call is a GET through an argument array, and its filter keeps no title or body: of a
+    // review's body it keeps only the final-review marker.
     const pull = `repos/${REPO}/pulls/7`
     const diffCall = ['api', '-H', 'Accept: application/vnd.github.diff', pull]
     expect(calls.filter((args) => args.includes('-H'))).toEqual([diffCall])
@@ -54,11 +55,15 @@ describe('supervisor policy check <owner>/<repo> <pr> --print-input', () => {
       ['api', '--paginate', `${pull}/files?per_page=100`],
       ['api', '--paginate', `${pull}/commits?per_page=100`],
       ['api', '--paginate', `${pull}/reviews?per_page=100`],
+      ['api', '--paginate', `repos/${REPO}/issues/7/timeline?per_page=100`],
       ['api', pull],
     ])
     for (const args of jqCalls) {
       expect(args.at(-2)).toBe('--jq')
-      expect(args.at(-1)).not.toMatch(/title|body|message|patch/)
+      const kept = args
+        .at(-1)!
+        .replace(/marker: \(\[\(\.body \/\/ ""\) \| match\("[^"]*"\) \| \.string\]/, '')
+      expect(kept).not.toMatch(/title|body|message|patch/)
     }
   })
 

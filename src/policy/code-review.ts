@@ -34,6 +34,14 @@ const FINDING_SEVERITY = new Map<string, SeverityLevel>([
   ['low', 'low'],
 ])
 
+/**
+ * The head a final-review marker names, null when the marker is malformed, or undefined when the
+ * review has none.
+ */
+export function reviewedHead(marker: unknown): string | null | undefined {
+  return typeof marker === 'string' ? (MARKER_RE.exec(marker)?.[1] ?? null) : undefined
+}
+
 function parseSeverity(body: string, head: string, effort: string): SeverityLevel | undefined {
   const summary = SUMMARY_RE.exec(body)
   if (!summary || summary[1] !== head.slice(0, 12) || summary[2] !== effort) return undefined
