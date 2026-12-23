@@ -1,5 +1,6 @@
 import type { RunProcess } from '../state/process.js'
 import type { Surfaces } from './diff-surfaces.js'
+import { FRAMEWORK_EXPORTS } from './framework-exports.js'
 import { ghJson, ghJsonLines, PrToolError, runGh } from './gh-client.js'
 import { issueKey, type Dispositions } from './issue-audit.js'
 
@@ -30,7 +31,7 @@ export interface SupersessionHit {
   term: string
 }
 
-/** Orders surfaces (file, export, route, script), then drops short and stoplisted terms. */
+/** Orders surfaces (file, export, route, script), then drops short, stoplisted and framework-export terms. */
 export function buildSearchTerms(
   surfaces: Surfaces,
   options: { stoplist?: readonly string[]; limit?: number } = {},
@@ -40,7 +41,7 @@ export function buildSearchTerms(
   const terms: string[] = []
   for (const term of [
     ...surfaces.files,
-    ...surfaces.exports,
+    ...surfaces.exports.filter((name) => !FRAMEWORK_EXPORTS.has(name)),
     ...surfaces.routes,
     ...surfaces.scripts,
   ]) {
