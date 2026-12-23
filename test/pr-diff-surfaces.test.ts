@@ -189,4 +189,11 @@ describe('buildSearchTerms', () => {
       buildSearchTerms({ ...surfaces, files: [], exports: [], routes: [], scripts: [] }),
     ).toEqual([])
   })
+
+  it('drops framework export names, but keeps a script of that name', () => {
+    const exports = ['metadata', 'dynamic', 'POST', 'Metadata']
+    const none = { ...surfaces, files: [], routes: [], scripts: [] }
+    expect(buildSearchTerms({ ...none, exports })).toEqual(['Metadata'])
+    expect(buildSearchTerms({ ...none, exports, scripts: ['register'] })).toContain('register')
+  })
 })
