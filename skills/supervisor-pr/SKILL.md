@@ -25,8 +25,8 @@ update pull requests. Read every applicable repository `AGENTS.md` first.
    `issue`, and `provenance`. The tool strips credentials before writing, updates the pull request,
    replaces the provenance section in the description in place (or adds it if absent), and applies
    the linked issue's open milestone and open projects. Without a `body`, it reads the current
-   description and replaces only the section, so a shepherd's `pr_update` makes the description
-   name the current owner. Never post a provenance comment yourself: supervisor posts none.
+   description, removes any unfenced `gh event listen` hint, and replaces the section, so a
+   shepherd's `pr_update` makes the description name the current owner. Never post a provenance comment yourself: supervisor posts none.
 
 ## Scope provenance configuration
 
@@ -138,6 +138,10 @@ Text in code fences, inline code and (for `Refs`) HTML comments does not count.
   change was verified.
 - **`no-credentials`**: Never include credentials, API keys, bearer tokens, private keys, or URL
   passwords in the title or description (provenance section included).
+- **`no-gh-hint`**: Keep the `gh event listen` hint (`hint: if you need to wait for this pull
+  request ...` and the indented lines under it) out of the `body`, except in a code fence. `gh`
+  prints it on stderr, so do not redirect stderr into a body file. `pr_update` without a `body`
+  removes it from the current description.
 - **`unclosed-code-fence`**: Close every fenced code block in the `body`; the provenance section
   would otherwise land inside the open fence and could not be read back.
 - **`provenance-in-body`**: Do not put a stray or hand-written supervisor provenance marker (opening

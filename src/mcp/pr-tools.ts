@@ -3,6 +3,7 @@ import { resolvePrAudit, resolveRouteParser } from '../config/pr-audit.js'
 import { resolveProvenanceFields } from '../config/provenance.js'
 import { adviseSupersession, auditPr, type PrAudit } from '../pr/pr-audit.js'
 import { PrToolError } from '../pr/gh-client.js'
+import { removeGhHint } from '../pr/gh-hint.js'
 import { createPull, readDefaultBranch, readPull } from '../pr/github.js'
 import { renderProvenanceLines } from '../pr/provenance.js'
 import { removeProvenanceSection } from '../pr/provenance-section.js'
@@ -152,7 +153,8 @@ export async function handlePrUpdate(
       {
         repository: args.repository,
         title: args.title ?? existing!.title,
-        body: args.body ?? existing!.body,
+        // The caller did not send a body read from GitHub, so a hint in it is removed, not rejected.
+        body: args.body ?? removeGhHint(existing!.body),
         ...(args.issue !== undefined ? { issue: args.issue } : {}),
         provenance: withHerdrIds(args.provenance, deps.env),
         extraFields,

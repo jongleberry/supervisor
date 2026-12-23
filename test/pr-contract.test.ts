@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { VALIDATOR_RULE_IDS, type ValidatorRuleId } from '../src/pr/validate.js'
 import {
   callMcpTool,
+  GH_HINT,
   VALID_BLOCK,
   VALID_BODY,
   VALID_SECTION,
@@ -92,6 +93,7 @@ describe('PR description skill and pr_validate contract', () => {
         rule: 'no-credentials',
         body: `${VALID_BODY}\n\nDebug token: ghp_1234567890abcdefghijklmnop123456`,
       },
+      { rule: 'no-gh-hint', body: `${VALID_BODY}\n\n${GH_HINT}` },
       { rule: 'unclosed-code-fence', body: `${VALID_BODY}\n\n\`\`\`js\ncode` },
       { rule: 'provenance-in-body', body: `${VALID_BODY}\n\n<!-- supervisor:provenance v1 -->` },
       {
