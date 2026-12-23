@@ -25,8 +25,8 @@ update pull requests. Read every applicable repository `AGENTS.md` first.
    `issue`, and `provenance`. The tool strips credentials before writing, updates the pull request,
    replaces the provenance section in the description in place (or adds it if absent), and applies
    the linked issue's open milestone and open projects. Without a `body`, it reads the current
-   description and replaces only the section, so a shepherd's `pr_update` makes the description
-   name the current owner. Never post a provenance comment yourself: supervisor posts none.
+   description, removes any unfenced `gh event listen` hint, and replaces the section, so a
+   shepherd's `pr_update` makes the description name the current owner. Never post a provenance comment yourself: supervisor posts none.
 
 ## Scope provenance configuration
 
