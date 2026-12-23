@@ -49,6 +49,17 @@ export const VALID_RENDERED = `${VALID_SECTION}\n<!-- /supervisor:provenance -->
 
 export const VALID_BLOCK = `<details>\n<summary>Provenance</summary>\n\n${VALID_RENDERED}\n\n</details>\n`
 
+/** What `gh` 2.107 prints on stderr after creating or viewing a pull request. */
+export const GH_HINT = [
+  'hint: if you need to wait for this pull request to be reviewed, merged, or closed before continuing, use this instead of polling:',
+  '    gh event listen --resource https://github.com/example-org/example-repo/pull/15 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.state.changed.v1',
+  '  - It prints the first event as a JSON line on stdout and exits; run it again to wait for the next one.',
+  '  - Add `--timeout` to stop waiting after a while, for example `--timeout 30m`; it then exits with status 8.',
+  '  - Events carry no details; read the pull request to see what changed.',
+  '  - It misses changes made before it starts, so read the pull request once it is running.',
+  '  - See `gh event listen --help` for other event types.',
+].join('\n')
+
 export async function writePrConfig(
   dir: string,
   name: string,

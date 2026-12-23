@@ -1,5 +1,6 @@
 import { CORE_PROVENANCE_FIELDS } from '../config/provenance.js'
 import { hasUnclosedFence, stripCodeFences } from './body-text.js'
+import { hasGhHint } from './gh-hint.js'
 import { createCommentStripper } from './html-comments.js'
 import {
   PROVENANCE_END_MARKER,
@@ -16,6 +17,7 @@ export const VALIDATOR_RULE_IDS = [
   'section-change',
   'section-verification',
   'no-credentials',
+  'no-gh-hint',
   'provenance-in-body',
   'unclosed-code-fence',
   'provenance-marker',
@@ -145,6 +147,14 @@ export function validatePr(input: {
     errors.push({
       rule: 'no-credentials',
       message: 'Title, description, and provenance section must not contain credentials or tokens.',
+    })
+  }
+
+  if (hasGhHint(input.body)) {
+    errors.push({
+      rule: 'no-gh-hint',
+      message:
+        'Description must not carry the `gh event listen` hint that `gh` prints on stderr. Remove the block (the `hint:` line and the indented lines under it), and keep stderr out of the body file.',
     })
   }
 

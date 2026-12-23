@@ -113,7 +113,7 @@ export const PR_CREATE_TOOL: Tool = {
 export const PR_UPDATE_TOOL: Tool = {
   name: 'pr_update',
   description:
-    'Validate and update a pull request description on GitHub, strip any credentials before writing, replace the single provenance section in the description (adding it when missing, and reading the current description when no body is given) using the scope provenance fields from supervisor config, and inherit the linked issue milestone and projects.',
+    'Validate and update a pull request description on GitHub, strip any credentials before writing, replace the single provenance section in the description (adding it when missing, and reading the current description, minus any `gh event listen` hint, when no body is given) using the scope provenance fields from supervisor config, and inherit the linked issue milestone and projects.',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
