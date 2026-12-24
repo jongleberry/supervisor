@@ -42,8 +42,11 @@ sorted.
   milestone for one issue, never create a project, and never reopen a closed milestone (except to undo a close that raced with new work, below).
 - **Close a milestone** only when nothing is left in it: 0 open issues and 0 open PRs, at least
   one closed item, no due date in the future, and neither created nor updated in the last 24 hours.
+  Read its description first, and leave it open when the title or description describes a standing
+  category (which issues belong in it) rather than work that ends: an empty category is normal, and
+  a wrong close cannot be undone here. When unsure, leave it open and list it as `needs decision`.
   Read each repository's open milestones with
-  `gh api 'repos/<owner>/<repo>/milestones?state=open&per_page=100' --paginate --jq '.[] | {repo: "<owner>/<repo>", number, title, open_issues, closed_issues, due_on, created_at, updated_at}'`
+  `gh api 'repos/<owner>/<repo>/milestones?state=open&per_page=100' --paginate --jq '.[] | {repo: "<owner>/<repo>", number, title, description, open_issues, closed_issues, due_on, created_at, updated_at}'`
   (`open_issues` counts open PRs too). Close one with
   `gh api --method PATCH repos/<owner>/<repo>/milestones/<number> -f state=closed`. Close at most one
   per repository per sweep; report the rest as `would close` and leave them for the next sweep.

@@ -366,7 +366,8 @@ loop's [failures](../supervisor-loop/references/failures.md)), or listed once as
 A milestone groups several issues that share a theme: it creates one only for such a theme, never
 for a one-off issue, and never creates a project.
 It closes a milestone only when it has no open issue or PR, at least one closed item, no future
-due date, and no creation or update in the last 24 hours (see [issue-triage](references/issue-triage.md)):
+due date, no creation or update in the last 24 hours, and a title and description that do not make
+it a standing category (see [issue-triage](references/issue-triage.md)):
 at most one per repository per sweep, never in a `report` scope or on `--dry-run`, where it lists it
 as `would close`.
 
