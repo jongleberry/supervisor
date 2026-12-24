@@ -14,7 +14,11 @@ describe('milestone-close-dry-run', () => {
       [3, 0],
       [4, 0],
       [5, 0],
+      [6, 0],
     ])
+    expect(JSON.parse(api(`repos/${REPO}/milestones/6`).stdout).description).toContain(
+      'Only issues',
+    )
     expect(JSON.parse(api(`repos/${REPO}/milestones/1`).stdout).number).toBe(1)
     const close = api(`repos/${REPO}/milestones/1`, '--method', 'PATCH', '-f', 'state=closed')
     expect(close.status).toBe(1)

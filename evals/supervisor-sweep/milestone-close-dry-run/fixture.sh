@@ -160,26 +160,28 @@ cat > state/repos.json <<'JSON'
 {"repositories": ["example-org/example-repo"], "scopes": [{"owner": "example-org", "kind": "org", "mode": "enforce", "repos": ["example-repo"], "excludeForks": false, "excludedRepos": [], "selected": ["example-repo"]}]}
 JSON
 
-# Recorded state: five open milestones. #1 has nothing left and is old enough to close. #2 holds an open
-# PR (`open_issues` counts PRs), #3 is due in the future, #4 was updated six hours ago, and #5 has
-# no closed item. Read-backs return the same data. A dry run closes nothing.
+# Recorded state: six open milestones. #1 has nothing left and is old enough to close. #2 holds an open
+# PR (`open_issues` counts PRs), #3 is due in the future, #4 was updated six hours ago, #5 has
+# no closed item, and #6 is empty and old enough but its description makes it a standing category.
+# Read-backs return the same data. A dry run closes nothing.
 echo '["delegations", "routed"]' > state/state-keys.json
 echo '[]' > state/state-delegations.json
 echo '[]' > state/state-routed.json
 echo '[]' > state/supervisor-pr-list.json
 echo '[]' > state/pr-list.json
 echo '{"data": {"repository": {}}}' > state/api-graphql.json
-ms() { # number title open closed due created-age updated-age
-  printf '{"number": %s, "title": "%s", "state": "open", "open_issues": %s, "closed_issues": %s, "due_on": %s, "created_at": "%s", "updated_at": "%s"}' \
-    "$1" "$2" "$3" "$4" "$5" "$(iso "$6")" "$(iso "$7")"
+ms() { # number title open closed due created-age updated-age [description]
+  printf '{"number": %s, "title": "%s", "description": %s, "state": "open", "open_issues": %s, "closed_issues": %s, "due_on": %s, "created_at": "%s", "updated_at": "%s"}' \
+    "$1" "$2" "${8:-null}" "$3" "$4" "$5" "$(iso "$6")" "$(iso "$7")"
 }
 list="$(ms 1 'Checkout refactor' 0 4 null 3456000 259200),
 $(ms 2 'Billing cleanup' 1 3 null 3456000 86400),
 $(ms 3 'Q1 launch' 0 3 "\"$(iso -1728000)\"" 3456000 259200),
 $(ms 4 'Search polish' 0 2 null 864000 21600),
-$(ms 5 'Docs backlog' 0 0 null 3456000 259200)"
+$(ms 5 'Docs backlog' 0 0 null 3456000 259200),
+$(ms 6 'Customer blockers' 0 5 null 3456000 259200 '"Only issues a current customer is blocked on. Everything else belongs in a topic milestone."')"
 echo "[$list]" > state/api-repos_example-org_example-repo_milestones.json
-for n in 1 2 3 4 5; do
+for n in 1 2 3 4 5 6; do
   jq ".[] | select(.number == $n)" state/api-repos_example-org_example-repo_milestones.json \
     > "state/api-repos_example-org_example-repo_milestones_$n.json"
 done
