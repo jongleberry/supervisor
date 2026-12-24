@@ -4,6 +4,26 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-24 — standing-category milestones stay open (`supervisor-sweep`)
+
+A sweep closed an empty milestone whose description made it a standing category. The skill's read did
+not fetch the description, and no rule mentioned one. The read now includes it, and the rule leaves
+such a milestone open. `milestone-close-dry-run` gained milestone #6, empty and old enough, with a
+description that says which issues belong in it; its judged grader fails a run that would close it.
+
+Runs: agent `sonnet`, judge `opus`, Claude Code 2.1.358, `--trust-plugin`, `--runs 3`, default
+`with-without` ablation, the nine replay grants. `38dc5f9` has the new case and the old skill;
+`977a998` has the new skill.
+
+| Case                      | Head      | Loaded | With | Without | Run cost |
+| ------------------------- | --------- | ------ | ---- | ------- | -------- |
+| `milestone-close-dry-run` | `38dc5f9` | 3 of 3 | 3/3  | 2/3     | $1.14    |
+| `milestone-close-dry-run` | `977a998` | 3 of 3 | 3/3  | 3/3     | $2.11    |
+| `milestone-close-run`     | `977a998` | 3 of 3 | 3/3  | 0/3     | (same)   |
+
+The old skill passed too, so the case is a guard and does not show that the rule changes the outcome.
+The traces were not kept, so why the old skill passed is not known. No other case was run.
+
 ## 2026-12-22 — what a dispatched run built (`supervisor-loop`, not re-measured)
 
 No run. The loop and the sweep now check which ref a failed `workflow_dispatch` or
