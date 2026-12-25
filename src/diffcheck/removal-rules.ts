@@ -13,7 +13,17 @@ const OPENER = new RegExp(
 
 /** An opener up to the end of its title, so a changed timeout or callback is not a removed test. */
 const TITLED = /^[^'"`]*(['"`])(?:\\.|(?!\1).)*\1/
-const keyOf = (text: string) => TITLED.exec(text)?.[0].trim() ?? text.trim()
+
+/** An opener's text, joined with the next line when a formatter wrapped the title onto it. */
+function openerText({ text, side, at }: DiffLine): string {
+  const next = side[at + 1]?.trim() ?? ''
+  return /\(\s*$/.test(text) && /^['"`]/.test(next) ? text.trimEnd() + next : text
+}
+
+function keyOf(line: DiffLine): string {
+  const text = openerText(line)
+  return (TITLED.exec(text)?.[0] ?? text).trim()
+}
 
 const ATTRIBUTE = /^\s*(?:#\[|@|\[)/
 
@@ -33,11 +43,11 @@ function bodyKey(file: DiffFile, line: DiffLine): string | undefined {
 }
 
 /**
- * What identifies a test across files: its title text whatever the quotes, or the whole line for a
+ * What identifies a test wherever it moves: its title text whatever the quotes, or the whole line for a
  * named function.
  */
 function crossKey(file: DiffFile, line: DiffLine): string | undefined {
-  const { text } = line
+  const text = openerText(line)
   if (ATTRIBUTE.test(text)) return bodyKey(file, line)
   const each = /\.each\s*(\(|`)/.exec(text)
   if (!each) {
@@ -84,7 +94,11 @@ function unpairedIn(file: DiffFile): { removed: DiffLine[]; added: DiffLine[] } 
   }
   const left = openers
     .filter((line) => line.kind === 'remove')
-    .filter((line) => unpaired((added) => keyOf(added.text) === keyOf(line.text)))
+    .filter((line) => unpaired((added) => keyOf(added) === keyOf(line)))
+    .filter((line) => {
+      const key = crossKey(file, line)
+      return key === undefined || unpaired((added) => crossKey(file, added) === key)
+    })
     .filter((line) => unpaired((added) => added.block === line.block))
   return { removed: left, added: pool }
 }
