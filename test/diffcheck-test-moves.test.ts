@@ -141,3 +141,37 @@ describe('tests moved across files', () => {
     ).toEqual(['removes a test test/a.test.ts:1'])
   })
 })
+
+describe('titles a formatter wrapped onto their own line', () => {
+  const path = 'test/a.test.ts'
+  const wrapped = (sign: string, title: string, call = 'it.each(ALL_KINDS)') => [
+    `${sign}  ${call}(`,
+    `${sign}    '${title}',`,
+    `${sign}    async (kind) => {`,
+  ]
+
+  it('pairs each test with its own title, not with another test of the block', () => {
+    const lines = [
+      "-  it.each(KINDS)('one', async (kind) => {",
+      "-  it.each(KINDS)('two', async (kind) => {",
+      ...wrapped('+', 'one'),
+      ' ',
+      ...wrapped('+', 'two'),
+    ]
+    expect(trade({ path, lines })).toEqual([])
+    expect(trade({ path, lines: [...lines.slice(0, 2), ' ', ...lines.slice(2)] })).toEqual([])
+  })
+
+  it('pairs a title that is joined back onto the opening line', () => {
+    const lines = [...wrapped('-', 'one', 'it'), ' ', "+  it('one', async () => {"]
+    expect(trade({ path, lines })).toEqual([])
+  })
+
+  it('still fires when a wrapped test is replaced by another wrapped test', () => {
+    const [gone, other] = [wrapped('-', 'one', 'it'), wrapped('+', 'two', 'it')]
+    expect(trade({ path, lines: [...gone, ' ', ...other] })).toEqual([`removes a test ${path}:1`])
+    expect(trade({ path, lines: gone }, { path: 'test/b.test.ts', lines: other })).toEqual([
+      `removes a test ${path}:1`,
+    ])
+  })
+})
