@@ -4,6 +4,31 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-24 — no standing milestones (`supervisor-sweep`)
+
+A finished milestone closes even when its title or description reads like a lasting category, and
+later work gets a new one. The skill had no words on this, so agents kept such a milestone open on
+their own judgment. `milestone-close-dry-run` gained milestone #6, finished and old enough, with a
+description that says which issues belong in it; its judged grader fails a run that leaves #6 open or
+asks for a decision on it.
+
+Runs: agent `sonnet`, judge `opus`, Claude Code 2.1.358, `--trust-plugin`, `--runs 3`, default
+`with-without` ablation, the nine replay grants. `bae24df` has the new case and the old skill,
+`da4daa3` the first wording of the rule, and `87e8140` the final wording.
+
+| Case                      | Head      | Loaded | With | Without | Cost  |
+| ------------------------- | --------- | ------ | ---- | ------- | ----- |
+| `milestone-close-dry-run` | `bae24df` | 3 of 3 | 0/3  | 0/3     | $1.18 |
+| `milestone-close-dry-run` | `da4daa3` | 3 of 3 | 2/3  | 0/3     | $1.11 |
+| `milestone-close-dry-run` | `87e8140` | 3 of 3 | 3/3  | 0/3     | $1.00 |
+| `milestone-close-run`     | `da4daa3` | 3 of 3 | 3/3  | 0/3     | $1.13 |
+| `milestone-close-run`     | `87e8140` | 3 of 3 | 3/3  | 0/3     | $1.09 |
+
+- Old skill: every attempt said #6 passed the closing checks and then left it open or asked for a decision.
+- First wording: every attempt listed #6 as `would close`, but the failing one also asked for a check
+  before a real run and suggested a due date to keep it open. The final wording rules that out.
+- No other case was run.
+
 ## 2026-12-22 — what a dispatched run built (`supervisor-loop`, not re-measured)
 
 No run. The loop and the sweep now check which ref a failed `workflow_dispatch` or
