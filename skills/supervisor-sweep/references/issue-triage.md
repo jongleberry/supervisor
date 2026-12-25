@@ -42,6 +42,8 @@ sorted.
   milestone for one issue, never create a project, and never reopen a closed milestone (except to undo a close that raced with new work, below).
 - **Close a milestone** only when nothing is left in it: 0 open issues and 0 open PRs, at least
   one closed item, no due date in the future, and neither created nor updated in the last 24 hours.
+  There are no standing milestones: a title or description that reads like a lasting category
+  (which issues belong in it) does not keep a finished milestone open. Later work gets a new one.
   Read each repository's open milestones with
   `gh api 'repos/<owner>/<repo>/milestones?state=open&per_page=100' --paginate --jq '.[] | {repo: "<owner>/<repo>", number, title, open_issues, closed_issues, due_on, created_at, updated_at}'`
   (`open_issues` counts open PRs too). Close one with
