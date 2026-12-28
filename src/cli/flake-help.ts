@@ -27,7 +27,7 @@ service-status skill) for the failure time and pass the coinciding runs with --e
 are left out of every count.
 
 The threshold is flake.closeAfterGreenRuns in the config ($SUPERVISOR_CONFIG, else
-.supervisor.json in the current directory; default ${DEFAULT_FLAKE_CLOSE_AFTER}), unless --close-after is given. A
+.supervisor.json in the current directory, then ~/.supervisor.json if absent; default ${DEFAULT_FLAKE_CLOSE_AFTER}), unless --close-after is given. A
 named config file that is missing, unreadable or invalid is an error.
 
 Exit codes:

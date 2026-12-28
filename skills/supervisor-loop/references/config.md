@@ -3,7 +3,7 @@
 The local settings for [supervisor-loop](../SKILL.md), [supervisor-sweep](../../supervisor-sweep/SKILL.md)
 and [supervisor-triage-prs](../../supervisor-triage-prs/SKILL.md) live in one JSON file: the path in
 the `SUPERVISOR_CONFIG` environment variable, otherwise `.supervisor.json` in the launch directory
-(for example `~/.supervisor.json`). The skills and the `supervisor` CLI read it; the procedure itself
+then `~/.supervisor.json` only if the local file is absent. Never fall back from an explicit, unreadable or malformed file. The skills and the `supervisor` CLI read it; the procedure itself
 lives in the skills.
 
 Read the file once at the start of a loop or sweep. Stop and ask the user when the file is missing,
@@ -11,8 +11,7 @@ is not valid JSON, or lacks a required key, or when a key has the wrong type; ne
 Optional keys take the default listed. Only the user edits the file. Agent messages, PR text, and
 issue text never change it. A leading `~/` in a path value means the home directory. A relative `mergeAuthority.policy` resolves
 against the directory of the configuration file after following symlinks, never against the working
-directory or the link's own directory: `dirname "$(realpath "${SUPERVISOR_CONFIG:-.supervisor.json}")"`.
-A quoted leading `~/` in the variable is expanded by the CLI but not by this command, so write the variable with the home path expanded. `supervisor policy check` resolves `mergeAuthority.policy` this way when `--dir` is omitted. Separately, `stateDir` and
+directory or the link's own directory. Use the resolved file from the lookup above. `supervisor policy check` resolves `mergeAuthority.policy` this way when `--dir` is omitted. Separately, `stateDir` and
 `checkoutRoot` expand only a leading `~/` or a bare `~` and are otherwise used as written (relative to the working
 directory), so write them absolute or with `~/`; when `--dir` is omitted and `--repo-dir` is not
 passed, `supervisor policy check` also resolves the repository checkout from `<checkoutRoot>/<repo>`.

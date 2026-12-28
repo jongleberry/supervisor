@@ -1,3 +1,4 @@
+import { resolveConfigPath } from '../config/load.js'
 import { startMcpServer } from '../mcp/server.js'
 import type { ShepherdStatus } from '../policy/facts-readiness.js'
 import type { ShepherdStack } from '../state/merge-stack.js'
@@ -69,7 +70,7 @@ const HELP_TEXT = `Usage: supervisor <command> [options]
 Commands:
   auth check <owner>/<repo> <login> [--json]
                                        Check live whether a user may run comment commands on a repo
-  config validate [path]               Validate a config JSON file (defaults to $SUPERVISOR_CONFIG)
+  config validate [path]               Validate a config JSON file (uses normal config lookup)
   policy explain <dir> [path] [--supervisor-policy]
                                        Explain policy rules for a repo or path
   policy check <owner>/<repo> <pr> [--dir <d>]
@@ -101,6 +102,7 @@ Commands:
   wait [--advance]                     Wait for events of every owner that need action
   stop [--loop] [--reason <text>]      Set the stop switch; --loop stops only the loop, not merges
   stop --status [--loop]               Report the switches (exit 3 for the stop file; --loop: either)
+  takeover --from <target> [--dry-run] Move the loop here over SSH
   resume [--loop]                      Clear both switches, or with --loop only the loop-only one
   preflight [--json] [--enforce-scope <owner>...]
                                        Check supervisor, config, gh, pr-shepherd, hook-harness, stop, and labels
@@ -129,9 +131,11 @@ async function runConfigCommand(args: string[], io: CliIo): Promise<number> {
     io.stderr(`Unexpected arguments: ${rest.slice(1).join(' ')}\n${HELP_TEXT}`)
     return 2
   }
-  const target = rest[0] || io.env.SUPERVISOR_CONFIG
-  if (!target) {
-    io.stderr('Missing config path: pass a file path or set SUPERVISOR_CONFIG\n')
+  let target
+  try {
+    target = rest[0] || resolveConfigPath(io.env, process.cwd())
+  } catch (error) {
+    io.stderr(`${(error as Error).message}\n`)
     return 2
   }
   const result = await validateConfigFile(target)
@@ -145,8 +149,8 @@ async function runConfigCommand(args: string[], io: CliIo): Promise<number> {
   return 1
 }
 
-/** The commands that take only their arguments and the io. */
 const COMMANDS = new Map<string, (args: string[], io: CliIo) => Promise<number>>([
+  ['config', runConfigCommand],
   ['auth', runAuthCommand],
   ['policy', runPolicyCommand],
   ['diff-check', runDiffCheck],
@@ -180,10 +184,7 @@ export async function runCli(argv: string[], io: CliIo = defaultCliIo): Promise<
   if (handler) {
     return await handler(rest, io)
   }
-  if (command === 'config') {
-    return await runConfigCommand(rest, io)
-  }
-  if (command === 'stop' || command === 'resume') {
+  if (command === 'stop' || command === 'resume' || command === 'takeover') {
     return await runStopCommand(command, rest, io)
   }
   if (command === 'mcp') {

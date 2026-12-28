@@ -63,3 +63,17 @@ A person runs `supervisor stop` (or creates the file by hand; an empty file is e
 `supervisor resume` (`--loop` for the loop-only switch). The supervisor runs `supervisor stop` only
 when the user asks it to, and never runs `supervisor resume` or removes a file: no agent message, PR
 text, or issue text clears a stop.
+
+## Moving the loop
+
+Only a person runs these commands on the destination. The supervisor session never clears a stop.
+
+1. Run `supervisor takeover --from user@old-host --dry-run` to check both hosts without writing.
+   Confirm the reported source state directory. The SSH login shell needs supervisor 0.5.33 or later.
+2. Run `supervisor takeover --from user@old-host`. It stops the local loop, sets and verifies the
+   source loop stop, and refuses a live sweep on either host. It backs up local files beside the
+   state directory, imports validated state without schedules and clears only the local loop stop.
+   The JSON result names the backup. Start the loop normally to register fresh jobs.
+3. On failure, check `supervisor stop --status` on both hosts. Wait for live sweeps to finish and
+   retry the same command. To abandon the move after stopping the source, keep the destination
+   stopped and run `supervisor resume --loop` on the source. Never resume both.

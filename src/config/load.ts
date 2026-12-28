@@ -1,3 +1,5 @@
+import { lstatSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { validateConfigData } from '../cli/config-validate.js'
@@ -12,9 +14,17 @@ export interface LoadedConfig {
   config: LoopConfig
 }
 
-/** `$SUPERVISOR_CONFIG`, else `.supervisor.json` in the current directory. */
+/** A dangling local symlink counts as a configuration error, too. */
 export function resolveConfigPath(env: Record<string, string | undefined>, cwd: string): string {
-  return env.SUPERVISOR_CONFIG ? expandHome(env.SUPERVISOR_CONFIG) : join(cwd, '.supervisor.json')
+  if (env.SUPERVISOR_CONFIG) return expandHome(env.SUPERVISOR_CONFIG)
+  const local = join(cwd, '.supervisor.json')
+  if (lstatSync(local, { throwIfNoEntry: false })) return local
+  const home = join(homedir(), '.supervisor.json')
+  if (lstatSync(home, { throwIfNoEntry: false })) return home
+  throw new ConfigError(
+    `supervisor config ${local}: missing; also tried ${home}. Set SUPERVISOR_CONFIG`,
+    { cause: { code: 'ENOENT' } },
+  )
 }
 
 export async function loadConfig(

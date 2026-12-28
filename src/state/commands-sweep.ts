@@ -6,7 +6,7 @@ import { parsePhases } from './phase-list.js'
 import { loadState, objectField, saveState, StateError } from './store.js'
 
 /** A sweep that has not finished after this long is taken to have crashed. */
-const DEFAULT_TTL_MINUTES = 120
+export const DEFAULT_TTL_MINUTES = 120
 
 /**
  * Claim the one sweep that may run at a time. `supervisor state` holds the state lock for one

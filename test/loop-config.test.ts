@@ -21,15 +21,17 @@ const invalidConfigPath = fileURLToPath(new URL('./fixtures/invalid-config.json'
 
 describe('loop config path resolution', () => {
   it('uses $SUPERVISOR_CONFIG, else .supervisor.json in the current directory', () => {
-    expect(resolveConfigPath({ SUPERVISOR_CONFIG: '/etc/supervisor.json' }, '/work')).toBe(
+    expect(resolveConfigPath({ SUPERVISOR_CONFIG: '/etc/supervisor.json' }, fixtureDir)).toBe(
       '/etc/supervisor.json',
     )
-    expect(resolveConfigPath({ SUPERVISOR_CONFIG: '' }, '/work')).toBe('/work/.supervisor.json')
-    expect(resolveConfigPath({}, '/work')).toBe('/work/.supervisor.json')
+    expect(resolveConfigPath({ SUPERVISOR_CONFIG: '' }, fixtureDir)).toBe(
+      join(fixtureDir, '.supervisor.json'),
+    )
+    expect(resolveConfigPath({}, fixtureDir)).toBe(join(fixtureDir, '.supervisor.json'))
   })
 
   it('expands a leading ~/ and a bare ~ to the home directory, and nothing else', () => {
-    expect(resolveConfigPath({ SUPERVISOR_CONFIG: '~/cfg.json' }, '/work')).toBe(
+    expect(resolveConfigPath({ SUPERVISOR_CONFIG: '~/cfg.json' }, fixtureDir)).toBe(
       join(homedir(), 'cfg.json'),
     )
     expect(expandHome('~')).toBe(homedir())
