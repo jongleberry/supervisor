@@ -29,7 +29,7 @@ name, ok, and detail:
   supervisor    "supervisor --version" succeeds and is ${MIN_CLI_VERSION} or newer; the detail is
                 the version
   config        The config file loads and validates ($SUPERVISOR_CONFIG, else .supervisor.json
-                in the current directory)
+                in the current directory, then ~/.supervisor.json if absent)
   gh            "gh auth status" succeeds; the detail lists the token scopes when gh prints them
   supervisor-release
                 Warning only, never a failure: the detail says "warning: ..." naming both versions

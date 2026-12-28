@@ -17,7 +17,7 @@ Requires `@jongleberry/supervisor` 0.5.28 or newer (`pnpm add -g @jongleberry/su
 ## Configuration
 
 Local settings live in one JSON file: the path in `SUPERVISOR_CONFIG`, otherwise `.supervisor.json`
-in the launch directory. [references/config.md](references/config.md) documents every key. Read it
+in the launch directory, then `~/.supervisor.json` if absent. [references/config.md](references/config.md) documents every key. Read it
 first; stop and ask when the file or a required key is missing or malformed, and never guess.
 `supervisor-sweep` uses the same file. The file holds local values. Skills define procedures.
 
@@ -117,6 +117,10 @@ owned lanes are left out unless the user asks.
 ## Step 1 - Preflight
 
 1. Confirm the session is interactive and read the [configuration](#configuration).
+   Run `supervisor stop --status --loop`. If the loop-only stop is set and the user asks to start,
+   report the recorded `loopReason` and ask which host should run the loop. For a move, give the
+   person `supervisor takeover --from user@old-host` with the confirmed SSH target substituted,
+   to run on the destination. Stay stopped. Only a person runs takeover or resume.
 2. Enumerate repositories with `supervisor repos --json`, never a hand-built `gh api` call: it uses
    the code preflight and `supervisor wait` use, so every worker gets the same list, private
    repositories of the signed-in user included (a `users/<owner>/repos` call misses them). Each scope

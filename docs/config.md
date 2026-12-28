@@ -5,8 +5,8 @@ Everything that can differ between owners, repositories or machines is data in o
 [Back to the graph](graph.md)
 
 - **Shape:** [schemas/config.json](../schemas/config.json) defines every key. The state file `supervisor state` writes has its own schema, [schemas/state.json](../schemas/state.json). [examples/config.example.json](../examples/config.example.json) is a complete file.
-- **Location:** the `SUPERVISOR_CONFIG` environment variable names the file. Without it, `supervisor state` and `supervisor wait` read `.supervisor.json` in the current directory.
-- **Check:** `supervisor config validate [path]` validates a file against the schema, and defaults to `$SUPERVISOR_CONFIG`.
+- **Location:** the `SUPERVISOR_CONFIG` environment variable names the file. Otherwise the CLI and MCP server try `.supervisor.json` in the current directory, then `~/.supervisor.json` only if the local file is absent. An explicit missing file or an unreadable or malformed file stops lookup.
+- **Check:** `supervisor config validate [path]` validates a file against the schema, and uses the same lookup when the path is omitted.
 
 ## Paths
 
@@ -35,7 +35,7 @@ A scope is one GitHub owner and the repositories the supervisor covers there.
 
 `mergeAuthority` says who may merge at all, and which evaluation to trust. It does not say what a PR needs.
 
-- **`policy`** is the path to the supervisor policy directory. A relative path resolves against the directory of the configuration file after following symlinks (its real path), never against the working directory or the link's own directory: `dirname "$(realpath "${SUPERVISOR_CONFIG:-.supervisor.json}")"`. A quoted leading `~/` in the variable is expanded by the CLI but not by this command, so write the variable with the home path expanded. Both `supervisor policy check` (when `--dir` is omitted) and the MCP tool `policy_check` resolve `mergeAuthority.policy` this way from the configuration, and resolve the repository checkout from the matching scope's `checkoutRoot` (following the [Paths](#paths) rule above) unless `--repo-dir` is given; passing `--dir` explicitly skips resolving the policy directory and checkout from the config (no implicit layering) in both PR mode and `--input` mode—though `mergeAuthority.requiredAlwaysHuman` still applies when `--supervisor-policy` or `--repo-dir` is given—and explicit CLI flags always win. Merge rules are not in the config file. They live in that policy and in repository policies, in the `approvals.yml` format: see [merge-policy.md](merge-policy.md).
+- **`policy`** is the path to the supervisor policy directory. A relative path resolves against the directory of the configuration file after following symlinks (its real path), never against the working directory or the link's own directory. Use the resolved file from the lookup above. Both `supervisor policy check` (when `--dir` is omitted) and the MCP tool `policy_check` resolve `mergeAuthority.policy` this way from the configuration, and resolve the repository checkout from the matching scope's `checkoutRoot` (following the [Paths](#paths) rule above) unless `--repo-dir` is given; passing `--dir` explicitly skips resolving the policy directory and checkout from the config (no implicit layering) in both PR mode and `--input` mode—though `mergeAuthority.requiredAlwaysHuman` still applies when `--supervisor-policy` or `--repo-dir` is given—and explicit CLI flags always win. Merge rules are not in the config file. They live in that policy and in repository policies, in the `approvals.yml` format: see [merge-policy.md](merge-policy.md).
 - **`policyEngine`** picks the evaluation: the supervisor's own, the Claude Approvals check, or both compared. See [merge-policy.md](merge-policy.md#staying-compatible-with-claude-approvals).
 - **`requiredAlwaysHuman`** (optional) lists the paths the supervisor policy must send to a person, each as a `name` and one or more `samples`. Empty or absent means nothing is required. See [merge-policy.md](merge-policy.md#the-always-human-rules-a-supervisor-policy-must-have).
 - **`dismissStaleBotReviews`** (optional) lists GitHub Apps by exact account, for example `["bot:coderabbitai"]`. Omit it or use `[]` to disable dismissal. [Ready and merge](../skills/supervisor-loop/references/ready-and-merge.md) may dismiss an older change request only after verifying every finding is resolved or substantively answered at the current head. People and the trusted final reviewer are always excluded. All merge checks still apply.
@@ -106,3 +106,13 @@ Phase P, the merge policy review, needs no configuration. A full sweep runs it w
 Comment commands (`/shepherd`, `/plan`, `/fix`) are authorized live by repository collaborator permission through `supervisor auth check <owner>/<repo> <login>`: only non-bot `User` accounts with push access or higher (`write`, `maintain`, or `admin`) are allowed, API errors fail closed, and nothing is stored in state.
 
 - **`trustedLogins`** (deprecated) is accepted by the schema for compatibility with existing configuration files and ignored; nothing in the supervisor reads it.
+
+## Moving the loop
+
+Stop the source session's loop, let `supervisor wait` exit and confirm no sweep is running on
+either host. Takeover accepts expired claims. A person runs `supervisor takeover --from user@old-host` on the new host. Add `--dry-run` for a
+read-only preview. The source uses its SSH login shell's configuration and needs supervisor 0.5.33
+or later. The command backs up local state to a unique timestamped sibling directory and replaces
+`state.json`, `ci-ledger.json` and `hh-last.json`. Missing optional files remove stale local copies.
+Both `schedule` and `schedules` are dropped. Retry an interrupted move from the same destination with its loop stop intact and the same SSH target. Stop switches and `policy-log.jsonl` stay local.
+See [stop switches and recovery](../skills/supervisor-loop/references/stop-switch.md#moving-the-loop).

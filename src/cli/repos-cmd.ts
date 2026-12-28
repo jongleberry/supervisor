@@ -14,7 +14,7 @@ Lists the repositories the config selects, with the same code "supervisor prefli
 "supervisor wait" use, so a worker gets the list they have. Archived and disabled repositories are
 dropped. A scope of kind "user" whose owner is the signed-in user includes that user's private
 repositories (read through "user/repos"); another user's scope lists public ones only. The config
-is $SUPERVISOR_CONFIG, else .supervisor.json in the current directory. Workers use this command
+is $SUPERVISOR_CONFIG, else .supervisor.json in the current directory, then ~/.supervisor.json if absent. Workers use this command
 instead of calling the repository API themselves.
 
 Output is one "<owner>/<repo>" per line. With --json it is one object:

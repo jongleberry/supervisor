@@ -103,8 +103,13 @@ export async function clearStop(dir: string): Promise<Stop | undefined> {
 }
 
 /** Remove only the loop-only switch and return what it held. Takes no lock. */
-export async function clearLoopStop(dir: string): Promise<Stop | undefined> {
+export async function clearLoopStop(
+  dir: string,
+  expectedReason?: string,
+): Promise<Stop | undefined> {
   const stop = await readLoopStop(dir)
+  if (expectedReason !== undefined && stop?.reason !== expectedReason)
+    throw new Error('local stop changed; inspect switches')
   await rm(loopStopPath(dir), { recursive: true, force: true })
   return stop
 }

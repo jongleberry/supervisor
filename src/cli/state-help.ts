@@ -9,7 +9,7 @@ const FIELD_LINES = Array.from({ length: Math.ceil(FIELD_NAMES.length / 6) }, (_
 export const STATE_HELP = `Usage: supervisor state <subcommand> [options]
 
 Typed, locked, atomic updates to <stateDir>/state.json. The config file is $SUPERVISOR_CONFIG,
-else .supervisor.json in the current directory. Each subcommand holds the state lock for its whole
+else .supervisor.json in the current directory, then ~/.supervisor.json if absent. Each subcommand holds the state lock for its whole
 read-modify-write, checks the shape of the fields it touches, and replaces the file atomically.
 
 While the stop switch is set (see: supervisor stop --help), sweep-start, merge-record and merge-stack refuse

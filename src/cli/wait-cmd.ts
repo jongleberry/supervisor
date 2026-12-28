@@ -11,7 +11,7 @@ const WAIT_HELP = `Usage: supervisor wait [--advance]
 
 Polls the hook-harness relay in-process over every owner in the config's scopes and the
 repositories each owner's scopes select, and returns only when something needs action. The config
-file is $SUPERVISOR_CONFIG, else .supervisor.json in the current directory. Run one wait for the
+file is $SUPERVISOR_CONFIG, else .supervisor.json in the current directory, then ~/.supervisor.json if absent. Run one wait for the
 whole supervisor. The command has no --owner option.
 
 Archived and disabled repositories are left out. A scope of kind "user" whose owner is the

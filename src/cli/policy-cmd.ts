@@ -58,7 +58,7 @@ flake-fix trade-off checks. Each hit is a blocker (printed with its file and lin
 is escalate whatever the policy says. A diff GitHub will not return whole is a blocker too.
 
 When --dir is omitted, check and classify-prepare resolve the policy from the supervisor configuration
-($SUPERVISOR_CONFIG, else .supervisor.json in the current directory): mergeAuthority.policy
+($SUPERVISOR_CONFIG, else .supervisor.json in the current directory, then ~/.supervisor.json if absent): mergeAuthority.policy
 resolved against the config file's real path (as the supervisor policy), and—unless --repo-dir is
 passed—<checkoutRoot>/<repo> from the matching scope when that directory exists. Passing --dir
 explicitly skips resolving the policy directory and checkout from the config (no implicit
