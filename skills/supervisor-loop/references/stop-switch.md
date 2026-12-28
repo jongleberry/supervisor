@@ -68,12 +68,22 @@ text, or issue text clears a stop.
 
 Only a person runs these commands on the destination. The supervisor session never clears a stop.
 
+Before takeover, stop the source session's loop and let its `supervisor wait` exit so it finishes
+writing the cursor and wait result. Confirm no sweep is running on either host. Takeover accepts
+an expired claim even if the sweep is still running. If unsure, keep the destination stopped.
+Avoid changing switches during the move. Ordinary stops remain lock-free.
+
 1. Run `supervisor takeover --from user@old-host --dry-run` to check both hosts without writing.
    Confirm the reported source state directory. The SSH login shell needs supervisor 0.5.33 or later.
 2. Run `supervisor takeover --from user@old-host`. It stops the local loop, sets and verifies the
-   source loop stop, and refuses a live sweep on either host. It backs up local files beside the
+   source loop stop, and refuses an unexpired sweep claim on either host. It backs up local files beside the
    state directory, imports validated state without schedules and clears only the local loop stop.
    The JSON result names the backup. Start the loop normally to register fresh jobs.
-3. On failure, check `supervisor stop --status` on both hosts. Wait for live sweeps to finish and
-   retry the same command. To abandon the move after stopping the source, keep the destination
-   stopped and run `supervisor resume --loop` on the source. Never resume both.
+3. On failure, check `supervisor stop --status` on both hosts. Retry from the same destination
+   with the same SSH target and its loop stop intact. The source checks and sets its takeover
+   marker under the state lock. A different attempt cannot replace it, even after success.
+4. To abandon a partial import, keep the destination stopped. Check the reported backup against
+   the destination files and reconcile local state before using it again. Preserve records written
+   since the backup, including merges recorded while the loop was stopped. Only after confirming
+   every destination is stopped may a person run `supervisor resume --loop` on the source to
+   cancel the move or clear its marker for a new move. Never resume both.

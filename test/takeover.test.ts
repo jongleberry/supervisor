@@ -1,3 +1,5 @@
+import { clearLoopStop } from '../src/state/stop.js'
+import { emptyLedger } from '../src/ci/ledger.js'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { homedir, tmpdir } from 'node:os'
@@ -42,7 +44,8 @@ it('uses the home file only for an absent local file', async () => {
 it('previews without writes and transfers only portable state with distinct backups on retry', async () => {
   const here = await makeLoop(),
     source = await makeLoop()
-  await source.seed({ schedules: [], lastSweepAt: NOW })
+  const schedule = { id: 'old', registeredAt: NOW, expiresAt: NOW, cron: '* * * * *' }
+  await source.seed({ schedule, schedules: [schedule], lastSweepAt: NOW })
   await source.cli(['resume'])
   await writeFile(join(source.stateDir, 'hh-last.json'), '[]')
   await here.seed({})
@@ -61,6 +64,14 @@ it('previews without writes and transfers only portable state with distinct back
   expect(await readdir(here.stateDir)).toEqual(['hh-last.json', 'policy-log.jsonl', 'state.json'])
   expect((await source.cli([...status, '--loop'])).code).toBe(3)
   expect((await here.cli([...status, '--loop'])).code).toBe(0)
+  const previous = await source.cli(status)
+  const other = await makeLoop()
+  expect((await other.cli(move, ssh(source))).stderr).toContain('supervisor resume --loop')
+  expect((await other.cli([...move, '--dry-run'], ssh(source))).stderr).toContain(
+    'already handed off',
+  )
+  expect(await source.cli(status)).toEqual(previous)
+  await source.cli(['resume', '--loop'])
   const retry = await here.cli(move, ssh(source))
   expect(JSON.parse(retry.stdout).backup).not.toBe(backup)
 })
@@ -71,6 +82,9 @@ it('refuses bad arguments, full stops and active claims', async () => {
   for (const args of [
     ['takeover', '--from=-oProxyCommand'],
     ['stop', '--handoff'],
+    ['stop', '--claim', 'x'],
+    ['stop', '--loop', '--claim', 'x', '--status'],
+    ['stop', '--loop', '--claim', 'x', '--reason', 'bad'],
   ]) {
     expect((await here.cli(args)).code).toBe(2)
   }
@@ -108,6 +122,8 @@ it('fails closed for missing binaries, old sources, unconfirmed stops and invali
   const ledger = join(source.stateDir, 'ci-ledger.json')
   await writeFile(ledger, '{')
   expect((await here.cli(move, ssh(source))).stderr).toContain('ci-ledger.json')
+  await writeFile(ledger, '[]')
+  expect((await here.cli(move, ssh(source))).stderr).toContain('not a CI ledger')
   await mkdir(join(source.stateDir, 'hh-last.json'))
   expect((await here.cli(move, ssh(source))).stderr).toContain('EISDIR')
   expect(await here.state()).toEqual({})
@@ -123,6 +139,7 @@ it('preserves a newer local stop', async () => {
     return await ssh(source)(command, args)
   })
   expect(result.stderr).toContain('local stop changed')
+  await expect(clearLoopStop(here.stateDir, 'previous')).rejects.toThrow('local stop changed')
   expect((await here.cli(status)).stdout).toContain('maintenance')
 })
 
@@ -130,12 +147,50 @@ it('keeps the destination stopped if the source resumed during import', async ()
   const here = await makeLoop(),
     source = await makeLoop()
   await source.seed({})
+  await here.seed({ lastSweepAt: NOW })
   await writeFile(join(source.stateDir, 'hh-last.json'), '{}')
-  await writeFile(join(source.stateDir, 'ci-ledger.json'), '[]')
+  await writeFile(join(source.stateDir, 'ci-ledger.json'), JSON.stringify(emptyLedger()))
   const result = await here.cli(move, async (command, args) => {
     if (args.at(-1)!.endsWith("stop --status'")) await source.cli(['resume', '--loop'])
     return await ssh(source)(command, args)
   })
   expect(result.stderr).toContain('source stop not confirmed')
+  const backup = /backup=([^;]+)/.exec(result.stderr)![1]!
+  expect(JSON.parse(await readFile(join(backup, 'state.json'), 'utf8'))).toEqual({
+    lastSweepAt: NOW,
+  })
+  expect(await here.state()).toEqual({})
   expect((await here.cli([...status, '--loop'])).code).toBe(3)
+})
+
+it('admits one competing destination and lets only that unfinished attempt retry', async () => {
+  const source = await makeLoop()
+  await source.seed({ lastSweepAt: NOW })
+  const ledger = join(source.stateDir, 'ci-ledger.json')
+  await writeFile(ledger, '[]')
+  const hosts = [await makeLoop(), await makeLoop()]
+  for (const host of hosts) {
+    await host.seed({})
+    await writeFile(join(host.stateDir, 'ci-ledger.json'), 'original')
+  }
+  const results = await Promise.all(hosts.map((host) => host.cli(move, ssh(source))))
+  expect(results.filter((r) => r.stderr.includes('already handed off'))).toHaveLength(1)
+  const winner = hosts[results.findIndex((r) => r.stderr.includes('not a CI ledger'))]!
+  expect(await winner.state()).toEqual({})
+  expect(await readFile(join(winner.stateDir, 'ci-ledger.json'), 'utf8')).toBe('original')
+  const prior = await source.cli(status)
+  await writeFile(ledger, JSON.stringify({ ...emptyLedger(), version: 1 }))
+  expect((await winner.cli(move, ssh(source))).code).toBe(0)
+  expect(await source.cli(status)).toEqual(prior)
+  expect(await winner.state()).toEqual({ lastSweepAt: NOW })
+})
+
+it('accepts an ordinary source stop but refuses a source mid-import', async () => {
+  const source = await makeLoop(),
+    here = await makeLoop()
+  await source.seed({})
+  await source.cli(['stop', '--loop', '--reason', 'Taking over loop from another target'])
+  expect((await here.cli(move, ssh(source))).stderr).toContain('already handed off')
+  await source.cli(['stop', '--loop', '--reason', 'paused'])
+  expect((await here.cli(move, ssh(source))).code).toBe(0)
 })

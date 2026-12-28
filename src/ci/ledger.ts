@@ -76,6 +76,10 @@ export async function readLedger(dir: string): Promise<Ledger> {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return emptyLedger()
     throw error
   }
+  return parseLedger(text, ledgerPath(dir))
+}
+
+export function parseLedger(text: string, path: string): Ledger {
   let value: Partial<Ledger> | null
   try {
     value = JSON.parse(text) as Partial<Ledger> | null
@@ -88,7 +92,7 @@ export async function readLedger(dir: string): Promise<Ledger> {
     !Array.isArray(value?.rows) ||
     typeof value?.scans !== 'object'
   ) {
-    throw new LedgerError(`${ledgerPath(dir)} is not a CI ledger; move it aside to start over`)
+    throw new LedgerError(`${path} is not a CI ledger; move it aside to start over`)
   }
   return { ...emptyLedger(), ...value, version: 2, legacy: version === 1 ? true : undefined }
 }

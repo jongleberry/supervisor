@@ -109,9 +109,10 @@ Comment commands (`/shepherd`, `/plan`, `/fix`) are authorized live by repositor
 
 ## Moving the loop
 
-A person runs `supervisor takeover --from user@old-host` on the new host. Add `--dry-run` for a
+Stop the source session's loop, let `supervisor wait` exit and confirm no sweep is running on
+either host. Takeover accepts expired claims. A person runs `supervisor takeover --from user@old-host` on the new host. Add `--dry-run` for a
 read-only preview. The source uses its SSH login shell's configuration and needs supervisor 0.5.33
 or later. The command backs up local state to a unique timestamped sibling directory and replaces
 `state.json`, `ci-ledger.json` and `hh-last.json`. Missing optional files remove stale local copies.
-Schedules are session-specific and are dropped. Stop switches and `policy-log.jsonl` stay local.
+Both `schedule` and `schedules` are dropped. Retry an interrupted move from the same destination with its loop stop intact and the same SSH target. Stop switches and `policy-log.jsonl` stay local.
 See [stop switches and recovery](../skills/supervisor-loop/references/stop-switch.md#moving-the-loop).

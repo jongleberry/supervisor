@@ -1,3 +1,4 @@
+import { parseLedger } from '../ci/ledger.js'
 import { mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { DEFAULT_TTL_MINUTES } from './commands-sweep.js'
@@ -55,6 +56,10 @@ export function validateSnapshot(data: JsonObject): void {
     const raw = data[name]
     if (name !== 'state.json' && raw === null) continue
     if (typeof raw !== 'string') throw new Error('missing handoff field ' + name)
+    if (name === 'ci-ledger.json') {
+      parseLedger(raw, name)
+      continue
+    }
     const parsed = parseJson(raw, name)
     if (name === 'state.json') {
       const state = expectObject(parsed, name)
@@ -62,6 +67,7 @@ export function validateSnapshot(data: JsonObject): void {
         const problem = fieldProblem(key, value)
         if (problem) throw new Error('state.json: ' + problem)
       }
+      delete state.schedule
       delete state.schedules
       data[name] = dumpsIndented(state) + '\n'
     }

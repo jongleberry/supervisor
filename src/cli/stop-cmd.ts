@@ -1,4 +1,4 @@
-import { takeover } from './takeover.js'
+import { claimSource, takeover } from './takeover.js'
 import { snapshot } from '../state/handoff.js'
 import { parseArgs } from 'node:util'
 import { loadConfig, requireStateDir } from '../config/load.js'
@@ -50,7 +50,7 @@ merge-record", "supervisor state merge-stack", and "supervisor stop --status" ig
 
 Each prints one line of JSON: {"stopped": <bool>, "at": <time>, "reason": <text>} plus
 {"loopStopped": <bool>, "loopAt": <time>, "loopReason": <text>}; "stop --loop" prints only the loop
-fields. resume prints what it removed as "was" and "loopWas" (null when not set). Only takeover and --handoff take
+fields. resume prints what it removed as "was" and "loopWas" (null when not set). Only takeover, --claim and --handoff take
 the state lock, so a stuck lock never blocks a stop. Creating a file by hand (an empty file is
 enough) sets that switch too. The config file is $SUPERVISOR_CONFIG, else .supervisor.json in the
 current directory, then ~/.supervisor.json only if absent.
@@ -71,11 +71,18 @@ function loopFields(stop: Stop | undefined): { [key: string]: string | boolean |
 async function stopOrStatus(args: string[], dir: string, io: CliIo): Promise<number> {
   const { values } = parseArgs({
     args,
-    options: { reason: TEXT, status: FLAG, loop: FLAG, handoff: FLAG, preview: FLAG },
+    options: { claim: TEXT, reason: TEXT, status: FLAG, loop: FLAG, handoff: FLAG, preview: FLAG },
   })
   const exportState = values.handoff || values.preview
   if (exportState && !values.status) throw new UsageError('handoff requires --status')
   const loop = values.loop === true
+  if (values.claim !== undefined) {
+    if (!loop || values.status || values.reason !== undefined)
+      throw new UsageError('--claim requires stop --loop alone')
+    const stop = await claimSource(dir, timestamp(io.now()), values.claim)
+    io.stdout(`${dumps(loopFields(stop))}\n`)
+    return 0
+  }
   if (values.status !== true) {
     const at = timestamp(io.now())
     const stop = await (loop ? setLoopStop : setStop)(dir, at, values.reason)
