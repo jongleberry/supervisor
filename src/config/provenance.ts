@@ -28,7 +28,7 @@ export function findMatchingScope(scopes: readonly Scope[], repository: string):
 
 /**
  * Resolves the provenance fields configured for `repository` from the supervisor configuration
- * (`$SUPERVISOR_CONFIG`, else `.supervisor.json` in `cwd`). Scope `provenance.fields` overrides
+ * (`$SUPERVISOR_CONFIG`, else `.supervisor.json` in `cwd` and, only if absent, in the home directory). Scope `provenance.fields` overrides
  * top-level `provenance.fields`. Core fields are always required; remaining unique configured
  * fields are required extra fields in configured order.
  */

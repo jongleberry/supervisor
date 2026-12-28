@@ -31,7 +31,7 @@ update pull requests. Read every applicable repository `AGENTS.md` first.
 ## Scope provenance configuration
 
 Never pass a list of configured provenance field names in tool arguments. The MCP server loads the
-supervisor configuration (`$SUPERVISOR_CONFIG`, else `.supervisor.json` in the working directory),
+supervisor configuration (`$SUPERVISOR_CONFIG`, else `.supervisor.json` in the working directory and, only if absent, in the home directory),
 resolves the matching scope for `repository`, and enforces `scope.provenance.fields` (falling back
 to top-level `provenance.fields`) in addition to the five core claim fields. Provide values for
 configured extra fields in `provenance.fields`.

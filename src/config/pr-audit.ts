@@ -1,5 +1,5 @@
 import { routeParser, type RouteParser } from '../pr/routes.js'
-import { ConfigError, loadConfig } from './load.js'
+import { ConfigAbsentError, loadConfig } from './load.js'
 import { findMatchingScope } from './provenance.js'
 
 export interface PrAuditSettings {
@@ -10,7 +10,7 @@ export interface PrAuditSettings {
 
 /**
  * The audit settings for `repository` from the matching scope's `prAudit`
- * (`$SUPERVISOR_CONFIG`, else `.supervisor.json` in `cwd`): `routePatterns` builds the route
+ * (`$SUPERVISOR_CONFIG`, else `.supervisor.json` in `cwd` and, only if absent, in the home directory): `routePatterns` builds the route
  * parser and `remainingIssueLimit` the completion limit. Without a configuration file or
  * settings the App Router layout and the default limit apply; a file that exists but is
  * invalid still throws.
@@ -28,10 +28,7 @@ export async function resolvePrAudit(
       ...(audit?.remainingIssueLimit !== undefined ? { limit: audit.remainingIssueLimit } : {}),
     }
   } catch (error) {
-    if (
-      error instanceof ConfigError &&
-      (error.cause as NodeJS.ErrnoException | undefined)?.code === 'ENOENT'
-    ) {
+    if (error instanceof ConfigAbsentError) {
       return { route: routeParser(undefined) }
     }
     throw error

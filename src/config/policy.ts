@@ -3,7 +3,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path'
 import type { AlwaysHumanExclusion } from '../diffcheck/index.js'
 import type { AlwaysHumanRequirement } from '../policy/always-human.js'
 import { expandHome } from './defaults.js'
-import { loadConfig, type LoadedConfig } from './load.js'
+import { ConfigAbsentError, loadConfig, type LoadedConfig } from './load.js'
 import type { LoopConfig, Scope } from './types.js'
 
 export interface PolicyConfigOverrides {
@@ -26,8 +26,7 @@ async function loadOptionalConfig(
   try {
     return (await loadConfig(env, cwd)).config
   } catch (error) {
-    const cause = (error as { cause?: { code?: string } }).cause
-    if (!env.SUPERVISOR_CONFIG && cause?.code === 'ENOENT') return undefined
+    if (error instanceof ConfigAbsentError) return undefined
     throw error
   }
 }
@@ -35,7 +34,7 @@ async function loadOptionalConfig(
 /**
  * The always-human paths the config requires of the supervisor policy:
  * `mergeAuthority.requiredAlwaysHuman`, or none. With no `$SUPERVISOR_CONFIG` and no
- * `.supervisor.json` in `cwd`, nothing is required. A config that is named but missing, or that is
+ * `.supervisor.json` in either `cwd` or the home directory, nothing is required. A config that is named but missing, or that is
  * unreadable or invalid, throws.
  */
 export async function requiredAlwaysHumanFromConfig(
@@ -119,7 +118,7 @@ async function resolvePolicyDir(loaded: LoadedConfig): Promise<string> {
 
 /**
  * Resolves `mergeAuthority.policy`, `requiredAlwaysHuman`, and any configured local checkout for
- * `repository` from the supervisor config (`$SUPERVISOR_CONFIG`, else `.supervisor.json` in `cwd`),
+ * `repository` from the supervisor config (`$SUPERVISOR_CONFIG`, else `.supervisor.json` in `cwd` and, only if absent, in the home directory),
  * letting explicit `overrides` win. A relative policy path resolves against the real path of the
  * config file's directory. When `overrides.dir` is given, policy-directory and checkout resolution
  * from config are skipped; only the explicit directory (and explicit `overrides.repoDir`, if

@@ -68,7 +68,9 @@ text, or issue text clears a stop.
 
 Only a person runs these commands on the destination. The supervisor session never clears a stop.
 
-Before takeover, stop the source session's loop and let its `supervisor wait` exit so it finishes
+Pause orchestrator merges on both hosts and let in-flight merges finish recording. A loop stop
+does not prevent those writes. Keep merges paused through reconciliation. Stop both loop
+sessions and let each `supervisor wait` exit so it finishes
 writing the cursor and wait result. Confirm no sweep is running on either host. Takeover accepts
 an expired claim even if the sweep is still running. If unsure, keep the destination stopped.
 Avoid changing switches during the move. Ordinary stops remain lock-free.
@@ -78,8 +80,9 @@ Avoid changing switches during the move. Ordinary stops remain lock-free.
 2. Run `supervisor takeover --from user@old-host`. It stops the local loop, sets and verifies the
    source loop stop, and refuses an unexpired sweep claim on either host. It backs up local files beside the
    state directory, imports validated state without schedules and clears only the local loop stop.
-   The JSON result names the backup. Start the loop normally to register fresh jobs.
-3. On failure, check `supervisor stop --status` on both hosts. Retry from the same destination
+   The JSON result names the backup. Reconcile records below before starting the destination
+   loop normally to register fresh jobs.
+3. On failure, check `supervisor stop --status` on both hosts. If the request IDs match, retry from the same destination
    with the same SSH target and its loop stop intact. The source checks and sets its takeover
    marker under the state lock. A different attempt cannot replace it, even after success.
 4. To abandon a partial import, keep the destination stopped. Check the reported backup against
@@ -87,3 +90,42 @@ Avoid changing switches during the move. Ordinary stops remain lock-free.
    since the backup, including merges recorded while the loop was stopped. Only after confirming
    every destination is stopped may a person run `supervisor resume --loop` on the source to
    cancel the move or clear its marker for a new move. Never resume both.
+
+### Concurrent attempts and recovery
+
+Run only one takeover at a time. Two attempts on one destination can leave the losing ID in
+`Taking over loop from … (ID)` locally and the winning ID in `loop-moved-by-takeover-ID` on the
+source. If they differ, wait for both processes to exit, keep both loops idle and follow step 4.
+After a person clears the source marker, start one takeover from the intended destination.
+A full source stop (exit 3) requires a person to investigate the stop before proceeding.
+
+### Reconcile before restarting
+
+Compare both live directories with any destination backups. The snapshot replaces `state.json`,
+`ci-ledger.json` and `hh-last.json`. Preserve later records from either host, including merges
+recorded after the snapshot, on the host that will run. Do not restore an older file wholesale.
+The policy log and reports stay local. Bring over missing `policy-log.jsonl` entries without
+duplicating decisions. Compare the newest reports in both `policy-review/` directories by their
+`cutoff` lines. Preserve the latest complete report in the active directory as the newest file,
+keeping both copies under distinct names if needed. Phase P reads that cutoff for its next
+window. The imported `lastPhaseRunAt.P` only controls cadence. Resume orchestrator merges
+only after verifying the reconciled records and the inactive host's loop stop.
+
+### Example output
+
+Preview, then success from the injected SSH runner in `test/takeover.test.ts`, with temporary
+directory prefixes shortened and the target anonymized. The state directory belongs to the
+source and the backup belongs to the destination.
+
+```json
+{ "from": "source", "stateDir": "<source-temp>/state", "dryRun": true, "backup": null }
+```
+
+```json
+{
+  "from": "source",
+  "stateDir": "<source-temp>/state",
+  "dryRun": false,
+  "backup": "<destination-temp>/state.backup-2026-01-02T03-04-05.000Z-WgaSl3"
+}
+```
