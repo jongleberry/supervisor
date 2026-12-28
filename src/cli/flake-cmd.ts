@@ -6,7 +6,7 @@ import {
   DEFAULT_CI_RETENTION_DAYS,
   DEFAULT_FLAKE_CLOSE_AFTER,
 } from '../config/defaults.js'
-import { ConfigError, loadConfig } from '../config/load.js'
+import { ConfigAbsentError, ConfigError, loadConfig } from '../config/load.js'
 import { discoverRetries, type RetryDiscovery } from '../flake/discover.js'
 import { flakeStatus, type FlakeStatus } from '../flake/status.js'
 import { FactsError, REPOSITORY } from '../policy/facts-gh.js'
@@ -31,8 +31,7 @@ async function settings(io: CliIo) {
     const { config } = await loadConfig(io.env, process.cwd())
     return { dir: config.stateDir, ...config.ci, closeAfter: config.flake.closeAfterGreenRuns }
   } catch (error) {
-    const cause = (error as { cause?: { code?: string } }).cause
-    if (io.env.SUPERVISOR_CONFIG || cause?.code !== 'ENOENT') throw error
+    if (!(error instanceof ConfigAbsentError)) throw error
     return {
       dir: undefined,
       retentionDays: DEFAULT_CI_RETENTION_DAYS,

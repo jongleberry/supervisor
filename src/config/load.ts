@@ -9,6 +9,9 @@ import type { LoopConfig, SupervisorConfig } from './types.js'
 /** A configuration file that is missing, malformed, or lacks a key a command needs. */
 export class ConfigError extends Error {}
 
+/** Neither default path exists and no explicit path was selected. */
+export class ConfigAbsentError extends ConfigError {}
+
 export interface LoadedConfig {
   path: string
   config: LoopConfig
@@ -21,7 +24,7 @@ export function resolveConfigPath(env: Record<string, string | undefined>, cwd: 
   if (lstatSync(local, { throwIfNoEntry: false })) return local
   const home = join(homedir(), '.supervisor.json')
   if (lstatSync(home, { throwIfNoEntry: false })) return home
-  throw new ConfigError(
+  throw new ConfigAbsentError(
     `supervisor config ${local}: missing; also tried ${home}. Set SUPERVISOR_CONFIG`,
     { cause: { code: 'ENOENT' } },
   )

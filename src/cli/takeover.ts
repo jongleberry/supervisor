@@ -4,6 +4,7 @@ import { FLAG, need, TEXT, UsageError } from '../state/context.js'
 import { install, localIdle, validateSnapshot } from '../state/handoff.js'
 import type { JsonObject } from '../state/json.js'
 import {
+  STOPPED_EXIT,
   type Stop,
   clearLoopStop,
   readLoopStop,
@@ -25,6 +26,10 @@ async function remote(io: CliIo, target: string, args: string): Promise<JsonObje
     ['-o', 'BatchMode=yes', '--', target, `"$SHELL" -lc '${script}'`],
     { timeoutMs: 60000 },
   )
+  if (result.code === STOPPED_EXIT)
+    throw new Error(
+      'source is fully stopped (exit 3). Check supervisor stop --status on the source',
+    )
   if (result.code !== 0)
     throw new Error(`ssh exit ${result.code}: ${result.stderr.trim()} (${required})`)
   return expectObject(parseJson(result.stdout, 'source response'), 'source response')
