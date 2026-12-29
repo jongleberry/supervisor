@@ -22,7 +22,7 @@ const REMOVAL_DEF: ClassifierDef = {
   description: 'Does the diff account for every behavior checked by the removed test?',
   model: 'haiku',
   prompt: [
-    'Judge only the target identified before the patch by its old path, line and removed opener. Ignore other removals. For a deleted file check every removed test in that file.',
+    'Judge only the target identified before the patch by its old path, line and removed opener. For a deleted file check every removed test in that file. The parser has already verified hunk line counts. Follow the target body through its closing line and look across the entire patch for each assertion, even in a different file.',
     'Answer yes only if each behavior is still asserted by a surviving, moved or new test visible in this diff, or the production behavior itself is removed here. Compare inputs, branches, side effects and assertion strength.',
     'Answer no if any check is lost, even in a similar rewrite. Titles, comments and claims are not evidence. If the body, replacement or production change is unclear or incomplete, answer unsure.',
   ].join('\n\n'),
