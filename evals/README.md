@@ -1,6 +1,6 @@
 # Evals
 
-**Removed tests (#469).** Haiku with Opus judging, 2026-12-28. All six synthetic removed-test cases passed 3/3 each with the plugin and 3/3 each without it. Both arms read the same prepared question. The six existing timeout controls also passed 18/18 in each arm.
+**Removed tests (#469).** Haiku with Opus judging, 2026-12-28. Eight synthetic removals passed 24/24 per arm, including 3/3 clears for the distant replacement and 3/3 holds for the buried loss in each arm. Both arms read the same prepared question. The six timeout controls passed 18/18 per arm.
 
 **Pilot only (#402).** `supervisor-loop/memory-owner-gone` checks that the supervisor reports
 a missing owner remembered only in notes and processes both green Dependabot PRs through

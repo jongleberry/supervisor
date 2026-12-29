@@ -4,6 +4,12 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-28 — long removed-test inputs (#470)
+
+Haiku with Opus judging, 2026-12-28. Eight synthetic removals passed 24/24 per arm, including 3/3 clears for the distant replacement and 3/3 holds for the buried loss in each arm. Both arms read the same prepared question. The six timeout controls passed 18/18 per arm.
+
+Claude Code 2.1.358 with scaffold, three independent attempts per arm with and without the plugin. The pilot on `f95c110` returned unsure once on the distant replacement after miscounting the removed hunk. The question now states that the parser checks hunk counts and directs the reader to trace each assertion across files. Graders stayed fixed. Measured removals on `ffbc2a8` cost $1.09. Timeout controls on `f95c110` cost $0.71.
+
 ## 2026-12-28 — removed test hits (#469)
 
 Haiku with Opus judging, 2026-12-28. All six synthetic removed-test cases passed 3/3 each with the plugin and 3/3 each without it. Both arms read the same prepared question. The six existing timeout controls also passed 18/18 in each arm.
