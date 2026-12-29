@@ -147,3 +147,45 @@ it('does not count an exact move as a replacement for a different deleted test',
     blockers: [expect.stringContaining('test/old.ts')],
   })
 })
+
+it.each([
+  ['-BEGIN', '-exampleKeyBody', ' exampleKeyTail', ' END'],
+  [' BEGIN', '-exampleKeyBody', ' exampleKeyTail'],
+  ['-exampleKeyBody', ' exampleKeyTail', '-END'],
+  ['-' + 'exampleKeyBody'.repeat(5)],
+])('masks private key material and preserves patch rows (%#)', (...rows) => {
+  const lines = rows.map((line) =>
+    line.replace(/BEGIN|END/, (word) => '-----' + word + ' PRIVATE KEY-----'),
+  )
+  const diff = removals.rename + diffOf({ path: 'src/config.ts', lines })
+  const input = hitInputText(diffFindings(diff).uncertain[0]!)
+  expect(input).not.toMatch(/exampleKey|PRIVATE KEY/)
+  expect(input).toContain(lines.map((line) => line[0] + '[redacted]').join('\n'))
+})
+
+it('masks inline key material in the target as well as the patch', () => {
+  const marker = '-----BEGIN ' + 'PRIVATE KEY-----'
+  const diff = diffOf({
+    path: 'test/a.ts',
+    lines: [`-it('old', () => use("${marker}exampleKeyBody"))`],
+  })
+  const hit = diffFindings(diff).uncertain[0]!
+  expect(hit.text).not.toContain('exampleKeyBody')
+  const input = hitInputText(hit)
+  expect(input).not.toContain('exampleKeyBody')
+  expect(input).toContain('Removed test at old line 1: -[redacted]')
+})
+
+it('keeps hunk positions when a masked block spans hunks', () => {
+  const diff =
+    removals.rename +
+    diffOf({
+      path: 'src/config.ts',
+      lines: ['-hostKey = "-----BEGIN ' + 'PRIVATE KEY-----', ' exampleKeyBody'],
+    }) +
+    '@@ -20,2 +19,1 @@ ctx\n exampleKeyTail\n------END ' +
+    'PRIVATE KEY-----\n'
+  const input = hitInputText(diffFindings(diff).uncertain[0]!)
+  expect(input).toContain(' [redacted]\n@@ -20,2 +19,1 @@ ctx\n [redacted]\n-[redacted]')
+  expect(input).not.toContain('exampleKey')
+})

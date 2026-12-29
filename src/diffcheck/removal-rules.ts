@@ -1,4 +1,5 @@
-import { hitLine, maskSecrets } from './secrets.js'
+import { removalEvidence, removalOpener } from './removal-evidence.js'
+import { maskSecrets } from './secrets.js'
 
 import { removalPatch, type DiffFile, type DiffLine, type Hit } from './types.js'
 
@@ -78,16 +79,16 @@ function closingParen(text: string, open: number): number {
   return -1
 }
 
-const MAX_REMOVAL_DIFF = 100_000
-
 function removed(
   patch: string | undefined,
   file: DiffFile,
   line?: { line: number; text: string },
 ): Hit {
-  const where = line ? { line: line.line, text: `-${hitLine(line.text, 120)}` } : {}
+  const where = line
+    ? { line: line.line, text: `-${removalOpener(line.text).trim().slice(0, 120)}` }
+    : {}
   const target = line
-    ? `Removed test at old line ${line.line}: -${maskSecrets(line.text)}`
+    ? `Removed test at old line ${line.line}: -${removalOpener(line.text)}`
     : 'All removed tests in this deleted file'
   return {
     check: 'tradeoff',
@@ -138,8 +139,7 @@ export function removalHits(
   isTest: (path: string) => boolean,
 ): Hit[] {
   const tests = files.filter((file) => isTest(file.path))
-  const patch =
-    diff.length > MAX_REMOVAL_DIFF ? undefined : diff.split('\n').map(maskSecrets).join('\n')
+  const patch = removalEvidence(diff)
   const left = new Map(tests.map((file) => [file, unpairedIn(file)]))
   const elsewhere = [...left].flatMap(([file, entry]) =>
     entry.added.map((line) => ({ file, line })),
