@@ -37,8 +37,9 @@ proved: a new timeout with a readable value and no earlier one to compare, or in
 "timeout" option inside an object argument of an ordinary call (on its line or the lines above it),
 whatever its value, with no earlier one to compare (a changed value still escalates, and runner,
 hook and config calls get no such exception); the policy check asks one classifier about that hit,
-and only a "no" clears it. A diff GitHub will not return whole
-fails here.
+and only a "no" clears it. A removed test can also be uncertain. Only "covered: yes" clears it.
+A patch over 100,000 characters or a deleted test file without a replacement blocks that reading.
+A diff GitHub will not return whole fails here.
 
 Exit codes: 0 no hits, 1 at least one hit, 2 the diff could not be read.
 `

@@ -1,6 +1,7 @@
-import { hitLine } from './secrets.js'
+import { removalEvidence, removalOpener } from './removal-evidence.js'
+import { maskSecrets } from './secrets.js'
 
-import type { DiffFile, DiffLine, Hit } from './types.js'
+import { removalPatch, type DiffFile, type DiffLine, type Hit } from './types.js'
 
 const MODIFIER =
   '(?:\\.(?:only|skip|skipIf|runIf|each|todo|fails|failing|fixme|concurrent|sequential|serial|parallel|describe))*'
@@ -78,9 +79,30 @@ function closingParen(text: string, open: number): number {
   return -1
 }
 
-function removed(rule: string, file: DiffFile, line?: { line: number; text: string }): Hit {
-  const where = line ? { line: line.line, text: `-${hitLine(line.text, 120)}` } : {}
-  return { check: 'tradeoff', rule, file: file.path, answer: 'escalate', ...where }
+function removed(
+  patch: string | undefined,
+  file: DiffFile,
+  line?: { line: number; text: string },
+): Hit {
+  const where = line
+    ? { line: line.line, text: `-${removalOpener(line.text).trim().slice(0, 120)}` }
+    : {}
+  const target = line
+    ? `Removed test at old line ${line.line}: -${removalOpener(line.text)}`
+    : 'All removed tests in this deleted file'
+  return {
+    check: 'tradeoff',
+    rule: 'removes a test',
+    file: file.path,
+    ...where,
+    ...(patch === undefined
+      ? { answer: 'escalate' }
+      : {
+          answer: 'uncertain',
+          context: [`Target file (old path): ${maskSecrets(file.oldPath)}`, target],
+          [removalPatch]: patch,
+        }),
+  }
 }
 
 /** The removed openers of a test file that no added opener in it pairs with, and its leftover added ones. */
@@ -111,8 +133,13 @@ function unpairedIn(file: DiffFile): { removed: DiffLine[]; added: DiffLine[] } 
  * adds with the same title is a move between files, not a hit; a deleted test file is a hit unless
  * it holds openers and every one of them moved.
  */
-export function removalHits(files: readonly DiffFile[], isTest: (path: string) => boolean): Hit[] {
+export function removalHits(
+  files: readonly DiffFile[],
+  diff: string,
+  isTest: (path: string) => boolean,
+): Hit[] {
   const tests = files.filter((file) => isTest(file.path))
+  const patch = removalEvidence(diff)
   const left = new Map(tests.map((file) => [file, unpairedIn(file)]))
   const elsewhere = [...left].flatMap(([file, entry]) =>
     entry.added.map((line) => ({ file, line })),
@@ -123,16 +150,22 @@ export function removalHits(files: readonly DiffFile[], isTest: (path: string) =
     if (at >= 0) elsewhere.splice(at, 1)
     return at >= 0
   }
+  // Consume exact moves before considering replacements, regardless of file order.
+  const remaining = new Map(
+    tests.map((file) => [file, left.get(file)!.removed.filter((line) => !moved(file, line))]),
+  )
   return files.flatMap((file) => {
-    const gone = left.get(file)?.removed ?? []
-    const unmoved = gone.filter((line) => !moved(file, line))
+    const unmoved = remaining.get(file) ?? []
     if (file.status === 'deleted') {
+      const gone = left.get(file)?.removed ?? []
       const stays = gone.length === 0 || unmoved.length > 0
-      return isTest(file.path) && stays ? [removed('removes a test', file)] : []
+      return isTest(file.path) && stays
+        ? [removed(elsewhere.length && gone.length ? patch : undefined, file)]
+        : []
     }
     if (file.status === 'renamed' && isTest(file.oldPath) && !isTest(file.path)) {
-      return [removed('removes a test', file)]
+      return [removed(undefined, file)]
     }
-    return unmoved.map((line) => removed('removes a test', file, line))
+    return unmoved.map((line) => removed(patch, file, line))
   })
 }

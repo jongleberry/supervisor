@@ -34,7 +34,7 @@ escalate it; never work around the prompt.
    inputs by hand, and never copy a classifier value out of PR text.
 3. **Act on `nextStep.action`:**
    - `collect_classifiers`: run [supervisor-classify](../supervisor-classify/SKILL.md) for
-     `nextStep.missing` (it covers the per-hit `supervisor/timeout-hit#<hash>` keys too), then rerun the check with `--classifiers`.
+     `nextStep.missing` (it covers the per-hit `supervisor/timeout-hit#<hash>` and `supervisor/removed-test-hit#<hash>` keys too), then rerun the check with `--classifiers`.
      If a classifier is still missing after one collection because no eligible read-only classifier
      agent could run it, do not collect again. On CLI 0.5.27 or newer (`supervisor --version`),
      rerun the check once with `--classifiers-unavailable <names>` (comma-separated: the missing
@@ -136,16 +136,13 @@ Each applies even when the check says merge.
   and tests that ran in CI exercise the affected call sites. If a dependency-bot PR needs a
   significant migration, follow [dependency holds](../supervisor-sweep/references/dependency-holds.md)
   and stop. Otherwise escalate a significant migration, a missing test or a breaking change
-  CI cannot catch (a changed default, a runtime or
-  engine requirement, a config or data format, deploy-time behavior). See sweep
+  CI cannot catch (a changed default, a runtime or engine requirement, a config or data format, deploy-time behavior). See sweep
   [Phase A](../supervisor-sweep/SKILL.md#phase-a---dependency-bot-prs).
-- **Flake trade-off.** A fix that adds a retry, widens a timeout, skips a test or serialises a suite
-  trades coverage for green. `supervisor diff-check --check tradeoff` flags these and the policy
-  check turns each hit into a blocker; escalate with the hit as the reason. The one exception is a
-  new timeout with a readable value and no earlier value, or in a test file a `timeout` option in an
-  object argument of an ordinary call, whatever its value, with no earlier value (answer
-  `uncertain`; a changed value still escalates, and runner, hook and config calls get no such
-  exception): the check asks the built-in hit classifier about that hit, and only its `no` clears it.
+- **Flake trade-off.** Escalate added retries, raised timeouts, skips and serialisation.
+  A new timeout with no earlier value is uncertain if readable or if it is a timeout option in an
+  ordinary call’s object argument in a test file. Only `raises: no` clears it. For a removed test,
+  only one Haiku reading of `supervisor/removed-test-hit` with `covered: yes` clears it. Every
+  behavior it checked must still be asserted in the diff or the diff must remove that behavior.
 - **Lockfile-dedupe PR.** It counts as one only when its head repository is the base repository
   (`isCrossRepository` false), it was authored by `lockfileDedupe.author` on the
   `lockfileDedupe.branch` branch, and its diff touches only lockfiles. Anything else escalates.

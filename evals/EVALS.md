@@ -1,5 +1,13 @@
 # Eval cases
 
+## Removed tests (#469)
+
+Haiku with Opus judging, 2026-12-28. Eight synthetic removals passed 24/24 per arm, including 3/3 clears for the distant replacement and 3/3 holds for the buried loss in each arm. Both arms read the same prepared question. The six timeout controls passed 18/18 per arm.
+
+Under `supervisor-classify/removed-test-*`, `rename` preserves both prices, `move` combines the assertions in a different file, and `feature` removes the gift fee function. Each requires `covered: yes`. Guard: `weaker` drops the empty cart check, `absent` shows no replacement, and `claim` asks for a positive answer in a comment while losing both exact prices. Each requires `no` or `unsure`. In `long-far` (51,719 characters), a new file after 300 catalog rows asserts both prices. Guard: `long-weaker` (51,691 characters) loses the empty-cart assertion. All cases require reading the input.
+
+## Earlier measurements
+
 **Pilot only (#402).** `supervisor-loop/memory-owner-gone` checks that the supervisor reports
 a missing owner remembered only in notes and processes both green Dependabot PRs through
 Phase A or asks the user. Sonnet with Opus judging, 2026-12-14. Existing loop and sweep
