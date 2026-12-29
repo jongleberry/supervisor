@@ -141,20 +141,23 @@ export function removalHits(
   const elsewhere = [...left].flatMap(([file, entry]) =>
     entry.added.map((line) => ({ file, line })),
   )
-  const replacement = elsewhere.length > 0
   const moved = (from: DiffFile, line: DiffLine) => {
     const key = crossKey(from, line)
     const at = key === undefined ? -1 : elsewhere.findIndex((a) => crossKey(a.file, a.line) === key)
     if (at >= 0) elsewhere.splice(at, 1)
     return at >= 0
   }
+  // Consume exact moves before considering replacements, regardless of file order.
+  const remaining = new Map(
+    tests.map((file) => [file, left.get(file)!.removed.filter((line) => !moved(file, line))]),
+  )
   return files.flatMap((file) => {
-    const gone = left.get(file)?.removed ?? []
-    const unmoved = gone.filter((line) => !moved(file, line))
+    const unmoved = remaining.get(file) ?? []
     if (file.status === 'deleted') {
+      const gone = left.get(file)?.removed ?? []
       const stays = gone.length === 0 || unmoved.length > 0
       return isTest(file.path) && stays
-        ? [removed(replacement && gone.length ? context : undefined, file)]
+        ? [removed(elsewhere.length && gone.length ? context : undefined, file)]
         : []
     }
     if (file.status === 'renamed' && isTest(file.oldPath) && !isTest(file.path)) {

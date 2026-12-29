@@ -87,3 +87,19 @@ it.each(['x'.repeat(201), 'x\n'.repeat(800).trim(), 'password = "example-placeho
     })
   },
 )
+
+it('does not count an exact move as a replacement for a different deleted test', () => {
+  const diff = diffOf(
+    {
+      path: 'test/old.ts',
+      status: 'deleted',
+      lines: ["-it('lost', () => expect(total()).toBe(1))"],
+    },
+    { path: 'test/a.ts', lines: ["-it('moved', () => {})"] },
+    { path: 'test/b.ts', lines: ["+it('moved', () => {})"] },
+  )
+  expect(diffFindings(diff)).toMatchObject({
+    uncertain: [],
+    blockers: [expect.stringContaining('test/old.ts')],
+  })
+})

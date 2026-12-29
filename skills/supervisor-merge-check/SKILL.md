@@ -139,13 +139,9 @@ Each applies even when the check says merge.
   CI cannot catch (a changed default, a runtime or
   engine requirement, a config or data format, deploy-time behavior). See sweep
   [Phase A](../supervisor-sweep/SKILL.md#phase-a---dependency-bot-prs).
-- **Flake trade-off.** A fix that adds a retry, widens a timeout, skips a test or serialises a suite
-  trades coverage for green. `supervisor diff-check --check tradeoff` flags these and the policy
-  check turns each hit into a blocker; escalate with the hit as the reason. The one exception is a
-  new timeout with a readable value and no earlier value, or in a test file a `timeout` option in an
-  object argument of an ordinary call, whatever its value, with no earlier value (answer
-  `uncertain`; a changed value still escalates, and runner, hook and config calls get no such
-  exception): the check asks the built-in hit classifier about that hit, and only its `no` clears it.
+- **Flake trade-off.** Escalate added retries, raised timeouts, skips and serialisation.
+  For an uncertain new timeout, only `raises: no` clears it. For a removed test, only one
+  Haiku reading of `supervisor/removed-test-hit` with `covered: yes` clears it. Every behavior
 - **Lockfile-dedupe PR.** It counts as one only when its head repository is the base repository
   (`isCrossRepository` false), it was authored by `lockfileDedupe.author` on the
   `lockfileDedupe.branch` branch, and its diff touches only lockfiles. Anything else escalates.

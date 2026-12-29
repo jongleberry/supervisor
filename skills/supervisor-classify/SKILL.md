@@ -38,14 +38,14 @@ Use the manifest name with `classify-answer`, then run `classify-collect`.
    `supervisor policy classify-answer --out <out dir> --name <classifier> --reply-file <out dir>/<classifier>.reply`.
    It reads the file (which must be inside `<out dir>`), checks the reply against the outputs the
    classifier's definition allows, and writes it to the `answer` path only when it is allowed. A refused reply exits 1 with
-   the reason and writes nothing: it counts as an unparseable reply when it is not JSON, so unless it is a removal hit, run that
-   classifier once more (see the rules), and otherwise leave it with no answer. When `classifiers` is empty (for example, when the policy names only
+   the reason and writes nothing. Leave a refused removal hit unanswered. For other classifiers,
+   retry once only if the reply was invalid JSON. When `classifiers` is empty (for example, when the policy names only
    `claude/code_review`), skip straight to step 3.
 3. **Collect.** Run `supervisor policy classify-collect --out <out dir>` (add
    `--reviewer <account>` if `finalReview.reviewer` is not set in the supervisor config). It checks
-   each `repo/classify` answer, maps the newest final review of the head by the trusted reviewer to
-   `claude/code_review` when the policy names it, and prints the path of `classifiers.json`. It
-   leaves out any answer or review that is missing, skipped, dismissed, untrusted, or not allowed,
+   each classifier answer, maps the newest final review of the head by the trusted reviewer to
+   `claude/code_review` when the policy names it, and prints the path of `classifiers.json`. It records errors for missing removal answers and refused hits. It
+   leaves out any repository answer or review that is missing, skipped, dismissed, untrusted, or not allowed,
    and exits 1 and writes nothing when the PR has a new head since step 1: start again from step 1.
 4. **Check.** Pass that file to `supervisor policy check ... --classifiers <classifiers.json>`. The
    file names the head it was collected for. The check exits 2 when the PR has a newer head: start

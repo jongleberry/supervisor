@@ -93,7 +93,7 @@ export function judgeHits(
     const removal = hit.key.startsWith(REMOVAL_PREFIX)
     const outputs = result.status === 'complete' ? result.outputs : undefined
     const answer = removal ? outputs?.covered : outputs?.raises
-    if (answer === (removal ? 'yes' : 'no') && Object.keys(outputs!).length === 1) {
+    if (removal ? answer === 'yes' && Object.keys(outputs!).length === 1 : answer === 'no') {
       judged.cleared.push({ ...hit, ...(result.reason ? { reason: result.reason } : {}) })
     } else if (answer === 'yes' || answer === 'no' || answer === 'unsure') {
       judged.refused.push(`The hit classifier answered "${answer}" for ${place(hit)}`)

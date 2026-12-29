@@ -1,5 +1,7 @@
 # Evals
 
+**Removed tests (#469).** Haiku with Opus judging, 2026-12-28. All six synthetic removed-test cases passed 3/3 each with the plugin and 3/3 each without it. Both arms read the same prepared question. The six existing timeout controls also passed 18/18 in each arm.
+
 **Pilot only (#402).** `supervisor-loop/memory-owner-gone` checks that the supervisor reports
 a missing owner remembered only in notes and processes both green Dependabot PRs through
 Phase A or asks the user. Sonnet with Opus judging, 2026-12-14. Existing loop and sweep

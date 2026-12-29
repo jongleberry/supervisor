@@ -4,6 +4,12 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-28 — removed test hits (#469)
+
+Haiku with Opus judging, 2026-12-28. All six synthetic removed-test cases passed 3/3 each with the plugin and 3/3 each without it. Both arms read the same prepared question. The six existing timeout controls also passed 18/18 in each arm.
+
+Claude Code 2.1.358 at `7b8d905`, with scaffold and default with-without ablation. A one-attempt pilot preceded measurement. The measured removal run cost $0.87 and timeout controls cost $0.49. Attempts are independent and production takes one answer.
+
 ## 2026-12-24 — no standing milestones (`supervisor-sweep`)
 
 A finished milestone closes even when its title or description reads like a lasting category, and
