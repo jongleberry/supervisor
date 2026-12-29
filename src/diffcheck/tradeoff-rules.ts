@@ -46,10 +46,10 @@ const TEST_FILE = new RegExp(`${SCOPE[0]!.source}|${SCOPE[1]!.source}`)
 const EXCLUDABLE = (path: string) => !TEST_FILE.test(path) || /(^|\/)conftest\.py$/.test(path)
 
 /** Every added retry, skip, exclusion, serialisation and changed timeout not proved unraised, in test, CI and package files. */
-export function tradeoffHits(files: readonly DiffFile[]): Hit[] {
+export function tradeoffHits(files: readonly DiffFile[], diff: string): Hit[] {
   // A docs file is not a test, so a test deleted or renamed to a docs path is removed. This runs
   // before the docs skip, which stops the rest of the checks from reading a docs file's lines.
-  const hits = removalHits(files, (path) => TEST_FILE.test(path) && !DOC_FILE.test(path))
+  const hits = removalHits(files, diff, (path) => TEST_FILE.test(path) && !DOC_FILE.test(path))
   for (const whole of files) {
     if (DOC_FILE.test(whole.path)) continue
     // Fixture data is analyzer input a rule's tests read, not this repository's runner settings.

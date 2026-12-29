@@ -37,6 +37,6 @@ export interface Hit {
   oldFile?: string
   line?: number
   text?: string
-  /** An uncertain hit's nearby lines, `+` before the hit line and a space before the rest, comments dropped. */
+  /** Nearby timeout lines or the complete patch for a removed test. */
   context?: string[]
 }

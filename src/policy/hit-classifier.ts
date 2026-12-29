@@ -1,11 +1,9 @@
-import { hitInputText, hitKey, type Hit } from '../diffcheck/index.js'
+import { REMOVAL_PREFIX, hitInputText, hitKey, type Hit } from '../diffcheck/index.js'
 import type { ClassifierDef } from './classifier-def.js'
 import { buildClassifierInput } from './classifier-input.js'
 import type { ClassifierResult, NextStep } from './types.js'
 
 /** The built-in classifier for uncertain diff hits. It is defined here, never read from a repository. */
-export const HIT_CLASSIFIER = 'supervisor/timeout-hit'
-
 export const HIT_DEF: ClassifierDef = {
   description:
     'Does this change make the operation wait longer than the tool or framework’s default, or than before?',
@@ -20,6 +18,20 @@ export const HIT_DEF: ClassifierDef = {
   outputs: { raises: { type: 'criteria', values: ['yes', 'no', 'unsure'] } },
 }
 
+const REMOVAL_DEF: ClassifierDef = {
+  description: 'Does the diff account for every behavior checked by the removed test?',
+  model: 'haiku',
+  prompt: [
+    'Locate the removed test by old file and line. For a deleted file check every removed test in that file.',
+    'Answer yes only if each behavior is still asserted by a surviving, moved or new test visible in this diff, or the production behavior itself is removed here. Compare inputs, branches, side effects and assertion strength.',
+    'Answer no if any check is lost, even in a similar rewrite. Titles, comments and claims are not evidence. If the body, replacement or production change is unclear or incomplete, answer unsure.',
+  ].join('\n\n'),
+  outputs: { covered: { type: 'criteria', values: ['yes', 'no', 'unsure'] } },
+}
+
+export const hitDefinition = (key: string): ClassifierDef =>
+  key.startsWith(REMOVAL_PREFIX) ? REMOVAL_DEF : HIT_DEF
+
 /** An uncertain hit as the check reports it. */
 export interface UncertainHit {
   key: string
@@ -29,7 +41,7 @@ export interface UncertainHit {
   text?: string
 }
 
-/** An uncertain hit a classifier answered `no`, which cleared it. */
+/** An uncertain hit cleared by its classifier. */
 export interface ClearedHit extends UncertainHit {
   reason?: string
 }
@@ -47,14 +59,15 @@ export function summarizeHit(hit: Hit): UncertainHit {
 
 /** The whole input for one uncertain hit's classifier. */
 export function hitInput(hit: Hit): string {
-  return buildClassifierInput(HIT_CLASSIFIER, HIT_DEF, hitInputText(hit))
+  const key = hitKey(hit)
+  return buildClassifierInput(key.split('#')[0]!, hitDefinition(key), hitInputText(hit))
 }
 
 /** What the answers say about the uncertain hits. */
 export interface HitJudgment {
   /** The keys of hits with no answer. */
   missing: string[]
-  /** Why each hit answered `yes` or `unsure`, or answered in a way that is not an answer, escalates. */
+  /** Why each hit with a refused answer escalates. */
   refused: string[]
   cleared: ClearedHit[]
 }
@@ -64,7 +77,7 @@ const place = (hit: UncertainHit): string =>
 
 /**
  * Judge each uncertain hit by the result under its key. A result for a key that is no current hit is
- * never read. Only `raises: no` clears a hit; `yes`, `unsure` and any malformed result escalate.
+ * never read. Only raises=no or covered=yes clears the corresponding hit.
  */
 export function judgeHits(
   hits: readonly UncertainHit[],
@@ -77,11 +90,13 @@ export function judgeHits(
       judged.missing.push(hit.key)
       continue
     }
-    const raises = result.status === 'complete' ? result.outputs?.raises : undefined
-    if (raises === 'no') {
+    const removal = hit.key.startsWith(REMOVAL_PREFIX)
+    const outputs = result.status === 'complete' ? result.outputs : undefined
+    const answer = removal ? outputs?.covered : outputs?.raises
+    if (answer === (removal ? 'yes' : 'no') && Object.keys(outputs!).length === 1) {
       judged.cleared.push({ ...hit, ...(result.reason ? { reason: result.reason } : {}) })
-    } else if (raises === 'yes' || raises === 'unsure') {
-      judged.refused.push(`The hit classifier answered "${raises}" for ${place(hit)}`)
+    } else if (answer === 'yes' || answer === 'no' || answer === 'unsure') {
+      judged.refused.push(`The hit classifier answered "${answer}" for ${place(hit)}`)
     } else {
       judged.refused.push(`The hit classifier gave no usable answer for ${place(hit)}`)
     }

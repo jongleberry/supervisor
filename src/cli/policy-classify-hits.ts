@@ -1,8 +1,8 @@
 import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { hitHash, hitKey, type ExclusionScope } from '../diffcheck/index.js'
+import { hitKey, type ExclusionScope } from '../diffcheck/index.js'
 import { diffFindings } from '../policy/facts-diff.js'
-import { HIT_DEF, hitInput } from '../policy/hit-classifier.js'
+import { hitDefinition, hitInput } from '../policy/hit-classifier.js'
 import type { ManifestEntry } from './policy-classify.js'
 import { REFUSED } from './policy-classify-collect.js'
 
@@ -18,14 +18,15 @@ export async function hitEntries(
 ): Promise<ManifestEntry[]> {
   const entries: ManifestEntry[] = []
   for (const hit of diffFindings(diff, scope).uncertain) {
-    const name = `timeout-hit-${hitHash(hit)}`
+    const key = hitKey(hit)
+    const name = key.slice('supervisor/'.length).replace('#', '-')
     const input = join(out, `${name}.md`)
     const answer = join(out, `${name}.answer.json`)
     await writeFile(input, hitInput(hit))
     await rm(answer, { force: true })
     await rm(`${answer}${REFUSED}`, { force: true })
-    const { model, outputs } = HIT_DEF
-    entries.push({ name, key: hitKey(hit), input, answer, model, outputs })
+    const { model, outputs } = hitDefinition(key)
+    entries.push({ name, key, input, answer, model, outputs })
   }
   return entries
 }
