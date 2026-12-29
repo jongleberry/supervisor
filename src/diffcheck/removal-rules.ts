@@ -1,7 +1,6 @@
-import { HIT_BUDGET, HIT_WIDTH } from './compare.js'
 import { hitLine, maskSecrets } from './secrets.js'
 
-import type { DiffFile, DiffLine, Hit } from './types.js'
+import { removalPatch, type DiffFile, type DiffLine, type Hit } from './types.js'
 
 const MODIFIER =
   '(?:\\.(?:only|skip|skipIf|runIf|each|todo|fails|failing|fixme|concurrent|sequential|serial|parallel|describe))*'
@@ -79,26 +78,29 @@ function closingParen(text: string, open: number): number {
   return -1
 }
 
-// Keep the whole patch (including production removals) or ask nothing.
-function evidence(diff: string): string[] | undefined {
-  if (diff.length > HIT_BUDGET) return undefined
-  const lines = diff.trimEnd().split('\n')
-  if (lines.some((line) => line.length > HIT_WIDTH || maskSecrets(line) !== line)) return undefined
-  return lines
-}
+const MAX_REMOVAL_DIFF = 100_000
 
 function removed(
-  context: string[] | undefined,
+  patch: string | undefined,
   file: DiffFile,
   line?: { line: number; text: string },
 ): Hit {
   const where = line ? { line: line.line, text: `-${hitLine(line.text, 120)}` } : {}
+  const target = line
+    ? `Removed test at old line ${line.line}: -${maskSecrets(line.text)}`
+    : 'All removed tests in this deleted file'
   return {
     check: 'tradeoff',
     rule: 'removes a test',
     file: file.path,
     ...where,
-    ...(context ? { answer: 'uncertain', context } : { answer: 'escalate' }),
+    ...(patch === undefined
+      ? { answer: 'escalate' }
+      : {
+          answer: 'uncertain',
+          context: [`Target file (old path): ${maskSecrets(file.oldPath)}`, target],
+          [removalPatch]: patch,
+        }),
   }
 }
 
@@ -136,7 +138,8 @@ export function removalHits(
   isTest: (path: string) => boolean,
 ): Hit[] {
   const tests = files.filter((file) => isTest(file.path))
-  const context = evidence(diff)
+  const patch =
+    diff.length > MAX_REMOVAL_DIFF ? undefined : diff.split('\n').map(maskSecrets).join('\n')
   const left = new Map(tests.map((file) => [file, unpairedIn(file)]))
   const elsewhere = [...left].flatMap(([file, entry]) =>
     entry.added.map((line) => ({ file, line })),
@@ -157,12 +160,12 @@ export function removalHits(
       const gone = left.get(file)?.removed ?? []
       const stays = gone.length === 0 || unmoved.length > 0
       return isTest(file.path) && stays
-        ? [removed(elsewhere.length && gone.length ? context : undefined, file)]
+        ? [removed(elsewhere.length && gone.length ? patch : undefined, file)]
         : []
     }
     if (file.status === 'renamed' && isTest(file.oldPath) && !isTest(file.path)) {
       return [removed(undefined, file)]
     }
-    return unmoved.map((line) => removed(context, file, line))
+    return unmoved.map((line) => removed(patch, file, line))
   })
 }

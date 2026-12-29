@@ -20,11 +20,9 @@ export const isComment = (text: string) => COMMENT.test(text)
 
 /** Lines kept on each side of an uncertain hit. */
 const NEAR = 3
-export const HIT_WIDTH = 200
-export const HIT_BUDGET = (2 * NEAR + 1) * HIT_WIDTH
 
 /** A line as the classifier sees it: masked and cut to 200 characters. */
-const masked = (text: string): string => maskSecrets(text).trimEnd().slice(0, HIT_WIDTH)
+const masked = (text: string): string => maskSecrets(text).trimEnd().slice(0, 200)
 
 /** A context line: masked and cut, without a trailing comment. */
 const shown = (text: string): string =>

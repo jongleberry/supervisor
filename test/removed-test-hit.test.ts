@@ -1,19 +1,23 @@
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
-import { hitKey, scanDiff } from '../src/diffcheck/index.js'
+import { hitInputText, hitKey, scanDiff } from '../src/diffcheck/index.js'
 import { diffFindings } from '../src/policy/facts-diff.js'
 import { classifyGh, policy, PR, tempDir } from './helpers/classify.js'
 import { diffOf } from './helpers/diff.js'
 import { cleanupLoops } from './helpers/loop.js'
 import { policyLoop, record } from './helpers/merge-record.js'
 import { check, fixture, policyDir } from './helpers/pull.js'
-import { removals } from './helpers/removals.js'
+import { longRemoval, removals } from './helpers/removals.js'
 
 afterEach(cleanupLoops)
 const dir = ['--dir', policyDir('pull-facts')]
 
 it.each([
+  ['long-far', '{"covered":"yes"}', true],
+  ['long-weaker', '{"covered":"no"}', false],
   ['rename', '{"covered":"yes"}', true],
   ['move', '{"covered":"yes"}', true],
   ['feature', '{"covered":"yes"}', true],
@@ -22,7 +26,10 @@ it.each([
   ['absent', undefined, false],
   ['absent', 'invalid', false],
 ] as const)('checks %s with %s through collection and recording', async (name, answer, clears) => {
-  const diff = removals[name]
+  const diff =
+    name === 'long-far' || name === 'long-weaker'
+      ? longRemoval(name === 'long-weaker')
+      : removals[name]
   const out = await tempDir()
   const { run } = classifyGh({ diff })
   const prepared = await policy(['classify-prepare', ...PR, ...dir, '--out', out], run)
@@ -37,7 +44,9 @@ it.each([
     `../evals/supervisor-classify/removed-test-${name}/fixture.sh`,
     import.meta.url,
   )
-  expect(await readFile(fixturePath, 'utf8')).toContain(input)
+  const cwd = await tempDir()
+  execFileSync('bash', [fileURLToPath(fixturePath)], { cwd })
+  expect(await readFile(join(cwd, 'input.md'), 'utf8')).toBe(input)
   if (answer) {
     const reply = join(out, 'reply')
     await writeFile(reply, answer)
@@ -69,24 +78,59 @@ it('binds a removal to the evidence and requires the pull head', async () => {
   expect(result.stderr).toContain("need 'pull'")
 })
 
-it.each(['x'.repeat(201), 'x\n'.repeat(800).trim(), 'password = "example-placeholder"'])(
-  'blocks evidence that cannot be shown whole (%#)',
-  (text) => {
-    const diff =
-      removals.rename +
-      diffOf({
-        path: 'src/cart.ts',
-        lines: text
-          .split('\n')
-          .map((line) => ' ' + line)
-          .concat('+ok'),
-      })
-    expect(diffFindings(diff)).toMatchObject({
-      uncertain: [],
-      blockers: [expect.stringContaining('removes a test')],
+it('keeps the entire 100,000-character patch and refuses one character more', () => {
+  const base =
+    removals.rename +
+    diffOf({
+      path: 'src/cart.ts',
+      lines: [...Array<string>(100).fill('+' + 'a'.repeat(990)), '+end'],
     })
-  },
-)
+  const diff = base.replace('+end', '+' + 'z'.repeat(100_000 - base.length) + 'end')
+  expect(diff).toHaveLength(100_000)
+  const hits = diffFindings(diff).uncertain
+  expect(hits).toHaveLength(1)
+  expect(hitInputText(hits[0]!)).toContain(diff)
+  expect(JSON.stringify(hits)).not.toContain('z'.repeat(200))
+  expect(diffFindings(diff.replace('end\n', 'ends\n'))).toMatchObject({
+    uncertain: [],
+    blockers: [expect.stringContaining('removes a test')],
+  })
+})
+
+it('masks secrets in both the target and patch without overriding the secret check', () => {
+  const secret = 'password = "example-placeholder"'
+  const diff = diffOf({
+    path: 'test/a.ts',
+    lines: [`-it('old', () => { ${secret} })`, ' ' + secret],
+  })
+  const input = hitInputText(diffFindings(diff).uncertain[0]!)
+  expect(input).not.toContain('example-placeholder')
+  expect(input.match(/\[redacted\]/g)).toHaveLength(3)
+  const added = diffOf({ path: 'src/code.ts', lines: ['+' + secret] })
+  expect(diffFindings(diff + added)).toMatchObject({
+    uncertain: [],
+    blockers: [expect.stringContaining('always-human')],
+  })
+})
+
+it('identifies each removed opener by old path and line in a shared patch', () => {
+  const first = "-it('" + 'a'.repeat(300) + "', () => expect(foo()).toBe(3))"
+  const second = "-it('second', () => expect(bar()).toBe(5))"
+  const diff = diffOf({
+    path: 'test/new.ts',
+    from: 'test/old.ts',
+    status: 'renamed',
+    lines: [first, second],
+  })
+  const hits = diffFindings(diff).uncertain
+  expect(hits.map(hitInputText)).toEqual(
+    [first, second].map(
+      (text, i) =>
+        `Target file (old path): test/old.ts\nRemoved test at old line ${i + 1}: ${text}\n${diff}`,
+    ),
+  )
+  expect(new Set(hits.map(hitKey)).size).toBe(2)
+})
 
 it('does not count an exact move as a replacement for a different deleted test', () => {
   const diff = diffOf(

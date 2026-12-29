@@ -27,6 +27,9 @@ export interface DiffFile {
  */
 export type HitAnswer = 'escalate' | 'uncertain'
 
+/** Shared classifier evidence stays out of diff-check JSON, which serializes every hit. */
+export const removalPatch = Symbol('removalPatch')
+
 /** One reason a diff must go to a person. A path hit has no line. */
 export interface Hit {
   check: CheckName
@@ -37,6 +40,7 @@ export interface Hit {
   oldFile?: string
   line?: number
   text?: string
-  /** Nearby timeout lines or the complete patch for a removed test. */
+  [removalPatch]?: string
+  /** Nearby timeout lines or the target of a removed-test question. */
   context?: string[]
 }

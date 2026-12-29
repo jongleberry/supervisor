@@ -136,12 +136,13 @@ Each applies even when the check says merge.
   and tests that ran in CI exercise the affected call sites. If a dependency-bot PR needs a
   significant migration, follow [dependency holds](../supervisor-sweep/references/dependency-holds.md)
   and stop. Otherwise escalate a significant migration, a missing test or a breaking change
-  CI cannot catch (a changed default, a runtime or
-  engine requirement, a config or data format, deploy-time behavior). See sweep
+  CI cannot catch (a changed default, a runtime or engine requirement, a config or data format, deploy-time behavior). See sweep
   [Phase A](../supervisor-sweep/SKILL.md#phase-a---dependency-bot-prs).
 - **Flake trade-off.** Escalate added retries, raised timeouts, skips and serialisation.
-  For an uncertain new timeout, only `raises: no` clears it. For a removed test, only one
-  Haiku reading of `supervisor/removed-test-hit` with `covered: yes` clears it. Every behavior
+  A new timeout with no earlier value is uncertain if readable or if it is a timeout option in an
+  ordinary call’s object argument in a test file. Only `raises: no` clears it. For a removed test,
+  only one Haiku reading of `supervisor/removed-test-hit` with `covered: yes` clears it. Every
+  behavior it checked must still be asserted in the diff or the diff must remove that behavior.
 - **Lockfile-dedupe PR.** It counts as one only when its head repository is the base repository
   (`isCrossRepository` false), it was authored by `lockfileDedupe.author` on the
   `lockfileDedupe.branch` branch, and its diff touches only lockfiles. Anything else escalates.
