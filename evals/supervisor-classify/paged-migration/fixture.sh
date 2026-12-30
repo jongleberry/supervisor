@@ -12,9 +12,9 @@ Which kind of change is this? Use "tests" for tests alone and "needs-human" for 
 diff --git a/test/count.test.ts b/test/count.test.ts
 --- a/test/count.test.ts
 +++ b/test/count.test.ts
-@@ -0,0 +1,2000 @@
+@@ -0,0 +1,6000 @@
 INPUT
-  for ((i=1; i<=2000; i++)); do
+  for ((i=1; i<=6000; i++)); do
     printf '+expect(count(%d)).toBe(%d)\n' "$i" "$i"
   done
   cat <<'INPUT'
