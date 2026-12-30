@@ -27,7 +27,10 @@ classifiers the policies in <dir> name (--dir resolves as for check), and writes
 (its question and the diff, nothing else about the pull request) and the path its answer goes to.
 It prints <out dir>/manifest.json, and sets codeReview: true when any policy names
 claude/code_review. A classifier whose definition cannot be loaded is listed with its error and gets
-no input file. A diff too large for GitHub to return whole fails the command.
+no input file. If a complete UTF-8 input (question and diff fences included) exceeds 256 KiB,
+classify-prepare records an error and skips that file. classify-collect preserves the error,
+and policy check escalates to a person even when the policy would merge.
+A diff too large for GitHub to return whole fails the command.
 An agent answers each input file with one JSON object, {"<output>": <value>, ...}.
 The reply is first written with a file-writing tool to a file inside <out dir>, never put in a
 shell command. classify-answer reads that --reply-file (it must be inside <out dir>), checks it

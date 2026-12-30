@@ -28,7 +28,7 @@ Use the manifest name with `classify-answer`, then run `classify-collect`.
    `--dir` it resolves the policy from the supervisor config, as the check does. Use a fresh
    `<out dir>`. It prints the manifest: the PR head, whether the policy names `claude/code_review`,
    and for the `repo/classify` classifier, its `input` file, its `answer` path and its `model`. A
-   classifier with an `error` has no input and no result; go on without it. If the command fails,
+   classifier with an `error` has no input. Skip its subagent. Collect an oversized input as an error for a person to decide. If the command fails,
    for example because the diff is too large, there are no results: run the check without
    `--classifiers`.
 2. **Answer.** When the classifier has an `input`, spawn one fresh `supervisor-classifier`

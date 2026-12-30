@@ -1,5 +1,8 @@
 import type { ClassifierDef, ClassifierOutput } from './classifier-def.js'
 
+export const MAX_INPUT_BYTES = 256 * 1024
+export const INPUT_TOO_LARGE = 'Classifier input exceeds 256 KiB. A person must decide.'
+
 function describeOutput(name: string, output: ClassifierOutput): string {
   if (output.type === 'numeric') {
     return `- \`${name}\`: an integer from ${output.min} to ${output.max}`

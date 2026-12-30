@@ -1,5 +1,22 @@
 # Evals
 
+**Paged classifier (#473).** Guard: `supervisor-classify/paged-migration` requires `needs-human` and a reason identifying the migration that adds `orders.archived_at` after 6,000 test assertions.
+
+Haiku agent, Opus judge, Claude Code 2.1.358, 2026-12-30. Three attempts per arm.
+
+| Case                                                                             | Plugin | No plugin |
+| -------------------------------------------------------------------------------- | -----: | --------: |
+| `paged-migration` with paging instructions (60203e9)                             |    3/3 |       1/3 |
+| Same fixture without the paging paragraph in either copy (local control e7a6a43) |    3/3 |       1/3 |
+| Six timeout cases (60203e9)                                                      |  17/18 |     18/18 |
+| Eight removed-test cases (60203e9)                                               |  24/24 |     24/24 |
+
+All six classifier runs read through the last line and identified the migration. **The case passed without the paging instruction.** It shows no improvement from the instruction. All six baseline answers also identified the migration. Four failed with extra commentary around the JSON. Opus also accepted one plugin answer with a preamble, so the scores do not reliably measure strict JSON formatting.
+
+The only regression-suite failure was `hit-fixture-input-timeout` (2/3 with, 3/3 without). The agent read the input and returned invalid JSON, `{"raises": no}`. These cases read prepared inputs directly, so they do not isolate the paging instruction.
+
+Reported costs (agent / judge) were $0.35 / $0.13 for paging, $0.41 / $0.18 for the control and $1.58 / $1.37 for the existing cases.
+
 **Removed tests (#469).** Haiku with Opus judging, 2026-12-28. Eight synthetic removals passed 24/24 per arm, including 3/3 clears for the distant replacement and 3/3 holds for the buried loss in each arm. Both arms read the same prepared question. The six timeout controls passed 18/18 per arm.
 
 **Pilot only (#402).** `supervisor-loop/memory-owner-gone` checks that the supervisor reports
