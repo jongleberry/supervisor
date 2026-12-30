@@ -1,5 +1,6 @@
 import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { INPUT_TOO_LARGE, MAX_INPUT_BYTES } from '../policy/classifier-input.js'
 import { hitKey, type ExclusionScope } from '../diffcheck/index.js'
 import { diffFindings } from '../policy/facts-diff.js'
 import { hitDefinition, hitInput } from '../policy/hit-classifier.js'
@@ -22,7 +23,12 @@ export async function hitEntries(
     const name = key.slice('supervisor/'.length).replace('#', '-')
     const input = join(out, `${name}.md`)
     const answer = join(out, `${name}.answer.json`)
-    await writeFile(input, hitInput(hit))
+    const text = hitInput(hit)
+    if (Buffer.byteLength(text) > MAX_INPUT_BYTES) {
+      entries.push({ name, key, error: INPUT_TOO_LARGE, oversized: true })
+      continue
+    }
+    await writeFile(input, text)
     await rm(answer, { force: true })
     await rm(`${answer}${REFUSED}`, { force: true })
     const { model, outputs } = hitDefinition(key)

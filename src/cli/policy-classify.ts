@@ -2,7 +2,11 @@ import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { alwaysHumanExclusionsFromConfig } from '../config/policy.js'
 import { loadClassifierDef, type ClassifierOutput } from '../policy/classifier-def.js'
-import { buildClassifierInput } from '../policy/classifier-input.js'
+import {
+  buildClassifierInput,
+  INPUT_TOO_LARGE,
+  MAX_INPUT_BYTES,
+} from '../policy/classifier-input.js'
 import { classifierRoot, findClassifiers, usesCodeReview } from '../policy/classify-find.js'
 import { readDiff, readHead } from '../policy/classify-gh.js'
 import { loadPolicySet } from '../policy/run-check.js'
@@ -25,7 +29,7 @@ export type ManifestEntry =
       model: string
       outputs: Record<string, ClassifierOutput>
     }
-  | { name: string; error: string }
+  | { name: string; key?: string; error: string; oversized?: true }
 
 export interface Manifest {
   pull: { repository: string; number: number; head: string }
@@ -126,7 +130,12 @@ async function prepare(args: ClassifyArgs, io: CliIo): Promise<number | string> 
       const def = await loadClassifierDef(where, name)
       const input = join(args.out, `${name}.md`)
       const answer = join(args.out, `${name}.answer.json`)
-      await writeFile(input, buildClassifierInput(name, def, diff))
+      const text = buildClassifierInput(name, def, diff)
+      if (Buffer.byteLength(text) > MAX_INPUT_BYTES) {
+        classifiers.push({ name, error: INPUT_TOO_LARGE, oversized: true })
+        continue
+      }
+      await writeFile(input, text)
       await rm(answer, { force: true })
       entry = { name, input, answer, model: def.model, outputs: def.outputs }
     } catch (err) {

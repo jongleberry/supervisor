@@ -20,6 +20,7 @@ export interface EvaluationFacts {
 
 export interface ClassifierResult {
   status: 'complete' | 'error' | 'incomplete'
+  oversized?: true
   value?: string | number
   level?: ReviewDepth
   severity?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'critical'

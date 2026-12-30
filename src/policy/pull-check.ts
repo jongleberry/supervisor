@@ -1,3 +1,4 @@
+import { INPUT_TOO_LARGE } from './classifier-input.js'
 import { evaluatePolicies } from './evaluate.js'
 import type { Readiness, StackHandoff } from './facts-readiness.js'
 import type { PullFacts } from './facts.js'
@@ -60,6 +61,8 @@ function settle(result: EvaluationResult, facts: PullFacts): PullCheckResult {
   const forced = hitStep(nextStep, judged)
   if (facts.blockers.length > 0) {
     nextStep = { action: 'escalate', reason: facts.blockers.join('; ') }
+  } else if (Object.values(facts.classifiers ?? {}).some((result) => result.oversized)) {
+    nextStep = { action: 'escalate', reason: INPUT_TOO_LARGE }
   } else if (forced) {
     nextStep = forced
   } else if (nextStep.action === 'merge' && !facts.readiness.ready) {

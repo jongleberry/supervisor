@@ -1,5 +1,9 @@
 # Eval cases
 
+## Paged classifier (#473)
+
+Guard: `supervisor-classify/paged-migration` puts a migration after 2,000 test assertions. The classifier must identify the schema change and defer to a person. The baseline reads the file directly. Not run. Earlier classifier cases have not been re-measured.
+
 ## Removed tests (#469)
 
 Haiku with Opus judging, 2026-12-28. Eight synthetic removals passed 24/24 per arm, including 3/3 clears for the distant replacement and 3/3 holds for the buried loss in each arm. Both arms read the same prepared question. The six timeout controls passed 18/18 per arm.

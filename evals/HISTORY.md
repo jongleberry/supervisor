@@ -4,6 +4,10 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-30 — paged classifier (#473)
+
+Added `paged-migration` and instructed the classifier to read through the last line. No agent cases were run.
+
 ## 2026-12-28 — long removed-test inputs (#470)
 
 Haiku with Opus judging, 2026-12-28. Eight synthetic removals passed 24/24 per arm, including 3/3 clears for the distant replacement and 3/3 holds for the buried loss in each arm. Both arms read the same prepared question. The six timeout controls passed 18/18 per arm.

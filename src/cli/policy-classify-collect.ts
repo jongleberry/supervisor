@@ -50,7 +50,11 @@ async function collectOne(
   entry: ManifestEntry,
   results: Record<string, ClassifierResult>,
 ): Promise<string | undefined> {
-  if ('error' in entry) return entry.error
+  if ('error' in entry) {
+    if (entry.oversized)
+      results[resultKey(entry)] = { status: 'error', oversized: true, reason: entry.error }
+    return entry.error
+  }
   const unusable = (reason: string): string => {
     if (entry.key) results[entry.key] = { status: 'error', reason }
     return reason
