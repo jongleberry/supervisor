@@ -14,12 +14,13 @@ export type ConfigValidationResult =
   | { valid: false; errors: ConfigValidationError[] }
 
 const schemaUrl = new URL('../../schemas/config.json', import.meta.url)
+// A global upgrade can remove the package before the first MCP request.
+const schema = JSON.parse(readFileSync(schemaUrl, 'utf8')) as object
 
 let cachedValidate: ValidateFunction | undefined
 
 function getValidator(): ValidateFunction {
   if (!cachedValidate) {
-    const schema = JSON.parse(readFileSync(schemaUrl, 'utf8')) as object
     const ajv = new Ajv2020({ allErrors: true, strict: true })
     cachedValidate = ajv.compile(schema)
   }
