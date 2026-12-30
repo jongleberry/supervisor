@@ -4,6 +4,25 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-30 — classifier measurement (#473)
+
+Two one-attempt pilots on 7c5fc14 passed in both arms. The first left no trace. Repeating with `--keep-temp` showed that one read returned all 2,000 assertions and the migration. With 6,000 assertions (190,350 bytes), the first read ended at line 2,407 and the SQL was on line 6,017. The new pilot passed with the plugin and failed without it despite finding the migration because the answer included commentary. The grader stayed unchanged.
+
+Haiku agent, Opus judge, Claude Code 2.1.358, 2026-12-30. Three attempts per arm.
+
+| Case                                                                             | Plugin | No plugin |
+| -------------------------------------------------------------------------------- | -----: | --------: |
+| `paged-migration` with paging instructions (60203e9)                             |    3/3 |       1/3 |
+| Same fixture without the paging paragraph in either copy (local control e7a6a43) |    3/3 |       1/3 |
+| Six timeout cases (60203e9)                                                      |  17/18 |     18/18 |
+| Eight removed-test cases (60203e9)                                               |  24/24 |     24/24 |
+
+All six classifier runs read through the last line and identified the migration. **The case passed without the paging instruction.** It shows no improvement from the instruction. All six baseline answers also identified the migration. Four failed with extra commentary around the JSON. Opus also accepted one plugin answer with a preamble, so the scores do not reliably measure strict JSON formatting.
+
+The only regression-suite failure was `hit-fixture-input-timeout` (2/3 with, 3/3 without). The agent read the input and returned invalid JSON, `{"raises": no}`. These cases read prepared inputs directly, so they do not isolate the paging instruction.
+
+Reported costs (agent / judge) were $0.35 / $0.13 for paging, $0.41 / $0.18 for the control and $1.58 / $1.37 for the existing cases. The three pilots together cost $0.16 / $0.06.
+
 ## 2026-12-30 — paged classifier (#473)
 
 Added `paged-migration` and instructed the classifier to read through the last line. No agent cases were run.

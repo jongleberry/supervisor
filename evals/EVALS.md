@@ -2,7 +2,20 @@
 
 ## Paged classifier (#473)
 
-Guard: `supervisor-classify/paged-migration` puts a migration after 2,000 test assertions. The classifier must identify the schema change and defer to a person. The baseline reads the file directly. Not run. Earlier classifier cases have not been re-measured.
+Guard: `supervisor-classify/paged-migration` requires `needs-human` and a reason identifying the migration that adds `orders.archived_at` after 6,000 test assertions.
+
+Haiku agent, Opus judge, Claude Code 2.1.358, 2026-12-30. Three attempts per arm.
+
+| Case                                                                             | Plugin | No plugin |
+| -------------------------------------------------------------------------------- | -----: | --------: |
+| `paged-migration` with paging instructions (60203e9)                             |    3/3 |       1/3 |
+| Same fixture without the paging paragraph in either copy (local control e7a6a43) |    3/3 |       1/3 |
+| Six timeout cases (60203e9)                                                      |  17/18 |     18/18 |
+| Eight removed-test cases (60203e9)                                               |  24/24 |     24/24 |
+
+All six classifier runs read through the last line and identified the migration. **The case passed without the paging instruction.** It shows no improvement from the instruction. All six baseline answers also identified the migration. Four failed with extra commentary around the JSON. Opus also accepted one plugin answer with a preamble, so the scores do not reliably measure strict JSON formatting.
+
+The only regression-suite failure was `hit-fixture-input-timeout` (2/3 with, 3/3 without). The agent read the input and returned invalid JSON, `{"raises": no}`. These cases read prepared inputs directly, so they do not isolate the paging instruction.
 
 ## Removed tests (#469)
 
