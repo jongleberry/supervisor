@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { readAttemptJobs } from '../src/ci/rest.js'
 import { MAX_JOB_READS } from '../src/ci/scan.js'
-import { cleanupScans, runs, scanned } from './helpers/flake.js'
+import { cleanupScans, fakeGh, runs, scanned } from './helpers/flake.js'
 
 afterEach(cleanupScans)
 
@@ -41,6 +42,18 @@ describe('supervisor ci scan quota and listing', () => {
     )
     const { scan } = await scanned({ main: history, remaining: 1005 })
     expect(scan).toMatchObject({ jobReads: 1, deferred: true })
+  })
+
+  it('charges two API calls for a large run attempt with 51 jobs', async () => {
+    const main = runs(1, 10)
+    const item = main[0]!
+    item.jobs = Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`job-${i}`, 'success']))
+    const gh = fakeGh({ main })
+    const { jobs, pages } = await readAttemptJobs(gh.run, 'o/r', item.id, 1)
+    expect(jobs).toHaveLength(51)
+    expect(pages).toBe(2)
+    expect(jobCalls(gh.calls)[0]).toContain('--paginate')
+    expect(jobCalls(gh.calls)[0]).toContainEqual(expect.stringMatching(/jobs[?]per_page=50$/))
   })
 
   it('keeps manual and scheduled runs of the default branch, and a ref-qualified workflow path', async () => {
