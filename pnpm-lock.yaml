@@ -193,7 +193,7 @@ importers:
         version: 8.20.0
       hook-harness:
         specifier: ^0.11.0
-        version: 0.11.0
+        version: 0.11.1
       pr-shepherd:
         specifier: ^3.0.0
         version: 3.6.0
@@ -1012,8 +1012,8 @@ packages:
     resolution: {integrity: sha512-5C6wX4P3eIpQpE7bLNu5ED904q9OrKPP4DkXBlu/PAW20332ttTi/bbZF9j5PC60g7jkSxe6BOzkB6XLciq2mQ==}
     engines: {node: '>=16.9.0'}
 
-  hook-harness@0.11.0:
-    resolution: {integrity: sha512-SBEJ4bCh/qFeV4bGRFfPKseYJBmq0DZnn7BFxv7lKolibG475+7eQEioM9Lq5Vv/2zEKTn18rghKZaG8puekXA==}
+  hook-harness@0.11.1:
+    resolution: {integrity: sha512-rug6VDo3OLt/ep++zInK4sTYGms3Wkm5vnMuebJfaSLcjbPsluJu68F4FA00L2ruRIF02LNtNcHwrOz96X97uA==}
     engines: {node: '>=24'}
     hasBin: true
 
@@ -2053,7 +2053,7 @@ snapshots:
 
   hono@4.13.27: {}
 
-  hook-harness@0.11.0: {}
+  hook-harness@0.11.1: {}
 
   http-errors@2.0.1:
     dependencies:
@@ -2245,7 +2245,7 @@ snapshots:
   pr-shepherd@3.6.0:
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.3(zod@4.6.7)
-      hook-harness: 0.11.0
+      hook-harness: 0.11.1
       picomatch: 4.0.7
       undici: 8.12.4
       yaml: 2.9.1
