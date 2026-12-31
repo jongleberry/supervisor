@@ -2,6 +2,8 @@ import { commitSha, count, FactsError, ghObjects, text } from '../policy/facts-g
 import type { RunProcess } from '../state/process.js'
 
 export const PER_PAGE = 100
+// GitHub can return 502 for a large run attempt at 100 jobs per page.
+const JOBS_PER_PAGE = 50
 /** Pages per listing: a scan reads at most this many calls for each of the two run sources. */
 export const MAX_PAGES = 10
 
@@ -111,11 +113,11 @@ export async function readAttemptJobs(
   runId: number,
   attempt: number,
 ): Promise<{ jobs: ListedJob[]; pages: number }> {
-  const endpoint = `repos/${repository}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=100`
+  const endpoint = `repos/${repository}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=${JOBS_PER_PAGE}`
   const jq = '.jobs[] | {name, conclusion, head_sha, completed: .completed_at}'
   const rows = await ghObjects(run, endpoint, jq, true)
-  // `gh --paginate` prints the rows of every page: a page holds up to 100 jobs, and each is a call.
-  const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE))
+  // Count pages before filtering out incomplete jobs.
+  const pages = Math.max(1, Math.ceil(rows.length / JOBS_PER_PAGE))
   const jobs = rows
     .filter((row) => typeof row.conclusion === 'string' && typeof row.completed === 'string')
     .map((row) => ({
