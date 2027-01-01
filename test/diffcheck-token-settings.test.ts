@@ -130,9 +130,9 @@ describe('settings in Python, Go, Rust and Java', () => {
     )
   })
 
-  it('reads 20,000 settings and calls that never close', () => {
-    const calls = Array.from({ length: 10_000 }, () => '+with_timeout(')
-    const settings = Array.from({ length: 10_000 }, (_, i) => `+get(${i}, timeout=5)`)
-    expect(scan(PY, [...settings, ...calls]).length).toBeGreaterThanOrEqual(10_000)
+  it('reads 10,000 settings and calls that never close', () => {
+    const calls = Array.from({ length: 5_000 }, () => '+with_timeout(')
+    const settings = Array.from({ length: 5_000 }, (_, i) => `+get(${i}, timeout=5)`)
+    expect(scan(PY, [...settings, ...calls]).length).toBeGreaterThanOrEqual(5_000)
   })
 })

@@ -29,7 +29,7 @@ const rawSpans = (text: string): Span[] =>
   [...new Set(text.match(/"#+/g))].map((close) => [`r${close.slice(1)}"`, close])
 
 /** What can open a string or a comment above the hunk that the text is inside of when it starts. */
-export const opensAbove = (language: Language, text: string): string[] =>
+const opensAbove = (language: Language, text: string): string[] =>
   [...SPANS[language], ...(language === 'rust' ? rawSpans(text) : [])]
     .filter((span) => canStartIn(text, span))
     .map(([open]) => open)
@@ -46,7 +46,14 @@ export interface Reading {
   tokens: Token[]
   /** The lines with text the parser made no token of. */
   unread: ReadonlySet<number>
+  /** Whether the parser read all of it without an error. */
+  whole: boolean
+  /** Whether it is the text of a string in another reading, where an error can have paired the wrong quotes. */
+  quoted: boolean
 }
+
+/** The ways to read a text, the likeliest first. */
+export type Readings = [Reading, ...Reading[]]
 
 const STRING = /^(?:string|\w*string_literal|char(?:acter)?_literal|rune_literal)$/
 
@@ -69,8 +76,16 @@ function unreadRows(text: string, leaves: readonly SgNode[]): number[] {
   return rows
 }
 
+/**
+ * Whether the parser read all of it. `unreadIn` on the whole tree reads the text of every node for the ones
+ * with none, which takes too long in code that nests deep, so only the leaves are asked for theirs.
+ */
+const isWhole = (root: SgNode, leaves: readonly SgNode[]): boolean =>
+  root.find({ rule: { kind: 'ERROR' } }) === null &&
+  leaves.every((leaf) => (isString(leaf) ? unreadIn(leaf).length === 0 : leaf.text() !== ''))
+
 /** The text as tokens, then each string of several lines when an error can have paired the wrong quotes. */
-function read(language: Language, text: string, from: number): Reading[] | undefined {
+function read(language: Language, text: string, from = 0, quoted = false): Readings | undefined {
   const root = parseAs(language, text)
   if (!root) return undefined
   const leaves = leavesOf(root, (node) => isString(node) || isComment(node))
@@ -78,10 +93,11 @@ function read(language: Language, text: string, from: number): Reading[] | undef
     .filter((node) => !isComment(node) && node.text().trim() !== '')
     .map((node) => ({ text: node.text(), row: rowOf(node) + from, isString: isString(node) }))
   const unread = new Set(unreadRows(text, leaves).map((row) => row + from))
-  const mispaired = unreadIn(root).length === 0 ? [] : tokens.filter(spansLines)
+  const whole = isWhole(root, leaves)
+  const mispaired = whole ? [] : tokens.filter(spansLines)
   return [
-    { tokens, unread },
-    ...mispaired.flatMap(({ text, row }) => read(language, withoutQuotes(text), row)!),
+    { tokens, unread, whole, quoted },
+    ...mispaired.flatMap(({ text, row }) => read(language, withoutQuotes(text), row, true)!),
   ]
 }
 
@@ -91,26 +107,26 @@ const spansLines = ({ isString, text }: Token): boolean => isString && text.incl
 export const withoutQuotes = (text: string): string =>
   text.replace(/^\w*#*(?:"""|'''|["'`])/, '').replace(/(?:"""|'''|["'`])#*$/, '')
 
-const known = new WeakMap<readonly string[], { readings: Reading[] | undefined }>()
+const known = new WeakMap<readonly string[], { readings: Readings | undefined }>()
 
 /**
  * The ways to read one side of a hunk as tokens, the likeliest first: as code from its first line, then as
  * text that starts inside a string or a comment. Tokens are right even where a cut-off hunk gives the wrong
  * nodes. `undefined` when the grammar cannot be loaded here.
  */
-export function readingsOf(language: Language, side: readonly string[]): Reading[] | undefined {
+export function readingsOf(language: Language, side: readonly string[]): Readings | undefined {
   const found = known.get(side) ?? { readings: readSide(language, side) }
   known.set(side, found)
   return found.readings
 }
 
-function readSide(language: Language, side: readonly string[]): Reading[] | undefined {
+function readSide(language: Language, side: readonly string[]): Readings | undefined {
   const text = `${side.join('\n')}\n`
-  const plain = read(language, text, 0)
+  const plain = read(language, text)
   return (
     plain && [
       ...plain,
-      ...opensAbove(language, text).flatMap((open) => read(language, open + text, 0)!),
+      ...opensAbove(language, text).flatMap((open) => read(language, open + text)!),
     ]
   )
 }

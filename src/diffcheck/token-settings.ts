@@ -144,7 +144,7 @@ export function onTokens<T>(
   const language = languageOf(path)
   if (!language) return undefined
   const readings = readingsOf(language, line.side)
-  if (!readings || readings[0]!.unread.has(line.at)) return undefined
+  if (!readings || readings[0].unread.has(line.at)) return undefined
   for (const reading of readings) {
     const found = read(reading, language)
     if (found.length > 0) return found
