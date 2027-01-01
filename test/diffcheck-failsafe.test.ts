@@ -126,7 +126,7 @@ describe('a retry count in each place it is set', () => {
     ['test/a.test.ts', 'jest.retryTimes(2)', 1],
     ['.github/workflows/ci.yml', 'retries: 3', 1],
     ['.github/workflows/ci.yml', 'retries: false', 0],
-    ['.github/workflows/ci.yml', '# retries: 3', 0],
+    ['.github/workflows/ci.yml', '# retries: 3', 1],
   ])('%s: %s', (path, line, count) => {
     expect(hitsFor('tradeoff', { path, lines: [`+  ${line}`] })).toHaveLength(count)
   })

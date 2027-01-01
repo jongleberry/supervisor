@@ -133,7 +133,7 @@ const MAYBE = /timeout|^\s*\}\s*,.*\)/i
 const CLOSING = /^\s*\}\s*,\s*[\d_]+\s*,?\s*\)/
 
 /** What a string sets outside a flag. It may be a command or test data, so a raise of it is asked about. */
-function stringTimeouts(text: string, line: DiffLine): Entry[] {
+function stringTimeouts(text: string, line: DiffLine, whole: string): Entry[] {
   const found = [
     ...textSettings(text, VARIABLE).map((setting) => ({ ...setting, pattern: VARIABLE })),
     ...textSettings(text.replace(VARIABLE, ''), KEYED)
@@ -141,7 +141,7 @@ function stringTimeouts(text: string, line: DiffLine): Entry[] {
       .map((setting) => ({ ...setting, pattern: KEYED })),
   ]
   return found.map(({ name, expr, pattern }) => ({
-    key: `${name.toLowerCase()} ${textKey(line.text, pattern)}`,
+    key: `${name.toLowerCase()} ${textKey(whole, pattern)}`,
     value: limit(numberOf(expr)),
     line,
     cut: true,
@@ -166,15 +166,16 @@ export function codeTimeouts(path: string, line: DiffLine, testFile: boolean): E
     ...(ask && { ask }),
     ...(cut && { cut }),
   }))
+  const whole = lineKey(tree, line, [])
   for (const text of stringsIn(tree, line.at)) {
     for (const { name, expr } of textSettings(text, FLAG)) {
       entries.push({
-        key: `${name} ${textKey(line.text, FLAG)}`,
+        key: `${name} ${textKey(whole, FLAG)}`,
         value: limit(numberOf(expr)),
         line,
       })
     }
-    entries.push(...stringTimeouts(text, line))
+    entries.push(...stringTimeouts(text, line, whole))
   }
   const unclear =
     (isUnreadLine(tree, line.at) && MAYBE.test(line.text)) ||

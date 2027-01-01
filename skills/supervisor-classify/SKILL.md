@@ -18,8 +18,8 @@ allowed when it is written; `classify-collect` still checks every answer again.
 Use the manifest name with `classify-answer`, then run `classify-collect`.
 
 - `supervisor/timeout-hit#<hash>` clears only on `raises: no`.
-- `supervisor/run-setting-hit#<hash>` (a retry, skip, serialised suite or exclusion on a line the
-  parser could not read) clears only on `sets: no`.
+- `supervisor/run-setting-hit#<hash>` (a retry, skip, serialised suite or exclusion on a line no
+  parser read, such as Python or YAML) clears only on `sets: no`.
 - `supervisor/removed-test-hit#<hash>` clears only on `covered: yes` for all removed
   behavior still tested or itself removed in the diff. Give it one reading only.
   Never retry or vote, even on invalid JSON. Collect a missing or refused reply as an error.

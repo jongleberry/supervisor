@@ -10,6 +10,11 @@ export interface Entry {
   ask?: boolean
   /** The code around it is not in the hunk or could not be read, so a raise of it is asked about too. */
   cut?: boolean
+  /**
+   * What text no parser read sets. Its key holds the whole line, so a comment added to the line changes the
+   * key: the name finds the line it replaced, and it is never asked about as new when that is not clear.
+   */
+  name?: string
 }
 
 export function hit(rule: string, file: DiffFile, line: DiffLine, note = ''): Hit {
@@ -50,8 +55,8 @@ function nearLines(line: DiffLine, old?: DiffLine): string[] {
 
 /**
  * Ask about an added entry with nothing to compare, or one whose surroundings could not be read.
- * The classifier must see the whole hit line, since the detector read its number from the raw line:
- * when masking or the cut changed it, the hit escalates instead.
+ * The classifier must see the whole hit line, and the whole line it replaced, since the detector read
+ * their numbers from the raw lines: when masking or the cut changed either, the hit escalates instead.
  */
 export function asked(
   rule: string,
@@ -60,7 +65,8 @@ export function asked(
   note = '',
   old?: DiffLine,
 ): Hit {
-  if (masked(line.text) !== line.text.trimEnd()) return hit(rule, file, line, note)
+  const whole = ({ text }: DiffLine) => masked(text) === text.trimEnd()
+  if (!whole(line) || (old && !whole(old))) return hit(rule, file, line, note)
   return { ...hit(rule, file, line, note), answer: 'uncertain', context: nearLines(line, old) }
 }
 
@@ -69,7 +75,8 @@ export function asked(
  * only by a removed entry of the same key whose value is known and at least as large; each removed entry
  * proves one. An unreadable value, a new key and an unpaired entry are all unproved. An added value of 0
  * adds nothing, so it is never reported (a timeout of 0 is read as the largest, so it is never 0 here).
- * `old` is a removed entry that proved nothing: one that did would make a raise look like a decrease.
+ * `old` is a removed entry that proved nothing: one that did would make a raise look like a decrease. When a
+ * number of a named entry cannot be read, `old` is given only when no other line could be the one replaced.
  */
 function unproved(
   added: readonly Entry[],
@@ -91,9 +98,26 @@ function unproved(
     pool.splice(pool.indexOf(best), 1)
     proved.add(entry)
   }
-  return added
-    .filter((entry) => entry.value !== 0 && !proved.has(entry))
-    .map((add) => ({ add, old: pool.find((old) => old.key === add.key) }))
+  const found = added.filter((entry) => entry.value !== 0 && !proved.has(entry))
+  /** The lines an entry may have replaced: those of its key, or else of its name. */
+  const byKey = Map.groupBy(pool, ({ key }) => key)
+  const byName = Map.groupBy(pool, ({ name }) => name)
+  const traced = found.map((add) => ({
+    add,
+    olds: byKey.get(add.key) ?? (add.name === undefined ? [] : (byName.get(add.name) ?? [])),
+  }))
+  const claims = new Map<Entry, number>()
+  for (const old of traced.flatMap(({ olds }) => olds)) claims.set(old, (claims.get(old) ?? 0) + 1)
+  return traced.map(({ add, olds }) => {
+    const [old, ...others] = olds
+    const known = add.value !== null && [old, ...others].every((entry) => entry?.value != null)
+    const clear =
+      old === undefined ||
+      add.name === undefined ||
+      (known && old.key === add.key) ||
+      (others.length === 0 && claims.get(old) === 1)
+    return { add, old: clear ? old : undefined }
+  })
 }
 
 /** Entries with the same key on one line, told apart by their order: one must not prove another unraised. */
@@ -109,7 +133,7 @@ function numbered(entries: readonly Entry[]): Entry[] {
 /**
  * Hits for every changed setting of a file, block by block, that is not proved unraised; `unpaired` is the
  * note when nothing was removed. Unless `ask` is `never`, an entry marked `cut` is `uncertain`, not
- * `escalate`. With `new`, so is a new value with nothing removed to compare when it is readable or its
+ * `escalate`, unless its name was removed and it is not clear which line it replaced. With `new`, so is a new value with nothing removed to compare when it is readable or its
  * entry is marked `ask`.
  */
 export function changeHits(
@@ -123,11 +147,9 @@ export function changeHits(
   const entriesOf = (line: DiffLine) => numbered(read(line))
   // A setting removed anywhere in the file had an earlier value, even when it moved past an unchanged
   // line or into another hunk: its raise is never new.
-  const removedKeys = new Set(
-    file.lines
-      .filter((line) => line.kind === 'remove')
-      .flatMap((line) => entriesOf(line).map((e) => e.key)),
-  )
+  const gone = file.lines.filter((line) => line.kind === 'remove').flatMap(entriesOf)
+  const removedKeys = new Set(gone.map(({ key }) => key))
+  const removedNames = new Set(gone.flatMap(({ name }) => name ?? []))
   for (const lines of Map.groupBy(file.lines, (line) => line.block).values()) {
     const removed = lines.filter((line) => line.kind === 'remove').flatMap(entriesOf)
     const added = lines.filter((line) => line.kind === 'add').flatMap(entriesOf)
@@ -135,8 +157,12 @@ export function changeHits(
     // finite number (0 means off, the largest) or marked `ask`: one entry that must escalate makes the
     // whole line escalate, whatever order they come in.
     for (const found of Map.groupBy(unproved(added, removed), ({ add }) => add.line).values()) {
-      const { add, old } = found[0]!
+      const { add } = found[0]!
+      const old = found.find((entry) => entry.old)?.old
       const note = old ? `was: ${hitLine(old.line.text, 80)}` : unpaired
+      // The classifier is shown one replaced line, so a line that took settings from two escalates.
+      const olds = new Set(found.flatMap((entry) => entry.old?.line ?? []))
+      const traced = found.every(({ add, old }) => old || !removedNames.has(add.name ?? ''))
       const readable = found.every(
         (entry) =>
           entry.add.cut === true ||
@@ -146,7 +172,7 @@ export function changeHits(
             (Number.isFinite(entry.add.value) || entry.add.ask === true)),
       )
       hits.push(
-        ask !== 'never' && readable
+        ask !== 'never' && traced && olds.size < 2 && readable
           ? asked(rule, file, add.line, note, old?.line)
           : hit(rule, file, add.line, note),
       )

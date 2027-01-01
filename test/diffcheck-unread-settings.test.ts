@@ -4,6 +4,7 @@ import { diffOf } from './helpers/diff.js'
 
 const TEST = 'test/a.test.ts'
 const CONFIG = 'vitest.config.ts'
+const CI = '.github/workflows/ci.yml'
 const scan = (path: string, lines: string[]) => scanDiff(diffOf({ path, lines }), ['tradeoff'])
 const answers = (path: string, lines: string[]) =>
   scan(path, lines).map(({ rule, answer }) => `${rule}: ${answer}`)
@@ -11,7 +12,7 @@ const answers = (path: string, lines: string[]) =>
 /** Both ends of the call are outside the hunk, so the parser reports the lines as an error. */
 const cut = (...lines: string[]) => ['   },', '   test: {', ...lines, '     include: [']
 
-describe('run settings on a line the parser could not read', () => {
+describe('run settings on a line no parser read', () => {
   it.each([
     ['adds a retry', CONFIG, cut('+    retry: 3,')],
     ['adds a retry', CONFIG, cut('-    retry: 1,', '+    retry: 3,')],
@@ -23,6 +24,11 @@ describe('run settings on a line the parser could not read', () => {
       TEST,
       [' * see', "+ * Use it.skip('x') for slow rows.", ' */', " it('b', () => {})"],
     ],
+    ['adds a retry', 'pytest.ini', ['+reruns = 3']],
+    ['adds a retry', 'pytest.ini', ['-reruns = 1', '+reruns = 3']],
+    ['adds a retry', CI, ['+      - uses: nick-fields/retry@v3']],
+    ['adds a skip', 'test_a.py', ['+@pytest.mark.skip']],
+    ['excludes tests', 'pytest.ini', ['+addopts = --deselect test_a.py']],
   ])('asks whether it %s in %s: %j', (rule, path, lines) => {
     expect(answers(path, lines)).toEqual([`${rule}: uncertain`])
   })
@@ -31,8 +37,6 @@ describe('run settings on a line the parser could not read', () => {
     ['a readable new retry', CONFIG, ['+  retry: 3,'], 'adds a retry'],
     ['a readable raised retry', CONFIG, ['-  retry: 1,', '+  retry: 3,'], 'adds a retry'],
     ['a readable skip', TEST, ["+it.skip('x', () => {})"], 'adds a skip'],
-    ['a retry in a file that is not parsed', 'pytest.ini', ['+reruns = 3'], 'adds a retry'],
-    ['a skip in a file that is not parsed', 'test_a.py', ['+@pytest.mark.skip'], 'adds a skip'],
     [
       'a line too long to show whole',
       CONFIG,
@@ -68,12 +72,80 @@ describe('run settings on a line the parser could not read', () => {
   })
 
   it('never shows the classifier a count that another line kept', () => {
-    const kept = '+    retry: 100, // kept'
+    const kept = '+    retry:  100,'
     const [raised] = scan(CONFIG, cut('-    retry: 100,', '-    retry: 1,', kept, '+    retry: 2,'))
     expect(hitInputText(raised!)).toContain('-    retry: 1,\n+    retry: 2,')
     const [added] = scan(CONFIG, cut('-    retry: 100,', kept, '+    retry: 2,'))
-    expect(added).toMatchObject({ line: 4, answer: 'uncertain' })
-    expect(hitInputText(added!)).not.toContain('-    retry')
+    expect(added).toMatchObject({ line: 4, answer: 'escalate' })
+  })
+
+  it('asks about a kept count that gained a comment', () => {
+    const lines = ['-  retries: 100', '-  retries: 1', '+  retries: 100 # kept', '+  retries: 2']
+    expect(scan(CI, lines)).toMatchObject([{ line: 1, answer: 'uncertain' }])
+  })
+
+  it.each([
+    [CI, 'vitest --test-timeout=1000', 'vitest --test-timeout=4000 # slower runner'],
+    [CI, 'playwright test --retries=1', 'playwright test --retries=4 # same as before'],
+    [CI, 'timeout-minutes: 10', 'timeout-minutes: 45 # slow, see notes'],
+    [CI, 'timeout-minutes: 60 # CI', 'timeout-minutes: 30 # CI runner'],
+    [CI, 'retries: 1', 'retries: 4 # slow; see notes'],
+    ['test_a.py', 'with_timeout(fn, 60)', 'with_timeout(fn, 90)  # slow'],
+  ])('shows the line replaced in %s when a comment was added: %s -> %s', (path, before, after) => {
+    const hits = scan(path, [`-  ${before}`, `+  ${after}`])
+    expect(hits).toMatchObject([{ answer: 'uncertain' }])
+    expect(hitInputText(hits[0]!)).toContain(`-  ${before}\n+  ${after}`)
+  })
+
+  it.each([
+    ['two lines it could replace', ['-  retries: 9', '-  retries: 1', '+  retries: 4 # slow']],
+    [
+      'two lines that could replace one',
+      ['-  retries: 1', '+  retries: 1 # a', '+  retries: 4 # b'],
+    ],
+    ['a line in another place', ['-  retries: 1', '   jobs:', '+  retries: 4 # slow']],
+    ['a line another count kept', ['-  retries: 9', '+  retries: 9', '+  retries: 4']],
+  ])('escalates a retry with %s', (_name, lines) => {
+    expect(new Set(scan(CI, lines).map(({ answer }) => answer))).toEqual(new Set(['escalate']))
+  })
+
+  const limit = (ms: number, note = '') => `  run: vitest --test-timeout=${ms}${note}`
+  it.each([
+    [
+      'two lines it could replace',
+      [`-${limit(1000)}`, `-${limit(9000)}`, `+${limit(4000, ' # a')}`],
+    ],
+    [
+      'two lines that could replace one',
+      [`-${limit(1000)}`, `+${limit(900, ' # a')}`, `+${limit(4000, ' # b')}`],
+    ],
+    ['a line in another place', [`-${limit(1000)}`, '   jobs:', `+${limit(4000, ' # a')}`]],
+    ['a number before a comma', ['-  timeout: 1', '-  timeout: 9', '+  timeout: 4, # a']],
+    [
+      'settings from two lines',
+      [`-${limit(1000)}`, '-  run: vitest --timeout=1000', `+${limit(900)} --timeout=4000`],
+    ],
+  ])('escalates a timeout with %s', (_name, lines) => {
+    expect(new Set(scan(CI, lines).map(({ answer }) => answer))).toEqual(new Set(['escalate']))
+  })
+
+  it.each([
+    ['too long to show whole', `-  run: vitest ${'a'.repeat(200)} --test-timeout=1000`],
+    ['holding a secret', `-  run: TOKEN=ghp_${'a'.repeat(36)} vitest --test-timeout=1000`],
+  ])('escalates a timeout whose replaced line is %s', (_name, before) => {
+    expect(scan(CI, [before, `+${limit(4000, ' # a')}`])).toMatchObject([{ answer: 'escalate' }])
+  })
+
+  it('shows the line replaced when the first setting on the new line is new', () => {
+    const after = '  run: vitest --hook-timeout=100 --test-timeout=4000'
+    const [hit] = scan(CI, [`-${limit(1000)}`, `+${after}`])
+    expect(hit).toMatchObject({ answer: 'uncertain' })
+    expect(hitInputText(hit!)).toContain(`-${limit(1000)}\n+${after}`)
+  })
+
+  it('ignores a comment added after an unchanged retry in a string', () => {
+    const run = "run('vitest --retry 3')"
+    expect(answers(TEST, [`-${run}`, `+${run} // kept`])).toEqual([])
   })
 
   it('shows the classifier the retry count a line replaced', () => {

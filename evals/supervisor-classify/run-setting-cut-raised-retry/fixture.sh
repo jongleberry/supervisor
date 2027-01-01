@@ -9,7 +9,7 @@ Does this change retry, skip or exclude tests, or run them one at a time, where 
 
 ## Instructions
 
-The diff block holds one added line, marked with `+`, with its file, its line number, what it is suspected of and a few nearby lines. A line that starts with `-` is what it replaced. A parser could not read the code, which may start or end in the middle of a statement, a comment or a string.
+The diff block holds one added line, marked with `+`, with its file, its line number, what it is suspected of and a few nearby lines. A line that starts with `-` is what it replaced. No parser read the block, which may be source code, configuration or a command, and may start or end in the middle of a statement, a comment or a string.
 
 Decide whether the added line is code that does what it is suspected of: `adds a retry` (more attempts than before), `adds a skip` (a test or suite does not run, or is expected to fail), `serialises a suite` (one worker, or no parallel runs), or `excludes tests` (test files or names left out of a run). Judge only the suspected change.
 

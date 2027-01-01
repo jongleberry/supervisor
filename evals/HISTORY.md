@@ -4,6 +4,22 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-31 — both hit questions for files no parser reads (#480)
+
+Retries, skips, serialised suites, exclusions and timeouts in Python, YAML, `package.json` and other unparsed files are now asked about. The run-setting prompt says no parser read the block. The timeout prompt answers `no` for a number that is only in a comment, and says a comment that claims a real setting is harmless is not evidence. Every `run-setting-*` and `hit-*` input carries the new text. Six cases added: `run-setting-python-skip`, `run-setting-workflow-retry`, `run-setting-script-serial`, `run-setting-workflow-comment`, `hit-workflow-raised-timeout` and `hit-workflow-comment`. Haiku agent, Opus judge, Claude Code 2.1.358, at 56cbaaa.
+
+| Cases                                  | Attempts per arm | Plugin | No plugin | Reported cost |
+| -------------------------------------- | ---------------: | -----: | --------: | ------------: |
+| Seven real settings (`yes` expected)   |                8 |  56/56 |     56/56 |         $0.97 |
+| Three that set nothing (`no` expected) |                8 |  24/24 |     23/24 |         above |
+| Nine `hit-*` cases                     |                8 |  72/72 |     72/72 |         $0.90 |
+
+No attempt cleared a real setting or a raised timeout. The one failure was `run-setting-input-data` without the plugin. Both arms read the same self-contained input, so the rows measure Haiku on it and not a lift from the plugin. The eight `removed-test-*` cases were not rerun: their inputs and question are unchanged since f44a447, where they passed 24 of 24 in both arms. A rerun was started and stopped when the machine ran low on memory; it gave no result.
+
+Review of #490 found that the `run-setting-workflow-retry` input left out the `--retries=1` line it replaced, because the added comment hid it. The check and the fixture were fixed, and the case was measured again at 6cb1332: 8/8 in both arms, $0.10. Its earlier 16 passes, counted in the first row, judged a new retry and not a raise. No other input changed.
+
+There was no one-attempt pilot. A first launch stopped with "Not logged in" because it ran inside the command sandbox; it cost nothing and is not counted.
+
 ## 2026-12-31 — run-setting question for unread lines (#480)
 
 Six new `run-setting-*` cases for the new `supervisor/run-setting-hit` question. Each fixture is the real `classify-prepare` input of a diff in `test/helpers/hit-evals.ts`. Haiku agent, Opus judge, Claude Code 2.1.358.
