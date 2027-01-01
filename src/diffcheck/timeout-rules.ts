@@ -39,7 +39,7 @@ function textTimeouts(line: DiffLine): Entry[] {
  */
 export function timeoutHits(file: DiffFile, testFile: boolean): Hit[] {
   // A policy file is never asked about: a classifier cannot clear a change to what decides a merge.
-  const ask = !isProtectedPath(file.path)
+  const ask = isProtectedPath(file.path) ? 'never' : 'new'
   const entriesOf = (line: DiffLine) =>
     isCode(file.path) ? codeTimeouts(file.path, line, testFile) : textTimeouts(line)
   return changeHits(file, 'raises a timeout', entriesOf, 'was: none', ask)

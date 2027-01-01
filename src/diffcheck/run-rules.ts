@@ -12,7 +12,8 @@ import {
   settingsIn,
   type Setting,
 } from './code-settings.js'
-import { hit } from './compare.js'
+import { asked, hit } from './compare.js'
+import { isProtectedPath } from '../policy/protected.js'
 import { isCode, perTree, treeOf, type Tree } from './syntax.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
 
@@ -121,10 +122,15 @@ const EXCLUDE: Rule = {
   rows: () => new Set(),
 }
 
-function sets({ text, flags, settings, rows }: Rule, path: string, line: DiffLine): boolean {
+/** The tree that reads the line, or undefined when only its text can be matched. */
+function treeFor(path: string, line: DiffLine): Tree | undefined {
   const tree = isCode(path) ? treeOf(path, line.side) : undefined
-  // No classifier reads these, so a line that could not be parsed is matched as text and escalates.
-  if (!tree || isUnreadLine(tree, line.at)) return text.test(line.text)
+  return tree && isUnreadLine(tree, line.at) ? undefined : tree
+}
+
+function sets({ text, flags, settings, rows }: Rule, path: string, line: DiffLine): boolean {
+  const tree = treeFor(path, line)
+  if (!tree) return text.test(line.text)
   return (
     rows(tree).has(line.at) ||
     settings(tree).some(({ value, owner }) => setsOn(line, value, owner)) ||
@@ -132,12 +138,20 @@ function sets({ text, flags, settings, rows }: Rule, path: string, line: DiffLin
   )
 }
 
-/** Every added skip and serialised suite and, where a file can set one, every added exclusion. */
+/**
+ * Every added skip and serialised suite and, where a file can set one, every added exclusion. On a line of
+ * source code that could not be parsed, matched text may be a comment or data: the classifier is asked.
+ */
 export function runHits(file: DiffFile, excludable: boolean): Hit[] {
   const rules = excludable ? [SKIP, SERIALISE, EXCLUDE] : [SKIP, SERIALISE]
+  // A policy file is never asked about: a classifier cannot clear a change to what decides a merge.
+  const ask = isCode(file.path) && !isProtectedPath(file.path)
   return file.lines
     .filter((line) => line.kind === 'add')
-    .flatMap((line) =>
-      rules.filter((rule) => sets(rule, file.path, line)).map(({ rule }) => hit(rule, file, line)),
-    )
+    .flatMap((line) => {
+      const report = ask && !treeFor(file.path, line) ? asked : hit
+      return rules
+        .filter((rule) => sets(rule, file.path, line))
+        .map(({ rule }) => report(rule, file, line))
+    })
 }

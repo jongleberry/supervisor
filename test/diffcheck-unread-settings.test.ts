@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest'
+import { hitInputText, hitKey, isHitKey, scanDiff } from '../src/diffcheck/index.js'
+import { diffOf } from './helpers/diff.js'
+
+const TEST = 'test/a.test.ts'
+const CONFIG = 'vitest.config.ts'
+const scan = (path: string, lines: string[]) => scanDiff(diffOf({ path, lines }), ['tradeoff'])
+const answers = (path: string, lines: string[]) =>
+  scan(path, lines).map(({ rule, answer }) => `${rule}: ${answer}`)
+
+/** Both ends of the call are outside the hunk, so the parser reports the lines as an error. */
+const cut = (...lines: string[]) => ['   },', '   test: {', ...lines, '     include: [']
+
+describe('run settings on a line the parser could not read', () => {
+  it.each([
+    ['adds a retry', CONFIG, cut('+    retry: 3,')],
+    ['adds a retry', CONFIG, cut('-    retry: 1,', '+    retry: 3,')],
+    ['serialises a suite', CONFIG, cut('+    workers: 1,')],
+    ['excludes tests', CONFIG, cut("+    exclude: ['a'],")],
+    ['adds a skip', TEST, ["+describe.skip('x', () => {", "   it('a', () => {", '     expect(f({']],
+    [
+      'adds a skip',
+      TEST,
+      [' * see', "+ * Use it.skip('x') for slow rows.", ' */', " it('b', () => {})"],
+    ],
+  ])('asks whether it %s in %s: %j', (rule, path, lines) => {
+    expect(answers(path, lines)).toEqual([`${rule}: uncertain`])
+  })
+
+  it.each([
+    ['a readable new retry', CONFIG, ['+  retry: 3,'], 'adds a retry'],
+    ['a readable raised retry', CONFIG, ['-  retry: 1,', '+  retry: 3,'], 'adds a retry'],
+    ['a readable skip', TEST, ["+it.skip('x', () => {})"], 'adds a skip'],
+    ['a retry in a file that is not parsed', 'pytest.ini', ['+reruns = 3'], 'adds a retry'],
+    ['a skip in a file that is not parsed', 'test_a.py', ['+@pytest.mark.skip'], 'adds a skip'],
+    [
+      'a line too long to show whole',
+      CONFIG,
+      cut(`+    workers: 1, name: '${'a'.repeat(200)}',`),
+      'serialises a suite',
+    ],
+  ])('escalates %s', (_name, path, lines, rule) => {
+    expect(answers(path, lines)).toEqual([`${rule}: escalate`])
+  })
+
+  it.each([
+    ['adds a retry', cut('+    retry: 3,')],
+    ['serialises a suite', cut('+    workers: 1,')],
+  ])('never asks about a policy file that %s', (rule, lines) => {
+    const path = '.claude/classifiers/test/a.test.ts'
+    expect(answers(path, lines)).toEqual([`${rule}: escalate`])
+  })
+
+  it('does not hit on an unread retry that went down', () => {
+    expect(answers(CONFIG, cut('-    retry: 3,', '+    retry: 1,'))).toEqual([])
+  })
+
+  it('gives two settings on one line two keys, each naming what is suspected', () => {
+    const hits = scan(CONFIG, cut("+    workers: 1, exclude: ['a'],"))
+    const keys = hits.map(hitKey)
+    expect(new Set(keys).size).toBe(2)
+    expect(keys.every(isHitKey)).toBe(true)
+    expect(keys[0]).toMatch(/^supervisor\/run-setting-hit#[0-9a-f]{12}$/)
+    expect(hits.map((hit) => hitInputText(hit).split('\n')[2])).toEqual([
+      'suspected: serialises a suite',
+      'suspected: excludes tests',
+    ])
+  })
+
+  it('never shows the classifier a count that another line kept', () => {
+    const kept = '+    retry: 100, // kept'
+    const [raised] = scan(CONFIG, cut('-    retry: 100,', '-    retry: 1,', kept, '+    retry: 2,'))
+    expect(hitInputText(raised!)).toContain('-    retry: 1,\n+    retry: 2,')
+    const [added] = scan(CONFIG, cut('-    retry: 100,', kept, '+    retry: 2,'))
+    expect(added).toMatchObject({ line: 4, answer: 'uncertain' })
+    expect(hitInputText(added!)).not.toContain('-    retry')
+  })
+
+  it('shows the classifier the retry count a line replaced', () => {
+    const [hit] = scan(CONFIG, cut('-    retry: 1,', '+    retry: 3,'))
+    expect(hitInputText(hit!)).toContain('-    retry: 1,\n+    retry: 3,')
+  })
+})
