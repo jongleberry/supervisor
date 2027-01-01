@@ -69,6 +69,7 @@ export function asked(
  * only by a removed entry of the same key whose value is known and at least as large; each removed entry
  * proves one. An unreadable value, a new key and an unpaired entry are all unproved. An added value of 0
  * adds nothing, so it is never reported (a timeout of 0 is read as the largest, so it is never 0 here).
+ * `old` is a removed entry that proved nothing: one that did would make a raise look like a decrease.
  */
 function unproved(
   added: readonly Entry[],
@@ -92,7 +93,7 @@ function unproved(
   }
   return added
     .filter((entry) => entry.value !== 0 && !proved.has(entry))
-    .map((add) => ({ add, old: removed.find((old) => old.key === add.key) }))
+    .map((add) => ({ add, old: pool.find((old) => old.key === add.key) }))
 }
 
 /** Entries with the same key on one line, told apart by their order: one must not prove another unraised. */

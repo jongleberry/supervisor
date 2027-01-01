@@ -67,6 +67,15 @@ describe('run settings on a line the parser could not read', () => {
     ])
   })
 
+  it('never shows the classifier a count that another line kept', () => {
+    const kept = '+    retry: 100, // kept'
+    const [raised] = scan(CONFIG, cut('-    retry: 100,', '-    retry: 1,', kept, '+    retry: 2,'))
+    expect(hitInputText(raised!)).toContain('-    retry: 1,\n+    retry: 2,')
+    const [added] = scan(CONFIG, cut('-    retry: 100,', kept, '+    retry: 2,'))
+    expect(added).toMatchObject({ line: 4, answer: 'uncertain' })
+    expect(hitInputText(added!)).not.toContain('-    retry')
+  })
+
   it('shows the classifier the retry count a line replaced', () => {
     const [hit] = scan(CONFIG, cut('-    retry: 1,', '+    retry: 3,'))
     expect(hitInputText(hit!)).toContain('-    retry: 1,\n+    retry: 3,')
