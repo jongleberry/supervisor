@@ -21,10 +21,12 @@ describe('tests moved across files', () => {
   })
 
   it('stays clean when a whole test file is deleted and its tests reappear', () => {
+    const tests = (sign: string) =>
+      ['works', 'also'].flatMap((title) => [`${sign}it('${title}', () => {`, `${sign}})`])
     expect(
       trade(
-        { path: 'test/a.test.ts', status: 'deleted', lines: [opener, "-  it('also', () => {"] },
-        { path: 'test/b.test.ts', lines: [added, "+  it('also', () => {"] },
+        { path: 'test/a.test.ts', status: 'deleted', lines: tests('-') },
+        { path: 'test/b.test.ts', lines: tests('+') },
       ),
     ).toEqual([])
   })
