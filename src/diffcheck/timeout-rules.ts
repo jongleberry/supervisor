@@ -1,4 +1,5 @@
 import { changeHits, isComment, type Entry } from './compare.js'
+import { normalize } from './code-lines.js'
 import { isProtectedPath } from '../policy/protected.js'
 import { isCode } from './syntax.js'
 import { numberOf, textKey, textSettings } from './text-settings.js'
@@ -28,7 +29,9 @@ function textTimeouts(line: DiffLine): Entry[] {
         return [{ ...entry, value: limit(numberOf(expr)) }]
       }
       // Which argument is the timeout of `with_timeout(fn, 60)` is for the classifier to read.
-      return /\d/.test(rest) ? [{ ...entry, value: null, cut: true }] : []
+      // Its numbers are left out of the key, so the classifier is shown the call it replaces.
+      const call = `${name.toLowerCase()} ${normalize(line.text.replace(/\d[\d_.]*/g, '#'))}`
+      return /\d/.test(rest) ? [{ key: call, line, value: null, cut: true }] : []
     },
   )
   return [...flags, ...keyed]

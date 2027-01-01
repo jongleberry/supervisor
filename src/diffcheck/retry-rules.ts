@@ -1,17 +1,16 @@
+import { keyOn, lineKey, setsOn, stringsIn } from './code-lines.js'
 import {
   argumentsOf,
   calleeOf,
+  calleeRow,
   callsIn,
   isUnreadLine,
-  lineKey,
   numberIn,
-  rowOf,
   settingsIn,
-  stringsIn,
 } from './code-settings.js'
 import { changeHits, isComment, type Entry } from './compare.js'
 import { isCode, perTree, treeOf } from './syntax.js'
-import { numberOf, textKey, textSettings } from './text-settings.js'
+import { numberOf, textKey, textSettings, uncommented } from './text-settings.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
 
 const NAMES =
@@ -24,7 +23,7 @@ const ACTION = /\buses:\s*[\w.-]+\/retry@/i
 const OFF = /^(?:false|null|undefined)$/
 
 /** The retry count in `expr`: 0 when off, `null` when it is not a plain number. */
-const count = (expr: string): number | null => (OFF.test(expr.trim()) ? 0 : numberOf(expr))
+const count = (expr: string): number | null => (OFF.test(uncommented(expr)) ? 0 : numberOf(expr))
 
 const matched = (text: string, line: DiffLine, pattern: RegExp): Entry[] =>
   textSettings(text, pattern).map(({ name, expr }) => ({
@@ -43,14 +42,14 @@ const retriesIn = perTree((tree) => [
   ...settingsIn(tree, NAME),
   ...callsIn(tree)
     .filter((call) => CALL.test(calleeOf(call)) && argumentsOf(call).length > 0)
-    .map((call) => ({ name: 'retry', value: argumentsOf(call)[0]! })),
+    .map((call) => ({ name: 'retry', value: argumentsOf(call)[0]!, owner: calleeRow(call) })),
 ])
 
 function codeRetries(path: string, line: DiffLine): Entry[] {
   const tree = treeOf(path, line.side)
   // No classifier reads retries, so text that could not be parsed is matched and escalates.
   if (isUnreadLine(tree, line.at)) return textRetries(line)
-  const here = retriesIn(tree).filter(({ value }) => rowOf(value) === line.at)
+  const here = retriesIn(tree).filter(({ value, owner }) => setsOn(line, value, owner))
   const key = lineKey(
     tree,
     line,
@@ -58,7 +57,7 @@ function codeRetries(path: string, line: DiffLine): Entry[] {
   )
   return [
     ...here.map(({ name, value }) => ({
-      key: `${name} ${key}`,
+      key: `${name} ${keyOn(line, value, key)}`,
       value: OFF.test(value.text()) ? 0 : numberIn(value),
       line,
     })),

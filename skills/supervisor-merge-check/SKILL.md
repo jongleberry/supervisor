@@ -141,7 +141,8 @@ Each applies even when the check says merge.
 - **Flake trade-off.** Escalate added retries, raised timeouts, skips and serialisation.
   A new timeout with no earlier value is uncertain if readable or if it is a timeout option in an
   ordinary call’s object argument in a test file. So is any timeout in code the check could not read,
-  such as a call that starts above the hunk. Only `raises: no` clears it. For a removed test,
+  such as a call that starts above the hunk. Only `raises: no` clears it. A timeout in a file that
+  decides merges is never uncertain: it escalates. For a removed test,
   only one Haiku reading of `supervisor/removed-test-hit` with `covered: yes` clears it. Every
   behavior it checked must still be asserted in the diff or the diff must remove that behavior.
 - **Lockfile-dedupe PR.** It counts as one only when its head repository is the base repository

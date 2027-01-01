@@ -1,11 +1,12 @@
 import type { SgNode } from '@ast-grep/napi'
-import { perTree, type Tree } from './syntax.js'
-import type { DiffLine } from './types.js'
+import type { Tree } from './syntax.js'
 
 /** A setting in source code: its name, the node of its value, and the call it is an option of. */
 export interface Setting {
   name: string
   value: SgNode
+  /** The index of the line its name is on. */
+  owner: number
   /** The callee when the setting is a key of an object passed straight to a call. */
   optionOf?: string
 }
@@ -25,7 +26,7 @@ const NAMED = [
 const SPY = /^(?:vi|vitest|jest)\.spyOn$/
 const FUNCTION = /^(?:arrow_function|function_expression|generator_function)$/
 
-const all = (root: SgNode, kind: string): SgNode[] => root.findAll({ rule: { kind } })
+export const all = (root: SgNode, kind: string): SgNode[] => root.findAll({ rule: { kind } })
 
 /** The callee of a call as written, without spacing and optional chaining. */
 export const calleeOf = (call: SgNode): string =>
@@ -65,14 +66,25 @@ export function settingsIn({ root }: Tree, pattern: RegExp): Setting[] {
         .replace(/^['"]|['"]$/g, '')
         .replace(/^.*\./s, '')
       if (!value || !pattern.test(name) || !isSetting(value)) return []
-      return [{ name, value, ...(kind === 'pair' && { optionOf: optionOf(node) }) }]
+      return [
+        {
+          name,
+          value,
+          owner: endRow(target),
+          ...(kind === 'pair' && { optionOf: optionOf(node) }),
+        },
+      ]
     }),
   )
   const short = all(root, 'shorthand_property_identifier')
     .filter((node) => pattern.test(node.text()))
-    .map((value) => ({ name: value.text(), value }))
+    .map((value) => ({ name: value.text(), value, owner: rowOf(value) }))
   return [...named, ...short]
 }
+
+/** Whether `+` joins the node as text. */
+const isText = (node: SgNode): boolean =>
+  node.kind() === 'string' || (node.kind() === 'parenthesized_expression' && isText(node.child(1)!))
 
 /** The number a node computes, or `null` when it is not plain arithmetic on numbers. */
 export function numberIn(node: SgNode): number | null {
@@ -88,7 +100,9 @@ export function numberIn(node: SgNode): number | null {
     case 'binary_expression': {
       const [left, right] = [numberIn(node.field('left')!), numberIn(node.field('right')!)]
       if (left === null || right === null) return null
-      switch (node.field('operator')!.text()) {
+      const operator = node.field('operator')!.text()
+      if (operator === '+' && [node.field('left')!, node.field('right')!].some(isText)) return null
+      switch (operator) {
         case '*':
           return left * right
         case '/':
@@ -106,10 +120,14 @@ export function numberIn(node: SgNode): number | null {
   }
 }
 
-const commentsOf = perTree(({ root }) => all(root, 'comment'))
-
 /** The index of the line a node starts on, in its side of the hunk. */
 export const rowOf = (node: SgNode): number => node.range().start.line
+
+/** The index of the line a node ends on, in its side of the hunk. */
+const endRow = (node: SgNode): number => node.range().end.line
+
+/** The index of the line that names what a call calls. */
+export const calleeRow = (call: SgNode): number => endRow(call.field('function')!)
 
 /** Whether the parser could not tell what surrounds a node. */
 export const isLoose = (node: SgNode): boolean =>
@@ -122,46 +140,3 @@ export const isUnreadLine = ({ unread }: Tree, at: number): boolean =>
 /** Whether text before the line was unread, so the line may not be what it looks like. */
 export const isAfterUnread = ({ unread }: Tree, at: number): boolean =>
   unread.some((node) => rowOf(node) < at)
-
-/**
- * A line as a pairing key: its comments removed and each value blanked, so a lowered setting in one place
- * never proves a raised one in another.
- */
-export function lineKey(tree: Tree, line: DiffLine, values: readonly SgNode[]): string {
-  const start = tree.starts[line.at]!
-  const cuts = [
-    ...commentsOf(tree).map((node) => ({ node, by: '' })),
-    ...values.map((node) => ({ node, by: '#' })),
-  ]
-    .map(({ node, by }) => ({
-      from: Math.max(0, node.range().start.index - start),
-      to: Math.min(line.text.length, node.range().end.index - start),
-      by,
-    }))
-    .filter(({ from, to }) => from < to)
-    // A value inside another value goes with it.
-    .filter(
-      (cut, _, every) => !every.some((o) => o !== cut && o.from <= cut.from && o.to >= cut.to),
-    )
-    .sort((a, b) => b.from - a.from)
-  let text = line.text
-  for (const { from, to, by } of cuts) text = text.slice(0, from) + by + text.slice(to)
-  return normalize(text)
-}
-
-/** A line with its spacing, trailing comma before `)` and trailing `,` or `;` removed. */
-export const normalize = (text: string): string =>
-  text
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/,\s*\)/g, ')')
-    .replace(/[,;]$/, '')
-
-/** The strings and templates of a tree, by the line each starts on. */
-const stringsByRow = perTree(({ root }) =>
-  Map.groupBy([...all(root, 'string'), ...all(root, 'template_string')], rowOf),
-)
-
-/** The strings and templates that start on a line, as text. */
-export const stringsIn = (tree: Tree, at: number): string[] =>
-  (stringsByRow(tree).get(at) ?? []).map((node) => node.text().slice(1, -1))

@@ -89,6 +89,16 @@ function unproved(
     .map((add) => ({ add, old: removed.find((old) => old.key === add.key) }))
 }
 
+/** Entries with the same key on one line, told apart by their order: one must not prove another unraised. */
+function numbered(entries: readonly Entry[]): Entry[] {
+  const seen = new Map<string, number>()
+  return entries.map((entry) => {
+    const nth = seen.get(entry.key) ?? 0
+    seen.set(entry.key, nth + 1)
+    return { ...entry, key: `${entry.key} ${nth}` }
+  })
+}
+
 /**
  * Hits for every changed setting of a file, block by block, that is not proved unraised; `unpaired` is the
  * note when nothing was removed. With `ask`, an entry marked `cut` is `uncertain`, not `escalate`, and so is
@@ -97,11 +107,12 @@ function unproved(
 export function changeHits(
   file: DiffFile,
   rule: string,
-  entriesOf: (line: DiffLine) => Entry[],
+  read: (line: DiffLine) => Entry[],
   unpaired = '',
   ask = false,
 ): Hit[] {
   const hits: Hit[] = []
+  const entriesOf = (line: DiffLine) => numbered(read(line))
   // A setting removed anywhere in the file had an earlier value, even when it moved past an unchanged
   // line or into another hunk: its raise is never new.
   const removedKeys = new Set(

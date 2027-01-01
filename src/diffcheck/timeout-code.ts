@@ -1,16 +1,15 @@
 import type { SgNode } from '@ast-grep/napi'
+import { keyOn, lineKey, setsOn, stringsIn, TITLED } from './code-lines.js'
 import {
   argumentsOf,
   calleeOf,
+  calleeRow,
   callsIn,
   isAfterUnread,
   isLoose,
   isUnreadLine,
-  lineKey,
   numberIn,
-  rowOf,
   settingsIn,
-  stringsIn,
 } from './code-settings.js'
 import type { Entry } from './compare.js'
 import { CUT, perTree, treeOf, type Tree } from './syntax.js'
@@ -22,7 +21,6 @@ const NAME = /timeout(?!\w*(?:error|exception))/i
 export const FLAG =
   /(--[\w-]*timeout(?!\w*(?:error|exception))[\w-]*)(\s*[:=]\s*|\s+(?=\S))([^\s,;})\]]*)/gi
 
-const TITLED = /^(?:x|f)?(?:it|test|describe|suite|context|specify|bench)(?:\.\w+)*(?:[(`].*)?$/s
 const HOOK = /^(?:test\.)?(?:before|after)(?:Each|All)?(?:\.\w+)*$/
 /** `setTimeout` and `clearTimeout` are timers unless a test runner owns them. */
 const TIMER = /(?:^|\.)(?:set|clear)Timeout$/
@@ -50,6 +48,8 @@ interface Found {
   name: string
   node: SgNode
   value: number | null
+  /** The line of its name or call, when that is in the hunk. */
+  owner?: number
   ask?: boolean
   cut?: boolean
 }
@@ -90,13 +90,16 @@ function fromCalls(tree: Tree, testFile: boolean): Found[] {
     const args = argumentsOf(call)
     const slow = testFile && SLOW.test(callee) ? [{ name: 'slow', node: call, value: null }] : []
     const last = testFile ? positional(callee, args) : undefined
-    return [last, byName(callee, args), ...slow].filter((found) => found !== undefined)
+    return [last, byName(callee, args), ...slow]
+      .filter((found) => found !== undefined)
+      .map((found) => (callee === CUT ? found : { ...found, owner: calleeRow(call) }))
   })
 }
 
 function foundIn(tree: Tree, testFile: boolean): Found[] {
-  const named = settingsIn(tree, NAME).map(({ name, value, optionOf }) => ({
+  const named = settingsIn(tree, NAME).map(({ name, value, owner, optionOf }) => ({
     name,
+    owner,
     node: value,
     value: limit(numberIn(value)),
     ask: testFile && optionOf !== undefined && isOrdinary(optionOf),
@@ -118,14 +121,16 @@ const CLOSING = /^\s*\}\s*,\s*[\d_]+\s*,?\s*\)/
 /** The timeouts a line of source code sets. */
 export function codeTimeouts(path: string, line: DiffLine, testFile: boolean): Entry[] {
   const tree = treeOf(path, line.side)
-  const here = (testFile ? inTests : inSource)(tree).filter(({ node }) => rowOf(node) === line.at)
+  const here = (testFile ? inTests : inSource)(tree).filter(({ node, owner }) =>
+    setsOn(line, node, owner),
+  )
   const key = lineKey(
     tree,
     line,
     here.filter(({ name }) => name !== 'slow').map(({ node }) => node),
   )
-  const entries: Entry[] = here.map(({ name, value, ask, cut }) => ({
-    key: name === 'slow' ? 'slow' : `${name.toLowerCase()} ${key}`,
+  const entries: Entry[] = here.map(({ name, node, value, ask, cut }) => ({
+    key: name === 'slow' ? 'slow' : `${name.toLowerCase()} ${keyOn(line, node, key)}`,
     value,
     line,
     ...(ask && { ask }),
