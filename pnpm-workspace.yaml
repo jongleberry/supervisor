@@ -5,6 +5,7 @@ minimumReleaseAgeExclude:
   - pr-shepherd
 # The grammars ship prebuilt parsers and find them at run time; their install scripts only build a missing one.
 allowBuilds:
+  '@ast-grep/lang-bash': false
   '@ast-grep/lang-go': false
   '@ast-grep/lang-java': false
   '@ast-grep/lang-python': false
