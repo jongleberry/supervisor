@@ -53,7 +53,13 @@ function nearLines(line: DiffLine, old?: DiffLine): string[] {
  * The classifier must see the whole hit line, since the detector read its number from the raw line:
  * when masking or the cut changed it, the hit escalates instead.
  */
-function asked(rule: string, file: DiffFile, line: DiffLine, note: string, old?: DiffLine): Hit {
+export function asked(
+  rule: string,
+  file: DiffFile,
+  line: DiffLine,
+  note = '',
+  old?: DiffLine,
+): Hit {
   if (masked(line.text) !== line.text.trimEnd()) return hit(rule, file, line, note)
   return { ...hit(rule, file, line, note), answer: 'uncertain', context: nearLines(line, old) }
 }
@@ -101,15 +107,16 @@ function numbered(entries: readonly Entry[]): Entry[] {
 
 /**
  * Hits for every changed setting of a file, block by block, that is not proved unraised; `unpaired` is the
- * note when nothing was removed. With `ask`, an entry marked `cut` is `uncertain`, not `escalate`, and so is
- * a new value with nothing removed to compare when it is readable or its entry is marked `ask`.
+ * note when nothing was removed. Unless `ask` is `never`, an entry marked `cut` is `uncertain`, not
+ * `escalate`. With `new`, so is a new value with nothing removed to compare when it is readable or its
+ * entry is marked `ask`.
  */
 export function changeHits(
   file: DiffFile,
   rule: string,
   read: (line: DiffLine) => Entry[],
   unpaired = '',
-  ask = false,
+  ask: 'never' | 'cut' | 'new' = 'never',
 ): Hit[] {
   const hits: Hit[] = []
   const entriesOf = (line: DiffLine) => numbered(read(line))
@@ -132,12 +139,13 @@ export function changeHits(
       const readable = found.every(
         (entry) =>
           entry.add.cut === true ||
-          (!entry.old &&
+          (ask === 'new' &&
+            !entry.old &&
             !removedKeys.has(entry.add.key) &&
             (Number.isFinite(entry.add.value) || entry.add.ask === true)),
       )
       hits.push(
-        ask && readable
+        ask !== 'never' && readable
           ? asked(rule, file, add.line, note, old?.line)
           : hit(rule, file, add.line, note),
       )

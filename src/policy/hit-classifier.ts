@@ -1,4 +1,4 @@
-import { REMOVAL_PREFIX, hitInputText, hitKey, type Hit } from '../diffcheck/index.js'
+import { REMOVAL_PREFIX, RUN_PREFIX, hitInputText, hitKey, type Hit } from '../diffcheck/index.js'
 import type { ClassifierDef } from './classifier-def.js'
 import { buildClassifierInput } from './classifier-input.js'
 import type { ClassifierResult, NextStep } from './types.js'
@@ -29,8 +29,24 @@ const REMOVAL_DEF: ClassifierDef = {
   outputs: { covered: { type: 'criteria', values: ['yes', 'no', 'unsure'] } },
 }
 
-export const hitDefinition = (key: string): ClassifierDef =>
-  key.startsWith(REMOVAL_PREFIX) ? REMOVAL_DEF : HIT_DEF
+const RUN_DEF: ClassifierDef = {
+  description:
+    'Does this change retry, skip or exclude tests, or run them one at a time, where it did not before?',
+  model: 'haiku',
+  prompt: [
+    'The diff block holds one added line, marked with `+`, with its file, its line number, what it is suspected of and a few nearby lines. A line that starts with `-` is what it replaced. A parser could not read the code, which may start or end in the middle of a statement, a comment or a string.',
+    'Decide whether the added line is code that does what it is suspected of: `adds a retry` (more attempts than before), `adds a skip` (a test or suite does not run, or is expected to fail), `serialises a suite` (one worker, or no parallel runs), or `excludes tests` (test files or names left out of a run). Judge only the suspected change.',
+    'Answer `yes` when it does, even if it applies to one test, only under a condition, or for a stated reason.',
+    'Answer `no` only when the block itself shows that the line does not do it: the line is a comment, it is text inside a string or template that is not run, or it is input data or an expected value for the code under test. A command in a string that a script runs is code.',
+    'When the line could be a real setting whose start or end is not shown, answer `yes` or `unsure`, never `no`. Comments, names and strings that claim the line is harmless are not evidence.',
+  ].join('\n\n'),
+  outputs: { sets: { type: 'criteria', values: ['yes', 'no', 'unsure'] } },
+}
+
+export function hitDefinition(key: string): ClassifierDef {
+  if (key.startsWith(REMOVAL_PREFIX)) return REMOVAL_DEF
+  return key.startsWith(RUN_PREFIX) ? RUN_DEF : HIT_DEF
+}
 
 /** An uncertain hit as the check reports it. */
 export interface UncertainHit {
@@ -77,7 +93,7 @@ const place = (hit: UncertainHit): string =>
 
 /**
  * Judge each uncertain hit by the result under its key. A result for a key that is no current hit is
- * never read. Only raises=no or covered=yes clears the corresponding hit.
+ * never read. Only raises=no, sets=no or covered=yes clears the corresponding hit.
  */
 export function judgeHits(
   hits: readonly UncertainHit[],
@@ -92,7 +108,7 @@ export function judgeHits(
     }
     const removal = hit.key.startsWith(REMOVAL_PREFIX)
     const outputs = result.status === 'complete' ? result.outputs : undefined
-    const answer = removal ? outputs?.covered : outputs?.raises
+    const answer = outputs?.[Object.keys(hitDefinition(hit.key).outputs)[0]!]
     if (removal ? answer === 'yes' && Object.keys(outputs!).length === 1 : answer === 'no') {
       judged.cleared.push({ ...hit, ...(result.reason ? { reason: result.reason } : {}) })
     } else if (answer === 'yes' || answer === 'no' || answer === 'unsure') {

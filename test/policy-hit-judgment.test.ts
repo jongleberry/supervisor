@@ -3,6 +3,7 @@ import { hitInputText, hitKey } from '../src/diffcheck/index.js'
 import { checkAnswer } from '../src/policy/classifier-answer.js'
 import {
   HIT_DEF,
+  hitDefinition,
   hitInput,
   hitStep,
   summarizeHit,
@@ -77,6 +78,26 @@ describe('judging the answers of uncertain hits', () => {
     expect(refused({ status: 'complete' })).toBe(1)
     expect(refused({ status: 'incomplete', outputs: { raises: 'no' } })).toBe(1)
     expect(refused({ status: 'complete', outputs: { raises: 'no' } })).toBe(0)
+  })
+})
+
+describe('judging the answer for a run setting', () => {
+  const RUN = { ...HIT, key: 'supervisor/run-setting-hit#ccc', rule: 'adds a skip' }
+  const judge = (outputs: Record<string, string>) =>
+    judgeHits([RUN], { [RUN.key]: { status: 'complete', outputs } })
+
+  it('asks its own question on haiku', () => {
+    expect(hitDefinition(RUN.key)).toMatchObject({
+      model: 'haiku',
+      outputs: { sets: { values: ['yes', 'no', 'unsure'] } },
+    })
+  })
+
+  it('clears only on sets=no', () => {
+    expect(judge({ sets: 'no' }).cleared).toEqual([RUN])
+    expect(judge({ sets: 'yes' }).refused).toHaveLength(1)
+    expect(judge({ sets: 'unsure' }).refused).toHaveLength(1)
+    expect(judge({ raises: 'no' }).refused).toHaveLength(1)
   })
 })
 

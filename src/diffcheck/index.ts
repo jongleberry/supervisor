@@ -7,11 +7,12 @@ import { CHECKS, type CheckName, type Hit } from './types.js'
 export { CHECKS, type CheckName, type Hit, type HitAnswer } from './types.js'
 export { EXEMPTABLE_RULES, type AlwaysHumanExclusion } from './exclusions.js'
 export {
-  HIT_PREFIX,
   REMOVAL_PREFIX,
+  RUN_PREFIX,
   hitHash,
   hitInputText,
   hitKey,
+  isHitKey,
   uncertainOf,
 } from './hit-input.js'
 

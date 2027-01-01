@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   formatAnswered,
-  HIT_PREFIX,
   hitBlockers,
   hitInputText,
   hitKey,
@@ -89,7 +88,7 @@ describe('a hit answers escalate or uncertain', () => {
     const same = hitsOf(CI, ["+  SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'"])[0]!
     const moved = hitsOf(CI, ["+  SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'"], 20)[0]!
     const other = hitsOf(CI, ["+  SEGMENT_DOWNLOAD_TIMEOUT_MINS: '2'"])[0]!
-    expect(hitKey(one)).toMatch(new RegExp(`^${HIT_PREFIX}[0-9a-f]{12}$`))
+    expect(hitKey(one)).toMatch(/^supervisor\/timeout-hit#[0-9a-f]{12}$/)
     expect(hitKey(same)).toBe(hitKey(one))
     expect(new Set([one, moved, other].map(hitKey)).size).toBe(3)
   })

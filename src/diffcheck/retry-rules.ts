@@ -9,6 +9,7 @@ import {
   settingsIn,
 } from './code-settings.js'
 import { changeHits, isComment, type Entry } from './compare.js'
+import { isProtectedPath } from '../policy/protected.js'
 import { isCode, perTree, treeOf } from './syntax.js'
 import { numberOf, textKey, textSettings, uncommented } from './text-settings.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
@@ -65,8 +66,9 @@ const retriesIn = perTree((tree) => [
 
 function codeRetries(path: string, line: DiffLine): Entry[] {
   const tree = treeOf(path, line.side)
-  // No classifier reads retries, so text that could not be parsed is matched and escalates.
-  if (isUnreadLine(tree, line.at)) return textRetries(line)
+  // Text that could not be parsed may be a comment or data, so the classifier is asked about a match.
+  if (isUnreadLine(tree, line.at))
+    return textRetries(line).map((entry) => ({ ...entry, cut: true }))
   const here = retriesIn(tree).filter(({ value, owner }) => setsOn(line, value, owner))
   const key = lineKey(
     tree,
@@ -83,9 +85,14 @@ function codeRetries(path: string, line: DiffLine): Entry[] {
   ]
 }
 
-/** Every added retry or raised retry count; a count of zero or a lower one is not a hit. */
+/**
+ * Every added retry or raised retry count; a count of zero or a lower one is not a hit. A hit is
+ * `uncertain`, for the classifier, only on a line of source code that could not be parsed.
+ */
 export function retryHits(file: DiffFile): Hit[] {
-  return changeHits(file, 'adds a retry', (line) =>
-    isCode(file.path) ? codeRetries(file.path, line) : textRetries(line),
-  )
+  // A policy file is never asked about: a classifier cannot clear a change to what decides a merge.
+  const ask = isProtectedPath(file.path) ? 'never' : 'cut'
+  const entriesOf = (line: DiffLine) =>
+    isCode(file.path) ? codeRetries(file.path, line) : textRetries(line)
+  return changeHits(file, 'adds a retry', entriesOf, '', ask)
 }
