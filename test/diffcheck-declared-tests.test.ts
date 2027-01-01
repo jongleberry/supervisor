@@ -114,6 +114,7 @@ describe('text that only looks like a test', () => {
     ['tests/a.rs', ['-#[cfg(test)]']],
     ['pkg/a_test.go', ['-// func TestA(t *testing.T) {']],
     ['pkg/a_test.go', ['-func helper(t *testing.T) {']],
+    ['pkg/a_test.go', ['-func newClient() TestClient {']],
     ['test/A.java', ['-  // @Test']],
     ['test/A.java', ['-  @TestFactory']],
   ])('is not a hit in %s: %j', (path, lines) => {
@@ -138,7 +139,16 @@ it('tells apart the tests of a Java file moved by attribute and body', () => {
   )
 })
 
-describe('a test attribute in a language with no grammar here', () => {
+describe('a test in a language with no grammar here', () => {
+  it.each(['src/test/groovy/FooTest.groovy', 'src/test/scala/FooTest.scala', 'test/foo_test.rb'])(
+    'is found by its name in %s',
+    (path) => {
+      const gone = { path, lines: ['-  def testFoo() {'] }
+      expect(trade(gone)).toEqual(removed(path, 1))
+      expect(trade(gone, { path: `test/moved/${path}`, lines: ['+  def testFoo() {'] })).toEqual([])
+    },
+  )
+
   it.each([
     ['cs', '[Fact]', 'public void'],
     ['kt', '@Test', 'fun'],

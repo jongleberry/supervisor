@@ -6,7 +6,7 @@ import { unreadIn } from './syntax.js'
 /** The tests one side of a hunk declares, by the index of the line each opens on. */
 export interface Declared {
   tests: ReadonlySet<number>
-  /** Lines that open a test only if the parser misread where a string or a comment starts. */
+  /** `tests`, and the lines that open a test if the parser misread where a string or a comment starts. */
   maybe: ReadonlySet<number>
   /** The lines that start with an attribute or an annotation, which does not name the test it is on. */
   attributes: ReadonlySet<number>
@@ -37,7 +37,10 @@ const READERS: Record<Language, Reader> = {
     spans: [['`', '`'], COMMENT],
     isTest: (tokens) =>
       tokens[0] === 'func' &&
-      tokens.some((token, i) => /^Test\w*$/.test(token) && (i === 1 || tokens[i - 1] === ')')),
+      tokens.some(
+        (token, i) =>
+          /^Test\w*$/.test(token) && tokens[i + 1] === '(' && (i === 1 || tokens[i - 1] === ')'),
+      ),
   },
   java: {
     spans: [['"""', '"""'], COMMENT],

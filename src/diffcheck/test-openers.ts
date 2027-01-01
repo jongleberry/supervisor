@@ -25,7 +25,9 @@ const CALL = new RegExp(`^\\s*${NAMES}(?:\\.${MODIFIERS})*\\s*[(\`]`)
 /** A line that may open a test in a hunk with unread text. */
 const MAYBE = new RegExp(`^\\s*${NAMES}\\s*[.(\`]`)
 
-/** A test attribute in a language with no grammar here, such as Kotlin or C#. */
+/** A named test function in a language with no grammar here, such as Ruby, Scala or Groovy. */
+const NAMED = /^\s*def\s+test\w*\s*\(/
+/** A test attribute in such a language, for example Kotlin or C#. */
 const MARKED = /^\s*(?:@Test\b|\[(?:Fact|Theory|Test|TestCase)\b)/
 const ATTRIBUTE = /^\s*(?:@|\[)/
 
@@ -97,8 +99,9 @@ const titled = (line: DiffLine, title: string | undefined): Opener[] => [
 
 function textOpener(file: DiffFile, line: DiffLine): Opener[] {
   if (CALL.test(line.text)) return [{ line, key: callText(line), title: callText(line) }]
+  if (NAMED.test(line.text)) return titled(line, line.text.trim())
   if (!MARKED.test(line.text)) return []
-  const opens = ({ text }: DiffLine) => MARKED.test(text) || CALL.test(text)
+  const opens = ({ text }: DiffLine) => [NAMED, MARKED, CALL].some((opener) => opener.test(text))
   return titled(
     line,
     bodyOf(file, line, opens, ({ text }) => ATTRIBUTE.test(text)),

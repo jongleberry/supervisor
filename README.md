@@ -12,6 +12,8 @@ Requires Node.js >=24 and [pnpm](https://pnpm.io/).
 pnpm add -g @jongleberry/supervisor
 ```
 
+In a terminal, pnpm may ask what to approve. Leave the `@ast-grep/lang-*` builds unselected: those packages ship prebuilt parsers and work without their install scripts.
+
 Run the global install outside any agent sandbox, as its own command: the sandbox's pnpm store is read-only.
 
 Or build from source:
