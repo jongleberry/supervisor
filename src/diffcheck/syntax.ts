@@ -39,6 +39,33 @@ export interface Tree {
   unread: SgNode[]
 }
 
+/** A hunk parsed in the frame that leaves the least text unread, and the text put before it. */
+export interface Framed {
+  root: SgNode
+  before: string
+  unread: SgNode[]
+}
+
+/** Parses text in each frame, given as the text before and after it. The first of the best frames wins. */
+export function parseFramed(
+  path: string,
+  text: string,
+  frames: readonly (readonly [string, string])[],
+): Framed {
+  const read = frames.map(([before, after]) => {
+    const root = parse(langOf(path)!, `${before}${text}\n${after}`).root()
+    // The parser fills in a missing quote, bracket or value with an empty token.
+    const unread = root.findAll({ rule: { any: [{ kind: 'ERROR' }, { regex: '^$' }] } })
+    // `timeout: 20` alone is a label before a statement; in a hunk it is a key of an object.
+    const labels = root.findAll({
+      rule: { kind: 'labeled_statement', has: { field: 'body', regex: '^[^;{]*;?$' } },
+    })
+    const size = [...unread, ...labels].reduce((sum, node) => sum + node.text().length + 1, 0)
+    return { root, before, unread, size }
+  })
+  return read.reduce((best, next) => (next.size < best.size ? next : best))
+}
+
 const trees = new WeakMap<readonly string[], Tree>()
 
 /**
@@ -48,24 +75,7 @@ const trees = new WeakMap<readonly string[], Tree>()
 export function treeOf(path: string, side: readonly string[]): Tree {
   const known = trees.get(side)
   if (known) return known
-  const read = FRAMES.map(([before, after]) => {
-    const root = parse(langOf(path)!, `${before}${side.join('\n')}\n${after}`).root()
-    // The parser fills in a missing quote, bracket or value with an empty token.
-    const unread = root.findAll({ rule: { any: [{ kind: 'ERROR' }, { regex: '^$' }] } })
-    // `timeout: 20` alone is a label before a statement; in a hunk it is a key of an object.
-    const labels = root.findAll({
-      rule: { kind: 'labeled_statement', has: { field: 'body', regex: '^[^;{]*;?$' } },
-    })
-    return {
-      root,
-      before,
-      unread,
-      size: [...unread, ...labels].reduce((sum, node) => sum + node.text().length + 1, 0),
-    }
-  })
-  const { root, before, unread } = read.reduce((best, next) =>
-    next.size < best.size ? next : best,
-  )
+  const { root, before, unread } = parseFramed(path, side.join('\n'), FRAMES)
   let at = before.length
   const starts = side.map((text) => {
     const start = at
