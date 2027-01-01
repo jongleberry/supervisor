@@ -79,46 +79,77 @@ function cutNames(error: SgNode): SgNode[] {
     .flatMap((node) => bound(node.nextAll().find((next) => next.isNamed()) ?? node))
 }
 
+interface Name {
+  name: string
+  row: number
+}
+
+const nameAt = (node: SgNode): Name => ({ name: node.text(), row: node.range().start.line })
+
+/** The names that the complete export statements of a tree export. */
+function exportedIn(root: SgNode): Name[] {
+  const all = (kind: string) => root.findAll({ rule: { kind } })
+  const statements = all('export_statement')
+  // `export * from './widget.js'` is searched by the name of its module.
+  const modules = statements
+    .filter((node) => node.children()[1]!.kind() === '*')
+    .map((node) => {
+      const path = node.field('source')!.text().slice(1, -1)
+      return { ...nameAt(node), name: path.replace(/^.*\//, '').replace(/\.[jt]sx?$/, '') }
+    })
+  return [
+    ...all('export_specifier').map((node) => node.field('alias') ?? node.field('name')!),
+    ...all('namespace_export').flatMap((node) => node.children().filter((name) => name.isNamed())),
+    ...statements.flatMap((node) => {
+      const declared = node.field('declaration')
+      return declared ? bound(declared) : []
+    }),
+  ]
+    .map(nameAt)
+    .concat(modules)
+}
+
+const isExport = (line: string): boolean => /^export\b/.test(line)
+
+/**
+ * The names of one export, parsed without the lines above it: a hunk that starts inside a comment or a
+ * list, or an export cut off above this one, hides it from the parser.
+ */
+function namesAlone(path: string, lines: readonly string[]): { names: Name[]; unread: boolean } {
+  const { root, unread } = parseFramed(path, lines.join('\n'), [
+    ['', ''],
+    ['', '}'],
+  ])
+  const names = [...exportedIn(root), ...unread.flatMap(cutNames).map(nameAt)]
+  return { names, unread: unread.length > 0 && !names.some(({ row }) => row === 0) }
+}
+
 function namesIn(path: string, side: Side, heading: string): Names {
   const text = side.lines.join('\n')
   const frames = [heading, ''].flatMap((open) => [[open, ''] as const, [open, '}'] as const])
   const { root, before, unread } = parseFramed(path, text, frames)
-  const all = (kind: string) => root.findAll({ rule: { kind } })
-  const above = before === '' ? 0 : 1
-  const rowOf = (node: SgNode) => node.range().start.line - above
-  const exported = [
-    ...all('export_specifier').map((node) => node.field('alias') ?? node.field('name')!),
-    ...all('namespace_export').flatMap((node) => node.children().filter((name) => name.isNamed())),
-    ...all('export_statement').flatMap((node) => {
-      const declared = node.field('declaration')
-      return declared ? bound(declared) : []
-    }),
-    ...unread.flatMap(cutNames),
-  ].map((node) => ({ name: node.text(), row: rowOf(node) }))
-  // `export * from './widget.js'` is searched by the name of its module.
-  const modules = all('export_statement')
-    .filter((node) => node.children()[1]!.kind() === '*')
-    .map((node) => ({
-      name: node
-        .field('source')!
-        .text()
-        .slice(1, -1)
-        .split('/')
-        .pop()!
-        .replace(/\.[jt]sx?$/, ''),
-      row: rowOf(node),
-    }))
-  const read = [...exported, ...modules].sort((a, b) => a.row - b.row)
-  const rows = new Set(read.map(({ row }) => row))
-  const isLost = (node: SgNode): boolean => {
-    const from = rowOf(node)
-    const lines = node.text().split('\n')
-    const start = lines.findIndex((line, i) => /^export\b/.test(line) && !rows.has(from + i))
-    return start >= 0 && lines.some((_, i) => i >= start && side.changed.has(from + i))
+  const lines = before === '' ? side.lines : [before.trimEnd(), ...side.lines]
+  const above = lines.length - side.lines.length
+  const isChanged = (row: number) => side.changed.has(row - above)
+  const names = exportedIn(root)
+  const read = new Set(names.map(({ row }) => row))
+  const isUnread = (row: number) =>
+    unread.some((node) => node.range().start.line <= row && row <= node.range().end.line)
+  let isLost = false
+  for (const [at, line] of lines.entries()) {
+    if (!isExport(line) || read.has(at) || !isUnread(at)) continue
+    const next = lines.findIndex((other, row) => row > at && isExport(other))
+    const own = lines.slice(at, next < 0 ? undefined : next)
+    const alone = namesAlone(path, own)
+    names.push(...alone.names.map(({ name, row }) => ({ name, row: row + at })))
+    isLost ||= alone.unread && own.some((_, row) => isChanged(row + at))
   }
   return {
-    names: read.filter(({ row }) => side.changed.has(row)).map(({ name }) => name),
-    unread: unread.some(isLost),
+    names: names
+      .filter(({ row }) => isChanged(row))
+      .sort((one, other) => one.row - other.row)
+      .map(({ name }) => name),
+    unread: isLost,
   }
 }
 

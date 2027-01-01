@@ -70,6 +70,18 @@ describe('an export that ends outside the hunk', () => {
     expect(parseDiffSurfaces(edit('+export const [', '+  a,')).warnings).toEqual([])
   })
 
+  it.each([
+    ['a comment', [' * text', ' */', '-export const gone = 1'], ['gone']],
+    ['an export list', ['-  a,', ' }', '-export const gone = 1'], ['gone']],
+    [
+      'cut exports',
+      ['-export const a = fn({', '-export const b = 1', '-export function c() {'],
+      ['a', 'b', 'c'],
+    ],
+  ])('is read below %s that the hunk cuts off', (_, lines, names) => {
+    expect(parseDiffSurfaces(edit(...lines))).toMatchObject({ exports: names, warnings: [] })
+  })
+
   it('is not code inside a template', () => {
     expect(exportsOf(' const source = `', '-export const a = 1', ' `')).toEqual([])
   })
