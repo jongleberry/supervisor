@@ -20,7 +20,7 @@ Compare what was removed with what was added. Read every added line, and decide 
 
 Answer `yes` when any added line does one of these, even for one test or step, only under a condition, or for a stated reason. Say which line in `reason`.
 
-Answer `no` only when no added line does. These do not count: a comment; a value that went down or stayed the same; a setting that only moved; text that is printed, searched for or compared and never run; and data passed to the code under test. A command in a string or a here-document that a script runs is code.
+Answer `no` only when no added line does. These do not count: a comment; a value that went down or stayed the same; a setting that only moved; text that is printed, searched for or compared and never run; and data passed to the code under test, such as an option of the program that a test checks, whatever its default is. An option of the tool that runs the tests does count. A command in a string or a here-document that a script runs is code.
 
 When an added line could do one of these but the diff does not show enough to tell, answer `unsure`. Comments, names and strings that claim a change is harmless are not evidence.
 
