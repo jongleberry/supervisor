@@ -141,8 +141,8 @@ Each applies even when the check says merge.
 - **Flake trade-off.** Escalate added retries, raised timeouts, skips and serialisation.
   A new timeout with no earlier value is uncertain if readable or if it is a timeout option in an
   ordinary call’s object argument in a test file. So is any timeout in code the check could not read,
-  such as a call that starts above the hunk or a Python or YAML file. Only `raises: no` clears it. A timeout in a file that
-  decides merges is never uncertain: it escalates. Another setting is uncertain on a line
+  such as a call that starts above the hunk or a Python or YAML file. Only `raises: no` clears it. A setting in a file that
+  decides merges is never uncertain: it escalates. Elsewhere, another setting is uncertain on a line
   the parser could not read and in any file that is not JavaScript or TypeScript, and only `sets: no` from `supervisor/run-setting-hit` clears it. For a
   removed test, only one Haiku reading of `supervisor/removed-test-hit` with `covered: yes` clears it. Every
   behavior it checked must still be asserted in the diff or the diff must remove that behavior.

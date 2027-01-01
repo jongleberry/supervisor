@@ -38,6 +38,7 @@ describe('settings in Python, Go, Rust and Java', () => {
     [SKIP, PY, '@pytest.mark.skipif(True, reason="slow")'],
     [SKIP, PY, '    pytest.xfail("slow")'],
     [SKIP, PY, 'case = {"skip": "slow"}'],
+    [SKIP, PY, 'name = f"{pytest.skip(\'slow\')}"'],
     [SKIP, GO, '	t.Skipf("slow")'],
     [SKIP, RUST, '#[ignore = "slow"]'],
     [SKIP, JAVA, '    @Disabled("slow")'],
@@ -79,6 +80,13 @@ describe('settings in Python, Go, Rust and Java', () => {
   it.each([
     ['a lowered value', PY, ['-get(timeout=60)', '+get(timeout=30)']],
     ['a comment added to it', PY, ['-get(retries=3)', '+get(retries=3)  # flaky']],
+    [
+      'one of two lowered values',
+      PY,
+      ['-f(timeout=60, read_timeout=5)', '+f(timeout=30, read_timeout=5)'],
+    ],
+    ['one of two lowered counts', PY, ['-f(retries=5, reruns=2)', '+f(retries=3, reruns=2)']],
+    ['the statement below a condition', PY, ['+if timeout:', '+    x = 5']],
     ['a lowered value below its name', PY, [' f(timeout=', '-  60,', '+  30,']],
   ])('finds nothing in %s', (_name, path, lines) => {
     expect(found(path, lines)).toEqual([])
@@ -101,6 +109,17 @@ describe('settings in Python, Go, Rust and Java', () => {
     ['of a call, below its name', [' wait_timeout(', '   lambda: f({"a": 1}),', '+  60,', ' )'], 3],
   ])('reads a value %s', (_name, lines, at) => {
     expect(found(PY, lines)).toEqual([`${TIMEOUT} at ${at}: uncertain`])
+  })
+
+  it.each([
+    [RETRY, PY, [' o = {', '+    "retries":', '+        3,', ' }'], 3],
+    [RETRY, GO, [' o := Opts{', '+	MaxRetries:', '+		3,', ' }'], 3],
+    [RETRY, PY, [' o = {"a": 1, "retries":', '+  3}'], 2],
+    [TIMEOUT, PY, ['-  timeout=10', '+  timeout=5', '+  * 60', ' )'], 1],
+    [SERIAL, GO, ['+	c.workers = 1', '+	*done = true'], 1],
+    [SERIAL, PY, [' f(a)', '+workers = 1', '+*a, b = c'], 2],
+  ])('%s in %s where a line ends after its name or value', (rule, path, lines, at) => {
+    expect(found(path, lines)).toEqual([`${rule} at ${at}: uncertain`])
   })
 
   it('does not read a number in a block passed to a call as its timeout', () => {

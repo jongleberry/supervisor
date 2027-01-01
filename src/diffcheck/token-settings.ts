@@ -52,13 +52,19 @@ function numbersFrom(tokens: readonly Token[], start: number): Token[] {
 }
 
 /** The tokens of the value that starts at `start`. In `timeout: int = 5` it comes after a type. */
-function valueFrom(tokens: readonly Token[], start: number, typed: boolean): Token[] {
+function valueFrom(
+  tokens: readonly Token[],
+  start: number,
+  { typed, inBrackets }: { typed: boolean; inBrackets: boolean },
+): Token[] {
   let value: Token[] = []
   let depth = 0
   for (const token of tokens.slice(start, start + MAX_VALUE)) {
     if (depth === 0 && (ENDS.test(token.text) || CLOSES.test(token.text))) break
     const last = value.at(-1)
-    if (depth === 0 && last && last.row !== token.row && token.text !== '*') break
+    // In `f(timeout=5` the next line can go on with `* 60)`. Outside brackets `*p = 1` is a new statement.
+    const goesOn = inBrackets && token.text === '*'
+    if (depth === 0 && last && last.row !== token.row && !goesOn) break
     if (OPENS.test(token.text)) depth += 1
     if (CLOSES.test(token.text)) depth -= 1
     value.push(token)
@@ -67,14 +73,37 @@ function valueFrom(tokens: readonly Token[], start: number, typed: boolean): Tok
   return value
 }
 
-function settingAt(tokens: readonly Token[], i: number, name: string): TokenSetting[] {
+/** Whether the name at `i` is a key or a field, as in `{"retries":`, and not the end of `if timeout:`. */
+function isKey(tokens: readonly Token[], i: number): boolean {
+  const before = tokens[i - 1]
+  return !before || before.row !== tokens[i]!.row || /^[{,]$/.test(before.text)
+}
+
+/** How many brackets are open at each token. One that only closes here was opened above the hunk. */
+function depthsOf(tokens: readonly Token[]): number[] {
+  let depth = 0
+  const depths = tokens.map(({ text }) => {
+    if (OPENS.test(text)) depth += 1
+    if (CLOSES.test(text)) depth -= 1
+    return depth
+  })
+  const above = depths.reduce((least, each) => Math.min(least, each), 0)
+  return depths.map((each) => each - above)
+}
+
+function settingAt(
+  tokens: readonly Token[],
+  i: number,
+  name: string,
+  inBrackets: boolean,
+): TokenSetting[] {
   const separator = tokens[i + 1]!
   const isCall = !tokens[i]!.isString && separator.text === '('
   if (!isCall && !ASSIGNS.test(separator.text)) return []
   const typed = separator.text === ':'
   // `if timeout:` is not given the statement below it.
-  if (typed && tokens[i + 2]?.row !== separator.row) return []
-  const value = valueFrom(tokens, i + 2, typed)
+  if (typed && tokens[i + 2]?.row !== separator.row && !isKey(tokens, i)) return []
+  const value = valueFrom(tokens, i + 2, { typed, inBrackets })
   if (!value[0] && !isCall) return []
   const numbers = isCall ? numbersFrom(tokens, i + 2) : []
   return [{ name, isCall, row: tokens[i]!.row, value, numbers }]
@@ -84,10 +113,11 @@ function settingAt(tokens: readonly Token[], i: number, name: string): TokenSett
 export function settingsNamed(pattern: RegExp): (reading: Reading, at: number) => TokenSetting[] {
   const byRow = perReading(({ tokens }) => {
     const rows = new Map<number, TokenSetting[]>()
+    const depths = depthsOf(tokens)
     for (const [i, { text, isString }] of tokens.slice(0, -1).entries()) {
       const name = isString ? withoutQuotes(text) : text
       if (!pattern.test(name)) continue
-      for (const setting of settingAt(tokens, i, name)) {
+      for (const setting of settingAt(tokens, i, name, depths[i]! > 0)) {
         const { row, value, numbers } = setting
         for (const at of new Set([
           row,
@@ -118,12 +148,11 @@ export const setsOn = (
 
 const tokensByRow = perReading(({ tokens }) => Map.groupBy(tokens, ({ row }) => row))
 
-/** The tokens of a line as a pairing key, with the value blanked. */
+/** The tokens of a line as a pairing key, with the values of its settings blanked. */
 export function keyOn(reading: Reading, line: DiffLine, value: readonly Token[]): string {
   const blank = new Set(value)
-  const texts = tokensByRow(reading)
-    .get(line.at)!
-    .map((token) => (blank.has(token) ? '#' : token.text))
+  const onLine = tokensByRow(reading).get(line.at) ?? []
+  const texts = onLine.map((token) => (blank.has(token) ? '#' : token.text))
   return normalize(texts.filter((text, i) => text !== '#' || texts[i - 1] !== '#').join(' '))
 }
 

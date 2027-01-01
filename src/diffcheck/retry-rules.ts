@@ -79,19 +79,25 @@ const tokenSettings = settingsNamed(NAME)
 
 /** What a line of Python, Go, Rust or Java sets. Which settings are a test's is for the classifier to say. */
 const tokenRetries = (path: string, line: DiffLine): Entry[] | undefined =>
-  onTokens(path, line, (reading) =>
-    [
-      ...tokenSettings(reading, line.at)
+  onTokens(path, line, (reading) => {
+    const settings = tokenSettings(reading, line.at)
+    const key = tokenKey(
+      reading,
+      line,
+      settings.flatMap(({ value }) => value),
+    )
+    return [
+      ...settings
         .filter(({ row, value }) => tokenSetsOn(line, row, value[0]))
         .map(({ name, value }) => ({
-          key: `${name} ${tokenKey(reading, line, value)}`,
+          key: `${name} ${key}`,
           name: name.toLowerCase(),
           value: TOKEN_OFF.test(value.map(({ text }) => text).join(' ')) ? 0 : tokenNumber(value),
           line,
         })),
       ...stringsOn(reading, line.at).flatMap((text) => stringRetries(text, line, line.text)),
-    ].map((entry) => ({ ...entry, cut: true })),
-  )
+    ].map((entry) => ({ ...entry, cut: true }))
+  })
 
 const retriesIn = perTree((tree) => [
   ...settingsIn(tree, NAME),

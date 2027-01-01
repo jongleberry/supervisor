@@ -13,7 +13,6 @@ import {
   stringsOn,
   type TokenSetting,
 } from './token-settings.js'
-import type { Reading, Token } from './readings.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
 
 /** A timeout of 0 disables the timeout: it is the largest one. */
@@ -29,34 +28,37 @@ const flagTimeouts = (text: string, line: DiffLine): Entry[] =>
 
 const asCut = (entry: Entry): Entry => ({ ...entry, cut: true })
 
-/** What a setting of Python, Go, Rust or Java sets on the line. */
-function tokenTimeout(setting: TokenSetting, reading: Reading, line: DiffLine): Entry[] {
-  const { name, isCall, row, value, numbers } = setting
-  const named = name.toLowerCase()
-  const entry = (blank: readonly Token[], limit: number | null) => ({
-    key: `${named} ${keyOn(reading, line, blank)}`,
-    name: named,
-    value: limit,
-    line,
-  })
-  if (!isCall || SETTER.test(name)) {
+/** Whether the first value is the timeout, as in `timeout=5` and `.timeout(5)`, not `with_timeout(fn, 60)`. */
+const isFirst = ({ name, isCall }: TokenSetting): boolean => !isCall || SETTER.test(name)
+
+/** What a setting of Python, Go, Rust or Java sets on the line. `key` is the line with its values blanked. */
+function tokenTimeout(setting: TokenSetting, key: string, line: DiffLine): Entry[] {
+  const { row, value, numbers } = setting
+  const name = setting.name.toLowerCase()
+  const entry = (limit: number | null) => ({ key: `${name} ${key}`, name, value: limit, line })
+  if (isFirst(setting)) {
     // `client.timeout()` reads the timeout.
-    return value[0] && setsOn(line, row, value[0]) ? [entry(value, limit(numberIn(value)))] : []
+    return value[0] && setsOn(line, row, value[0]) ? [entry(limit(numberIn(value)))] : []
   }
   // Which argument is the timeout of `with_timeout(fn, 60)` is for the classifier to read.
-  return numbers.some((number) => setsOn(line, row, number)) ? [entry(numbers, null)] : []
+  return numbers.some((number) => setsOn(line, row, number)) ? [entry(null)] : []
 }
 
 const timeoutsIn = settingsNamed(NAME)
 
 const tokenTimeouts = (path: string, line: DiffLine): Entry[] | undefined =>
-  onTokens(path, line, (reading) => [
-    ...timeoutsIn(reading, line.at).flatMap((setting) => tokenTimeout(setting, reading, line)),
-    ...stringsOn(reading, line.at).flatMap((text) => [
-      ...flagTimeouts(text, line),
-      ...stringTimeouts(text, line, line.text),
-    ]),
-  ])?.map(asCut)
+  onTokens(path, line, (reading) => {
+    const settings = timeoutsIn(reading, line.at)
+    const values = settings.flatMap((each) => (isFirst(each) ? each.value : each.numbers))
+    const key = keyOn(reading, line, values)
+    return [
+      ...settings.flatMap((setting) => tokenTimeout(setting, key, line)),
+      ...stringsOn(reading, line.at).flatMap((text) => [
+        ...flagTimeouts(text, line),
+        ...stringTimeouts(text, line, line.text),
+      ]),
+    ]
+  })?.map(asCut)
 
 /** The timeouts a line of configuration, of a command or of a language ast-grep does not read here may set. */
 function textTimeouts(line: DiffLine): Entry[] {

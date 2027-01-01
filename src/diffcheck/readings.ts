@@ -48,7 +48,7 @@ export interface Reading {
   unread: ReadonlySet<number>
   /** Whether the parser read all of it without an error. */
   whole: boolean
-  /** Whether it is the text of a string in another reading, where an error can have paired the wrong quotes. */
+  /** Whether it comes from a string in another reading: the code in an f-string, or text an error can have quoted. */
   quoted: boolean
 }
 
@@ -89,14 +89,22 @@ function read(language: Language, text: string, from = 0, quoted = false): Readi
   const root = parseAs(language, text)
   if (!root) return undefined
   const leaves = leavesOf(root, (node) => isString(node) || isComment(node))
-  const tokens = leaves
-    .filter((node) => !isComment(node) && node.text().trim() !== '')
-    .map((node) => ({ text: node.text(), row: rowOf(node) + from, isString: isString(node) }))
+  const tokensOf = (nodes: readonly SgNode[]): Token[] =>
+    nodes
+      .filter((node) => !isComment(node) && node.text().trim() !== '')
+      .map((node) => ({ text: node.text(), row: rowOf(node) + from, isString: isString(node) }))
+  const tokens = tokensOf(leaves)
+  // The code in an f-string: `f"{pytest.skip('slow')}"`.
+  const inside = leaves
+    .filter(isString)
+    .flatMap((node) => node.children().filter((child) => child.kind() === 'interpolation'))
+    .flatMap((node) => tokensOf(leavesOf(node, isString)))
   const unread = new Set(unreadRows(text, leaves).map((row) => row + from))
   const whole = isWhole(root, leaves)
   const mispaired = whole ? [] : tokens.filter(spansLines)
   return [
     { tokens, unread, whole, quoted },
+    ...(inside.length > 0 ? [{ tokens: inside, unread, whole, quoted: true }] : []),
     ...mispaired.flatMap(({ text, row }) => read(language, withoutQuotes(text), row, true)!),
   ]
 }
