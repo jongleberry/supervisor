@@ -64,6 +64,9 @@ function isTitle(node: SgNode): boolean {
   )
 }
 
+/** Text in a string as the program that reads it sees it: `{\"retries\": 3}` without the backslashes. */
+export const unescaped = (text: string): string => text.replace(/\\(["'`])/g, '$1')
+
 /** The text of strings and templates, apart from test titles, by the line it is on. */
 const stringsByRow = perTree(({ root }) => {
   const texts = [...all(root, 'string'), ...all(root, 'template_string')]
@@ -73,7 +76,7 @@ const stringsByRow = perTree(({ root }) => {
         .text()
         .slice(1, -1)
         .split('\n')
-        .map((text, i) => ({ text, row: rowOf(node) + i })),
+        .map((text, i) => ({ text: unescaped(text), row: rowOf(node) + i })),
     )
   return Map.groupBy(texts, ({ row }) => row)
 })

@@ -1,4 +1,4 @@
-import { normalize } from './code-lines.js'
+import { normalize, unescaped } from './code-lines.js'
 
 /** A setting matched in text: its name, its value as written, and what follows its name. */
 export interface TextSetting {
@@ -50,7 +50,7 @@ export const textSettings = (text: string, pattern: RegExp): TextSetting[] =>
 /** The line as a pairing key: the value of every match blanked, and a trailing comment removed. */
 export const textKey = (text: string, pattern: RegExp): string =>
   normalize(
-    uncommented(text).replace(
+    unescaped(uncommented(text)).replace(
       pattern,
       (_, name: string, separator: string) => `${name}${separator}<>`,
     ),

@@ -113,3 +113,32 @@ describe('code around a timeout', () => {
     },
   )
 })
+
+describe('a value in a string that is not a plain number', () => {
+  it.each([
+    ['run(`RETRIES=${count} npx playwright test`)', ['adds a retry 1 escalate']],
+    ["run('RETRIES=$COUNT npx playwright test')", ['adds a retry 1 escalate']],
+    [`run('RETRIES="3" npx playwright test')`, ['adds a retry 1 escalate']],
+    [`write('{"retries": 3}')`, ['adds a retry 1 escalate']],
+    [String.raw`write("{\"retries\": 3}")`, ['adds a retry 1 escalate']],
+    ['run(`PLAYWRIGHT_TIMEOUT=${ms} npx playwright test`)', ['raises a timeout 1 uncertain']],
+    ["run('PLAYWRIGHT_TIMEOUT=$MS npx playwright test')", ['raises a timeout 1 uncertain']],
+    [String.raw`write("{\"timeout\": 3}")`, ['raises a timeout 1 uncertain']],
+    ["run('npm ci &&RETRIES=$COUNT npm test')", ['adds a retry 1 escalate']],
+    ['fetch(`/jobs?page=1&retry=${n}`)', []],
+    ["log('retry: failed')", []],
+    ["log('retry (3 left)')", []],
+    ["log('timeout: failed')", []],
+  ])('is reported when it is a number or a variable: %s', (line, hits) => {
+    expect(found(TEST, `+${line}`)).toEqual(hits)
+  })
+
+  it('is compared with the value it replaces', () => {
+    const [low, high] = [
+      String.raw`write("{\"retries\": 3}")`,
+      String.raw`write("{\"retries\": 5}")`,
+    ]
+    expect(edit(TEST, high, low)).toEqual([])
+    expect(edit(TEST, low, high)).toEqual(['adds a retry 1 escalate'])
+  })
+})

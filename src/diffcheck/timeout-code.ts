@@ -137,7 +137,7 @@ function stringTimeouts(text: string, line: DiffLine): Entry[] {
   const found = [
     ...textSettings(text, VARIABLE).map((setting) => ({ ...setting, pattern: VARIABLE })),
     ...textSettings(text.replace(VARIABLE, ''), KEYED)
-      .filter(({ expr }) => /\d/.test(expr))
+      .filter(({ expr }) => /[\d$]/.test(expr))
       .map((setting) => ({ ...setting, pattern: KEYED })),
   ]
   return found.map(({ name, expr, pattern }) => ({

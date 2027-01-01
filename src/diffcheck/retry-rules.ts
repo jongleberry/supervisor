@@ -20,19 +20,34 @@ const CALL = new RegExp(`(?:^|\\.)(?:${NAMES})$`, 'i')
 const KEYED = new RegExp(`((?<![\\w-])(?:${NAMES})\\b)(['"]?\\s*[:=(]\\s*)([^,;})\\]]*)`, 'gi')
 const FLAG = /(--(?:retries|reruns?|retry)\b)([= ]?\s*)([^\s"',;]*)/gi
 /** A variable set for a command: `RETRIES=5 npx playwright test`. */
-const VARIABLE = new RegExp(`(?<=^|[\\s'"\`])(${NAMES})(=)(\\d+)`, 'gi')
+const VARIABLE = new RegExp(`(?<=^|[\\s'"\`])(${NAMES})(=)(["']?\\d+["']?)`, 'gi')
+/** A parameter of a URL: `/jobs?retry=1`. It is data, not a setting of a test runner. */
+const QUERY = /(?:\?|(?<!&)&)[\w-]+=[^&\s]*/g
 const ACTION = /\buses:\s*[\w.-]+\/retry@/i
 const OFF = /^(?:false|null|undefined)$/
 
 /** The retry count in `expr`: 0 when off, `null` when it is not a plain number. */
 const count = (expr: string): number | null => (OFF.test(uncommented(expr)) ? 0 : numberOf(expr))
 
-const matched = (text: string, line: DiffLine, pattern: RegExp): Entry[] =>
-  textSettings(text, pattern).map(({ name, expr }) => ({
-    key: `${name} ${textKey(line.text, pattern)}`,
-    value: count(expr),
+const matched = (text: string, line: DiffLine, pattern: RegExp, value = /^/): Entry[] =>
+  textSettings(text, pattern)
+    .filter(({ expr }) => value.test(expr))
+    .map(({ name, expr }) => ({
+      key: `${name} ${textKey(line.text, pattern)}`,
+      value: count(expr),
+      line,
+    }))
+
+/** What a string sets: a flag, a variable, or a named count that is a number or comes from a variable. */
+function stringRetries(text: string, line: DiffLine): Entry[] {
+  const named = matched(
+    text.replace(VARIABLE, '').replace(QUERY, ''),
     line,
-  }))
+    KEYED,
+    /^\s*["']?\d+["']?\s*$|\$/,
+  )
+  return [...matched(text, line, FLAG), ...matched(text, line, VARIABLE), ...named]
+}
 
 function textRetries(line: DiffLine): Entry[] {
   if (isComment(line.text)) return []
@@ -64,9 +79,7 @@ function codeRetries(path: string, line: DiffLine): Entry[] {
       value: OFF.test(value.text()) ? 0 : numberIn(value),
       line,
     })),
-    ...stringsIn(tree, line.at).flatMap((text) =>
-      [FLAG, VARIABLE].flatMap((pattern) => matched(text, line, pattern)),
-    ),
+    ...stringsIn(tree, line.at).flatMap((text) => stringRetries(text, line)),
   ]
 }
 
