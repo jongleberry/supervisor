@@ -32,6 +32,8 @@ export const isCode = (path: string): boolean => langOf(path) !== undefined
 /** One side of a hunk as a syntax tree, and where each of its lines starts in the parsed text. */
 export interface Tree {
   root: SgNode
+  /** Whether the grammar reads JSX: a search for a kind of node it lacks throws. */
+  jsx: boolean
   starts: number[]
   /** The text the parser could not read. */
   unread: SgNode[]
@@ -70,7 +72,7 @@ export function treeOf(path: string, side: readonly string[]): Tree {
     at += text.length + 1
     return start
   })
-  const tree = { root, starts, unread }
+  const tree = { root, jsx: langOf(path) === Lang.Tsx, starts, unread }
   trees.set(side, tree)
   return tree
 }

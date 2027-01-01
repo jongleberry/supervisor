@@ -2,13 +2,9 @@ import { changeHits, isComment, type Entry } from './compare.js'
 import { normalize } from './code-lines.js'
 import { isProtectedPath } from '../policy/protected.js'
 import { isCode } from './syntax.js'
-import { numberOf, textKey, textSettings } from './text-settings.js'
-import { codeTimeouts, FLAG, SETTER } from './timeout-code.js'
+import { numberOf, textKey, textSettings, uncommented } from './text-settings.js'
+import { codeTimeouts, FLAG, KEYED, SETTER } from './timeout-code.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
-
-/** A timeout's name and what follows it: `timeout-minutes: 5`, `timeout=5`, `SetTimeout(5)`. */
-const KEYED =
-  /((?<![\w-])(?!--)[\w-]*timeout(?!\w*(?:error|exception))[\w-]*)(['"]?\s*[:=(]\s*|\s+(?=\d))([^,;})\]]*)/gi
 
 /** A timeout of 0 disables the timeout: it is the largest one. */
 const limit = (value: number | null): number | null => (value === 0 ? Infinity : value)
@@ -16,24 +12,23 @@ const limit = (value: number | null): number | null => (value === 0 ? Infinity :
 /** The timeouts a line of configuration, of a command or of a language ast-grep does not read here sets. */
 function textTimeouts(line: DiffLine): Entry[] {
   if (isComment(line.text)) return []
-  const flags = textSettings(line.text, FLAG).map(({ name, expr }) => ({
+  const text = uncommented(line.text)
+  const flags = textSettings(text, FLAG).map(({ name, expr }) => ({
     key: `${name} ${textKey(line.text, FLAG)}`,
     value: limit(numberOf(expr)),
     line,
   }))
   const key = textKey(line.text, KEYED)
-  const keyed = textSettings(line.text, KEYED).flatMap(
-    ({ name, separator, expr, rest }): Entry[] => {
-      const entry = { key: `${name.toLowerCase()} ${key}`, line }
-      if (!separator.endsWith('(') || SETTER.test(name)) {
-        return [{ ...entry, value: limit(numberOf(expr)) }]
-      }
-      // Which argument is the timeout of `with_timeout(fn, 60)` is for the classifier to read.
-      // Its numbers are left out of the key, so the classifier is shown the call it replaces.
-      const call = `${name.toLowerCase()} ${normalize(line.text.replace(/\d[\d_.]*/g, '#'))}`
-      return /\d/.test(rest) ? [{ key: call, line, value: null, cut: true }] : []
-    },
-  )
+  const keyed = textSettings(text, KEYED).flatMap(({ name, separator, expr, rest }): Entry[] => {
+    const entry = { key: `${name.toLowerCase()} ${key}`, line }
+    if (!separator.endsWith('(') || SETTER.test(name)) {
+      return [{ ...entry, value: limit(numberOf(expr)) }]
+    }
+    // Which argument is the timeout of `with_timeout(fn, 60)` is for the classifier to read.
+    // Its numbers are left out of the key, so the classifier is shown the call it replaces.
+    const call = `${name.toLowerCase()} ${normalize(text.replace(/\d[\d_.]*/g, '#'))}`
+    return /\d/.test(rest) ? [{ key: call, line, value: null, cut: true }] : []
+  })
   return [...flags, ...keyed]
 }
 

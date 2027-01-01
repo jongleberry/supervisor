@@ -19,6 +19,8 @@ const NAME = new RegExp(`^(?:${NAMES})$`, 'i')
 const CALL = new RegExp(`(?:^|\\.)(?:${NAMES})$`, 'i')
 const KEYED = new RegExp(`((?<![\\w-])(?:${NAMES})\\b)(['"]?\\s*[:=(]\\s*)([^,;})\\]]*)`, 'gi')
 const FLAG = /(--(?:retries|reruns?|retry)\b)([= ]?\s*)([^\s"',;]*)/gi
+/** A variable set for a command: `RETRIES=5 npx playwright test`. */
+const VARIABLE = new RegExp(`(?<=^|[\\s'"\`])(${NAMES})(=)(\\d+)`, 'gi')
 const ACTION = /\buses:\s*[\w.-]+\/retry@/i
 const OFF = /^(?:false|null|undefined)$/
 
@@ -34,8 +36,9 @@ const matched = (text: string, line: DiffLine, pattern: RegExp): Entry[] =>
 
 function textRetries(line: DiffLine): Entry[] {
   if (isComment(line.text)) return []
-  const found = [KEYED, FLAG].flatMap((pattern) => matched(line.text, line, pattern))
-  return ACTION.test(line.text) ? [...found, { key: 'action', value: null, line }] : found
+  const text = uncommented(line.text)
+  const found = [KEYED, FLAG].flatMap((pattern) => matched(text, line, pattern))
+  return ACTION.test(text) ? [...found, { key: 'action', value: null, line }] : found
 }
 
 const retriesIn = perTree((tree) => [
@@ -61,7 +64,9 @@ function codeRetries(path: string, line: DiffLine): Entry[] {
       value: OFF.test(value.text()) ? 0 : numberIn(value),
       line,
     })),
-    ...stringsIn(tree, line.at).flatMap((text) => matched(text, line, FLAG)),
+    ...stringsIn(tree, line.at).flatMap((text) =>
+      [FLAG, VARIABLE].flatMap((pattern) => matched(text, line, pattern)),
+    ),
   ]
 }
 

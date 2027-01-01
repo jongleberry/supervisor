@@ -9,11 +9,16 @@ export interface TextSetting {
   rest: string
 }
 
-const COMMENT = /\s(?:#|\/\/).*$/
+/**
+ * A line up to a comment mark outside quotes. An apostrophe can pair with a later quote, so nothing is cut when
+ * a quote is unclosed or the comment holds one, other than an apostrophe inside a word.
+ */
+const BEFORE_COMMENT =
+  /^((?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^"'])*?)\s(?:#|\/\/)(?:[^"']|(?<=\w)'(?=\w))*$/s
 const NUMBER = /^\d[\d_]*(?:\.\d+)?$/
 
-/** A value without the comment after it. */
-export const uncommented = (expr: string): string => expr.replace(COMMENT, '').trim()
+/** A line or a value without the comment after it. */
+export const uncommented = (text: string): string => text.replace(BEFORE_COMMENT, '$1').trim()
 
 /** The number in a value of a configuration line or a command, or `null` when it is not plain. */
 export function numberOf(expr: string): number | null {
@@ -38,7 +43,8 @@ export const textSettings = (text: string, pattern: RegExp): TextSetting[] =>
 /** The line as a pairing key: the value of every match blanked, and a trailing comment removed. */
 export const textKey = (text: string, pattern: RegExp): string =>
   normalize(
-    text
-      .replace(pattern, (_, name: string, separator: string) => `${name}${separator}<>`)
-      .replace(COMMENT, ''),
+    uncommented(text).replace(
+      pattern,
+      (_, name: string, separator: string) => `${name}${separator}<>`,
+    ),
   )

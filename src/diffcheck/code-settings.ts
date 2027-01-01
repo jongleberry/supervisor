@@ -53,8 +53,20 @@ const isSetting = (value: SgNode): boolean =>
   !FUNCTION.test(String(value.kind())) &&
   !(value.kind() === 'call_expression' && SPY.test(calleeOf(value)))
 
+/** The settings in JSX attributes: `<Poller timeout={1000} />`. An attribute has no fields to read. */
+const attributesIn = ({ root, jsx }: Tree): Setting[] =>
+  (jsx ? all(root, 'jsx_attribute') : []).flatMap((node) => {
+    const [name, , given] = node.children()
+    const value =
+      given?.kind() === 'jsx_expression'
+        ? given.children().find((child) => child.isNamed() && child.kind() !== 'comment')
+        : given
+    return value ? [{ name: name!.text(), value, owner: endRow(name!) }] : []
+  })
+
 /** Every name that code gives a value and that matches `pattern`. A shorthand key is its own value. */
-export function settingsIn({ root }: Tree, pattern: RegExp): Setting[] {
+export function settingsIn(tree: Tree, pattern: RegExp): Setting[] {
+  const { root } = tree
   const named = NAMED.flatMap(([kind, left, right]) =>
     all(root, kind).flatMap((node) => {
       const value = node.field(right)
@@ -79,7 +91,10 @@ export function settingsIn({ root }: Tree, pattern: RegExp): Setting[] {
   const short = all(root, 'shorthand_property_identifier')
     .filter((node) => pattern.test(node.text()))
     .map((value) => ({ name: value.text(), value, owner: rowOf(value) }))
-  return [...named, ...short]
+  const attributes = attributesIn(tree).filter(
+    ({ name, value }) => pattern.test(name) && isSetting(value),
+  )
+  return [...named, ...short, ...attributes]
 }
 
 /** Whether `+` joins the node as text. */

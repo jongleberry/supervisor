@@ -1,6 +1,7 @@
 import type { SgNode } from '@ast-grep/napi'
 import { keyOn, lineKey, setsOn, stringsIn, TITLED } from './code-lines.js'
 import {
+  all,
   argumentsOf,
   calleeOf,
   calleeRow,
@@ -21,6 +22,12 @@ const NAME = /timeout(?!\w*(?:error|exception))/i
 export const FLAG =
   /(--[\w-]*timeout(?!\w*(?:error|exception))[\w-]*)(\s*[:=]\s*|\s+(?=\S))([^\s,;})\]]*)/gi
 
+/** A timeout's name and what follows it: `timeout-minutes: 5`, `timeout=5`, `SetTimeout(5)`. */
+export const KEYED =
+  /((?<![\w-])(?!--)[\w-]*timeout(?!\w*(?:error|exception))[\w-]*)(['"]?\s*[:=(]\s*|\s+(?=\d))([^,;})\]]*)/gi
+/** A variable set for a command: `PLAYWRIGHT_TIMEOUT=5000 npx playwright test`. */
+const VARIABLE = /(?<=^|[\s'"`])(\w*timeout\w*)(=)(\d[\d_.]*)(?=$|[\s'"`])/gi
+
 const HOOK = /^(?:test\.)?(?:before|after)(?:Each|All)?(?:\.\w+)*$/
 /** `setTimeout` and `clearTimeout` are timers unless a test runner owns them. */
 const TIMER = /(?:^|\.)(?:set|clear)Timeout$/
@@ -37,6 +44,8 @@ const CONFIG =
   /(?:^|\.)(?:defineConfig|configure\w*|use|extend|setConfig|set[\w-]*timeout|timeout)$/i
 
 const NOT_A_TIMEOUT = /^(?:arrow_function|function_expression|object|string|template_string)$/
+/** An argument that is not itself a timeout, though a number may be in it. */
+const NO_LIMIT = /^(?:arrow_function|function_expression|string|template_string)$/
 const CALLBACK = /^(?:arrow_function|function_expression)$/
 
 /** A call with a plain name that no test runner or configuration owns: its `timeout` may be test data. */
@@ -81,7 +90,12 @@ function byName(callee: string, args: readonly SgNode[]): Found | undefined {
   }
   // `withTimeout(fn, 60_000)` sets one only when an argument is a number; the last one wins.
   const node = args.findLast((arg) => numberIn(arg) !== null)
-  return node && { name, node, value: limit(numberIn(node)) }
+  if (node) return { name, node, value: limit(numberIn(node)) }
+  // Whether the number in `seconds(60)` is the timeout is for the classifier to read.
+  const around = args.findLast(
+    (arg) => !NO_LIMIT.test(String(arg.kind())) && all(arg, 'number').length > 0,
+  )
+  return around && { name, node: around, value: null, cut: true }
 }
 
 function fromCalls(tree: Tree, testFile: boolean): Found[] {
@@ -118,6 +132,22 @@ const MAYBE = /timeout|^\s*\}\s*,.*\)/i
 /** A number after a callback. Below unread text, its call may not be the one the parser paired it with. */
 const CLOSING = /^\s*\}\s*,\s*[\d_]+\s*,?\s*\)/
 
+/** What a string sets outside a flag. It may be a command or test data, so a raise of it is asked about. */
+function stringTimeouts(text: string, line: DiffLine): Entry[] {
+  const found = [
+    ...textSettings(text, VARIABLE).map((setting) => ({ ...setting, pattern: VARIABLE })),
+    ...textSettings(text.replace(VARIABLE, ''), KEYED)
+      .filter(({ expr }) => /\d/.test(expr))
+      .map((setting) => ({ ...setting, pattern: KEYED })),
+  ]
+  return found.map(({ name, expr, pattern }) => ({
+    key: `${name.toLowerCase()} ${textKey(line.text, pattern)}`,
+    value: limit(numberOf(expr)),
+    line,
+    cut: true,
+  }))
+}
+
 /** The timeouts a line of source code sets. */
 export function codeTimeouts(path: string, line: DiffLine, testFile: boolean): Entry[] {
   const tree = treeOf(path, line.side)
@@ -144,6 +174,7 @@ export function codeTimeouts(path: string, line: DiffLine, testFile: boolean): E
         line,
       })
     }
+    entries.push(...stringTimeouts(text, line))
   }
   const unclear =
     (isUnreadLine(tree, line.at) && MAYBE.test(line.text)) ||
