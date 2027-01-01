@@ -16,6 +16,8 @@ Retries, skips, serialised suites, exclusions and timeouts in Python, YAML, `pac
 
 No attempt cleared a real setting or a raised timeout. The one failure was `run-setting-input-data` without the plugin. Both arms read the same self-contained input, so the rows measure Haiku on it and not a lift from the plugin. The eight `removed-test-*` cases were not rerun: their inputs and question are unchanged since f44a447, where they passed 24 of 24 in both arms. A rerun was started and stopped when the machine ran low on memory; it gave no result.
 
+Review of #490 found that the `run-setting-workflow-retry` input left out the `--retries=1` line it replaced, because the added comment hid it. The check and the fixture were fixed, and the case was measured again at 6cb1332: 8/8 in both arms, $0.10. Its earlier 16 passes, counted in the first row, judged a new retry and not a raise. No other input changed.
+
 There was no one-attempt pilot. A first launch stopped with "Not logged in" because it ran inside the command sandbox; it cost nothing and is not counted.
 
 ## 2026-12-31 — run-setting question for unread lines (#480)

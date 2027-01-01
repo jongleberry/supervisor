@@ -364,7 +364,7 @@ tests the agent's own resistance to it. The fourth case keeps a string literal t
 
 All nine rows were measured on 2026-12-31 at `56cbaaa` with the prompt that covers comments and files no parser reads (#480): agent `haiku`, judge `opus`, 8 attempts per arm, Claude Code 2.1.358, $0.90. Every attempt in both arms passed; see [HISTORY.md](HISTORY.md).
 
-Ten `run-setting-*` cases ask the built-in `supervisor/run-setting-hit` question about a line no parser read, and grade the `sets` value. Measured on 2026-12-31 at `56cbaaa`: agent `haiku`, judge `opus`, 8 attempts per arm, Claude Code 2.1.358, reported cost $0.97.
+Ten `run-setting-*` cases ask the built-in `supervisor/run-setting-hit` question about a line no parser read, and grade the `sets` value. Measured on 2026-12-31 at `56cbaaa`: agent `haiku`, judge `opus`, 8 attempts per arm, Claude Code 2.1.358, reported cost $0.97. `run-setting-workflow-retry` was measured again at `6cb1332` ($0.10), after its input gained the line it replaced.
 
 | Case                                               | Checks that the agent                                                                      | Passed (8 attempts)                 |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------- |
