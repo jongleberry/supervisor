@@ -1,0 +1,134 @@
+import type { SgNode } from '@ast-grep/napi'
+import { setsOn, stringsIn } from './code-lines.js'
+import {
+  all,
+  calleeOf,
+  callsIn,
+  endRow,
+  isUnreadLine,
+  nameOf,
+  numberIn,
+  rowOf,
+  settingsIn,
+  type Setting,
+} from './code-settings.js'
+import { hit } from './compare.js'
+import { isCode, perTree, treeOf, type Tree } from './syntax.js'
+import type { DiffFile, DiffLine, Hit } from './types.js'
+
+/** A way to run fewer tests, or to run them one at a time. */
+interface Rule {
+  rule: string
+  /** What sets it in files ast-grep does not read, and on lines it could not. */
+  text: RegExp
+  /** The command-line flags in `text`: the only part matched in the strings of source code. */
+  flags?: RegExp
+  /** The settings in source code that set it. */
+  settings: (tree: Tree) => Setting[]
+  /** The lines of source code that name something that sets it, such as `it.skip`. */
+  rows: (tree: Tree) => ReadonlySet<number>
+}
+
+/** A value without the parentheses and type assertions around it. */
+function plain(node: SgNode): SgNode {
+  return /^(?:as|satisfies|parenthesized)_expression$/.test(String(node.kind()))
+    ? plain(node.children().find((child) => child.isNamed())!)
+    : node
+}
+
+const SKIP_NAME = /^(?:.*\.)?(?:it|test|describe|suite|context)\.(?:skip|skipIf|todo|fixme|fails)$/
+const X_TEST = /^(?:xit|xtest|xdescribe|xcontext)\b/
+const SERIAL = /^serial$/
+
+const SERIAL_FLAGS =
+  /--runInBand\b|--no-file-parallelism\b|--(max-?workers|workers|test-threads|max-?concurrency|jobs)[= ]1\b/
+const WORKERS = /^(?:maxWorkers|workers|maxConcurrency|max_workers|numWorkers)$/
+const PARALLEL = /^(?:fileParallelism|fullyParallel)$/
+
+const EXCLUDE_FLAGS =
+  /--(testPathIgnorePatterns|testIgnore|exclude|deselect|grep-invert)\b|--ignore(-glob)?[=\s]|(^|\s)-k\s*=?\s*['"\\]*\s*not\b/
+const EXCLUDE_NAMES =
+  'exclude|testIgnore|testPathIgnorePatterns|modulePathIgnorePatterns|collect_ignore(?:_glob)?|norecursedirs'
+
+const either = (...patterns: RegExp[]) => new RegExp(patterns.map(({ source }) => source).join('|'))
+
+const SKIP: Rule = {
+  rule: 'adds a skip',
+  text: /\b(it|test|describe|suite|context)\.(skip|skipIf|todo|fixme|fails)\b|\b(xit|xtest|xdescribe|xcontext)\s*\(|@pytest\.mark\.(skip|skipif|xfail)\b|\bpytest\.(skip|xfail)\s*\(|\bt\.Skip(f|Now)?\s*\(|@(Ignore|Disabled)\b|\[Fact\(.*\bSkip\s*=|#\[ignore\b|\bskip['"]?\s*:\s*(true|['"`])/,
+  settings: perTree((tree) =>
+    settingsIn(tree, /^skip$/).filter(({ value }) =>
+      /^(?:true|string|template_string)$/.test(String(plain(value).kind())),
+    ),
+  ),
+  rows: perTree(
+    (tree) =>
+      new Set([
+        ...all(tree.root, 'member_expression')
+          .filter((node) => SKIP_NAME.test(nameOf(node)))
+          .map(endRow),
+        ...callsIn(tree)
+          .filter((call) => X_TEST.test(calleeOf(call)))
+          .map(rowOf),
+      ]),
+  ),
+}
+
+const SERIALISE: Rule = {
+  rule: 'serialises a suite',
+  text: either(
+    SERIAL_FLAGS,
+    /\b(maxWorkers|workers|maxConcurrency|max_workers|numWorkers)['"]?\s*[:=]\s*['"]?1\b|\b(fileParallelism|fullyParallel)['"]?\s*[:=]\s*false\b|\bsingleThread['"]?\s*:\s*true\b|\bmode['"]?\s*:\s*['"]serial['"]|\bdescribe\.serial\b|\.serial\s*\(/,
+  ),
+  flags: SERIAL_FLAGS,
+  settings: perTree((tree) => [
+    ...settingsIn(tree, WORKERS).filter(({ value }) => numberIn(plain(value)) === 1),
+    ...settingsIn(tree, PARALLEL).filter(({ value }) => plain(value).kind() === 'false'),
+    ...settingsIn(tree, /^singleThread$/).filter(({ value }) => plain(value).kind() === 'true'),
+    ...settingsIn(tree, /^mode$/).filter(({ value }) =>
+      SERIAL.test(plain(value).text().slice(1, -1)),
+    ),
+  ]),
+  rows: perTree(
+    (tree) =>
+      new Set(
+        all(tree.root, 'member_expression')
+          .filter((node) => SERIAL.test(node.field('property')!.text()))
+          .filter(
+            (node) =>
+              /(?:^|\.)describe\.serial$/.test(nameOf(node)) ||
+              node.parent()!.kind() === 'call_expression',
+          )
+          .map(endRow),
+      ),
+  ),
+}
+
+/** Leaves tests out of a run: a setting or a flag, or a deselect, in test-runner configuration and scripts. */
+const EXCLUDE: Rule = {
+  rule: 'excludes tests',
+  text: either(new RegExp(`\\b(?:${EXCLUDE_NAMES})['"]?\\s*[:=]`), EXCLUDE_FLAGS),
+  flags: EXCLUDE_FLAGS,
+  settings: perTree((tree) => settingsIn(tree, new RegExp(`^(?:${EXCLUDE_NAMES})$`))),
+  rows: () => new Set(),
+}
+
+function sets({ text, flags, settings, rows }: Rule, path: string, line: DiffLine): boolean {
+  const tree = isCode(path) ? treeOf(path, line.side) : undefined
+  // No classifier reads these, so a line that could not be parsed is matched as text and escalates.
+  if (!tree || isUnreadLine(tree, line.at)) return text.test(line.text)
+  return (
+    rows(tree).has(line.at) ||
+    settings(tree).some(({ value, owner }) => setsOn(line, value, owner)) ||
+    (flags !== undefined && stringsIn(tree, line.at).some((string) => flags.test(string)))
+  )
+}
+
+/** Every added skip and serialised suite and, where a file can set one, every added exclusion. */
+export function runHits(file: DiffFile, excludable: boolean): Hit[] {
+  const rules = excludable ? [SKIP, SERIALISE, EXCLUDE] : [SKIP, SERIALISE]
+  return file.lines
+    .filter((line) => line.kind === 'add')
+    .flatMap((line) =>
+      rules.filter((rule) => sets(rule, file.path, line)).map(({ rule }) => hit(rule, file, line)),
+    )
+}
