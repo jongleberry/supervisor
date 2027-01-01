@@ -152,18 +152,22 @@ export function changeHits(
     // finite number (0 means off, the largest) or marked `ask`: one entry that must escalate makes the
     // whole line escalate, whatever order they come in.
     for (const found of Map.groupBy(unproved(added, removed), ({ add }) => add.line).values()) {
-      const { add, old } = found[0]!
+      const { add } = found[0]!
+      const old = found.find((entry) => entry.old)?.old
       const note = old ? `was: ${hitLine(old.line.text, 80)}` : unpaired
+      // The classifier is shown one replaced line, so a line that took settings from two escalates.
+      const olds = new Set(found.flatMap((entry) => entry.old?.line ?? []))
+      const traced = found.every(({ add, old }) => old || !removedNames.has(add.name ?? ''))
       const readable = found.every(
         (entry) =>
-          (entry.add.cut === true && (entry.old || !removedNames.has(entry.add.name ?? ''))) ||
+          entry.add.cut === true ||
           (ask === 'new' &&
             !entry.old &&
             !removedKeys.has(entry.add.key) &&
             (Number.isFinite(entry.add.value) || entry.add.ask === true)),
       )
       hits.push(
-        ask !== 'never' && readable
+        ask !== 'never' && traced && olds.size < 2 && readable
           ? asked(rule, file, add.line, note, old?.line)
           : hit(rule, file, add.line, note),
       )

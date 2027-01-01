@@ -109,6 +109,33 @@ describe('run settings on a line no parser read', () => {
     expect(new Set(scan(CI, lines).map(({ answer }) => answer))).toEqual(new Set(['escalate']))
   })
 
+  const limit = (ms: number, note = '') => `  run: vitest --test-timeout=${ms}${note}`
+  it.each([
+    [
+      'two lines it could replace',
+      [`-${limit(1000)}`, `-${limit(9000)}`, `+${limit(4000, ' # a')}`],
+    ],
+    [
+      'two lines that could replace one',
+      [`-${limit(1000)}`, `+${limit(900, ' # a')}`, `+${limit(4000, ' # b')}`],
+    ],
+    ['a line in another place', [`-${limit(1000)}`, '   jobs:', `+${limit(4000, ' # a')}`]],
+    ['a number before a comma', ['-  timeout: 1', '-  timeout: 9', '+  timeout: 4, # a']],
+    [
+      'settings from two lines',
+      [`-${limit(1000)}`, '-  run: vitest --timeout=1000', `+${limit(900)} --timeout=4000`],
+    ],
+  ])('escalates a timeout with %s', (_name, lines) => {
+    expect(new Set(scan(CI, lines).map(({ answer }) => answer))).toEqual(new Set(['escalate']))
+  })
+
+  it('shows the line replaced when the first setting on the new line is new', () => {
+    const after = '  run: vitest --hook-timeout=100 --test-timeout=4000'
+    const [hit] = scan(CI, [`-${limit(1000)}`, `+${after}`])
+    expect(hit).toMatchObject({ answer: 'uncertain' })
+    expect(hitInputText(hit!)).toContain(`-${limit(1000)}\n+${after}`)
+  })
+
   it('ignores a comment added after an unchanged retry in a string', () => {
     const run = "run('vitest --retry 3')"
     expect(answers(TEST, [`-${run}`, `+${run} // kept`])).toEqual([])
