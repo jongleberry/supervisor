@@ -1,0 +1,26 @@
+import { expect, it, vi } from 'vitest'
+import { scanDiff } from '../src/diffcheck/index.js'
+import { diffOf } from './helpers/diff.js'
+
+// A platform with no prebuilt parser, such as 32-bit Linux.
+vi.mock('@ast-grep/napi', async (original) => ({
+  ...(await original<typeof import('@ast-grep/napi')>()),
+  registerDynamicLanguage: () => {
+    throw new Error('No parser found')
+  },
+}))
+
+it('asks about every removal once when the grammars cannot be loaded', () => {
+  const lines = ['-x = 1', '-y = 2', '+x = 1', ' ', '-def test_a():', ' ', '+z = 3']
+  const hits = scanDiff(diffOf({ path: 'tests/test_a.py', lines }), ['tradeoff'])
+  expect(hits.map(({ rule, line, answer }) => [rule, line, answer])).toEqual([
+    ['removes a test', 1, 'uncertain'],
+    ['removes a test', 4, 'uncertain'],
+  ])
+  expect(hits[0]!.context![1]).toMatch(/old lines 1 to 2,/)
+})
+
+it('still reads JavaScript and TypeScript', () => {
+  const lines = ['-const a = 1', ' ', "-it('a', fn)"]
+  expect(scanDiff(diffOf({ path: 'test/a.test.ts', lines }), ['tradeoff'])).toHaveLength(1)
+})

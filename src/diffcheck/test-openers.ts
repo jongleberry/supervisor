@@ -1,5 +1,7 @@
 import type { SgNode } from '@ast-grep/napi'
 import { argumentsOf, calleeOf, callsIn, rowOf } from './code-settings.js'
+import { declaredIn } from './declared-tests.js'
+import { languageOf, type Language } from './grammars.js'
 import { isCode, perTree, treeOf, type Tree } from './syntax.js'
 import type { DiffFile, DiffLine } from './types.js'
 
@@ -10,6 +12,8 @@ export interface Opener {
   key: string
   /** What identifies the test in any file, or `undefined` when it cannot be read. */
   title?: string
+  /** The last old line of a removed block that could not be read, and may hold any number of tests. */
+  until?: number
 }
 
 const NAMES = '(?:x|f)?(?:it|test|describe|suite|context|specify)'
@@ -21,11 +25,9 @@ const CALL = new RegExp(`^\\s*${NAMES}(?:\\.${MODIFIERS})*\\s*[(\`]`)
 /** A line that may open a test in a hunk with unread text. */
 const MAYBE = new RegExp(`^\\s*${NAMES}\\s*[.(\`]`)
 
-/** A named test function in Python or Go, or a test attribute in Rust, Java or .NET. */
-const NAMED =
-  /^\s*(?:(?:async\s+)?def\s+test\w*\s*\(|func\s+(?:\([^)]*\)\s*)?Test\w*\s*\(|#\[(?:\w+::)?test\b|@Test\b|\[(?:Fact|Theory|Test|TestCase)\b)/
-const isOpener = (text: string): boolean => NAMED.test(text) || CALL.test(text)
-const ATTRIBUTE = /^\s*(?:#\[|@|\[)/
+/** A test attribute in a language with no grammar here, such as Kotlin or C#. */
+const MARKED = /^\s*(?:@Test\b|\[(?:Fact|Theory|Test|TestCase)\b)/
+const ATTRIBUTE = /^\s*(?:@|\[)/
 
 /** A line that opens a call, joined with the next one when a formatter wrapped the title onto it. */
 const callText = ({ text, side, at }: DiffLine): string =>
@@ -73,25 +75,69 @@ function codeOpener(path: string, line: DiffLine): Opener[] {
  * with the same declaration, so it is identified by the whole test: the changed lines of its own kind
  * after it, up to the next opener. Only the same body in another file proves a move.
  */
-function bodyOf(file: DiffFile, line: DiffLine): string | undefined {
-  const body: string[] = []
+function bodyOf(
+  file: DiffFile,
+  line: DiffLine,
+  opens: (line: DiffLine) => boolean,
+  isAttribute: (line: DiffLine) => boolean,
+): string | undefined {
+  const body: DiffLine[] = []
   for (const next of file.lines.slice(file.lines.indexOf(line) + 1)) {
-    if (next.kind !== line.kind || next.block !== line.block || isOpener(next.text)) break
-    body.push(next.text.trim())
+    if (next.kind !== line.kind || next.block !== line.block || opens(next)) break
+    body.push(next)
   }
-  return body.some((text) => !ATTRIBUTE.test(text) && text) ? body.join('\n') : undefined
+  return body.some((next) => !isAttribute(next) && next.text.trim())
+    ? body.map(({ text }) => text.trim()).join('\n')
+    : undefined
 }
+
+const titled = (line: DiffLine, title: string | undefined): Opener[] => [
+  { line, key: line.text.trim(), ...(title !== undefined && { title }) },
+]
 
 function textOpener(file: DiffFile, line: DiffLine): Opener[] {
   if (CALL.test(line.text)) return [{ line, key: callText(line), title: callText(line) }]
-  if (!NAMED.test(line.text)) return []
-  const key = line.text.trim()
-  const title = ATTRIBUTE.test(key) ? bodyOf(file, line) : key
-  return [{ line, key, ...(title !== undefined && { title }) }]
+  if (!MARKED.test(line.text)) return []
+  const opens = ({ text }: DiffLine) => MARKED.test(text) || CALL.test(text)
+  return titled(
+    line,
+    bodyOf(file, line, opens, ({ text }) => ATTRIBUTE.test(text)),
+  )
+}
+
+/** One opener for all the removed lines of a block, at the first of them. */
+function unreadOpener(file: DiffFile, line: DiffLine): Opener[] {
+  const block = file.lines.filter(({ kind, block }) => kind === 'remove' && block === line.block)
+  return block[0] === line ? [{ line, key: '', until: block.at(-1)!.line }] : []
+}
+
+/** A line that declares a test in a language read with a grammar. */
+function declaredOpener(language: Language, file: DiffFile, line: DiffLine): Opener[] {
+  const declared = declaredIn(language, line.side)
+  // With no parser on this platform any removed line may be a test, so each removal is asked about.
+  if (!declared) return unreadOpener(file, line)
+  const { tests, maybe, attributes } = declared
+  // A hunk that starts inside a string can hide a test: a removal is asked about, not dropped.
+  if (!tests.has(line.at)) {
+    return line.kind === 'remove' && maybe.has(line.at) ? titled(line, undefined) : []
+  }
+  if (!attributes.has(line.at)) return titled(line, line.text.trim())
+  return titled(
+    line,
+    bodyOf(
+      file,
+      line,
+      ({ at }) => tests.has(at),
+      ({ at }) => attributes.has(at),
+    ),
+  )
 }
 
 /** The changed lines of a file that open a test or a suite. */
-export const openersOf = (file: DiffFile): Opener[] =>
-  file.lines.flatMap((line) =>
-    isCode(file.path) ? codeOpener(file.path, line) : textOpener(file, line),
-  )
+export function openersOf(file: DiffFile): Opener[] {
+  const language = languageOf(file.path)
+  return file.lines.flatMap((line) => {
+    if (isCode(file.path)) return codeOpener(file.path, line)
+    return language ? declaredOpener(language, file, line) : textOpener(file, line)
+  })
+}
