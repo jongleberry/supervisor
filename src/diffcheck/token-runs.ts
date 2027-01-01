@@ -1,4 +1,4 @@
-import type { Language } from './grammars.js'
+import type { Grammar } from './grammars.js'
 import type { Reading, Token } from './readings.js'
 import {
   numberIn,
@@ -49,7 +49,7 @@ type Switch = readonly [
 /** What a rule looks for in a file read as tokens. */
 export interface TokenRule {
   /** The lines that do it whatever follows, such as `@Ignore`. */
-  rows?: Record<Language, (reading: Reading) => ReadonlySet<number>>
+  rows?: Partial<Record<Grammar, (reading: Reading) => ReadonlySet<number>>>
   switches: readonly Switch[]
   /** What a command in a string sets. */
   flags?: RegExp
@@ -77,7 +77,7 @@ export function runsOn(rule: TokenRule, path: string, line: DiffLine): boolean |
   const { rows, switches, flags } = rule
   return onTokens(path, line, (reading, language) => {
     const found =
-      rows?.[language](reading).has(line.at) ||
+      rows?.[language]?.(reading).has(line.at) ||
       switches.some(([read, isOn]) =>
         read(reading, line.at).some(
           ({ row, value, isCall }) => !isCall && setsOn(line, row, value[0]!) && isOn(value),

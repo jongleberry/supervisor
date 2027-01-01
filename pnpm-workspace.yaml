@@ -10,3 +10,4 @@ allowBuilds:
   '@ast-grep/lang-java': false
   '@ast-grep/lang-python': false
   '@ast-grep/lang-rust': false
+  '@ast-grep/lang-toml': false

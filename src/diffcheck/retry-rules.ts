@@ -11,6 +11,7 @@ import {
 import { changeHits, type Entry } from './compare.js'
 import { isProtectedPath } from '../policy/protected.js'
 import { isCode, perTree, treeOf } from './syntax.js'
+import { settingText } from './script-text.js'
 import { numberOf, textKey, textSettings } from './text-settings.js'
 import {
   keyOn as tokenKey,
@@ -69,15 +70,15 @@ function stringRetries(text: string, line: DiffLine, whole: string): Entry[] {
 }
 
 /** What the text of a line may set. It may be a comment or data, so the classifier is asked about a match. */
-function textRetries(line: DiffLine): Entry[] {
-  const found = [KEYED, FLAG].flatMap((pattern) => matched(line.text, line, pattern))
-  if (ACTION.test(line.text)) found.push({ key: 'action', value: null, line })
+function textRetries(line: DiffLine, text = line.text): Entry[] {
+  const found = [KEYED, FLAG].flatMap((pattern) => matched(text, line, pattern, text))
+  if (ACTION.test(text)) found.push({ key: 'action', value: null, line })
   return found.map((entry) => ({ ...entry, cut: true }))
 }
 
 const tokenSettings = settingsNamed(NAME)
 
-/** What a line of Python, Go, Rust or Java sets. Which settings are a test's is for the classifier to say. */
+/** What a line read as tokens sets. Which settings are a test's is for the classifier to say. */
 const tokenRetries = (path: string, line: DiffLine): Entry[] | undefined =>
   onTokens(path, line, (reading) => {
     const settings = tokenSettings(reading, line.at)
@@ -138,6 +139,6 @@ export function retryHits(file: DiffFile): Hit[] {
   const entriesOf = (line: DiffLine) =>
     isCode(file.path)
       ? codeRetries(file.path, line)
-      : (tokenRetries(file.path, line) ?? textRetries(line))
+      : (tokenRetries(file.path, line) ?? textRetries(line, settingText(file.path, line)))
   return changeHits(file, 'adds a retry', entriesOf, '', ask)
 }

@@ -1,5 +1,5 @@
 import { normalize, unescaped } from './code-lines.js'
-import { languageOf, type Language } from './grammars.js'
+import { grammarOf, type Grammar } from './grammars.js'
 import { readingsOf, withoutQuotes, type Reading, type Token } from './readings.js'
 import { numberOf } from './text-settings.js'
 import type { DiffLine } from './types.js'
@@ -148,11 +148,15 @@ export const setsOn = (
 
 const tokensByRow = perReading(({ tokens }) => Map.groupBy(tokens, ({ row }) => row))
 
-/** The tokens of a line as a pairing key, with the values of its settings blanked. */
+/**
+ * The tokens of a line as a pairing key, with the values of its settings blanked. A comma at its end is left
+ * out: a line gains one when another is added below it.
+ */
 export function keyOn(reading: Reading, line: DiffLine, value: readonly Token[]): string {
   const blank = new Set(value)
   const onLine = tokensByRow(reading).get(line.at) ?? []
-  const texts = onLine.map((token) => (blank.has(token) ? '#' : token.text))
+  const end = onLine.at(-1)?.text === ',' ? -1 : undefined
+  const texts = onLine.slice(0, end).map((token) => (blank.has(token) ? '#' : token.text))
   return normalize(texts.filter((text, i) => text !== '#' || texts[i - 1] !== '#').join(' '))
 }
 
@@ -179,9 +183,9 @@ export const stringsOn = (reading: Reading, at: number): string[] =>
 export function onTokens<T>(
   path: string,
   line: DiffLine,
-  read: (reading: Reading, language: Language) => T[],
+  read: (reading: Reading, language: Grammar) => T[],
 ): T[] | undefined {
-  const language = languageOf(path)
+  const language = grammarOf(path)
   if (!language) return undefined
   const readings = readingsOf(language, line.side)
   if (!readings || readings[0].unread.has(line.at)) return undefined

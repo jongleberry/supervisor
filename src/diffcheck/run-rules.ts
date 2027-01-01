@@ -14,6 +14,7 @@ import {
 } from './code-settings.js'
 import { asked, hit } from './compare.js'
 import { isProtectedPath } from '../policy/protected.js'
+import { settingText } from './script-text.js'
 import { isCode, perTree, treeOf, type Tree } from './syntax.js'
 import {
   runsOn,
@@ -33,7 +34,7 @@ interface Rule {
   text: RegExp
   /** The flags and `name=value` settings of a command: all that is matched in the strings of source code. */
   flags?: RegExp
-  /** What sets it in Python, Go, Rust and Java. */
+  /** What sets it in files read as tokens: Python, Go, Rust, Java, JSON and TOML. */
   tokens: TokenRule
   /** The settings in source code that set it. */
   settings: (tree: Tree) => Setting[]
@@ -149,7 +150,7 @@ function sets(
   line: DiffLine,
 ): boolean {
   const tree = treeFor(path, line)
-  if (!tree) return runsOn(tokens, path, line) ?? text.test(line.text)
+  if (!tree) return runsOn(tokens, path, line) ?? text.test(settingText(path, line))
   return (
     rows(tree).has(line.at) ||
     settings(tree).some(({ value, owner }) => setsOn(line, value, owner)) ||

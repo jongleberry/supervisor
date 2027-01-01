@@ -1,6 +1,6 @@
 import type { SgNode } from '@ast-grep/napi'
 import { rowOf } from './code-settings.js'
-import { leavesOf, parseAs, type Language } from './grammars.js'
+import { leavesOf, parseAs, type Grammar } from './grammars.js'
 import { unreadIn } from './syntax.js'
 
 /** What opens and closes a string or a comment that can span lines: a hunk can start inside one. */
@@ -8,7 +8,13 @@ export type Span = readonly [open: string, close: string]
 
 const COMMENT = ['/*', '*/'] as const
 
-const SPANS: Record<Language, readonly Span[]> = {
+const SPANS: Record<Grammar, readonly Span[]> = {
+  // A glob such as `**/*.ts` looks like the end of a comment.
+  json: [],
+  toml: [
+    ['"""', '"""'],
+    ["'''", "'''"],
+  ],
   go: [['`', '`'], COMMENT],
   java: [['"""', '"""'], COMMENT],
   python: [
@@ -29,10 +35,11 @@ const rawSpans = (text: string): Span[] =>
   [...new Set(text.match(/"#+/g))].map((close) => [`r${close.slice(1)}"`, close])
 
 /** What can open a string or a comment above the hunk that the text is inside of when it starts. */
-const opensAbove = (language: Language, text: string): string[] =>
+const opensAbove = (language: Grammar, text: string): string[] =>
   [...SPANS[language], ...(language === 'rust' ? rawSpans(text) : [])]
     .filter((span) => canStartIn(text, span))
-    .map(([open]) => open)
+    // TOML has strings only as values.
+    .map(([open]) => (language === 'toml' ? `x = ${open}` : open))
 
 /** A token of a hunk. A string is one token, with its quotes. */
 export interface Token {
@@ -55,7 +62,8 @@ export interface Reading {
 /** The ways to read a text, the likeliest first. */
 export type Readings = [Reading, ...Reading[]]
 
-const STRING = /^(?:string|\w*string_literal|char(?:acter)?_literal|rune_literal)$/
+/** In a cut-off TOML array, a string is read as a quoted key. */
+const STRING = /^(?:string|quoted_key|\w*string_literal|char(?:acter)?_literal|rune_literal)$/
 
 const isString = (node: SgNode): boolean => STRING.test(String(node.kind()))
 const isComment = (node: SgNode): boolean => String(node.kind()).includes('comment')
@@ -85,7 +93,7 @@ const isWhole = (root: SgNode, leaves: readonly SgNode[]): boolean =>
   leaves.every((leaf) => (isString(leaf) ? unreadIn(leaf).length === 0 : leaf.text() !== ''))
 
 /** The text as tokens, then each string of several lines when an error can have paired the wrong quotes. */
-function read(language: Language, text: string, from = 0, quoted = false): Readings | undefined {
+function read(language: Grammar, text: string, from = 0, quoted = false): Readings | undefined {
   const root = parseAs(language, text)
   if (!root) return undefined
   const leaves = leavesOf(root, (node) => isString(node) || isComment(node))
@@ -122,13 +130,13 @@ const known = new WeakMap<readonly string[], { readings: Readings | undefined }>
  * text that starts inside a string or a comment. Tokens are right even where a cut-off hunk gives the wrong
  * nodes. `undefined` when the grammar cannot be loaded here.
  */
-export function readingsOf(language: Language, side: readonly string[]): Readings | undefined {
+export function readingsOf(language: Grammar, side: readonly string[]): Readings | undefined {
   const found = known.get(side) ?? { readings: readSide(language, side) }
   known.set(side, found)
   return found.readings
 }
 
-function readSide(language: Language, side: readonly string[]): Readings | undefined {
+function readSide(language: Grammar, side: readonly string[]): Readings | undefined {
   const text = `${side.join('\n')}\n`
   const plain = read(language, text)
   return (

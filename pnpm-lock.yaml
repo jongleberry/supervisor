@@ -200,6 +200,9 @@ importers:
       '@ast-grep/lang-rust':
         specifier: ^0.0.8
         version: 0.0.8
+      '@ast-grep/lang-toml':
+        specifier: ^0.0.10
+        version: 0.0.10
       '@ast-grep/napi':
         specifier: ^0.51.4
         version: 0.51.4
@@ -274,6 +277,14 @@ packages:
 
   '@ast-grep/lang-rust@0.0.8':
     resolution: {integrity: sha512-jtTUUjW7Vpyx10eGwtAbgYsfmoS3DIVsAlL7XTX2tUjMBQh9XC0udH727SZsUQ029uRRbsfpbrxMt/ghSkjtjA==}
+    peerDependencies:
+      tree-sitter-cli: 0.26.7
+    peerDependenciesMeta:
+      tree-sitter-cli:
+        optional: true
+
+  '@ast-grep/lang-toml@0.0.10':
+    resolution: {integrity: sha512-qWdMI8V6FCJFWrtkJQdcMMHmkTJvC7XaLInVBodu7nBB78fIaAOb3avZdBA7Ocw2BpktbUihEAbZxpTEh3b6Qw==}
     peerDependencies:
       tree-sitter-cli: 0.26.7
     peerDependenciesMeta:
@@ -1626,6 +1637,10 @@ snapshots:
       '@ast-grep/setup-lang': 0.0.7
 
   '@ast-grep/lang-rust@0.0.8':
+    dependencies:
+      '@ast-grep/setup-lang': 0.0.7
+
+  '@ast-grep/lang-toml@0.0.10':
     dependencies:
       '@ast-grep/setup-lang': 0.0.7
 
