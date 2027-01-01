@@ -5,7 +5,7 @@ import java from '@ast-grep/lang-java'
 import python from '@ast-grep/lang-python'
 import rust from '@ast-grep/lang-rust'
 
-/** A language whose tests are read with an ast-grep grammar that is not built in. */
+/** A language whose tests and settings are read with an ast-grep grammar that is not built in. */
 export type Language = 'go' | 'java' | 'python' | 'rust'
 
 const LANGUAGES: readonly [RegExp, Language][] = [
@@ -15,7 +15,7 @@ const LANGUAGES: readonly [RegExp, Language][] = [
   [/\.rs$/, 'rust'],
 ]
 
-/** The language of a file whose tests have a grammar here, whether or not the grammar loads. */
+/** The language of a file with a grammar here, whether or not the grammar loads. */
 export const languageOf = (path: string): Language | undefined =>
   LANGUAGES.find(([pattern]) => pattern.test(path))?.[1]
 
@@ -44,12 +44,15 @@ export function parseAs(language: Language | 'bash', text: string): SgNode | und
   return loaded ? parse(language, text).root() : undefined
 }
 
-/** The tokens of a tree in order. It keeps its own stack, since a long expression nests very deep. */
-export function leavesOf(root: SgNode): SgNode[] {
+/**
+ * The tokens of a tree in order, with a node that `isWhole` accepts kept as one. It keeps its own stack,
+ * since a long expression nests very deep.
+ */
+export function leavesOf(root: SgNode, isWhole?: (node: SgNode) => boolean): SgNode[] {
   const leaves: SgNode[] = []
   const stack = [root]
   for (let node = stack.pop(); node; node = stack.pop()) {
-    const children = node.children()
+    const children = isWhole?.(node) ? [] : node.children()
     if (children.length === 0) leaves.push(node)
     for (const child of children.reverse()) stack.push(child)
   }

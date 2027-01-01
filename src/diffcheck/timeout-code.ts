@@ -17,7 +17,7 @@ import { CUT, perTree, treeOf, type Tree } from './syntax.js'
 import { numberOf, textKey, textSettings } from './text-settings.js'
 import type { DiffLine } from './types.js'
 
-const NAME = /timeout(?!\w*(?:error|exception))/i
+export const NAME = /timeout(?!\w*(?:error|exception))/i
 /** A timeout flag of a command in a string: `--timeout 5000`, `--hookTimeout=1000`. */
 export const FLAG =
   /(--[\w-]*timeout(?!\w*(?:error|exception))[\w-]*)(\s*[:=]\s*|\s+(?=\S))([^\s,;})\]]*)/gi
@@ -133,7 +133,7 @@ const MAYBE = /timeout|^\s*\}\s*,.*\)/i
 const CLOSING = /^\s*\}\s*,\s*[\d_]+\s*,?\s*\)/
 
 /** What a string sets outside a flag. It may be a command or test data, so a raise of it is asked about. */
-function stringTimeouts(text: string, line: DiffLine, whole: string): Entry[] {
+export function stringTimeouts(text: string, line: DiffLine, whole: string): Entry[] {
   const found = [
     ...textSettings(text, VARIABLE).map((setting) => ({ ...setting, pattern: VARIABLE })),
     ...textSettings(text.replace(VARIABLE, ''), KEYED)
