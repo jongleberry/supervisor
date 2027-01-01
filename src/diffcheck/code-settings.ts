@@ -28,9 +28,12 @@ const FUNCTION = /^(?:arrow_function|function_expression|generator_function)$/
 
 export const all = (root: SgNode, kind: string): SgNode[] => root.findAll({ rule: { kind } })
 
-/** The callee of a call as written, without spacing and optional chaining. */
-export const calleeOf = (call: SgNode): string =>
-  call.field('function')!.text().replace(/\s+/g, '').replaceAll('?.', '.')
+/** A name or member chain as written, without spacing and optional chaining. */
+export const nameOf = (node: SgNode): string =>
+  node.text().replace(/\s+/g, '').replaceAll('?.', '.')
+
+/** The callee of a call, as `nameOf` gives it. */
+export const calleeOf = (call: SgNode): string => nameOf(call.field('function')!)
 
 /** The arguments of a call, without comments. */
 export const argumentsOf = (call: SgNode): SgNode[] =>
@@ -139,7 +142,7 @@ export function numberIn(node: SgNode): number | null {
 export const rowOf = (node: SgNode): number => node.range().start.line
 
 /** The index of the line a node ends on, in its side of the hunk. */
-const endRow = (node: SgNode): number => node.range().end.line
+export const endRow = (node: SgNode): number => node.range().end.line
 
 /** The index of the line that names what a call calls. */
 export const calleeRow = (call: SgNode): number => endRow(call.field('function')!)
