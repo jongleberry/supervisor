@@ -39,6 +39,10 @@
     "evals": "node scripts/eval-agent.ts"
   },
   "dependencies": {
+    "@ast-grep/lang-go": "^0.0.7",
+    "@ast-grep/lang-java": "^0.0.8",
+    "@ast-grep/lang-python": "^0.0.7",
+    "@ast-grep/lang-rust": "^0.0.8",
     "@ast-grep/napi": "^0.51.4",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "ajv": "^8.20.0",

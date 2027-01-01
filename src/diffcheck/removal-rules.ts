@@ -7,13 +7,16 @@ function removed(
   patch: string | undefined,
   file: DiffFile,
   line?: { line: number; text: string },
+  until?: number,
 ): Hit {
   const where = line
     ? { line: line.line, text: `-${removalOpener(line.text).trim().slice(0, 120)}` }
     : {}
-  const target = line
-    ? `Removed test at old line ${line.line}: -${removalOpener(line.text)}`
-    : 'All removed tests in this deleted file'
+  const target = !line
+    ? 'All removed tests in this deleted file'
+    : until === undefined
+      ? `Removed test at old line ${line.line}: -${removalOpener(line.text)}`
+      : `All removed tests in old lines ${line.line} to ${until}, which no parser could read here`
   return {
     check: 'tradeoff',
     rule: 'removes a test',
@@ -38,12 +41,15 @@ function unpairedIn(file: DiffFile): { removed: Opener[]; added: Opener[] } {
     if (at >= 0) pool.splice(at, 1)
     return at < 0
   }
-  const left = openers
-    .filter(({ line }) => line.kind === 'remove')
+  const gone = openers.filter(({ line }) => line.kind === 'remove')
+  // How many tests an unread block holds is not known, so no added test pairs with it.
+  const unread = gone.filter(({ until }) => until !== undefined)
+  const left = gone
+    .filter(({ until }) => until === undefined)
     .filter(({ key }) => unpaired((added) => added.key === key))
     .filter(({ title }) => title === undefined || unpaired((added) => added.title === title))
     .filter(({ line }) => unpaired((added) => added.line.block === line.block))
-  return { removed: left, added: pool }
+  return { removed: [...unread, ...left], added: pool }
 }
 
 /**
@@ -84,6 +90,6 @@ export function removalHits(
     if (file.status === 'renamed' && isTest(file.oldPath) && !isTest(file.path)) {
       return [removed(undefined, file)]
     }
-    return unmoved.map(({ line }) => removed(patch, file, line))
+    return unmoved.map(({ line, until }) => removed(patch, file, line, until))
   })
 }

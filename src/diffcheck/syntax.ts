@@ -26,7 +26,7 @@ const LANGS: readonly [RegExp, Lang][] = [
 const langOf = (path: string): Lang | undefined =>
   LANGS.find(([pattern]) => pattern.test(path))?.[1]
 
-/** Whether ast-grep reads the language of the file. */
+/** Whether the file is JavaScript or TypeScript, which ast-grep reads without another grammar. */
 export const isCode = (path: string): boolean => langOf(path) !== undefined
 
 /** One side of a hunk as a syntax tree, and where each of its lines starts in the parsed text. */
@@ -46,6 +46,10 @@ export interface Framed {
   unread: SgNode[]
 }
 
+/** The text the parser could not read. It fills in a missing quote, bracket or value with an empty token. */
+export const unreadIn = (root: SgNode): SgNode[] =>
+  root.findAll({ rule: { any: [{ kind: 'ERROR' }, { regex: '^$' }] } })
+
 /** Parses text in each frame, given as the text before and after it. The first of the best frames wins. */
 export function parseFramed(
   path: string,
@@ -54,8 +58,7 @@ export function parseFramed(
 ): Framed {
   const read = frames.map(([before, after]) => {
     const root = parse(langOf(path)!, `${before}${text}\n${after}`).root()
-    // The parser fills in a missing quote, bracket or value with an empty token.
-    const unread = root.findAll({ rule: { any: [{ kind: 'ERROR' }, { regex: '^$' }] } })
+    const unread = unreadIn(root)
     // `timeout: 20` alone is a label before a statement; in a hunk it is a key of an object.
     const labels = root.findAll({
       rule: { kind: 'labeled_statement', has: { field: 'body', regex: '^[^;{]*;?$' } },
