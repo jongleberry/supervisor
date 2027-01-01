@@ -11,7 +11,6 @@ describe('flake-fix trade-off detector', () => {
     ['adds a retry', 'src/a.spec.ts', ['+  vi.retryTimes(2)']],
     ['adds a retry', 'test/a.ts', ['+  await retry(() => fetchIt())']],
     ['adds a retry', 'package.json', ['+    "test": "pytest --reruns 2"']],
-    ['adds a retry', '.github/workflows/ci.yml', ['+      - uses: nick-fields/retry@abc']],
     ['adds a skip', 'test/a.test.ts', ["+  it.skip('flaky', () => {})"]],
     ['adds a skip', 'test/a.test.ts', ["+  xit('flaky', () => {})"]],
     ['adds a skip', 'tests/test_a.py', ['+@pytest.mark.skip(reason="flaky")']],
@@ -27,11 +26,6 @@ describe('flake-fix trade-off detector', () => {
     ['serialises a suite', 'vitest.config.ts', ['+  fileParallelism: false,']],
     ['serialises a suite', 'test/a.test.ts', ["+  test.describe.configure({ mode: 'serial' })"]],
     ['serialises a suite', 'test/a.test.ts', ['+  describe.serial("x", () => {})']],
-    [
-      'serialises a suite',
-      '.github/workflows/ci.yml',
-      ['+        run: cargo test -- --test-threads=1'],
-    ],
   ])('%s in %s', (rule, path, lines) => {
     expect(hits(path, lines)).toContain(`${rule} ${path}:3`)
   })
@@ -39,7 +33,6 @@ describe('flake-fix trade-off detector', () => {
   it.each([
     ['vitest.config.ts', ['-  testTimeout: 5_000,', '+  testTimeout: 30_000,']],
     ['test/a.test.ts', ['-  it("x", fn, 2000) // timeout', '+  it("x", fn, 20000) // timeout']],
-    ['.github/workflows/ci.yml', ['-    timeout-minutes: 10', '+    timeout-minutes: 25']],
   ])('flags a raised timeout in %s', (path, lines) => {
     expect(hits(path, lines)).toEqual([`raises a timeout ${path}:3`])
   })

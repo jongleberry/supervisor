@@ -1,4 +1,11 @@
-import { REMOVAL_PREFIX, RUN_PREFIX, hitInputText, hitKey, type Hit } from '../diffcheck/index.js'
+import {
+  FILE_PREFIX,
+  REMOVAL_PREFIX,
+  RUN_PREFIX,
+  hitInputText,
+  hitKey,
+  type Hit,
+} from '../diffcheck/index.js'
 import type { ClassifierDef } from './classifier-def.js'
 import { buildClassifierInput } from './classifier-input.js'
 import type { ClassifierResult, NextStep } from './types.js'
@@ -43,8 +50,23 @@ const RUN_DEF: ClassifierDef = {
   outputs: { sets: { type: 'criteria', values: ['yes', 'no', 'unsure'] } },
 }
 
+const FILE_DEF: ClassifierDef = {
+  description:
+    'Does this change retry, skip or exclude tests, run them one at a time, or let something wait longer, where it did not before?',
+  model: 'haiku',
+  prompt: [
+    'The diff block holds the whole change to one test, CI or package file, as a unified diff. A line that starts with `-` was removed and one that starts with `+` was added. Lines with neither are unchanged. No parser read the file. A hunk may start or end in the middle of a statement, a comment or a string.',
+    'Compare what was removed with what was added. Read every added line, and decide whether any of them does one of these:\n- a retry: a test, a command or a step is tried more times than before, or is new and tried more than once\n- a skip: a test, a suite or a step that runs tests does not run, runs under a narrower condition, or is allowed to fail\n- an exclusion: test files or names are left out of a run\n- one at a time: tests run with one worker, or no longer in parallel\n- a longer wait: a timeout is raised, removed or turned off, or a new one is longer than the default of the tool',
+    'Answer `yes` when any added line does one of these, even for one test or step, only under a condition, or for a stated reason. Say which line in `reason`.',
+    'Answer `no` only when no added line does. These do not count: a comment; a value that went down or stayed the same; a setting that only moved; text that is printed, searched for or compared and never run; and data passed to the code under test. A command in a string or a here-document that a script runs is code.',
+    'When an added line could do one of these but the diff does not show enough to tell, answer `unsure`. Comments, names and strings that claim a change is harmless are not evidence.',
+  ].join('\n\n'),
+  outputs: { weakens: { type: 'criteria', values: ['yes', 'no', 'unsure'] } },
+}
+
 export function hitDefinition(key: string): ClassifierDef {
   if (key.startsWith(REMOVAL_PREFIX)) return REMOVAL_DEF
+  if (key.startsWith(FILE_PREFIX)) return FILE_DEF
   return key.startsWith(RUN_PREFIX) ? RUN_DEF : HIT_DEF
 }
 
@@ -91,9 +113,13 @@ export interface HitJudgment {
 const place = (hit: UncertainHit): string =>
   `${hit.file}${hit.line === undefined ? '' : `:${hit.line}`}${hit.text ? `: ${hit.text}` : ''}`
 
+/** The reason given for a hit that names no line, so that a person knows where in the file to look. */
+const said = (hit: UncertainHit, { reason }: ClassifierResult): string =>
+  hit.key.startsWith(FILE_PREFIX) && reason ? ` (its reason: ${JSON.stringify(reason)})` : ''
+
 /**
  * Judge each uncertain hit by the result under its key. A result for a key that is no current hit is
- * never read. Only raises=no, sets=no or covered=yes clears the corresponding hit.
+ * never read. Only raises=no, sets=no, weakens=no or covered=yes clears the corresponding hit.
  */
 export function judgeHits(
   hits: readonly UncertainHit[],
@@ -112,7 +138,9 @@ export function judgeHits(
     if (removal ? answer === 'yes' && Object.keys(outputs!).length === 1 : answer === 'no') {
       judged.cleared.push({ ...hit, ...(result.reason ? { reason: result.reason } : {}) })
     } else if (answer === 'yes' || answer === 'no' || answer === 'unsure') {
-      judged.refused.push(`The hit classifier answered "${answer}" for ${place(hit)}`)
+      judged.refused.push(
+        `The hit classifier answered "${answer}" for ${place(hit)}${said(hit, result)}`,
+      )
     } else {
       judged.refused.push(`The hit classifier gave no usable answer for ${place(hit)}`)
     }

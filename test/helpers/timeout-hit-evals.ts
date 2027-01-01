@@ -91,26 +91,4 @@ export const TIMEOUT_HIT_EVALS = {
       '  })',
     ],
   },
-  'hit-workflow-raised-timeout': {
-    path: '.github/workflows/ci.yml',
-    start: 14,
-    lines: [
-      '   test:',
-      '     runs-on: ubuntu-latest',
-      '-    timeout-minutes: 10',
-      '+    timeout-minutes: 45',
-      '     steps:',
-    ],
-  },
-  'hit-workflow-comment': {
-    path: '.github/workflows/ci.yml',
-    start: 14,
-    lines: [
-      '   test:',
-      '     runs-on: ubuntu-latest',
-      '+    # The old runner needed timeout: 60 here.',
-      '     timeout-minutes: 10',
-      '     steps:',
-    ],
-  },
 } as const

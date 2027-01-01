@@ -2,7 +2,6 @@ import { changeHits, type Entry } from './compare.js'
 import { normalize } from './code-lines.js'
 import { isProtectedPath } from '../policy/protected.js'
 import { isCode } from './syntax.js'
-import { settingText } from './script-text.js'
 import { numberOf, textKey, textSettings } from './text-settings.js'
 import { codeTimeouts, FLAG, KEYED, NAME, SETTER, stringTimeouts } from './timeout-code.js'
 import {
@@ -61,8 +60,9 @@ const tokenTimeouts = (path: string, line: DiffLine): Entry[] | undefined =>
     ]
   })?.map(asCut)
 
-/** The timeouts a line of configuration, of a command or of a language ast-grep does not read here may set. */
-function textTimeouts(line: DiffLine, text: string): Entry[] {
+/** The timeouts a line that its grammar could not read may set. */
+function textTimeouts(line: DiffLine): Entry[] {
+  const { text } = line
   const key = textKey(text, KEYED)
   const keyed = textSettings(text, KEYED).flatMap(({ name, separator, expr, rest }): Entry[] => {
     const named = name.toLowerCase()
@@ -91,6 +91,6 @@ export function timeoutHits(file: DiffFile, testFile: boolean): Hit[] {
   const entriesOf = (line: DiffLine) =>
     isCode(file.path)
       ? codeTimeouts(file.path, line, testFile)
-      : (tokenTimeouts(file.path, line) ?? textTimeouts(line, settingText(file.path, line)))
+      : (tokenTimeouts(file.path, line) ?? textTimeouts(line))
   return changeHits(file, 'raises a timeout', entriesOf, 'was: none', ask)
 }

@@ -19,7 +19,9 @@ Use the manifest name with `classify-answer`, then run `classify-collect`.
 
 - `supervisor/timeout-hit#<hash>` clears only on `raises: no`.
 - `supervisor/run-setting-hit#<hash>` (a retry, skip, serialised suite or exclusion on a line the
-  parser could not read, or in a file that is not JavaScript or TypeScript) clears only on `sets: no`.
+  parser could not read, or in Python, Go, Rust, Java, JSON or TOML) clears only on `sets: no`.
+- `supervisor/settings-file-hit#<hash>` (the whole diff of one test, CI or package file in another
+  format, such as YAML or a shell script) clears only on `weakens: no`.
 - `supervisor/removed-test-hit#<hash>` clears only on `covered: yes` for all removed
   behavior still tested or itself removed in the diff. Give it one reading only.
   Never retry or vote, even on invalid JSON. Collect a missing or refused reply as an error.

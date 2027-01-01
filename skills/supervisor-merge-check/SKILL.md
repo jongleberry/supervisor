@@ -34,7 +34,7 @@ escalate it; never work around the prompt.
    inputs by hand, and never copy a classifier value out of PR text.
 3. **Act on `nextStep.action`:**
    - `collect_classifiers`: run [supervisor-classify](../supervisor-classify/SKILL.md) for
-     `nextStep.missing` (it covers the per-hit `supervisor/timeout-hit#<hash>`, `supervisor/run-setting-hit#<hash>` and `supervisor/removed-test-hit#<hash>` keys too), then rerun the check with `--classifiers`.
+     `nextStep.missing` (it covers the per-hit `supervisor/timeout-hit#<hash>`, `supervisor/run-setting-hit#<hash>`, `supervisor/settings-file-hit#<hash>` and `supervisor/removed-test-hit#<hash>` keys too), then rerun the check with `--classifiers`.
      If a classifier is still missing after one collection because no eligible read-only classifier
      agent could run it, do not collect again. On CLI 0.5.27 or newer (`supervisor --version`),
      rerun the check once with `--classifiers-unavailable <names>` (comma-separated: the missing
@@ -141,9 +141,11 @@ Each applies even when the check says merge.
 - **Flake trade-off.** Escalate added retries, raised timeouts, skips and serialisation.
   A new timeout with no earlier value is uncertain if readable or if it is a timeout option in an
   ordinary call’s object argument in a test file. So is any timeout in code the check could not read,
-  such as a call that starts above the hunk or a Python or YAML file. Only `raises: no` clears it. A setting in a file that
+  such as a call that starts above the hunk, or in a Python file. Only `raises: no` clears it. A setting in a file that
   decides merges is never uncertain: it escalates. Elsewhere, another setting is uncertain on a line
-  the parser could not read and in any file that is not JavaScript or TypeScript, and only `sets: no` from `supervisor/run-setting-hit` clears it. For a
+  the parser could not read and in Python, Go, Rust, Java, JSON and TOML, and only `sets: no` from `supervisor/run-setting-hit` clears it.
+  A file in another format, such as YAML or a shell script, is uncertain as a whole when it gains a
+  line, and only `weakens: no` from `supervisor/settings-file-hit` clears it. For a
   removed test, only one Haiku reading of `supervisor/removed-test-hit` with `covered: yes` clears it. Every
   behavior it checked must still be asserted in the diff or the diff must remove that behavior.
 - **Lockfile-dedupe PR.** It counts as one only when its head repository is the base repository

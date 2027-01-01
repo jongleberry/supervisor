@@ -14,7 +14,6 @@ import {
 } from './code-settings.js'
 import { asked, hit } from './compare.js'
 import { isProtectedPath } from '../policy/protected.js'
-import { settingText } from './script-text.js'
 import { isCode, perTree, treeOf, type Tree } from './syntax.js'
 import {
   runsOn,
@@ -30,7 +29,7 @@ import type { DiffFile, DiffLine, Hit } from './types.js'
 /** A way to run fewer tests, or to run them one at a time. */
 interface Rule {
   rule: string
-  /** What sets it in files ast-grep does not read, and on lines it could not. */
+  /** What sets it on a line that the parser could not read. */
   text: RegExp
   /** The flags and `name=value` settings of a command: all that is matched in the strings of source code. */
   flags?: RegExp
@@ -72,7 +71,7 @@ const EXCLUDE_NAMES =
 
 const SKIP: Rule = {
   rule: 'adds a skip',
-  text: /\b(it|test|describe|suite|context)\.(skip|skipIf|todo|fixme|fails)\b|\b(xit|xtest|xdescribe|xcontext)\s*\(|@pytest\.mark\.(skip|skipif|xfail)\b|\bpytest\.(skip|xfail)\s*\(|\bt\.Skip(f|Now)?\s*\(|@(Ignore|Disabled)\b|\[Fact\(.*\bSkip\s*=|#\[ignore\b|\bskip['"]?\s*:\s*(true|['"`])/,
+  text: /\b(it|test|describe|suite|context)\.(skip|skipIf|todo|fixme|fails)\b|\b(xit|xtest|xdescribe|xcontext)\s*\(|@pytest\.mark\.(skip|skipif|xfail)\b|\bpytest\.(skip|xfail)\s*\(|\bt\.Skip(f|Now)?\s*\(|@(Ignore|Disabled)\b|#\[ignore\b|\bskip['"]?\s*:\s*(true|['"`])/,
   tokens: SKIP_TOKENS,
   settings: perTree((tree) =>
     settingsIn(tree, /^skip$/).filter(({ value }) =>
@@ -150,7 +149,7 @@ function sets(
   line: DiffLine,
 ): boolean {
   const tree = treeFor(path, line)
-  if (!tree) return runsOn(tokens, path, line) ?? text.test(settingText(path, line))
+  if (!tree) return runsOn(tokens, path, line) ?? text.test(line.text)
   return (
     rows(tree).has(line.at) ||
     settings(tree).some(({ value, owner }) => setsOn(line, value, owner)) ||

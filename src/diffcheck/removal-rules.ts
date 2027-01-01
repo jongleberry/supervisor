@@ -1,7 +1,7 @@
 import { removalEvidence, removalOpener } from './removal-evidence.js'
 import { maskSecrets } from './secrets.js'
 import { openersOf, type Opener } from './test-openers.js'
-import { removalPatch, type DiffFile, type Hit } from './types.js'
+import { classifierPatch, type DiffFile, type Hit } from './types.js'
 
 function removed(
   patch: string | undefined,
@@ -27,7 +27,7 @@ function removed(
       : {
           answer: 'uncertain',
           context: [`Target file (old path): ${maskSecrets(file.oldPath)}`, target],
-          [removalPatch]: patch,
+          [classifierPatch]: patch,
         }),
   }
 }

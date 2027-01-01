@@ -8,7 +8,7 @@ const found = (path: string, ...lines: string[]) =>
 const edit = (path: string, before: string, after: string) => found(path, `-${before}`, `+${after}`)
 
 const TEST = 'test/a.test.ts'
-const CI = '.github/workflows/ci.yml'
+const CONFIG = 'vitest.config.ts'
 
 describe('a flag inside a string', () => {
   it.each([
@@ -65,11 +65,7 @@ describe('two settings on one line', () => {
   it.each([
     [TEST, (a: number, b: number) => `run({ a: { retries: ${a} }, b: { retries: ${b} } })`],
     ['playwright.config.ts', (a: number, b: number) => `x([{ timeout: ${a} }, { timeout: ${b} }])`],
-    [
-      CI,
-      (a: number, b: number) =>
-        `jobs: { a: { timeout-minutes: ${a} }, b: { timeout-minutes: ${b} } }`,
-    ],
+    ['tests/test_a.py', (a: number, b: number) => `x([{"timeout": ${a}}, {"timeout": ${b}}])`],
   ])('do not prove each other in %s', (path, line) => {
     expect(edit(path, line(5, 1), line(1, 5))).toHaveLength(1)
     expect(edit(path, line(5, 5), line(3, 3))).toEqual([])
@@ -87,9 +83,11 @@ describe('a value that is easy to misread', () => {
     ])
   })
 
-  it('asks about a disabled retry before a comment', () => {
-    expect(edit(CI, 'retry: 2', 'retry: false')).toEqual([])
-    expect(edit(CI, 'retry: 2', 'retry: false # disabled')).toEqual(['adds a retry 1 uncertain'])
+  it('does not report a disabled retry before a comment', () => {
+    const cut = (after: string) =>
+      found(CONFIG, '   },', '   test: {', '-  retry: 2,', `+  ${after}`, '     include: [')
+    expect(cut('retry: false,')).toEqual([])
+    expect(cut('retry: false, // disabled')).toEqual([])
   })
 
   it('shows the classifier the call it replaces', () => {

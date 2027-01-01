@@ -36,12 +36,8 @@ describe('tests left out of the run', () => {
     ['package.json', '+    "test": "pytest --ignore tests/flaky"'],
     ['package.json', '+    "test": "pytest -k \\"not flaky\\""'],
     ['package.json', '+    "test": "jest --testPathIgnorePatterns flaky"'],
-    ['pytest.ini', "+addopts = -k 'not flaky'"],
     ['pyproject.toml', '+exclude = ["tests/flaky"]'],
-    ['setup.cfg', '+norecursedirs = flaky'],
     ['tests/conftest.py', '+collect_ignore = ["flaky.py"]'],
-    ['.github/workflows/ci.yml', '+        run: pytest --ignore-glob=tests/flaky*'],
-    ['.github/workflows/ci.yml', '+        run: vitest --exclude flaky'],
   ])('flags %s: %s', (path, line) => {
     expect(hits(path, [line])).toEqual([`excludes tests ${path}:3`])
   })

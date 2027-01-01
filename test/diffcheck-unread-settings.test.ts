@@ -4,7 +4,7 @@ import { diffOf } from './helpers/diff.js'
 
 const TEST = 'test/a.test.ts'
 const CONFIG = 'vitest.config.ts'
-const CI = '.github/workflows/ci.yml'
+const PY = 'test_a.py'
 const scan = (path: string, lines: string[]) => scanDiff(diffOf({ path, lines }), ['tradeoff'])
 const answers = (path: string, lines: string[]) =>
   scan(path, lines).map(({ rule, answer }) => `${rule}: ${answer}`)
@@ -24,11 +24,8 @@ describe('run settings on a line no parser read', () => {
       TEST,
       [' * see', "+ * Use it.skip('x') for slow rows.", ' */', " it('b', () => {})"],
     ],
-    ['adds a retry', 'pytest.ini', ['+reruns = 3']],
-    ['adds a retry', 'pytest.ini', ['-reruns = 1', '+reruns = 3']],
-    ['adds a retry', CI, ['+      - uses: nick-fields/retry@v3']],
     ['adds a skip', 'test_a.py', ['+@pytest.mark.skip']],
-    ['excludes tests', 'pytest.ini', ['+addopts = --deselect test_a.py']],
+    ['excludes tests', CONFIG, cut("+    script: 'vitest --exclude a',")],
   ])('asks whether it %s in %s: %j', (rule, path, lines) => {
     expect(answers(path, lines)).toEqual([`${rule}: uncertain`])
   })
@@ -55,8 +52,8 @@ describe('run settings on a line no parser read', () => {
     expect(answers(path, lines)).toEqual([`${rule}: escalate`])
   })
 
-  it('does not ask about a call with no number in a language with no grammar', () => {
-    expect(answers('tests/ATest.kt', ['+  withTimeout(limit) { f() }'])).toEqual([])
+  it('does not ask about a call with no number', () => {
+    expect(answers(PY, ['+  with_timeout(limit) ! `'])).toEqual([])
   })
 
   it('does not hit on an unread retry that went down', () => {
@@ -84,37 +81,42 @@ describe('run settings on a line no parser read', () => {
   })
 
   it('asks about a kept count that gained a comment', () => {
-    const lines = ['-  retries: 100', '-  retries: 1', '+  retries: 100 # kept', '+  retries: 2']
-    expect(scan(CI, lines)).toMatchObject([{ line: 1, answer: 'uncertain' }])
+    const lines = [
+      '-  retries: 100,',
+      '-  retries: 1,',
+      '+  retries: 100, // kept',
+      '+  retries: 2,',
+    ]
+    expect(scan(CONFIG, cut(...lines))).toMatchObject([{ line: 3, answer: 'uncertain' }])
   })
 
   it.each([
-    [CI, 'vitest --test-timeout=1000', 'vitest --test-timeout=4000 # slower runner'],
-    [CI, 'playwright test --retries=1', 'playwright test --retries=4 # same as before'],
-    [CI, 'timeout-minutes: 10', 'timeout-minutes: 45 # slow, see notes'],
-    [CI, 'timeout-minutes: 60 # CI', 'timeout-minutes: 30 # CI runner'],
-    [CI, 'retries: 1', 'retries: 4 # slow; see notes'],
-    ['test_a.py', 'with_timeout(fn, 60)', 'with_timeout(fn, 90)  # slow'],
-    ['tests/ATest.kt', 'withTimeout(60) { f() }', 'withTimeout(90) { f() } // slow'],
-  ])('shows the line replaced in %s when a comment was added: %s -> %s', (path, before, after) => {
-    const hits = scan(path, [`-  ${before}`, `+  ${after}`])
+    ["run: 'pw test --retries=1',", "run: 'pw test --retries=4', // same as before"],
+    ['testTimeout: 10,', 'testTimeout: 45, // slow, see notes'],
+    ['retries: 1,', 'retries: 4, // slow; see notes'],
+    ['limit: withTimeout(fn, 60),', 'limit: withTimeout(fn, 90), // slow'],
+  ])('shows the line replaced when a comment was added: %s -> %s', (before, after) => {
+    const hits = scan(CONFIG, cut(`-  ${before}`, `+  ${after}`))
     expect(hits).toMatchObject([{ answer: 'uncertain' }])
     expect(hitInputText(hits[0]!)).toContain(`-  ${before}\n+  ${after}`)
   })
 
   it.each([
-    ['two lines it could replace', ['-  retries: 9', '-  retries: 1', '+  retries: 4 # slow']],
+    ['two lines it could replace', ['-  retries: 9,', '-  retries: 1,', '+  retries: 4, // slow']],
     [
       'two lines that could replace one',
-      ['-  retries: 1', '+  retries: 1 # a', '+  retries: 4 # b'],
+      ['-  retries: 1,', '+  retries: 1, // a', '+  retries: 4, // b'],
     ],
-    ['a line in another place', ['-  retries: 1', '   jobs:', '+  retries: 4 # slow']],
-    ['a line another count kept', ['-  retries: 9', '+  retries: 9', '+  retries: 4']],
+    ['a line in another place', ['-  retries: 1,', '   name,', '+  retries: 4, // slow']],
+    ['a line another count kept', ['-  retries: 9,', '+  retries: 9,', '+  retries: 4,']],
   ])('escalates a retry with %s', (_name, lines) => {
-    expect(new Set(scan(CI, lines).map(({ answer }) => answer))).toEqual(new Set(['escalate']))
+    expect(new Set(scan(CONFIG, cut(...lines)).map(({ answer }) => answer))).toEqual(
+      new Set(['escalate']),
+    )
   })
 
-  const limit = (ms: number, note = '') => `  run: vitest --test-timeout=${ms}${note}`
+  /** A timeout in Python that the grammar makes no token of, so that its text is matched. */
+  const limit = (ms: number, note = '') => `  run: vitest --test-timeout=${ms} ! \`${note}`
   it.each([
     [
       'two lines it could replace',
@@ -124,28 +126,39 @@ describe('run settings on a line no parser read', () => {
       'two lines that could replace one',
       [`-${limit(1000)}`, `+${limit(900, ' # a')}`, `+${limit(4000, ' # b')}`],
     ],
-    ['a line in another place', [`-${limit(1000)}`, '   jobs:', `+${limit(4000, ' # a')}`]],
-    ['a number before a comma', ['-  timeout: 1', '-  timeout: 9', '+  timeout: 4, # a']],
+    ['a line in another place', [`-${limit(1000)}`, '   x = 1', `+${limit(4000, ' # a')}`]],
     [
       'settings from two lines',
-      [`-${limit(1000)}`, '-  run: vitest --timeout=1000', `+${limit(900)} --timeout=4000`],
+      [`-${limit(1000)}`, '-  run: vitest --timeout=1000 ! `', `+${limit(900)} --timeout=4000`],
     ],
   ])('escalates a timeout with %s', (_name, lines) => {
-    expect(new Set(scan(CI, lines).map(({ answer }) => answer))).toEqual(new Set(['escalate']))
+    expect(new Set(scan(PY, lines).map(({ answer }) => answer))).toEqual(new Set(['escalate']))
   })
 
   it.each([
-    ['too long to show whole', `-  run: vitest ${'a'.repeat(200)} --test-timeout=1000`],
-    ['holding a secret', `-  run: TOKEN=ghp_${'a'.repeat(36)} vitest --test-timeout=1000`],
+    ['too long to show whole', `-${limit(1000)} ${'a'.repeat(200)}`],
+    ['holding a secret', `-${limit(1000)} TOKEN=ghp_${'a'.repeat(36)}`],
   ])('escalates a timeout whose replaced line is %s', (_name, before) => {
-    expect(scan(CI, [before, `+${limit(4000, ' # a')}`])).toMatchObject([{ answer: 'escalate' }])
+    expect(scan(PY, [before, `+${limit(4000, ' # a')}`])).toMatchObject([{ answer: 'escalate' }])
+  })
+
+  it('shows the line replaced when a comment was added to an unread timeout', () => {
+    const [hit] = scan(PY, [`-${limit(1000)}`, `+${limit(4000, ' # slow')}`])
+    expect(hit).toMatchObject({ answer: 'uncertain' })
+    expect(hitInputText(hit!)).toContain(`-${limit(1000)}\n+${limit(4000, ' # slow')}`)
   })
 
   it('shows the line replaced when the first setting on the new line is new', () => {
-    const after = '  run: vitest --hook-timeout=100 --test-timeout=4000'
-    const [hit] = scan(CI, [`-${limit(1000)}`, `+${after}`])
+    const after = '  run: vitest --hook-timeout=100 --test-timeout=4000 ! `'
+    const [hit] = scan(PY, [`-${limit(1000)}`, `+${after}`])
     expect(hit).toMatchObject({ answer: 'uncertain' })
     expect(hitInputText(hit!)).toContain(`-${limit(1000)}\n+${after}`)
+  })
+
+  it('asks about a call with a number and a timeout turned off on an unread line', () => {
+    expect(answers(PY, ['+  with_timeout(fn, 60) ! `'])).toEqual(['raises a timeout: uncertain'])
+    expect(answers(PY, [`-${limit(60)}`, `+${limit(0)}`])).toEqual(['raises a timeout: uncertain'])
+    expect(answers(PY, [`-${limit(0)}`, `+${limit(60)}`])).toEqual([])
   })
 
   it('ignores a comment added after an unchanged retry in a string', () => {

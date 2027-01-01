@@ -11,7 +11,6 @@ import {
 import { changeHits, type Entry } from './compare.js'
 import { isProtectedPath } from '../policy/protected.js'
 import { isCode, perTree, treeOf } from './syntax.js'
-import { settingText } from './script-text.js'
 import { numberOf, textKey, textSettings } from './text-settings.js'
 import {
   keyOn as tokenKey,
@@ -33,7 +32,6 @@ const FLAG = /(--(?:retries|reruns?|retry)\b)([= ]?\s*)([^\s"',;]*)/gi
 const VARIABLE = new RegExp(`(?<=^|[\\s'"\`])(${NAMES})(=)(["']?\\d+["']?)`, 'gi')
 /** A parameter of a URL: `/jobs?retry=1`. It is data, not a setting of a test runner. */
 const QUERY = /(?:\?|(?<!&)&)[\w-]+=[^&\s]*/g
-const ACTION = /\buses:\s*[\w.-]+\/retry@/i
 const OFF = /^(?:false|null|undefined)$/
 const TOKEN_OFF = /^(?:false|none|null|nil)$/i
 
@@ -70,9 +68,9 @@ function stringRetries(text: string, line: DiffLine, whole: string): Entry[] {
 }
 
 /** What the text of a line may set. It may be a comment or data, so the classifier is asked about a match. */
-function textRetries(line: DiffLine, text = line.text): Entry[] {
+function textRetries(line: DiffLine): Entry[] {
+  const { text } = line
   const found = [KEYED, FLAG].flatMap((pattern) => matched(text, line, pattern, text))
-  if (ACTION.test(text)) found.push({ key: 'action', value: null, line })
   return found.map((entry) => ({ ...entry, cut: true }))
 }
 
@@ -139,6 +137,6 @@ export function retryHits(file: DiffFile): Hit[] {
   const entriesOf = (line: DiffLine) =>
     isCode(file.path)
       ? codeRetries(file.path, line)
-      : (tokenRetries(file.path, line) ?? textRetries(line, settingText(file.path, line)))
+      : (tokenRetries(file.path, line) ?? textRetries(line))
   return changeHits(file, 'adds a retry', entriesOf, '', ask)
 }

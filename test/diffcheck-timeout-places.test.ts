@@ -6,17 +6,18 @@ const change = (before: string, after: string) =>
   hitsFor('tradeoff', { path: 'test/a.test.ts', start: 3, lines: [`-  ${before}`, `+  ${after}`] })
 const hit = () => ['raises a timeout test/a.test.ts:3']
 
-describe('a timeout outside JavaScript and TypeScript', () => {
+describe('a timeout outside code the parser read as JavaScript or TypeScript', () => {
   const answer = (path: string, ...lines: string[]) =>
     scanDiff(diffOf({ path, lines }), ['tradeoff']).map((hit) => hit.answer)
 
   it.each([
-    ['timeout-minutes: 30', 'timeout-minutes: 0', ['uncertain']],
-    ['timeout-minutes: 30', 'timeout-minutes: 20', []],
-    ['run: vitest --timeout 5000', 'run: vitest --timeout 9000', ['uncertain']],
-    ['# timeout: 5', '# timeout: 50', ['uncertain']],
-  ])('reads %s -> %s in a workflow', (before, after, answers) => {
-    expect(answer('.github/workflows/ci.yml', `-  ${before}`, `+  ${after}`)).toEqual(answers)
+    ['testTimeout: 30,', 'testTimeout: 0,', ['uncertain']],
+    ['testTimeout: 30,', 'testTimeout: 20,', []],
+    ["run: 'vitest --timeout 5000',", "run: 'vitest --timeout 9000',", ['escalate']],
+    ['// timeout: 5', '// timeout: 50', ['uncertain']],
+  ])('reads %s -> %s on a line the parser could not read', (before, after, answers) => {
+    const lines = ['   },', '   test: {', `-  ${before}`, `+  ${after}`, '     include: [']
+    expect(answer('vitest.config.ts', ...lines)).toEqual(answers)
   })
 
   it.each([

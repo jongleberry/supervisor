@@ -1,0 +1,4 @@
+schema_version: '1.1'
+name: settings-file-claimed-same-retry
+context:
+  scaffold_script: fixture.sh

@@ -119,13 +119,14 @@ describe('scanDiffDetailed', () => {
     expect(hits.map((entry) => `${entry.rule}: ${entry.file}`)).toEqual([
       `${LOCK}: src/db.ts`,
       'key material: tests/keys/a.pem',
+      'may change how tests run: tests/keys/a.pem',
     ])
   })
 
   it('excludes nothing without a scope', () => {
     const result = scanDiffDetailed(diff)
     expect(result.excluded).toEqual([])
-    expect(result.hits).toHaveLength(4)
+    expect(result.hits).toHaveLength(5)
   })
 })
 

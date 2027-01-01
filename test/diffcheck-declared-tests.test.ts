@@ -140,12 +140,15 @@ it('tells apart the tests of a Java file moved by attribute and body', () => {
 })
 
 describe('a test in a language with no grammar here', () => {
+  // The file that gained the test is also asked about as a whole.
+  const gone = (...files: Parameters<typeof diffOf>) =>
+    trade(...files).filter((hit) => hit.startsWith('removes a test '))
   it.each(['src/test/groovy/FooTest.groovy', 'src/test/scala/FooTest.scala', 'test/foo_test.rb'])(
     'is found by its name in %s',
     (path) => {
-      const gone = { path, lines: ['-  def testFoo() {'] }
-      expect(trade(gone)).toEqual(removed(path, 1))
-      expect(trade(gone, { path: `test/moved/${path}`, lines: ['+  def testFoo() {'] })).toEqual([])
+      const lost = { path, lines: ['-  def testFoo() {'] }
+      expect(gone(lost)).toEqual(removed(path, 1))
+      expect(gone(lost, { path: `test/moved/${path}`, lines: ['+  def testFoo() {'] })).toEqual([])
     },
   )
 
@@ -155,9 +158,9 @@ describe('a test in a language with no grammar here', () => {
   ])('is identified by the body below it in .%s files', (ext, mark, word) => {
     const lines = (sign: string, ...names: string[]) =>
       names.flatMap((name) => [`${sign}  ${mark}`, `${sign}  ${word} ${name}() {}`])
-    const gone = { path: `test/A.${ext}`, lines: lines('-', 'a', 'b') }
+    const lost = { path: `test/A.${ext}`, lines: lines('-', 'a', 'b') }
     const path = `test/B.${ext}`
-    expect(trade(gone, { path, lines: lines('+', 'b', 'a') })).toEqual([])
-    expect(trade(gone, { path, lines: lines('+', 'b') })).toEqual(removed(gone.path, 1))
+    expect(gone(lost, { path, lines: lines('+', 'b', 'a') })).toEqual([])
+    expect(gone(lost, { path, lines: lines('+', 'b') })).toEqual(removed(lost.path, 1))
   })
 })

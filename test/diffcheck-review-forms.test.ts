@@ -4,7 +4,6 @@ import { diffOf } from './helpers/diff.js'
 
 const TEST = 'test/a.test.ts'
 const VIEW = 'test/a.test.tsx'
-const YAML = 'test/run.yml'
 const found = (path: string, lines: string[]) =>
   scanDiff(diffOf({ path, lines }), ['tradeoff']).map(({ rule, answer }) => `${rule}: ${answer}`)
 
@@ -64,31 +63,5 @@ describe('a number inside an argument of a timeout call', () => {
 
   it('is not a number in the callback', () => {
     expect(found(TEST, ['+  await withTimeout(() => load(3), limit)'])).toEqual([])
-  })
-})
-
-describe('a comment mark in a file no parser reads', () => {
-  it.each([
-    ['run: npm test # retries: 3'],
-    ['run: npm test # timeout 30 minutes'],
-    [`run: 'a "b"' # --retries=3`],
-    ['run: vitest # was "retry: 3"'],
-    [`run: vitest # don't set 'retry: 3'`],
-    ['name: "a" # use "--timeout 900"'],
-    [`run: echo a'b' # --retries=3`],
-  ])('asks about the setting in the comment of %s', (line) => {
-    expect(found(YAML, [`+  ${line}`])).toEqual([expect.stringMatching(/: uncertain$/)])
-  })
-
-  it.each([
-    ['run: "echo # && pw --retries=3"'],
-    ["run: 'echo # && pw --retries=3'"],
-    [String.raw`run: "echo \" # && pw --retries=3"`],
-    ["run: echo don't # --retries=3"],
-    ["run: echo it's a 'b # c' --retries=3"],
-    ["run: echo 'it's # ' --retries=3"],
-    [String.raw`run: echo \"a # b\" --retries=3`],
-  ])('asks about a setting after a mark that is or may be in quotes: %s', (line) => {
-    expect(found(YAML, [`+  ${line}`])).toEqual(['adds a retry: uncertain'])
   })
 })

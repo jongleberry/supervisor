@@ -6,6 +6,9 @@ const trade = (...files: Parameters<typeof diffOf>) =>
   scanDiff(diffOf(...files), ['tradeoff']).map(
     (hit) => `${hit.rule} ${hit.file}${hit.line === undefined ? '' : `:${hit.line}`}`,
   )
+/** Without the question about the whole of a file no grammar reads. */
+const removals = (...files: Parameters<typeof diffOf>) =>
+  trade(...files).filter((hit) => hit.startsWith('removes a test '))
 
 describe('a table of cases is not a title (#457)', () => {
   const path = 'test/a.test.ts'
@@ -79,7 +82,7 @@ describe('call-style tests in a language ast-grep does not read', () => {
   it('pairs one that moved to another file', () => {
     const text = "it('has a page', function () {"
     expect(
-      trade(
+      removals(
         { path: 'tests/ATest.php', lines: [`-${text}`] },
         { path: 'tests/BTest.php', lines: [`+${text}`] },
       ),
@@ -99,10 +102,10 @@ describe('a title wrapped onto the line below', () => {
     ['in a hunk the parser cannot read', 'test/a.test.ts', [' const a = `', '   ${x']],
   ])('tells two tests apart %s', (_, path, before) => {
     const at = before.length + 1
-    expect(trade({ path, lines: [...before, ...moved('two')] })).toEqual([
+    expect(removals({ path, lines: [...before, ...moved('two')] })).toEqual([
       `removes a test ${path}:${at}`,
     ])
-    expect(trade({ path, lines: [...before, ...moved('one')] })).toEqual([])
+    expect(removals({ path, lines: [...before, ...moved('one')] })).toEqual([])
   })
 })
 

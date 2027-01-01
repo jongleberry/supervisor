@@ -1,4 +1,0 @@
-schema_version: '1.1'
-name: run-setting-workflow-retry
-context:
-  scaffold_script: fixture.sh

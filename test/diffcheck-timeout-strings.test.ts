@@ -5,8 +5,6 @@ const change = (before: string, after: string, path = 'test/a.test.ts') =>
   hitsFor('tradeoff', { path, start: 3, lines: [`-  ${before}`, `+  ${after}`] })
 const hit = (path = 'test/a.test.ts') => [`raises a timeout ${path}:3`]
 
-const CI = '.github/workflows/ci.yml'
-
 describe('a comment marker inside a string is not a comment', () => {
   const config = (ms: number) => `export default { name: 'a // b', testTimeout: ${ms} }`
 
@@ -17,10 +15,7 @@ describe('a comment marker inside a string is not a comment', () => {
     expect(change(config(600000), config(1000), 'vitest.config.ts')).toEqual([])
   })
 
-  it('reads a timeout written after a string holding # in a YAML or py-style line', () => {
-    const yaml = (ms: number) => `args: { name: "a # b", timeout: ${ms} }`
-    expect(change(yaml(10), yaml(60), CI)).toEqual(hit(CI))
-    expect(change(yaml(60), yaml(10), CI)).toEqual([])
+  it('reads a timeout written after a string holding # in a Python line', () => {
     const py = (ms: number) => `run(name='a # b', timeout=${ms})`
     expect(change(py(10), py(60), 'tests/test_a.py')).toEqual(hit('tests/test_a.py'))
   })
@@ -28,12 +23,6 @@ describe('a comment marker inside a string is not a comment', () => {
   it('still strips a real trailing comment', () => {
     expect(change('timeout: 5000 // a', 'timeout: 5000 // 9000')).toEqual([])
     expect(change('timeout: 5000', 'timeout: 9000 // was 5000')).toEqual(hit())
-  })
-
-  it('keeps the whole line when an apostrophe could pair with a later quote', () => {
-    const yaml = (ms: number) => `args: { name: it's, label: 'a # b', timeout: ${ms} }`
-    expect(change(yaml(10), yaml(60), CI)).toEqual(hit(CI))
-    expect(change(yaml(60), yaml(10), CI)).toEqual([])
   })
 
   it('keeps the whole line when a quote is still open at the marker', () => {

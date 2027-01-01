@@ -9,13 +9,13 @@ import {
 } from '../src/diffcheck/index.js'
 import { diffOf } from './helpers/diff.js'
 
-const CI = '.github/workflows/ci.yml'
+const TOML = 'pyproject.toml'
 const hitsOf = (path: string, lines: string[], start = 10) =>
   scanDiff(diffOf({ path, lines, start }), ['tradeoff'])
 
 describe('a hit answers escalate or uncertain', () => {
   it('asks about a new timeout with a readable value and nothing to compare', () => {
-    const hits = hitsOf(CI, ["+      SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'"])
+    const hits = hitsOf(TOML, ["+      SEGMENT_DOWNLOAD_TIMEOUT_MINS = '1'"])
     expect(hits).toHaveLength(1)
     expect(hits[0]).toMatchObject({ rule: 'raises a timeout', answer: 'uncertain', line: 10 })
     expect(uncertainOf(hits)).toEqual(hits)
@@ -38,7 +38,7 @@ describe('a hit answers escalate or uncertain', () => {
   })
 
   it('escalates a long line, a removed test and an always-human path', () => {
-    const long = hitsOf(CI, [`+  timeout-minutes: ${'1'.repeat(10_001)}`])
+    const long = hitsOf(TOML, [`+  timeout-minutes = ${'1'.repeat(10_001)}`])
     expect(long.map((hit) => [hit.rule, hit.answer])).toEqual([['unreadable line', 'escalate']])
     const removed = scanDiff(diffOf({ path: 'test/a.test.ts', status: 'deleted' }))
     expect(removed.every((hit) => hit.answer === 'escalate')).toBe(true)
@@ -54,38 +54,38 @@ describe('a hit answers escalate or uncertain', () => {
 
   it('gives the classifier the hit line and nearby lines as written, comments included', () => {
     const lines = [
-      ' jobs:',
-      '   test:',
+      ' [jobs]',
+      '   test = 1',
       '+    # lowered from 360 minutes',
-      '+    timeout-minutes: 360 # this lowers it',
-      '     steps:',
+      '+    timeout-minutes = 360 # this lowers it',
+      '     steps = 2',
     ]
-    const [found] = hitsOf(CI, lines)
+    const [found] = hitsOf(TOML, lines)
     expect(found!.answer).toBe('uncertain')
     expect(found!.context).toEqual([
-      ' jobs:',
-      '   test:',
+      ' [jobs]',
+      '   test = 1',
       '     # lowered from 360 minutes',
-      '+    timeout-minutes: 360 # this lowers it',
-      '     steps:',
+      '+    timeout-minutes = 360 # this lowers it',
+      '     steps = 2',
     ])
     expect(hitInputText(found!)).toBe(
-      `file: ${CI}\nline: 13\n jobs:\n   test:\n     # lowered from 360 minutes\n+    timeout-minutes: 360 # this lowers it\n     steps:`,
+      `file: ${TOML}\nline: 13\n [jobs]\n   test = 1\n     # lowered from 360 minutes\n+    timeout-minutes = 360 # this lowers it\n     steps = 2`,
     )
   })
 
   it('masks a secret on a nearby line', () => {
     const secret = 'ghp_' + 'a'.repeat(36)
-    const [found] = hitsOf(CI, [`+  token: '${secret}'`, '+  timeout-minutes: 60'])
+    const [found] = hitsOf(TOML, [`+  token = '${secret}'`, '+  timeout-minutes = 60'])
     expect(found!.context!.join('\n')).not.toContain(secret)
     expect(found!.context!.join('\n')).toContain('[redacted]')
   })
 
   it('keys a hit by its file, line and text', () => {
-    const one = hitsOf(CI, ["+  SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'"])[0]!
-    const same = hitsOf(CI, ["+  SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'"])[0]!
-    const moved = hitsOf(CI, ["+  SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'"], 20)[0]!
-    const other = hitsOf(CI, ["+  SEGMENT_DOWNLOAD_TIMEOUT_MINS: '2'"])[0]!
+    const one = hitsOf(TOML, ["+  SEGMENT_DOWNLOAD_TIMEOUT_MINS = '1'"])[0]!
+    const same = hitsOf(TOML, ["+  SEGMENT_DOWNLOAD_TIMEOUT_MINS = '1'"])[0]!
+    const moved = hitsOf(TOML, ["+  SEGMENT_DOWNLOAD_TIMEOUT_MINS = '1'"], 20)[0]!
+    const other = hitsOf(TOML, ["+  SEGMENT_DOWNLOAD_TIMEOUT_MINS = '2'"])[0]!
     expect(hitKey(one)).toMatch(/^supervisor\/timeout-hit#[0-9a-f]{12}$/)
     expect(hitKey(same)).toBe(hitKey(one))
     expect(new Set([one, moved, other].map(hitKey)).size).toBe(3)

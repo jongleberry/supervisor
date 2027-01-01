@@ -105,12 +105,9 @@ describe('a retry is reported only when added or raised', () => {
     expect(retry(before, after)).toEqual(added('vitest.config.ts'))
   })
 
-  it('flags a flag without a count and a retry action', () => {
+  it('flags a flag without a count', () => {
     expect(retry(undefined, '"test": "pytest --retry"', 'package.json')).toEqual(
       added('package.json'),
-    )
-    expect(retry(undefined, '- uses: nick-fields/retry@abc', '.github/workflows/ci.yml')).toEqual(
-      added('.github/workflows/ci.yml'),
     )
   })
 
@@ -124,9 +121,6 @@ describe('a retry count in each place it is set', () => {
     ['test/a.test.ts', 'this.retries(3)', 1],
     ['test/a.test.ts', 'this.retries(0)', 0],
     ['test/a.test.ts', 'jest.retryTimes(2)', 1],
-    ['.github/workflows/ci.yml', 'retries: 3', 1],
-    ['.github/workflows/ci.yml', 'retries: false', 0],
-    ['.github/workflows/ci.yml', '# retries: 3', 1],
   ])('%s: %s', (path, line, count) => {
     expect(hitsFor('tradeoff', { path, lines: [`+  ${line}`] })).toHaveLength(count)
   })

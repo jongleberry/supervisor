@@ -39,7 +39,6 @@ it('matches the text of settings when the grammars cannot be loaded', () => {
 it.each([
   ['package.json', '+"test": "jest --retries=3", // timeout: 60', ['adds a retry']],
   ['pyproject.toml', '+retries = 3 # timeout = 60', ['adds a retry', 'raises a timeout']],
-  ['tests/run.sh', '+jest --retries=3 # timeout=60', ['adds a retry', 'raises a timeout']],
 ])('reads only JSON without the grammars: %s', (path, line, rules) => {
   const hits = scanDiff(diffOf({ path, lines: [line] }), ['tradeoff'])
   expect(hits.map(({ rule }) => rule)).toEqual(rules)

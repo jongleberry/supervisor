@@ -101,6 +101,36 @@ describe('judging the answer for a run setting', () => {
   })
 })
 
+describe('judging the answer for a whole file', () => {
+  const FILE = { key: 'supervisor/settings-file-hit#ddd', rule: 'r', file: 'tests/run.sh' }
+  const judge = (outputs: Record<string, string>, reason?: string) =>
+    judgeHits([FILE], {
+      [FILE.key]: { status: 'complete', outputs, ...(reason ? { reason } : {}) },
+    })
+
+  it('asks its own question on haiku', () => {
+    expect(hitDefinition(FILE.key)).toMatchObject({
+      model: 'haiku',
+      outputs: { weakens: { values: ['yes', 'no', 'unsure'] } },
+    })
+  })
+
+  it('clears only on weakens=no', () => {
+    expect(judge({ weakens: 'no' }).cleared).toEqual([FILE])
+    expect(judge({ weakens: 'unsure' }).refused).toHaveLength(1)
+    expect(judge({ sets: 'no' }).refused).toHaveLength(1)
+  })
+
+  it('gives the reason of a refusal, since the hit names no line', () => {
+    expect(judge({ weakens: 'yes' }, 'line 9 reruns "a"').refused).toEqual([
+      'The hit classifier answered "yes" for tests/run.sh (its reason: "line 9 reruns \\"a\\"")',
+    ])
+    expect(judge({ weakens: 'yes' }).refused).toEqual([
+      'The hit classifier answered "yes" for tests/run.sh',
+    ])
+  })
+})
+
 describe('the step the hit answers force', () => {
   const merge = { action: 'merge' } as const
 
