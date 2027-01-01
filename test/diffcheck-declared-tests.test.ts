@@ -39,6 +39,25 @@ describe('a removed test in a language read with a grammar', () => {
     expect(trade({ path, lines })).toEqual(removed(path, 3))
   })
 
+  it('is read below a Rust raw string with any number of hashes', () => {
+    const lines = [
+      '     /*',
+      '     "#',
+      ' "####;',
+      '-#[test]',
+      '-fn a() {',
+      '-    f("a", "b");',
+      '-}',
+    ]
+    expect(trade({ path: 'tests/a.rs', lines })).toEqual(removed('tests/a.rs', 4))
+  })
+
+  it('is read in code nested deeper than the call stack', () => {
+    const sum = Array.from({ length: 20_000 }, () => '-	1 +')
+    const lines = ['-func TestA(t *testing.T) {', '-	x := 0 +', ...sum, '-	1', '-}']
+    expect(trade({ path: 'pkg/a_test.go', lines })).toEqual(removed('pkg/a_test.go', 1))
+  })
+
   it('is asked about when the hunk may start inside a string', () => {
     const before = [' func TestA(t *testing.T) {', ' `']
     const gone = { path: 'pkg/a_test.go', lines: [...before, '-func TestB(t *testing.T) {'] }

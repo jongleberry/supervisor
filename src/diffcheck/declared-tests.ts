@@ -12,9 +12,11 @@ export interface Declared {
   attributes: ReadonlySet<number>
 }
 
+type Span = readonly [open: string, close: string]
+
 interface Reader {
   /** What opens and closes a string or a comment that can span lines: a hunk can start inside one. */
-  spans: readonly (readonly [string, string])[]
+  spans: readonly Span[]
   /** Whether the tokens of a line declare a test. */
   isTest: (tokens: readonly string[]) => boolean
   /** The token an attribute or an annotation starts with. */
@@ -52,7 +54,7 @@ const READERS: Record<Language, Reader> = {
       tokens.some((token, i) => /^test\w*$/.test(token) && tokens[i - 1] === 'def'),
   },
   rust: {
-    spans: [['"', '"'], ['r#"', '"#'], COMMENT],
+    spans: [['"', '"'], COMMENT],
     isTest: (tokens) =>
       tokens.some(
         (token, i) =>
@@ -62,9 +64,16 @@ const READERS: Record<Language, Reader> = {
   },
 }
 
-const leavesOf = (node: SgNode): SgNode[] => {
-  const children = node.children()
-  return children.length === 0 ? [node] : children.flatMap(leavesOf)
+/** The tokens of a tree in order. It keeps its own stack, since a long expression nests very deep. */
+function leavesOf(root: SgNode): SgNode[] {
+  const leaves: SgNode[] = []
+  const stack = [root]
+  for (let node = stack.pop(); node; node = stack.pop()) {
+    const children = node.children()
+    if (children.length === 0) leaves.push(node)
+    for (const child of children.reverse()) stack.push(child)
+  }
+  return leaves
 }
 
 /**
@@ -85,7 +94,7 @@ const rowsWhere = (
 const known = new WeakMap<readonly string[], { declared: Declared | undefined }>()
 
 /** Whether the text can start inside the span: it closes there before another one opens. */
-function canStartIn(text: string, [open, close]: readonly [string, string]): boolean {
+function canStartIn(text: string, [open, close]: Span): boolean {
   const [opens, closes] = [text.indexOf(open), text.indexOf(close)]
   return closes >= 0 && (opens < 0 || closes <= opens)
 }
@@ -118,12 +127,17 @@ function quotedIn(language: Language, leaf: SgNode, text: string): number[] {
   return [...tests, ...quoted].map((row) => rowOf(leaf) + row)
 }
 
+/** A Rust raw string closes with as many hashes as it opens with: one span for each number in the text. */
+const rawSpans = (text: string): Span[] =>
+  [...new Set(text.match(/"#+/g))].map((close) => [`r${close.slice(1)}"`, close])
+
 function read(language: Language, side: readonly string[]): Declared | undefined {
   const { spans, mark } = READERS[language]
   const text = `${side.join('\n')}\n`
   const plain = readText(language, text)
   if (!plain) return undefined
-  const starts = spans.filter((span) => canStartIn(text, span))
+  const raw = language === 'rust' ? rawSpans(text) : []
+  const starts = [...spans, ...raw].filter((span) => canStartIn(text, span))
   const readings = [plain, ...starts.map(([open]) => readText(language, open + text)!)]
   // The text never says where it starts. Most hunks start in code, so that reading wins when it has
   // no error, and on a tie. Without an error the others still count as `maybe`: a hunk can close one

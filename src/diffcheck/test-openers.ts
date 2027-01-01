@@ -105,17 +105,25 @@ function textOpener(file: DiffFile, line: DiffLine): Opener[] {
   )
 }
 
+/** The removed lines of each block of a file. */
+type RemovedBlocks = ReadonlyMap<number, DiffLine[]>
+
 /** One opener for all the removed lines of a block, at the first of them. */
-function unreadOpener(file: DiffFile, line: DiffLine): Opener[] {
-  const block = file.lines.filter(({ kind, block }) => kind === 'remove' && block === line.block)
-  return block[0] === line ? [{ line, key: '', until: block.at(-1)!.line }] : []
+function unreadOpener(removed: RemovedBlocks, line: DiffLine): Opener[] {
+  const block = removed.get(line.block)
+  return block?.[0] === line ? [{ line, key: '', until: block.at(-1)!.line }] : []
 }
 
 /** A line that declares a test in a language read with a grammar. */
-function declaredOpener(language: Language, file: DiffFile, line: DiffLine): Opener[] {
+function declaredOpener(
+  language: Language,
+  file: DiffFile,
+  removed: RemovedBlocks,
+  line: DiffLine,
+): Opener[] {
   const declared = declaredIn(language, line.side)
   // With no parser on this platform any removed line may be a test, so each removal is asked about.
-  if (!declared) return unreadOpener(file, line)
+  if (!declared) return unreadOpener(removed, line)
   const { tests, maybe, attributes } = declared
   // A hunk that starts inside a string can hide a test: a removal is asked about, not dropped.
   if (!tests.has(line.at)) {
@@ -136,8 +144,12 @@ function declaredOpener(language: Language, file: DiffFile, line: DiffLine): Ope
 /** The changed lines of a file that open a test or a suite. */
 export function openersOf(file: DiffFile): Opener[] {
   const language = languageOf(file.path)
+  const removed = Map.groupBy(
+    file.lines.filter(({ kind }) => kind === 'remove'),
+    ({ block }) => block,
+  )
   return file.lines.flatMap((line) => {
     if (isCode(file.path)) return codeOpener(file.path, line)
-    return language ? declaredOpener(language, file, line) : textOpener(file, line)
+    return language ? declaredOpener(language, file, removed, line) : textOpener(file, line)
   })
 }
