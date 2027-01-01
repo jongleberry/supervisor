@@ -44,12 +44,15 @@ export function parseAs(language: Language | 'bash', text: string): SgNode | und
   return loaded ? parse(language, text).root() : undefined
 }
 
-/** The tokens of a tree in order. It keeps its own stack, since a long expression nests very deep. */
-export function leavesOf(root: SgNode): SgNode[] {
+/**
+ * The tokens of a tree in order, with a node that `isWhole` accepts kept as one. It keeps its own stack,
+ * since a long expression nests very deep.
+ */
+export function leavesOf(root: SgNode, isWhole?: (node: SgNode) => boolean): SgNode[] {
   const leaves: SgNode[] = []
   const stack = [root]
   for (let node = stack.pop(); node; node = stack.pop()) {
-    const children = node.children()
+    const children = isWhole?.(node) ? [] : node.children()
     if (children.length === 0) leaves.push(node)
     for (const child of children.reverse()) stack.push(child)
   }

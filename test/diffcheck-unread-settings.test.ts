@@ -55,6 +55,10 @@ describe('run settings on a line no parser read', () => {
     expect(answers(path, lines)).toEqual([`${rule}: escalate`])
   })
 
+  it('does not ask about a call with no number in a language with no grammar', () => {
+    expect(answers('tests/ATest.kt', ['+  withTimeout(limit) { f() }'])).toEqual([])
+  })
+
   it('does not hit on an unread retry that went down', () => {
     expect(answers(CONFIG, cut('-    retry: 3,', '+    retry: 1,'))).toEqual([])
   })
@@ -91,6 +95,7 @@ describe('run settings on a line no parser read', () => {
     [CI, 'timeout-minutes: 60 # CI', 'timeout-minutes: 30 # CI runner'],
     [CI, 'retries: 1', 'retries: 4 # slow; see notes'],
     ['test_a.py', 'with_timeout(fn, 60)', 'with_timeout(fn, 90)  # slow'],
+    ['tests/ATest.kt', 'withTimeout(60) { f() }', 'withTimeout(90) { f() } // slow'],
   ])('shows the line replaced in %s when a comment was added: %s -> %s', (path, before, after) => {
     const hits = scan(path, [`-  ${before}`, `+  ${after}`])
     expect(hits).toMatchObject([{ answer: 'uncertain' }])

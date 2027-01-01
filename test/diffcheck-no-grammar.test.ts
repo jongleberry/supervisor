@@ -29,3 +29,9 @@ it('reports an rm of a temp path, which nothing proves without the grammar', () 
   const lines = ['+tmp=$(mktemp)', '+rm -rf "$tmp"']
   expect(scanDiff(diffOf({ path: 'run.sh', lines }), ['always-human'])).toHaveLength(1)
 })
+
+it('matches the text of settings when the grammars cannot be loaded', () => {
+  const lines = ['+@pytest.mark.skip', '+get(retries=3)', '+get(timeout=60)']
+  const hits = scanDiff(diffOf({ path: 'tests/test_a.py', lines }), ['tradeoff'])
+  expect(hits.map(({ rule }) => rule)).toEqual(['adds a skip', 'adds a retry', 'raises a timeout'])
+})

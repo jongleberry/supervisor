@@ -12,6 +12,14 @@ import { changeHits, type Entry } from './compare.js'
 import { isProtectedPath } from '../policy/protected.js'
 import { isCode, perTree, treeOf } from './syntax.js'
 import { numberOf, textKey, textSettings } from './text-settings.js'
+import {
+  keyOn as tokenKey,
+  numberIn as tokenNumber,
+  onTokens,
+  setsOn as tokenSetsOn,
+  settingsNamed,
+  stringsOn,
+} from './token-settings.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
 
 const NAMES =
@@ -26,6 +34,7 @@ const VARIABLE = new RegExp(`(?<=^|[\\s'"\`])(${NAMES})(=)(["']?\\d+["']?)`, 'gi
 const QUERY = /(?:\?|(?<!&)&)[\w-]+=[^&\s]*/g
 const ACTION = /\buses:\s*[\w.-]+\/retry@/i
 const OFF = /^(?:false|null|undefined)$/
+const TOKEN_OFF = /^(?:false|none|null|nil)$/i
 
 /** The retry count in `expr`: 0 when off, `null` when it is not a plain number. */
 const count = (expr: string): number | null => (OFF.test(expr.trim()) ? 0 : numberOf(expr))
@@ -66,6 +75,24 @@ function textRetries(line: DiffLine): Entry[] {
   return found.map((entry) => ({ ...entry, cut: true }))
 }
 
+const tokenSettings = settingsNamed(NAME)
+
+/** What a line of Python, Go, Rust or Java sets. Which settings are a test's is for the classifier to say. */
+const tokenRetries = (path: string, line: DiffLine): Entry[] | undefined =>
+  onTokens(path, line, (reading) =>
+    [
+      ...tokenSettings(reading, line.at)
+        .filter(({ row, value }) => tokenSetsOn(line, row, value[0]!))
+        .map(({ name, value }) => ({
+          key: `${name} ${tokenKey(reading, line, value)}`,
+          name: name.toLowerCase(),
+          value: TOKEN_OFF.test(value.map(({ text }) => text).join(' ')) ? 0 : tokenNumber(value),
+          line,
+        })),
+      ...stringsOn(reading, line.at).flatMap((text) => stringRetries(text, line, line.text)),
+    ].map((entry) => ({ ...entry, cut: true })),
+  )
+
 const retriesIn = perTree((tree) => [
   ...settingsIn(tree, NAME),
   ...callsIn(tree)
@@ -97,12 +124,14 @@ function codeRetries(path: string, line: DiffLine): Entry[] {
 /**
  * Every added retry or raised retry count; a count of zero or a lower one is not a hit, except in
  * text no parser read with a comment after it, where the count cannot be read. A hit is `uncertain`, for the
- * classifier, only on a line no parser read.
+ * classifier, only on a line that is not read as JavaScript or TypeScript.
  */
 export function retryHits(file: DiffFile): Hit[] {
   // A policy file is never asked about: a classifier cannot clear a change to what decides a merge.
   const ask = isProtectedPath(file.path) ? 'never' : 'cut'
   const entriesOf = (line: DiffLine) =>
-    isCode(file.path) ? codeRetries(file.path, line) : textRetries(line)
+    isCode(file.path)
+      ? codeRetries(file.path, line)
+      : (tokenRetries(file.path, line) ?? textRetries(line))
   return changeHits(file, 'adds a retry', entriesOf, '', ask)
 }

@@ -15,6 +15,13 @@ import {
 import { asked, hit } from './compare.js'
 import { isProtectedPath } from '../policy/protected.js'
 import { isCode, perTree, treeOf, type Tree } from './syntax.js'
+import {
+  runsOn,
+  SERIAL as SERIAL_TOKENS,
+  SKIP as SKIP_TOKENS,
+  type TokenRule,
+} from './token-runs.js'
+import { settingsNamed } from './token-settings.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
 
 /** A way to run fewer tests, or to run them one at a time. */
@@ -24,6 +31,8 @@ interface Rule {
   text: RegExp
   /** The flags and `name=value` settings of a command: all that is matched in the strings of source code. */
   flags?: RegExp
+  /** What sets it in Python, Go, Rust and Java. */
+  tokens: TokenRule
   /** The settings in source code that set it. */
   settings: (tree: Tree) => Setting[]
   /** The lines of source code that name something that sets it, such as `it.skip`. */
@@ -63,6 +72,7 @@ const EXCLUDE_NAMES =
 const SKIP: Rule = {
   rule: 'adds a skip',
   text: /\b(it|test|describe|suite|context)\.(skip|skipIf|todo|fixme|fails)\b|\b(xit|xtest|xdescribe|xcontext)\s*\(|@pytest\.mark\.(skip|skipif|xfail)\b|\bpytest\.(skip|xfail)\s*\(|\bt\.Skip(f|Now)?\s*\(|@(Ignore|Disabled)\b|\[Fact\(.*\bSkip\s*=|#\[ignore\b|\bskip['"]?\s*:\s*(true|['"`])/,
+  tokens: SKIP_TOKENS,
   settings: perTree((tree) =>
     settingsIn(tree, /^skip$/).filter(({ value }) =>
       /^(?:true|string|template_string)$/.test(String(plain(value).kind())),
@@ -88,6 +98,7 @@ const SERIALISE: Rule = {
     /\b(maxWorkers|workers|maxConcurrency|max_workers|numWorkers)['"]?\s*[:=]\s*['"]?1\b|\b(fileParallelism|fullyParallel)['"]?\s*[:=]\s*false\b|\bsingleThread['"]?\s*:\s*true\b|\bmode['"]?\s*:\s*['"]serial['"]|\bdescribe\.serial\b|\.serial\s*\(/,
   ),
   flags: SERIAL_COMMAND,
+  tokens: { switches: SERIAL_TOKENS, flags: SERIAL_COMMAND },
   settings: perTree((tree) => [
     ...settingsIn(tree, WORKERS).filter(
       ({ value }) => (numberIn(value) ?? numberIn(plain(value))) === 1,
@@ -113,12 +124,16 @@ const SERIALISE: Rule = {
   ),
 }
 
+const EXCLUDE_COMMAND = either(EXCLUDE_FLAGS, new RegExp(`\\b(?:${EXCLUDE_NAMES})=`))
+const EXCLUDE_NAME = new RegExp(`^(?:${EXCLUDE_NAMES})$`)
+
 /** Leaves tests out of a run: a setting or a flag, or a deselect, in test-runner configuration and scripts. */
 const EXCLUDE: Rule = {
   rule: 'excludes tests',
   text: either(new RegExp(`\\b(?:${EXCLUDE_NAMES})['"]?\\s*[:=]`), EXCLUDE_FLAGS),
-  flags: either(EXCLUDE_FLAGS, new RegExp(`\\b(?:${EXCLUDE_NAMES})=`)),
-  settings: perTree((tree) => settingsIn(tree, new RegExp(`^(?:${EXCLUDE_NAMES})$`))),
+  flags: EXCLUDE_COMMAND,
+  tokens: { switches: [[settingsNamed(EXCLUDE_NAME), () => true]], flags: EXCLUDE_COMMAND },
+  settings: perTree((tree) => settingsIn(tree, EXCLUDE_NAME)),
   rows: () => new Set(),
 }
 
@@ -128,9 +143,13 @@ function treeFor(path: string, line: DiffLine): Tree | undefined {
   return tree && isUnreadLine(tree, line.at) ? undefined : tree
 }
 
-function sets({ text, flags, settings, rows }: Rule, path: string, line: DiffLine): boolean {
+function sets(
+  { text, flags, tokens, settings, rows }: Rule,
+  path: string,
+  line: DiffLine,
+): boolean {
   const tree = treeFor(path, line)
-  if (!tree) return text.test(line.text)
+  if (!tree) return runsOn(tokens, path, line) ?? text.test(line.text)
   return (
     rows(tree).has(line.at) ||
     settings(tree).some(({ value, owner }) => setsOn(line, value, owner)) ||
@@ -140,7 +159,7 @@ function sets({ text, flags, settings, rows }: Rule, path: string, line: DiffLin
 
 /**
  * Every added skip and serialised suite and, where a file can set one, every added exclusion. On a
- * line no parser read, matched text may be a comment or data: the classifier is asked.
+ * line that is not read as JavaScript or TypeScript, it may be a comment or data: the classifier is asked.
  */
 export function runHits(file: DiffFile, excludable: boolean): Hit[] {
   const rules = excludable ? [SKIP, SERIALISE, EXCLUDE] : [SKIP, SERIALISE]
