@@ -40,19 +40,34 @@ describe('code that only looks like a timeout', () => {
     expect(change('', "const timeoutSpy = vi.spyOn(globalThis, 'setTimeout')")).toEqual([])
   })
 
-  it.each([['ids.replace(/x/g, "")'], ['ids.replace("x", "")']])(
-    'ignores the argument of a call nested in a test, after %s (#460)',
-    (body) => {
-      const lines = [
-        " test('a', async () => {",
-        '   await page.evaluate((ids) => {',
-        `     ${body}`,
-        '+  }, controls)',
-        ' })',
-      ]
-      expect(hitsFor('tradeoff', { path: 'e2e/a.spec.ts', lines })).toEqual([])
-    },
-  )
+  it('escalates a timeout computed from an unreadable value (#459)', () => {
+    const diff = diffOf({ path: 'test/a.test.ts', lines: ['+const timeout = cfg.ms * 2'] })
+    expect(scanDiff(diff, ['tradeoff']).map(({ answer }) => answer)).toEqual(['escalate'])
+  })
+
+  it.each([
+    ['ids.replace(/x/g, "")'],
+    ['ids.replace("x", "")'],
+    [`ids.replace(/\\(["'][/]\\)/g, "")`],
+  ])('ignores the argument of a call nested in a test, after %s (#460)', (body) => {
+    const lines = [
+      " test('a', async () => {",
+      '   await page.evaluate((ids) => {',
+      `     ${body}`,
+      '+  }, controls)',
+      ' })',
+    ]
+    expect(hitsFor('tradeoff', { path: 'e2e/a.spec.ts', lines })).toEqual([])
+  })
+
+  it.each([
+    ['a regular expression', `ids.replace(/\\(["'][/]\\)/g, "")`, 'escalate'],
+    ['an unclosed slash', 'ids.replace(/x(, "")', 'uncertain'],
+  ])('reports the argument of a test after %s (#460)', (_, body, answer) => {
+    const lines = [" it('a', async () => {", `   ${body}`, '+}, LIMIT)']
+    const hits = scanDiff(diffOf({ path: 'test/a.test.ts', lines }), ['tradeoff'])
+    expect(hits.map((hit) => hit.answer)).toEqual([answer])
+  })
 })
 
 describe('an option of an ordinary call in a config file', () => {
