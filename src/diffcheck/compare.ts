@@ -22,34 +22,24 @@ export function hit(rule: string, file: DiffFile, line: DiffLine, note = ''): Hi
   return { check: 'tradeoff', rule, file: file.path, answer: 'escalate', line: line.line, text }
 }
 
-const COMMENT = /^\s*(?:\/\/|#|\*|\/\*)/
-export const isComment = (text: string) => COMMENT.test(text)
-
 /** Lines kept on each side of an uncertain hit. */
 const NEAR = 3
 
 /** A line as the classifier sees it: masked and cut to 200 characters. */
 const masked = (text: string): string => maskSecrets(text).trimEnd().slice(0, 200)
 
-/** A context line: masked and cut, without a trailing comment. */
-const shown = (text: string): string =>
-  masked(text)
-    .replace(/\s(?:#|\/\/).*$/, '')
-    .trimEnd()
-
 /**
- * The hit line, exactly as written, and the lines near it on its side of the hunk, without comments or
- * trailing comments. The line it replaces, when there is one, comes just before it. The hit line keeps its
- * comment: a `//` inside a string must not hide a number.
+ * The hit line and the lines near it on its side of the hunk, comments included: the classifier is told that
+ * a comment is not evidence. The line it replaces, when there is one, comes just before it.
  */
 function nearLines(line: DiffLine, old?: DiffLine): string[] {
   const from = Math.max(0, line.at - NEAR)
   return line.side
     .slice(from, line.at + NEAR + 1)
-    .map((text, i) => ({ text, hit: from + i === line.at }))
-    .filter(({ text, hit }) => hit || !isComment(text))
-    .flatMap(({ text, hit }) =>
-      hit ? [...(old ? [`-${masked(old.text)}`] : []), `+${masked(text)}`] : [` ${shown(text)}`],
+    .flatMap((text, i) =>
+      from + i === line.at
+        ? [...(old ? [`-${masked(old.text)}`] : []), `+${masked(text)}`]
+        : [` ${masked(text)}`],
     )
 }
 
