@@ -92,6 +92,29 @@ describe('rm of a temp path the script made', () => {
     expect(human({ path: 'scripts/run.bash', lines })).toHaveLength(1)
   })
 
+  const twoHunks = (first: string[], second: string) =>
+    scanDiff(`${diffOf({ path: 'scripts/run.sh', lines: first })}@@ -40,0 +40,1 @@\n+${second}\n`, [
+      'always-human',
+    ]).map((hit) => hit.line)
+
+  it.each(['work=/srv/data', 'read -r work', "eval 'work=/srv/data'", "it's work=/srv"])(
+    'still fires when another hunk has %s',
+    (assign) => {
+      expect(twoHunks(['+work=$(mktemp -d)', '+trap \'rm -rf "$work"\' EXIT'], assign)).toEqual([2])
+    },
+  )
+
+  it('reads a mktemp in another hunk', () => {
+    expect(twoHunks(['+work=$(mktemp -d)'], 'rm -rf "$work"')).toEqual([])
+  })
+
+  it.each(['scripts/deploy.prod.sh', 'test.e2e.bash', 'bin/deploy', '.hidden.sh'])(
+    'reads %s as a shell script',
+    (path) => {
+      expect(human({ path, lines: [made, '+rm -rf "$tmp"'] })).toEqual([])
+    },
+  )
+
   it('still fires in a file that is not a shell script', () => {
     expect(human({ path: 'src/run.py', lines: [made, '+rm -rf "$tmp"'] })).toHaveLength(1)
   })

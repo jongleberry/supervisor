@@ -15,12 +15,12 @@ const LANGUAGES: readonly [RegExp, Language][] = [
   [/\.rs$/, 'rust'],
 ]
 
-/** The language of a file that has a grammar here, whether or not the grammar loads. */
+/** The language of a file whose tests have a grammar here, whether or not the grammar loads. */
 export const languageOf = (path: string): Language | undefined =>
   LANGUAGES.find(([pattern]) => pattern.test(path))?.[1]
 
 /** Whether the file is a shell script, by its extension or by having none, as in `bin/deploy`. */
-export const isScript = (path: string): boolean => /(?:^|\/)[^/.]+(?:\.(?:ba)?sh)?$/.test(path)
+export const isScript = (path: string): boolean => /(?:^|\/)(?:[^/]+\.(?:ba)?sh|[^/.]+)$/.test(path)
 
 let loaded: boolean | undefined
 

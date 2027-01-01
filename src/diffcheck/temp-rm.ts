@@ -73,16 +73,16 @@ const skippedIn = (root: SgNode): SgNode[] =>
     .flatMap((error) => (error.children().length === 0 ? [error] : error.children()))
     .filter((node) => node.children().length === 0 && kindOf(node) !== node.text())
 
-/** The variables that hold a `mktemp` path and nothing else, in all the text of one side of a hunk. */
-function tempVars(trees: readonly SgNode[]): Set<string> {
+/** The variables that hold a `mktemp` path and nothing else. `mains` are the trees not read from a string. */
+function tempVars(trees: readonly SgNode[], mains: ReadonlySet<SgNode>): Set<string> {
   const temp = new Set<string>()
   const other = new Set<string>()
-  for (const [i, tree] of trees.entries()) {
+  for (const tree of trees) {
     for (const leaf of leavesOf(tree)) {
       if (kindOf(leaf) !== 'variable_name') continue
       const use = useOf(leaf)
       // An assignment in a string proves nothing, since the string may never run.
-      if (use === 'temp' && i === 0) temp.add(leaf.text())
+      if (use === 'temp' && mains.has(tree)) temp.add(leaf.text())
       else if (use === 'other') other.add(leaf.text())
     }
     for (const [name, ...args] of commandsIn(tree).map(wordsOf)) {
@@ -151,23 +151,37 @@ function cutsIn(root: SgNode, vars: ReadonlySet<string>, row = 0, column = 0): C
   })
 }
 
-function cutsOf(side: readonly string[]): Cut[] {
-  const trees = treesIn(`${side.join('\n')}\n`)
-  return trees.length === 0 ? [] : cutsIn(trees[0]!, tempVars(trees))
+/**
+ * The cuts of each hunk that adds a line. The variables are those of all these hunks together, since one
+ * hunk can set a variable that an `rm` in another one deletes.
+ */
+function cutsOf(file: DiffFile): Map<readonly string[], Cut[]> {
+  const added = file.lines.filter((line) => line.kind === 'add')
+  const read = [...new Set(added.map((line) => line.side))].map(
+    (side) => [side, treesIn(`${side.join('\n')}\n`)] as const,
+  )
+  const mains = new Set(read.flatMap(([, trees]) => trees.slice(0, 1)))
+  const vars = tempVars(
+    read.flatMap(([, trees]) => trees),
+    mains,
+  )
+  return new Map(
+    read.map(([side, trees]) => [side, trees.slice(0, 1).flatMap((main) => cutsIn(main, vars))]),
+  )
 }
 
 /**
- * Reads a line without its `rm` commands whose every operand is a `mktemp` variable of the same hunk
- * (or a plain path below one), so they cannot be what trips a delete rule. Any other `rm` stays, as
+ * Reads an added line without its `rm` commands whose every operand is a `mktemp` variable of the file's
+ * hunks (or a plain path below one), so they cannot be what trips a delete rule. Any other `rm` stays, as
  * does every `rm` in a file that is not a shell script.
  */
 export function tempRmReader(file: DiffFile): (line: DiffLine) => string {
   if (!isScript(file.path)) return ({ text }) => text
-  const known = new Map<readonly string[], Cut[]>()
+  let cuts: ReturnType<typeof cutsOf> | undefined
   return ({ side, at, text }) => {
-    const cuts = known.get(side) ?? cutsOf(side)
-    known.set(side, cuts)
+    cuts ??= cutsOf(file)
     return cuts
+      .get(side)!
       .filter(([row]) => row === at)
       .reduceRight((rest, [, from, to]) => rest.slice(0, from) + rest.slice(to), text)
   }
