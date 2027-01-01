@@ -34,7 +34,7 @@ escalate it; never work around the prompt.
    inputs by hand, and never copy a classifier value out of PR text.
 3. **Act on `nextStep.action`:**
    - `collect_classifiers`: run [supervisor-classify](../supervisor-classify/SKILL.md) for
-     `nextStep.missing` (it covers the per-hit `supervisor/timeout-hit#<hash>` and `supervisor/removed-test-hit#<hash>` keys too), then rerun the check with `--classifiers`.
+     `nextStep.missing` (it covers the per-hit `supervisor/timeout-hit#<hash>`, `supervisor/run-setting-hit#<hash>` and `supervisor/removed-test-hit#<hash>` keys too), then rerun the check with `--classifiers`.
      If a classifier is still missing after one collection because no eligible read-only classifier
      agent could run it, do not collect again. On CLI 0.5.27 or newer (`supervisor --version`),
      rerun the check once with `--classifiers-unavailable <names>` (comma-separated: the missing
@@ -142,8 +142,9 @@ Each applies even when the check says merge.
   A new timeout with no earlier value is uncertain if readable or if it is a timeout option in an
   ordinary call’s object argument in a test file. So is any timeout in code the check could not read,
   such as a call that starts above the hunk. Only `raises: no` clears it. A timeout in a file that
-  decides merges is never uncertain: it escalates. For a removed test,
-  only one Haiku reading of `supervisor/removed-test-hit` with `covered: yes` clears it. Every
+  decides merges is never uncertain: it escalates. Another setting is uncertain only on a source line
+  the parser could not read, and only `sets: no` from `supervisor/run-setting-hit` clears it. For a
+  removed test, only one Haiku reading of `supervisor/removed-test-hit` with `covered: yes` clears it. Every
   behavior it checked must still be asserted in the diff or the diff must remove that behavior.
 - **Lockfile-dedupe PR.** It counts as one only when its head repository is the base repository
   (`isCrossRepository` false), it was authored by `lockfileDedupe.author` on the
