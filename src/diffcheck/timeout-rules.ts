@@ -2,6 +2,7 @@ import { changeHits, type Entry } from './compare.js'
 import { normalize } from './code-lines.js'
 import { isProtectedPath } from '../policy/protected.js'
 import { isCode } from './syntax.js'
+import { settingText } from './script-text.js'
 import { numberOf, textKey, textSettings } from './text-settings.js'
 import { codeTimeouts, FLAG, KEYED, NAME, SETTER, stringTimeouts } from './timeout-code.js'
 import {
@@ -18,9 +19,9 @@ import type { DiffFile, DiffLine, Hit } from './types.js'
 /** A timeout of 0 disables the timeout: it is the largest one. */
 const limit = (value: number | null): number | null => (value === 0 ? Infinity : value)
 
-const flagTimeouts = (text: string, line: DiffLine): Entry[] =>
+const flagTimeouts = (text: string, line: DiffLine, whole: string): Entry[] =>
   textSettings(text, FLAG).map(({ name, expr }) => ({
-    key: `${name} ${textKey(line.text, FLAG)}`,
+    key: `${name} ${textKey(whole, FLAG)}`,
     name: name.toLowerCase(),
     value: limit(numberOf(expr)),
     line,
@@ -31,7 +32,7 @@ const asCut = (entry: Entry): Entry => ({ ...entry, cut: true })
 /** Whether the first value is the timeout, as in `timeout=5` and `.timeout(5)`, not `with_timeout(fn, 60)`. */
 const isFirst = ({ name, isCall }: TokenSetting): boolean => !isCall || SETTER.test(name)
 
-/** What a setting of Python, Go, Rust or Java sets on the line. `key` is the line with its values blanked. */
+/** What a setting read as tokens sets on the line. `key` is the line with its values blanked. */
 function tokenTimeout(setting: TokenSetting, key: string, line: DiffLine): Entry[] {
   const { row, value, numbers } = setting
   const name = setting.name.toLowerCase()
@@ -54,16 +55,15 @@ const tokenTimeouts = (path: string, line: DiffLine): Entry[] | undefined =>
     return [
       ...settings.flatMap((setting) => tokenTimeout(setting, key, line)),
       ...stringsOn(reading, line.at).flatMap((text) => [
-        ...flagTimeouts(text, line),
+        ...flagTimeouts(text, line, line.text),
         ...stringTimeouts(text, line, line.text),
       ]),
     ]
   })?.map(asCut)
 
 /** The timeouts a line of configuration, of a command or of a language ast-grep does not read here may set. */
-function textTimeouts(line: DiffLine): Entry[] {
-  const { text } = line
-  const key = textKey(line.text, KEYED)
+function textTimeouts(line: DiffLine, text: string): Entry[] {
+  const key = textKey(text, KEYED)
   const keyed = textSettings(text, KEYED).flatMap(({ name, separator, expr, rest }): Entry[] => {
     const named = name.toLowerCase()
     const entry = { key: `${named} ${key}`, name: named, line }
@@ -76,7 +76,7 @@ function textTimeouts(line: DiffLine): Entry[] {
     return /\d/.test(rest) ? [{ ...entry, key: call, value: null }] : []
   })
   // It may be a comment or data, so the classifier is asked about a match.
-  return [...flagTimeouts(text, line), ...keyed].map(asCut)
+  return [...flagTimeouts(text, line, text), ...keyed].map(asCut)
 }
 
 /**
@@ -91,6 +91,6 @@ export function timeoutHits(file: DiffFile, testFile: boolean): Hit[] {
   const entriesOf = (line: DiffLine) =>
     isCode(file.path)
       ? codeTimeouts(file.path, line, testFile)
-      : (tokenTimeouts(file.path, line) ?? textTimeouts(line))
+      : (tokenTimeouts(file.path, line) ?? textTimeouts(line, settingText(file.path, line)))
   return changeHits(file, 'raises a timeout', entriesOf, 'was: none', ask)
 }

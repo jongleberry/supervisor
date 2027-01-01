@@ -4,9 +4,13 @@ import go from '@ast-grep/lang-go'
 import java from '@ast-grep/lang-java'
 import python from '@ast-grep/lang-python'
 import rust from '@ast-grep/lang-rust'
+import toml from '@ast-grep/lang-toml'
 
 /** A language whose tests and settings are read with an ast-grep grammar that is not built in. */
 export type Language = 'go' | 'java' | 'python' | 'rust'
+
+/** What ast-grep splits into tokens here: a language, or a format with settings and no tests. */
+export type Grammar = Language | 'json' | 'toml'
 
 const LANGUAGES: readonly [RegExp, Language][] = [
   [/\.go$/, 'go'],
@@ -26,20 +30,31 @@ export const languageOf = (path: string): Language | undefined =>
 export const isScript = (path: string): boolean =>
   /(?:^|\/)(?:[^/]+\.(?:ba)?sh|(?![^/]*file$)[^/.]+)$/i.test(path)
 
+/** What reads the settings of a file, whether or not the grammar loads. */
+export function grammarOf(path: string): Grammar | undefined {
+  if (/\.json[c5]?$/.test(path)) return 'json'
+  if (path.endsWith('.toml')) return 'toml'
+  return languageOf(path)
+}
+
 let loaded: boolean | undefined
 
 /** Registers the grammars, which can be done only once. False on a platform with no prebuilt parser. */
 function load(): boolean {
   try {
-    registerDynamicLanguage({ bash, go, java, python, rust })
+    registerDynamicLanguage({ bash, go, java, python, rust, toml })
     return true
   } catch {
     return false
   }
 }
 
-/** The syntax tree of the text, or `undefined` when the grammars cannot be loaded here. */
-export function parseAs(language: Language | 'bash', text: string): SgNode | undefined {
+/**
+ * The syntax tree of the text, or `undefined` when the grammars cannot be loaded here. JSON is read as
+ * TypeScript, which is built in and has the same tokens, and comments too.
+ */
+export function parseAs(language: Grammar | 'bash', text: string): SgNode | undefined {
+  if (language === 'json') return parse('TypeScript', text).root()
   loaded ??= load()
   return loaded ? parse(language, text).root() : undefined
 }
