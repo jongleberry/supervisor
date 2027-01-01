@@ -1,6 +1,6 @@
 import type { SgNode } from '@ast-grep/napi'
 import { rowOf } from './code-settings.js'
-import { parseAs, type Language } from './grammars.js'
+import { leavesOf, parseAs, type Language } from './grammars.js'
 import { unreadIn } from './syntax.js'
 
 /** The tests one side of a hunk declares, by the index of the line each opens on. */
@@ -65,18 +65,6 @@ const READERS: Record<Language, Reader> = {
       ),
     mark: '#',
   },
-}
-
-/** The tokens of a tree in order. It keeps its own stack, since a long expression nests very deep. */
-function leavesOf(root: SgNode): SgNode[] {
-  const leaves: SgNode[] = []
-  const stack = [root]
-  for (let node = stack.pop(); node; node = stack.pop()) {
-    const children = node.children()
-    if (children.length === 0) leaves.push(node)
-    for (const child of children.reverse()) stack.push(child)
-  }
-  return leaves
 }
 
 /**

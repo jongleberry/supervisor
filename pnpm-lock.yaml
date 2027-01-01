@@ -185,6 +185,9 @@ importers:
 
   .:
     dependencies:
+      '@ast-grep/lang-bash':
+        specifier: ^0.0.9
+        version: 0.0.9
       '@ast-grep/lang-go':
         specifier: ^0.0.7
         version: 0.0.7
@@ -236,6 +239,14 @@ importers:
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.3.8(@types/node@26.6.12)(yaml@2.9.1))
 
 packages:
+
+  '@ast-grep/lang-bash@0.0.9':
+    resolution: {integrity: sha512-VO4EkTFBWiv9f1raid9DwSC1dN+nHCl6pBXe4MFTI3D+tce3KcWZQUBDBIPdsfYgvmiR+4hNZqCtSJjgknuYmA==}
+    peerDependencies:
+      tree-sitter-cli: 0.26.7
+    peerDependenciesMeta:
+      tree-sitter-cli:
+        optional: true
 
   '@ast-grep/lang-go@0.0.7':
     resolution: {integrity: sha512-kBSyO8yDSbgUUW3jXhJkoOibqfMIDd0vOwJfnqXVFWMzvl8/zOFVNxdVj3oYfYullq9UR+JHBxX7O81VWwpY2w==}
@@ -1597,6 +1608,10 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
+
+  '@ast-grep/lang-bash@0.0.9':
+    dependencies:
+      '@ast-grep/setup-lang': 0.0.7
 
   '@ast-grep/lang-go@0.0.7':
     dependencies:

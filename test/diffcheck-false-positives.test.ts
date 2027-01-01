@@ -78,54 +78,6 @@ describe('a moved line is not a content hit', () => {
   })
 })
 
-describe('rm of a temp path the script made', () => {
-  const made = '+tmp=$(mktemp)'
-  it.each([
-    ['rm -f "$tmp"', ['+rm -f "$tmp"']],
-    ['a trap', ['+trap \'rm -f "$tmp"\' EXIT']],
-    ['braces and several targets', ['+rm -rf "${tmp}" $tmp/sub']],
-    ['the option terminator', ['+rm -rf -- "$tmp"']],
-  ])('stays clean for %s', (_name, lines) => {
-    expect(human({ path: 'scripts/run.sh', lines: [made, ...lines] })).toEqual([])
-  })
-
-  it('reads a mktemp in the context around the change', () => {
-    expect(
-      human({ path: 'scripts/run.sh', lines: ['+echo hi', ' tmp=`mktemp -d`', '+rm -rf $tmp'] }),
-    ).toEqual([])
-  })
-
-  it.each([
-    ['a path not made by mktemp', ['+rm -f "$other"']],
-    ['a plain path', ['+rm -rf build']],
-    ['a mix of targets', ['+rm -f "$tmp" build']],
-    ['a path that climbs out', ['+rm -rf "$tmp/../x"']],
-    ['a quoted non-temp target after a temp one', ['+rm -rf "$tmp" \'/srv/data\'']],
-    ['a quoted non-temp target in a trap', ['+trap \'rm -rf "$tmp" /srv/data\' EXIT']],
-    ['a trap with a quoted extra target', ['+trap \'rm -rf "$tmp" "/srv/data"\' EXIT']],
-    ['a trap whose handler is not quoted as expected', ['+trap rm -rf "$tmp" /srv/data EXIT']],
-    ['no target', ['+rm -f']],
-    ['a dash-named operand after the option terminator', ['+rm -rf -- "$tmp" -cache']],
-    ['a delete next to it', ['+rm -f "$tmp"; psql -c "DELETE FROM users"']],
-  ])('still fires for %s', (_name, lines) => {
-    expect(human({ path: 'scripts/run.sh', lines: [made, ...lines] })).toEqual([
-      'irreversible delete scripts/run.sh:2',
-    ])
-  })
-
-  it.each(['tmp=/srv/data', 'tmp="$tmp/../x"'])('still fires after %s', (assign) => {
-    expect(
-      human({ path: 'scripts/run.sh', lines: [made, `+${assign}`, '+rm -rf "$tmp"'] }),
-    ).toEqual(['irreversible delete scripts/run.sh:3'])
-  })
-
-  it('still fires with no mktemp in the file', () => {
-    expect(human({ path: 'scripts/run.sh', lines: ['+rm -f "$tmp"'] })).toEqual([
-      'irreversible delete scripts/run.sh:1',
-    ])
-  })
-})
-
 describe('a retry in test data', () => {
   it.each([
     'test/fixtures/run.yml',

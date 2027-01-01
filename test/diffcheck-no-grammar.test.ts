@@ -24,3 +24,8 @@ it('still reads JavaScript and TypeScript', () => {
   const lines = ['-const a = 1', ' ', "-it('a', fn)"]
   expect(scanDiff(diffOf({ path: 'test/a.test.ts', lines }), ['tradeoff'])).toHaveLength(1)
 })
+
+it('reports an rm of a temp path, which nothing proves without the grammar', () => {
+  const lines = ['+tmp=$(mktemp)', '+rm -rf "$tmp"']
+  expect(scanDiff(diffOf({ path: 'run.sh', lines }), ['always-human'])).toHaveLength(1)
+})

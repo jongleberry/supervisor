@@ -1,10 +1,11 @@
 import { parse, registerDynamicLanguage, type SgNode } from '@ast-grep/napi'
+import bash from '@ast-grep/lang-bash'
 import go from '@ast-grep/lang-go'
 import java from '@ast-grep/lang-java'
 import python from '@ast-grep/lang-python'
 import rust from '@ast-grep/lang-rust'
 
-/** A language read with an ast-grep grammar that is not built in. */
+/** A language whose tests are read with an ast-grep grammar that is not built in. */
 export type Language = 'go' | 'java' | 'python' | 'rust'
 
 const LANGUAGES: readonly [RegExp, Language][] = [
@@ -18,12 +19,15 @@ const LANGUAGES: readonly [RegExp, Language][] = [
 export const languageOf = (path: string): Language | undefined =>
   LANGUAGES.find(([pattern]) => pattern.test(path))?.[1]
 
+/** Whether the file is a shell script, by its extension or by having none, as in `bin/deploy`. */
+export const isScript = (path: string): boolean => /(?:^|\/)[^/.]+(?:\.(?:ba)?sh)?$/.test(path)
+
 let loaded: boolean | undefined
 
 /** Registers the grammars, which can be done only once. False on a platform with no prebuilt parser. */
 function load(): boolean {
   try {
-    registerDynamicLanguage({ go, java, python, rust })
+    registerDynamicLanguage({ bash, go, java, python, rust })
     return true
   } catch {
     return false
@@ -31,7 +35,19 @@ function load(): boolean {
 }
 
 /** The syntax tree of the text, or `undefined` when the grammars cannot be loaded here. */
-export function parseAs(language: Language, text: string): SgNode | undefined {
+export function parseAs(language: Language | 'bash', text: string): SgNode | undefined {
   loaded ??= load()
   return loaded ? parse(language, text).root() : undefined
+}
+
+/** The tokens of a tree in order. It keeps its own stack, since a long expression nests very deep. */
+export function leavesOf(root: SgNode): SgNode[] {
+  const leaves: SgNode[] = []
+  const stack = [root]
+  for (let node = stack.pop(); node; node = stack.pop()) {
+    const children = node.children()
+    if (children.length === 0) leaves.push(node)
+    for (const child of children.reverse()) stack.push(child)
+  }
+  return leaves
 }

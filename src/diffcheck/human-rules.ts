@@ -11,7 +11,7 @@ import {
 import { isInertFile } from './inert-paths.js'
 import { isDependencyVersionBump, isLockfile } from './manifest.js'
 import { movedLines } from './moves.js'
-import { tempVars, withoutTempRm } from './temp-rm.js'
+import { tempRmReader } from './temp-rm.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
 
 export const DOC_FILE = /\.(md|mdx|txt|rst|adoc)$/i
@@ -148,7 +148,7 @@ const SECRET_RULES = new Set(['private key', 'secret token', 'secret literal', '
 const INERT_RULES = new Set(['lock or isolation level', 'irreversible delete'])
 
 function contentHits(file: DiffFile): Hit[] {
-  const temp = tempVars(file)
+  const withoutTempRm = tempRmReader(file)
   const moved: ReadonlySet<DiffLine> = movedLines(file)
   const ci = CI_FILE.test(file.path)
   const doc = DOC_FILE.test(file.path)
@@ -165,8 +165,9 @@ function contentHits(file: DiffFile): Hit[] {
       if (entry.kind === 'remove' && !removed) continue
       if (inert && INERT_RULES.has(rule)) continue
       if (moved.has(entry) && scope === 'code' && !SECRET_RULES.has(rule)) continue
-      const text = rule === 'irreversible delete' ? withoutTempRm(entry.text, temp) : entry.text
-      if (!pattern.test(text) || (also && !also.test(text))) continue
+      const matches = (text: string) => pattern.test(text) && (!also || also.test(text))
+      if (!matches(entry.text)) continue
+      if (rule === 'irreversible delete' && !matches(withoutTempRm(entry))) continue
       hits.push({
         check: 'always-human',
         rule,
