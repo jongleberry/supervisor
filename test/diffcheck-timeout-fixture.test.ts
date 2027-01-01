@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { inFixtureCall, WINDOW } from '../src/diffcheck/fixture-timeout.js'
 import { scanDiff } from '../src/diffcheck/index.js'
 import { diffOf } from './helpers/diff.js'
 
@@ -58,19 +57,12 @@ describe('a timeout key in an object argument that opened on an earlier line', (
     ['a hook', [' beforeEach(async () => {', ' }, {', '+  timeout: LONG,', ' })']],
     ['a call with no earlier line', ['+  timeout: LONG,']],
     ['an object assigned to a name', [' const options = {', '+  timeout: LONG,', ' }']],
-    ['an unclosed string before it', [" const a = 'it's", '+  timeout: LONG,']],
   ])('still escalates %s', (_name, lines) => {
     expect(answersOf(lines)).toEqual(['escalate'])
   })
 
-  it('escalates a key past the window with no call in range', () => {
-    const filler = Array.from({ length: WINDOW + 2 }, (_, i) => ` const a${i} = ${i}`)
-    const lines = [' makeClient({', ...filler, "+  timeout: '30m',", ' })']
-    expect(answersOf(lines)).toEqual(['escalate'])
-  })
-
-  it('asks when the call is the last line inside the window', () => {
-    const filler = Array.from({ length: WINDOW - 2 }, (_, i) => `   a${i}: ${i},`)
+  it('asks however far above the call opened', () => {
+    const filler = Array.from({ length: 200 }, (_, i) => `   a${i}: ${i},`)
     const lines = [' makeClient({', ...filler, "+  timeout: '30m',", ' })']
     expect(answersOf(lines)).toEqual(['uncertain'])
   })
@@ -102,7 +94,6 @@ describe('a timeout in a runner position still escalates', () => {
     ["+  before(() => run(), { timeout: 'x' })"],
     ["+  after(() => run(), { timeout: 'x' })"],
     ["+  test.beforeAll(() => run(), { timeout: 'x' })"],
-    ["+  .setup({ timeout: 'x' })"],
     ["+  make().setup({ timeout: 'x' })"],
     ["+  list[0].setup({ timeout: 'x' })"],
     ["+  test.each(rows)('x', fn, { timeout: 'x' })"],
@@ -128,19 +119,32 @@ describe('a timeout in a runner position still escalates', () => {
   })
 })
 
-describe('inFixtureCall', () => {
+describe('code the hunk cuts off or the parser cannot read is asked about', () => {
   it.each([
-    ["f({ a: 'x, timeout: 1", false],
-    ['const a = { ', false],
-    ['({ ', false],
-    ['f(a, { ', true],
-    ['f({ a: "\\"" }, { ', true],
-    ["f({ '", true],
-    ['f({ a: `x\ny` }, { ', true],
-    ["f({ a: 'x\ny', ", false],
-    ['f(', false],
-    ['f([{ ', false],
-  ])('%j is %s', (before, expected) => {
-    expect(inFixtureCall(before)).toBe(expected)
+    ['a chain whose start is above the hunk', ["+  .setup({ timeout: 'x' })"]],
+    ['an unclosed string before it', [" const a = 'it's", '+  timeout: LONG,']],
+    ['an unclosed string on the line', ["+  name: 'a, timeout: 100"]],
+    ['a closing line whose opener is above', ['   await run()', '-  }, 1000)', '+  }, 30000)']],
+  ])('%s', (_name, lines) => {
+    expect(answersOf(lines)).toEqual(['uncertain'])
   })
+
+  it('shows the classifier the line a raise replaced', () => {
+    const lines = ['   await run()', '-  }, 1000)', '+  }, 30000)']
+    const [hit] = scanDiff(diffOf({ path: 'test/a.test.ts', lines }), ['tradeoff'])
+    expect(hit!.context).toEqual(['   await run()', '-  }, 1000)', '+  }, 30000)'])
+  })
+})
+
+it('asks about a raise in a hunk that holds the end of one suite and the start of the next', () => {
+  const lines = [
+    '     })',
+    '   })',
+    ' })',
+    " describe('b', () => {",
+    "-  it('x', { timeout: 5000 }, async () => {",
+    "+  it('x', { timeout: 9000 }, async () => {",
+    '     await run(',
+  ]
+  expect(answersOf(lines)).toEqual(['uncertain'])
 })

@@ -1,0 +1,86 @@
+import { Lang, parse, type SgNode } from '@ast-grep/napi'
+
+/** The callee that stands for a call whose opening line is outside the hunk. */
+export const CUT = '__cut'
+
+/**
+ * What can surround a hunk, as text before and after it on its first and last lines, so rows do not
+ * move: nothing, an object literal, or the arguments of a call that opened above the hunk.
+ */
+const FRAMES = [
+  ['', ''],
+  ['({', '})'],
+  [`${CUT}(() => {`, ''],
+  [`${CUT}({`, ''],
+  [`${CUT}(`, ')'],
+  ['', '})'],
+  ['({', '}})'],
+] as const
+
+const LANGS: readonly [RegExp, Lang][] = [
+  [/\.[cm]?ts$/, Lang.TypeScript],
+  // The TSX grammar reads JavaScript too, so every file has the same node kinds.
+  [/\.(?:tsx|[cm]?jsx?)$/, Lang.Tsx],
+]
+
+const langOf = (path: string): Lang | undefined =>
+  LANGS.find(([pattern]) => pattern.test(path))?.[1]
+
+/** Whether ast-grep reads the language of the file. */
+export const isCode = (path: string): boolean => langOf(path) !== undefined
+
+/** One side of a hunk as a syntax tree, and where each of its lines starts in the parsed text. */
+export interface Tree {
+  root: SgNode
+  starts: number[]
+  /** The text the parser could not read. */
+  unread: SgNode[]
+}
+
+const trees = new WeakMap<readonly string[], Tree>()
+
+/**
+ * The syntax tree of one side of a hunk in a file `isCode` accepts. A hunk is a fragment, so each frame
+ * is tried and the one that leaves the least text unread wins.
+ */
+export function treeOf(path: string, side: readonly string[]): Tree {
+  const known = trees.get(side)
+  if (known) return known
+  const read = FRAMES.map(([before, after]) => {
+    const root = parse(langOf(path)!, `${before}${side.join('\n')}\n${after}`).root()
+    // The parser fills in a missing quote, bracket or value with an empty token.
+    const unread = root.findAll({ rule: { any: [{ kind: 'ERROR' }, { regex: '^$' }] } })
+    // `timeout: 20` alone is a label before a statement; in a hunk it is a key of an object.
+    const labels = root.findAll({
+      rule: { kind: 'labeled_statement', has: { field: 'body', regex: '^[^;{]*;?$' } },
+    })
+    return {
+      root,
+      before,
+      unread,
+      size: [...unread, ...labels].reduce((sum, node) => sum + node.text().length + 1, 0),
+    }
+  })
+  const { root, before, unread } = read.reduce((best, next) =>
+    next.size < best.size ? next : best,
+  )
+  let at = before.length
+  const starts = side.map((text) => {
+    const start = at
+    at += text.length + 1
+    return start
+  })
+  const tree = { root, starts, unread }
+  trees.set(side, tree)
+  return tree
+}
+
+/** `read` computed once for each tree: a rule asks about every line of a hunk. */
+export function perTree<T>(read: (tree: Tree) => T): (tree: Tree) => T {
+  const known = new WeakMap<Tree, { value: T }>()
+  return (tree) => {
+    const found = known.get(tree) ?? { value: read(tree) }
+    known.set(tree, found)
+    return found.value
+  }
+}

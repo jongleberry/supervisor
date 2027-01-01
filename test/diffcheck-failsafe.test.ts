@@ -38,17 +38,17 @@ describe('a timeout is flagged unless it is proved the same or lower', () => {
   })
 
   it('does not let one removed timeout prove two added ones', () => {
-    const lines = ['-  timeout: 100', '+  timeout: 100', '+  timeout: 100']
+    const lines = ['-  timeout: 100,', '+  timeout: 100,', '+  timeout: 100,']
     expect(hits(T, lines)).toEqual(['raises a timeout test/a.test.ts:4'])
   })
 
   it('proves each added timeout against its own removed one, in any order', () => {
-    const lines = ['-  timeout: 100', '-  timeout: 5000', '+  timeout: 4000', '+  timeout: 90']
+    const lines = ['-  timeout: 100,', '-  timeout: 5000,', '+  timeout: 4000,', '+  timeout: 90,']
     expect(hits(T, lines)).toEqual([])
   })
 
   it('does not prove a higher one with a smaller removed value', () => {
-    const lines = ['-  timeout: 10', '-  timeout: 50', '+  timeout: 60', '+  timeout: 5']
+    const lines = ['-  timeout: 10,', '-  timeout: 50,', '+  timeout: 60,', '+  timeout: 5,']
     expect(hits(T, lines)).toEqual(raised(T))
   })
 
@@ -116,5 +116,18 @@ describe('a retry is reported only when added or raised', () => {
 
   it('ignores a retry in a comment', () => {
     expect(retry(undefined, '// retries: 3')).toEqual([])
+  })
+})
+
+describe('a retry count in each place it is set', () => {
+  it.each([
+    ['test/a.test.ts', 'this.retries(3)', 1],
+    ['test/a.test.ts', 'this.retries(0)', 0],
+    ['test/a.test.ts', 'jest.retryTimes(2)', 1],
+    ['.github/workflows/ci.yml', 'retries: 3', 1],
+    ['.github/workflows/ci.yml', 'retries: false', 0],
+    ['.github/workflows/ci.yml', '# retries: 3', 0],
+  ])('%s: %s', (path, line, count) => {
+    expect(hitsFor('tradeoff', { path, lines: [`+  ${line}`] })).toHaveLength(count)
   })
 })

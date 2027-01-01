@@ -62,7 +62,7 @@ describe('a multiline call that ends in `}, N)`', () => {
     expect(raise(open)).toEqual([`raises a timeout test/a.test.ts:${3 + open.length}`])
   })
 
-  it('reads an unterminated single quote as ending with its line', () => {
-    expect(raise(['  setTimeout(() => {', "    const s = 'x"])).toEqual([])
+  it('flags a number below an unterminated quote, which may close another call', () => {
+    expect(raise(['  setTimeout(() => {', "    const s = 'x"])).toHaveLength(1)
   })
 })

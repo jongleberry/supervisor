@@ -1,34 +1,74 @@
-import { changeHits, type Entry } from './compare.js'
-import { blank, numberOf } from './timeout-value.js'
-import { code, isComment } from './timeout-rules.js'
+import {
+  argumentsOf,
+  calleeOf,
+  callsIn,
+  isUnreadLine,
+  lineKey,
+  numberIn,
+  rowOf,
+  settingsIn,
+  stringsIn,
+} from './code-settings.js'
+import { changeHits, isComment, type Entry } from './compare.js'
+import { isCode, perTree, treeOf } from './syntax.js'
+import { numberOf, textKey, textSettings } from './text-settings.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
 
-const KEY =
-  /(?<![\w-])(?:retries|retry|retryTimes|maxRetries|max_retries|max[-_]attempts|reruns?|rerunFailures?)\b['"]?\s*[:=]\s*([^,;})\]]*)/gi
-const CALL = /\bretry(?:Times)?\s*\(\s*([^,;)]*)/gi
-const FLAG = /--(?:retries|reruns?|retry)\b(?:[= ]\s*([^\s"',;]+))?/gi
+const NAMES =
+  'retries|retry|retryTimes|maxRetries|max_retries|max[-_]attempts|reruns?|rerunFailures?'
+const NAME = new RegExp(`^(?:${NAMES})$`, 'i')
+const CALL = new RegExp(`(?:^|\\.)(?:${NAMES})$`, 'i')
+const KEYED = new RegExp(`((?<![\\w-])(?:${NAMES})\\b)(['"]?\\s*[:=(]\\s*)([^,;})\\]]*)`, 'gi')
+const FLAG = /(--(?:retries|reruns?|retry)\b)([= ]?\s*)([^\s"',;]*)/gi
 const ACTION = /\buses:\s*[\w.-]+\/retry@/i
+const OFF = /^(?:false|null|undefined)$/
 
 /** The retry count in `expr`: 0 when off, `null` when it is not a plain number. */
-function count(expr = ''): number | null {
-  const text = expr.replace(/\s(?:#|\/\/).*$/, '').trim()
-  return /^(false|null|undefined)$/.test(text) ? 0 : numberOf(text)
+const count = (expr: string): number | null => (OFF.test(expr.trim()) ? 0 : numberOf(expr))
+
+const matched = (text: string, line: DiffLine, pattern: RegExp): Entry[] =>
+  textSettings(text, pattern).map(({ name, expr }) => ({
+    key: `${name} ${textKey(line.text, pattern)}`,
+    value: count(expr),
+    line,
+  }))
+
+function textRetries(line: DiffLine): Entry[] {
+  if (isComment(line.text)) return []
+  const found = [KEYED, FLAG].flatMap((pattern) => matched(line.text, line, pattern))
+  return ACTION.test(line.text) ? [...found, { key: 'action', value: null, line }] : found
 }
 
-function entriesOf(line: DiffLine): Entry[] {
-  if (isComment(line.text)) return []
-  const text = code(line.text)
-  const found = [KEY, CALL, FLAG].flatMap((pattern) =>
-    [...text.matchAll(pattern)].map((match) => ({
-      key: blank(text, match.index + match[0].length, match[1] ?? ''),
-      value: count(match[1]),
-    })),
+const retriesIn = perTree((tree) => [
+  ...settingsIn(tree, NAME),
+  ...callsIn(tree)
+    .filter((call) => CALL.test(calleeOf(call)) && argumentsOf(call).length > 0)
+    .map((call) => ({ name: 'retry', value: argumentsOf(call)[0]! })),
+])
+
+function codeRetries(path: string, line: DiffLine): Entry[] {
+  const tree = treeOf(path, line.side)
+  // No classifier reads retries, so text that could not be parsed is matched and escalates.
+  if (isUnreadLine(tree, line.at)) return textRetries(line)
+  const here = retriesIn(tree).filter(({ value }) => rowOf(value) === line.at)
+  const key = lineKey(
+    tree,
+    line,
+    here.map(({ value }) => value),
   )
-  if (ACTION.test(text)) found.push({ key: blank(text, text.length, ''), value: null })
-  return found.map(({ key, value }) => ({ key, value, line }))
+  return [
+    ...here.map(({ name, value }) => ({
+      key: `${name} ${key}`,
+      value: OFF.test(value.text()) ? 0 : numberIn(value),
+      line,
+    })),
+    ...stringsIn(tree, line.at).flatMap((text) => matched(text, line, FLAG)),
+  ]
 }
 
 /** Every added retry or raised retry count; a count of zero or a lower one is not a hit. */
 export function retryHits(file: DiffFile): Hit[] {
-  return changeHits(file, 'adds a retry', entriesOf)
+  return changeHits(file, 'adds a retry', (line) =>
+    isCode(file.path) ? codeRetries(file.path, line) : textRetries(line),
+  )
 }
