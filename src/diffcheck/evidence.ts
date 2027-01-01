@@ -8,8 +8,8 @@ const END = /-----END [A-Z0-9 ]*PRIVATE KEY-----/
 // even when neither boundary is visible.
 const ENCODED_ROW = /^[+ -]\s*[A-Za-z0-9+/]{48,76}={0,2}\s*$/
 
-/** Key text alone on a line, such as the short last row of a key. */
-const KEY_ROW = /^[+ -]\s*[A-Za-z0-9+/]+={0,2}\s*$/
+/** The last row of a key can be shorter. */
+const SHORT_ROW = /^[+ -]\s*[A-Za-z0-9+/]+={0,2}\s*$/
 
 /** What a classifier is shown, or why it cannot be shown the change. */
 export type Evidence = { patch: string } | { unshown: string }
@@ -45,9 +45,12 @@ export function evidenceOf(diff: string): Evidence {
       start = i + 1
     }
   }
+  // A short row counts as key text only between a full row and the end of the key.
+  const isLastRow = (i: number): boolean =>
+    SHORT_ROW.test(lines[i]!) && ENCODED_ROW.test(lines[i - 1]!) && END.test(lines[i + 1]!)
   for (const i of hidden) {
     const line = lines[i]!
-    const isKey = KEY_ROW.test(line) || BEGIN.test(line) || END.test(line)
+    const isKey = [ENCODED_ROW, BEGIN, END].some((row) => row.test(line)) || isLastRow(i)
     if (/^[+-]/.test(line) && !isKey) return { unshown: 'a changed line is next to a private key' }
     shown[i] = /^[+ -]/.test(line) ? `${line[0]}[redacted]` : maskSecrets(line)
   }

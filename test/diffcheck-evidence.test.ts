@@ -5,6 +5,7 @@ import { diffOf } from './helpers/diff.js'
 // Split, so that no scanner takes this file for one that holds a key.
 const marked = (line: string) =>
   line.replace(/BEGIN|END/, (word) => '-----' + word + ' PRIVATE KEY-----')
+const KEY = 'exampleKeyBody'.repeat(5)
 const diffWith = (...rows: string[]) =>
   diffOf({ path: 'src/config.ts', lines: rows.map(marked) }, { path: 'src/b.ts', lines: ['+b()'] })
 const patchOf = (diff: string) => (evidenceOf(diff) as { patch: string }).patch
@@ -22,14 +23,14 @@ describe('the diff a classifier is shown', () => {
     const line = '-const password = "example-placeholder" // old'
     const patch = patchOf(diffOf({ path: 'src/a.ts', lines: [line] }))
     expect(patch).not.toContain('example-placeholder')
-    expect(patch).toContain('[redacted]')
+    expect(patch).toContain('-const [redacted] // old')
   })
 
   it.each([
-    ['a whole key', ['-BEGIN', '-exampleKeyBody', '-exampleKeyTail==', '-END']],
-    ['a key with no end', [' BEGIN', '-exampleKeyBody', ' exampleKeyTail']],
-    ['a key with no start', ['-exampleKeyBody', ' exampleKeyTail', '-END']],
-    ['a row of a key', ['-' + 'exampleKeyBody'.repeat(5)]],
+    ['a whole key', ['-BEGIN', `-${KEY}`, '-exampleKeyTail==', '-END']],
+    ['a key with no end', [' BEGIN', `-${KEY}`, ' exampleKeyTail']],
+    ['a key with no start', [`-${KEY}`, ' exampleKeyTail', '-END']],
+    ['a row of a key', [`-${KEY}`]],
   ])('masks %s and keeps the rows', (_name, rows) => {
     const patch = patchOf(diffWith(...rows))
     expect(patch).not.toMatch(/exampleKey|PRIVATE KEY/)
@@ -49,6 +50,9 @@ describe('the diff a classifier is shown', () => {
   it.each([
     ['after the start of a key', [' BEGIN', '+  retry: 4,']],
     ['before the end of a key', ['+  retry: 4,', ' END']],
+    ['of one word after the start of a key', [' BEGIN', '+  999999', ` ${KEY}`]],
+    ['of one word before the end of a key', ['+  true', ' END']],
+    ['of one word after a row of a key', [` ${KEY}`, '+  true', ` ${KEY}`, ' END']],
   ])('is not shown when masking would hide a changed line %s', (_name, rows) => {
     expect(evidenceOf(diffWith(...rows))).toEqual({
       unshown: 'a changed line is next to a private key',

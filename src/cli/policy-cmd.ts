@@ -41,8 +41,9 @@ no answer. classify-collect checks each answer against the outputs the definitio
 maps the newest final review of the head by --reviewer (or finalReview.reviewer in config) to
 claude/code_review when codeReview is set, writes the valid results to <out dir>/classifiers.json
 for check --classifiers, and prints its path. An answer or final review that is missing, untrusted
-or not allowed is left out, with the reason on stderr. It exits 1, writing nothing, when the pull
-request has a new head since classify-prepare.
+or not allowed is left out, with the reason on stderr; for a built-in question it is recorded as an
+error instead, which sends the pull request to a person. It exits 1, writing nothing, when the
+pull request has a new head since classify-prepare.
 
 check <owner>/<repo> <pr> reads the pull request from GitHub with \`gh api\`: its current head,
 changed files, authors and approvals of that head. It evaluates the policies in <dir>,

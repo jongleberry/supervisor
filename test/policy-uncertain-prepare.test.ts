@@ -82,9 +82,11 @@ describe('classify-prepare, classify-answer and classify-collect on a hit', () =
     return { answer, decide }
   }
 
-  it('escalates a hit whose reply was refused, and asks again for one never attempted', async () => {
+  it('escalates a hit whose reply was refused, and one that was never answered', async () => {
     const { answer, decide } = await prepared()
-    expect((await decide()).nextStep.action).toBe('collect_classifiers')
+    const unanswered = await decide()
+    expect(unanswered.nextStep.action).toBe('escalate')
+    expect(JSON.stringify(unanswered)).toContain('there is no answer file')
     expect((await answer('{"found": "perhaps"}')).code).toBe(1)
     const refused = await decide()
     expect(refused.nextStep.action).toBe('escalate')
