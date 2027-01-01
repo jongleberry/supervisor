@@ -76,13 +76,37 @@ describe('run settings on a line no parser read', () => {
     const [raised] = scan(CONFIG, cut('-    retry: 100,', '-    retry: 1,', kept, '+    retry: 2,'))
     expect(hitInputText(raised!)).toContain('-    retry: 1,\n+    retry: 2,')
     const [added] = scan(CONFIG, cut('-    retry: 100,', kept, '+    retry: 2,'))
-    expect(added).toMatchObject({ line: 4, answer: 'uncertain' })
-    expect(hitInputText(added!)).not.toContain('-    retry')
+    expect(added).toMatchObject({ line: 4, answer: 'escalate' })
   })
 
   it('asks about a kept count that gained a comment', () => {
     const lines = ['-  retries: 100', '-  retries: 1', '+  retries: 100 # kept', '+  retries: 2']
     expect(scan(CI, lines)).toMatchObject([{ line: 1, answer: 'uncertain' }])
+  })
+
+  it.each([
+    [CI, 'vitest --test-timeout=1000', 'vitest --test-timeout=4000 # slower runner'],
+    [CI, 'playwright test --retries=1', 'playwright test --retries=4 # same as before'],
+    [CI, 'timeout-minutes: 10', 'timeout-minutes: 45 # slow, see notes'],
+    [CI, 'timeout-minutes: 60 # CI', 'timeout-minutes: 30 # CI runner'],
+    [CI, 'retries: 1', 'retries: 4 # slow; see notes'],
+    ['test_a.py', 'with_timeout(fn, 60)', 'with_timeout(fn, 90)  # slow'],
+  ])('shows the line replaced in %s when a comment was added: %s -> %s', (path, before, after) => {
+    const hits = scan(path, [`-  ${before}`, `+  ${after}`])
+    expect(hits).toMatchObject([{ answer: 'uncertain' }])
+    expect(hitInputText(hits[0]!)).toContain(`-  ${before}\n+  ${after}`)
+  })
+
+  it.each([
+    ['two lines it could replace', ['-  retries: 9', '-  retries: 1', '+  retries: 4 # slow']],
+    [
+      'two lines that could replace one',
+      ['-  retries: 1', '+  retries: 1 # a', '+  retries: 4 # b'],
+    ],
+    ['a line in another place', ['-  retries: 1', '   jobs:', '+  retries: 4 # slow']],
+    ['a line another count kept', ['-  retries: 9', '+  retries: 9', '+  retries: 4']],
+  ])('escalates a retry with %s', (_name, lines) => {
+    expect(new Set(scan(CI, lines).map(({ answer }) => answer))).toEqual(new Set(['escalate']))
   })
 
   it('ignores a comment added after an unchanged retry in a string', () => {

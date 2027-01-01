@@ -10,6 +10,11 @@ export interface Entry {
   ask?: boolean
   /** The code around it is not in the hunk or could not be read, so a raise of it is asked about too. */
   cut?: boolean
+  /**
+   * What text no parser read sets. Its key holds the whole line, so a comment added to the line changes the
+   * key: the name finds the line it replaced, and it is never asked about as new when that is not clear.
+   */
+  name?: string
 }
 
 export function hit(rule: string, file: DiffFile, line: DiffLine, note = ''): Hit {
@@ -69,7 +74,8 @@ export function asked(
  * only by a removed entry of the same key whose value is known and at least as large; each removed entry
  * proves one. An unreadable value, a new key and an unpaired entry are all unproved. An added value of 0
  * adds nothing, so it is never reported (a timeout of 0 is read as the largest, so it is never 0 here).
- * `old` is a removed entry that proved nothing: one that did would make a raise look like a decrease.
+ * `old` is a removed entry that proved nothing: one that did would make a raise look like a decrease. When a
+ * number of a named entry cannot be read, `old` is given only when no other line could be the one replaced.
  */
 function unproved(
   added: readonly Entry[],
@@ -91,9 +97,22 @@ function unproved(
     pool.splice(pool.indexOf(best), 1)
     proved.add(entry)
   }
-  return added
-    .filter((entry) => entry.value !== 0 && !proved.has(entry))
-    .map((add) => ({ add, old: pool.find((old) => old.key === add.key) }))
+  const found = added.filter((entry) => entry.value !== 0 && !proved.has(entry))
+  /** The lines an entry may have replaced: those of its key, or else of its name. */
+  const oldsOf = ({ key, name }: Entry): Entry[] => {
+    const same = pool.filter((old) => old.key === key)
+    return same.length > 0 || name === undefined ? same : pool.filter((old) => old.name === name)
+  }
+  return found.map((add) => {
+    const [old, ...others] = oldsOf(add)
+    const known = add.value !== null && [old, ...others].every((entry) => entry?.value != null)
+    const clear =
+      old === undefined ||
+      add.name === undefined ||
+      (known && old.key === add.key) ||
+      (others.length === 0 && found.filter((entry) => oldsOf(entry).includes(old)).length === 1)
+    return { add, old: clear ? old : undefined }
+  })
 }
 
 /** Entries with the same key on one line, told apart by their order: one must not prove another unraised. */
@@ -109,7 +128,7 @@ function numbered(entries: readonly Entry[]): Entry[] {
 /**
  * Hits for every changed setting of a file, block by block, that is not proved unraised; `unpaired` is the
  * note when nothing was removed. Unless `ask` is `never`, an entry marked `cut` is `uncertain`, not
- * `escalate`. With `new`, so is a new value with nothing removed to compare when it is readable or its
+ * `escalate`, unless its name was removed and it is not clear which line it replaced. With `new`, so is a new value with nothing removed to compare when it is readable or its
  * entry is marked `ask`.
  */
 export function changeHits(
@@ -123,11 +142,9 @@ export function changeHits(
   const entriesOf = (line: DiffLine) => numbered(read(line))
   // A setting removed anywhere in the file had an earlier value, even when it moved past an unchanged
   // line or into another hunk: its raise is never new.
-  const removedKeys = new Set(
-    file.lines
-      .filter((line) => line.kind === 'remove')
-      .flatMap((line) => entriesOf(line).map((e) => e.key)),
-  )
+  const gone = file.lines.filter((line) => line.kind === 'remove').flatMap(entriesOf)
+  const removedKeys = new Set(gone.map(({ key }) => key))
+  const removedNames = new Set(gone.flatMap(({ name }) => name ?? []))
   for (const lines of Map.groupBy(file.lines, (line) => line.block).values()) {
     const removed = lines.filter((line) => line.kind === 'remove').flatMap(entriesOf)
     const added = lines.filter((line) => line.kind === 'add').flatMap(entriesOf)
@@ -139,7 +156,7 @@ export function changeHits(
       const note = old ? `was: ${hitLine(old.line.text, 80)}` : unpaired
       const readable = found.every(
         (entry) =>
-          entry.add.cut === true ||
+          (entry.add.cut === true && (entry.old || !removedNames.has(entry.add.name ?? ''))) ||
           (ask === 'new' &&
             !entry.old &&
             !removedKeys.has(entry.add.key) &&

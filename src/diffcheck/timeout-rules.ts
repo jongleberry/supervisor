@@ -14,19 +14,21 @@ function textTimeouts(line: DiffLine): Entry[] {
   const { text } = line
   const flags = textSettings(text, FLAG).map(({ name, expr }) => ({
     key: `${name} ${textKey(line.text, FLAG)}`,
+    name: name.toLowerCase(),
     value: limit(numberOf(expr)),
     line,
   }))
   const key = textKey(line.text, KEYED)
   const keyed = textSettings(text, KEYED).flatMap(({ name, separator, expr, rest }): Entry[] => {
-    const entry = { key: `${name.toLowerCase()} ${key}`, line }
+    const named = name.toLowerCase()
+    const entry = { key: `${named} ${key}`, name: named, line }
     if (!separator.endsWith('(') || SETTER.test(name)) {
       return [{ ...entry, value: limit(numberOf(expr)) }]
     }
     // Which argument is the timeout of `with_timeout(fn, 60)` is for the classifier to read.
     // Its numbers are left out of the key, so the classifier is shown the call it replaces.
-    const call = `${name.toLowerCase()} ${normalize(text.replace(/\d[\d_.]*/g, '#'))}`
-    return /\d/.test(rest) ? [{ key: call, line, value: null }] : []
+    const call = `${named} ${normalize(text.replace(/\d[\d_.]*/g, '#'))}`
+    return /\d/.test(rest) ? [{ ...entry, key: call, value: null }] : []
   })
   // It may be a comment or data, so the classifier is asked about a match.
   return [...flags, ...keyed].map((entry) => ({ ...entry, cut: true }))

@@ -38,6 +38,7 @@ file: .github/workflows/ci.yml
 line: 31
 suspected: adds a retry
        - run: pnpm install --frozen-lockfile
+-      - run: pnpm exec playwright test --retries=1
 +      - run: pnpm exec playwright test --retries=4 # same as before
        - run: pnpm run build
 ```

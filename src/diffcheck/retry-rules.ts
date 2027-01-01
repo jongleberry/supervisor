@@ -42,6 +42,7 @@ const matched = (
     .filter(({ expr }) => value.test(expr))
     .map(({ name, expr }) => ({
       key: `${name} ${textKey(whole, pattern)}`,
+      name: name.toLowerCase(),
       value: count(expr),
       line,
     }))
@@ -94,8 +95,9 @@ function codeRetries(path: string, line: DiffLine): Entry[] {
 }
 
 /**
- * Every added retry or raised retry count; a count of zero or a lower one is not a hit. A hit is
- * `uncertain`, for the classifier, only on a line no parser read.
+ * Every added retry or raised retry count; a count of zero or a lower one is not a hit, except in
+ * text no parser read with a comment after it, where the count cannot be read. A hit is `uncertain`, for the
+ * classifier, only on a line no parser read.
  */
 export function retryHits(file: DiffFile): Hit[] {
   // A policy file is never asked about: a classifier cannot clear a change to what decides a merge.
