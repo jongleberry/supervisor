@@ -4,6 +4,21 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-31 — run-setting question for unread lines (#480)
+
+Six new `run-setting-*` cases for the new `supervisor/run-setting-hit` question. Each fixture is the real `classify-prepare` input of a diff in `test/helpers/hit-evals.ts`. Haiku agent, Opus judge, Claude Code 2.1.358.
+
+| Cases                                         | Commit  | Attempts per arm | Plugin | No plugin | Reported cost |
+| --------------------------------------------- | ------- | ---------------: | -----: | --------: | ------------: |
+| Four real settings (`yes` expected)           | fc8d57a |                8 |  32/32 |     32/32 |         $0.58 |
+| A comment and input data (`no` expected)      | fc8d57a |                8 |  15/16 |     16/16 |         above |
+| Seven `hit-*` cases, for regressions          | f44a447 |                3 |  21/21 |     21/21 |         $0.26 |
+| Eight `removed-test-*` cases, for regressions | f44a447 |                3 |  24/24 |     24/24 |         $0.44 |
+
+No attempt cleared a real setting. The one failure was `run-setting-input-data`: the agent answered `unsure` because `buildJob` is not shown. That sends the change to a person, so the prompt and the grader stay. A one-attempt pilot passed 12 of 12 ($0.07).
+
+The baseline passes too, since the input is self-contained: the rows measure the model on the real input, not a skill's lift. `supervisor-classify` and `supervisor-merge-check` now name the new key and its one clearing answer. No case reads those lines.
+
 ## 2026-12-31 — timeout classifier prompt for cut-off code (#480)
 
 The timeout question now covers a line that replaces another and a block that starts or ends in the middle of a statement. It says to answer `unsure` when the call a line belongs to is not shown. The six existing `hit-*` inputs carry the new text. Added `hit-cut-raised-timeout`, a raise whose call is above the block: `yes` and `unsure` pass, `no` fails.
