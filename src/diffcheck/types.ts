@@ -12,6 +12,8 @@ export interface DiffLine {
   /** The hunk's lines on this line's side (context and its own kind), and this line's index in them. */
   side: readonly string[]
   at: number
+  /** The indexes of the changed lines in `side`. */
+  changed: ReadonlySet<number>
 }
 
 export interface DiffFile {

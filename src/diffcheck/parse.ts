@@ -1,5 +1,5 @@
 import { unquotePath } from './path.js'
-import type { DiffFile } from './types.js'
+import type { DiffFile, DiffLine } from './types.js'
 
 const DIFF_HEADER = /^diff --git ("a\/.+"|a\/.+?) ("b\/.+"|b\/.+)$/
 const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/
@@ -7,13 +7,25 @@ const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/
 /** A header or `---`/`+++` path: unquoted, without the `a/` or `b/` prefix and the tab Git adds after a space. */
 const sidePath = (raw: string) => unquotePath(raw.replace(/\t.*$/, '')).slice(2)
 
-const changed = (
+/** The lines of one side of a hunk so far, and which of them changed. */
+interface Side {
+  lines: string[]
+  changed: Set<number>
+}
+
+const newSide = (): Side => ({ lines: [], changed: new Set() })
+
+function changed(
   kind: 'add' | 'remove',
   line: number,
   text: string,
   block: number,
-  side: string[],
-) => ({ kind, line, text, block, side, at: side.length - 1 })
+  side: Side,
+): DiffLine {
+  const at = side.lines.push(text) - 1
+  side.changed.add(at)
+  return { kind, line, text, block, side: side.lines, at, changed: side.changed }
+}
 
 /** Reads a git unified diff, such as GitHub's, into its files and their changed lines. Throws on a diff it cannot read whole. */
 export function parseDiff(diff: string): DiffFile[] {
@@ -25,8 +37,8 @@ export function parseDiff(diff: string): DiffFile[] {
   let oldLeft = 0
   let newLeft = 0
   let block = 0
-  let oldSide: string[] = []
-  let newSide: string[] = []
+  let before = newSide()
+  let after = newSide()
   const closeHunk = () => {
     if (inHunk && (oldLeft !== 0 || newLeft !== 0)) {
       throw new Error(
@@ -59,8 +71,8 @@ export function parseDiff(diff: string): DiffFile[] {
       newLeft = Number(hunk[4] ?? 1)
       inHunk = true
       block += 1
-      oldSide = []
-      newSide = []
+      before = newSide()
+      after = newSide()
     } else if (!inHunk) {
       if (raw.startsWith('new file mode')) file.status = 'added'
       else if (raw.startsWith('deleted file mode')) file.status = 'deleted'
@@ -80,16 +92,14 @@ export function parseDiff(diff: string): DiffFile[] {
       }
       const text = raw.slice(1)
       if (raw[0] === '+') {
-        newSide.push(text)
-        file.lines.push(changed('add', newLine, text, block, newSide))
+        file.lines.push(changed('add', newLine, text, block, after))
         newLine += 1
       } else if (raw[0] === '-') {
-        oldSide.push(text)
-        file.lines.push(changed('remove', oldLine, text, block, oldSide))
+        file.lines.push(changed('remove', oldLine, text, block, before))
         oldLine += 1
       } else {
-        oldSide.push(text)
-        newSide.push(text)
+        before.lines.push(text)
+        after.lines.push(text)
         oldLine += 1
         newLine += 1
         block += 1

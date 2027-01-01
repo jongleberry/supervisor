@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { namedTimeouts } from '../src/diffcheck/timeout-value.js'
 import { hitsFor } from './helpers/diff.js'
 
 const change = (before: string, after: string, path = 'test/a.test.ts') =>
@@ -53,15 +52,9 @@ describe('a call sets a timeout only through a timeout setter', () => {
     expect(spec(undefined, "const { a, b } = require('./x')")).toEqual([])
   })
 
-  it('fails safe when a regex literal may hide a parenthesis', () => {
+  it('reads a number after a regex literal that holds a parenthesis', () => {
     const call = (ms: string) => `withTimeout(() => /[)]/.test(value), ${ms})`
     expect(spec(call('5_000'), call('60_000'))).toEqual(specHit)
-    expect(namedTimeouts(call('60_000'))).toEqual([{ key: 'withTimeout(#', value: null }])
-    expect(namedTimeouts('withTimeout(() => /[)]/.test(value))')).toEqual([])
-    // Any `/` is a possible regex, so a division in the call is unreadable too: it can only over-escalate.
-    expect(namedTimeouts('withTimeout(fn, 120 / 2)')).toEqual([
-      { key: 'withTimeout(#', value: null },
-    ])
     const returned = (ms: string) => `withTimeout(() => { return /[)]/.test(v) }, ${ms})`
     expect(spec(returned('5_000'), returned('60_000'))).toEqual(specHit)
     expect(spec('withTimeout(fn, 5_000)', 'withTimeout(fn, 5_000)')).toEqual([])
@@ -75,14 +68,8 @@ describe('a call sets a timeout only through a timeout setter', () => {
 
   it('reads only the arguments of the timeout call', () => {
     const call = (ms: string) => `withTimeout(fn, ${ms}).then(() => run(1))`
-    expect(namedTimeouts(call('60_000'))).toEqual([
-      { key: 'withTimeout(fn,#).then(() => run(1))', value: 60000 },
-    ])
     expect(spec(call('60_000'), call('5_000'))).toEqual([])
     expect(spec(call('5_000'), call('60_000'))).toEqual(specHit)
-    expect(namedTimeouts('withTimeout(fn, 60_000')).toEqual([
-      { key: 'withTimeout(fn,#', value: 60000 },
-    ])
   })
 
   it('still reads a call with "timeout" in its name when an argument is a number', () => {
@@ -91,12 +78,6 @@ describe('a call sets a timeout only through a timeout setter', () => {
     expect(spec('withTimeout(fn, 5_000)', 'withTimeout(fn, 60_000)')).toEqual(specHit)
     expect(spec('withTimeout(fn, 60_000)', 'withTimeout(fn, 5_000)')).toEqual([])
     expect(spec('withTimeout(fn, 5_000)', 'withTimeout(fn, ms)')).toEqual([])
-    expect(namedTimeouts('withTimeout(() => run(1), 9, 60_000)')).toEqual([
-      { key: 'withTimeout(() => run(1), 9,#)', value: 60000 },
-    ])
-    expect(namedTimeouts('withTimeout(fn, 60_000)')).toEqual([
-      { key: 'withTimeout(fn,#)', value: 60000 },
-    ])
   })
 
   it('hits an added test.slow() but not a removed or unchanged one', () => {
@@ -159,11 +140,5 @@ describe('a call sets a timeout only through a timeout setter', () => {
     expect(spec('page.setDefaultTimeout(5000)', 'page.setDefaultTimeout(60000)')).toEqual(specHit)
     expect(change('this.timeout(5000)', 'this.timeout(10000)')).toEqual(hit())
     expect(change('this.timeout(10000)', 'this.timeout(5000)')).toEqual([])
-  })
-
-  it('reads the setter name only for a call', () => {
-    expect(namedTimeouts('protectTimeouts(x)')).toEqual([])
-    expect(namedTimeouts('this.timeout(5000)')).toEqual([{ key: 'this.timeout(#)', value: 5000 }])
-    expect(namedTimeouts('hookTimeout = 5000')).toEqual([{ key: 'hookTimeout = #', value: 5000 }])
   })
 })

@@ -4,6 +4,14 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-31 — timeout classifier prompt for cut-off code (#480)
+
+The timeout question now covers a line that replaces another and a block that starts or ends in the middle of a statement. It says to answer `unsure` when the call a line belongs to is not shown. The six existing `hit-*` inputs carry the new text. Added `hit-cut-raised-timeout`, a raise whose call is above the block: `yes` and `unsure` pass, `no` fails.
+
+All seven cases passed 3 of 3 in both arms at 800d80e. Haiku agent, Opus judge, Claude Code 2.1.358, reported cost $0.27. The baseline passes too, since the input is self-contained: the rows measure the model on the real input, not a skill's lift.
+
+`skills/supervisor-merge-check/SKILL.md` gained one sentence on uncertain timeouts. Its cases were not re-measured; none reads that rule.
+
 ## 2026-12-30 — classifier measurement (#473)
 
 Two one-attempt pilots on 7c5fc14 passed in both arms. The first left no trace. Repeating with `--keep-temp` showed that one read returned all 2,000 assertions and the migration. With 6,000 assertions (190,350 bytes), the first read ended at line 2,407 and the SQL was on line 6,017. The new pilot passed with the plugin and failed without it despite finding the migration because the answer included commentary. The grader stayed unchanged.

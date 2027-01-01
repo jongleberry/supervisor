@@ -8,6 +8,8 @@ export interface Entry {
   line: DiffLine
   /** A fixture option: asked about even when its value is unreadable. */
   ask?: boolean
+  /** The code around it is not in the hunk or could not be read, so a raise of it is asked about too. */
+  cut?: boolean
 }
 
 export function hit(rule: string, file: DiffFile, line: DiffLine, note = ''): Hit {
@@ -32,25 +34,28 @@ const shown = (text: string): string =>
 
 /**
  * The hit line, exactly as written, and the lines near it on its side of the hunk, without comments or
- * trailing comments. The hit line keeps its comment: a `//` inside a string must not hide a number.
+ * trailing comments. The line it replaces, when there is one, comes just before it. The hit line keeps its
+ * comment: a `//` inside a string must not hide a number.
  */
-function nearLines(line: DiffLine): string[] {
+function nearLines(line: DiffLine, old?: DiffLine): string[] {
   const from = Math.max(0, line.at - NEAR)
   return line.side
     .slice(from, line.at + NEAR + 1)
     .map((text, i) => ({ text, hit: from + i === line.at }))
     .filter(({ text, hit }) => hit || !isComment(text))
-    .map(({ text, hit }) => (hit ? `+${masked(text)}` : ` ${shown(text)}`))
+    .flatMap(({ text, hit }) =>
+      hit ? [...(old ? [`-${masked(old.text)}`] : []), `+${masked(text)}`] : [` ${shown(text)}`],
+    )
 }
 
 /**
- * An added entry with no removed entry of its key and a readable number, or marked `ask`, has nothing to compare: ask.
+ * Ask about an added entry with nothing to compare, or one whose surroundings could not be read.
  * The classifier must see the whole hit line, since the detector read its number from the raw line:
  * when masking or the cut changed it, the hit escalates instead.
  */
-function asked(rule: string, file: DiffFile, line: DiffLine, note: string): Hit {
+function asked(rule: string, file: DiffFile, line: DiffLine, note: string, old?: DiffLine): Hit {
   if (masked(line.text) !== line.text.trimEnd()) return hit(rule, file, line, note)
-  return { ...hit(rule, file, line, note), answer: 'uncertain', context: nearLines(line) }
+  return { ...hit(rule, file, line, note), answer: 'uncertain', context: nearLines(line, old) }
 }
 
 /**
@@ -84,19 +89,30 @@ function unproved(
     .map((add) => ({ add, old: removed.find((old) => old.key === add.key) }))
 }
 
+/** Entries with the same key on one line, told apart by their order: one must not prove another unraised. */
+function numbered(entries: readonly Entry[]): Entry[] {
+  const seen = new Map<string, number>()
+  return entries.map((entry) => {
+    const nth = seen.get(entry.key) ?? 0
+    seen.set(entry.key, nth + 1)
+    return { ...entry, key: `${entry.key} ${nth}` }
+  })
+}
+
 /**
  * Hits for every changed setting of a file, block by block, that is not proved unraised; `unpaired` is the
- * note when nothing was removed. With `ask`, a new value with nothing removed to compare is `uncertain`, not
- * `escalate`, when it is readable or its entry is marked `ask`.
+ * note when nothing was removed. With `ask`, an entry marked `cut` is `uncertain`, not `escalate`, and so is
+ * a new value with nothing removed to compare when it is readable or its entry is marked `ask`.
  */
 export function changeHits(
   file: DiffFile,
   rule: string,
-  entriesOf: (line: DiffLine) => Entry[],
+  read: (line: DiffLine) => Entry[],
   unpaired = '',
   ask = false,
 ): Hit[] {
   const hits: Hit[] = []
+  const entriesOf = (line: DiffLine) => numbered(read(line))
   // A setting removed anywhere in the file had an earlier value, even when it moved past an unchanged
   // line or into another hunk: its raise is never new.
   const removedKeys = new Set(
@@ -107,19 +123,23 @@ export function changeHits(
   for (const lines of Map.groupBy(file.lines, (line) => line.block).values()) {
     const removed = lines.filter((line) => line.kind === 'remove').flatMap(entriesOf)
     const added = lines.filter((line) => line.kind === 'add').flatMap(entriesOf)
-    // A line is uncertain only when every unproved entry on it is new and a finite number (0 means off,
-    // the largest) or marked `ask`: one entry that must escalate makes the whole line escalate, whatever order they come in.
+    // A line is uncertain only when every unproved entry on it is marked `cut`, or is new and either a
+    // finite number (0 means off, the largest) or marked `ask`: one entry that must escalate makes the
+    // whole line escalate, whatever order they come in.
     for (const found of Map.groupBy(unproved(added, removed), ({ add }) => add.line).values()) {
       const { add, old } = found[0]!
       const note = old ? `was: ${hitLine(old.line.text, 80)}` : unpaired
       const readable = found.every(
         (entry) =>
-          !entry.old &&
-          !removedKeys.has(entry.add.key) &&
-          (Number.isFinite(entry.add.value) || entry.add.ask === true),
+          entry.add.cut === true ||
+          (!entry.old &&
+            !removedKeys.has(entry.add.key) &&
+            (Number.isFinite(entry.add.value) || entry.add.ask === true)),
       )
       hits.push(
-        ask && readable ? asked(rule, file, add.line, note) : hit(rule, file, add.line, note),
+        ask && readable
+          ? asked(rule, file, add.line, note, old?.line)
+          : hit(rule, file, add.line, note),
       )
     }
   }

@@ -60,10 +60,10 @@ describe('a lowered setting in one place does not prove a raised one elsewhere',
   })
 })
 
-describe('a regex literal before a closing timeout line makes the opener unreadable', () => {
-  const raise = (body: string[]) =>
+describe('a regex literal before a closing timeout line', () => {
+  const raise = (body: string[], opener = 'setTimeout(() => {') =>
     tradeoff('test/a.test.ts', [
-      '   setTimeout(() => {',
+      `   ${opener}`,
       ...body.map((line) => `   ${line}`),
       '-  }, 1000)',
       '+  }, 30000)',
@@ -74,8 +74,9 @@ describe('a regex literal before a closing timeout line makes the opener unreada
     ['an unbalanced parenthesis', 'expect(v).toMatch(/\\(/)'],
     ['a regex assignment', 'const re = /"(/'],
     ['a regex after return', 'return /(a/.test(x)'],
-  ])('flags a raised timeout after a regex with %s', (_name, line) => {
-    expect(raise([line])).toHaveLength(1)
+  ])('does not hide the call the line closes: %s', (_name, line) => {
+    expect(raise([line])).toEqual([])
+    expect(raise([line], "it('x', () => {")).toHaveLength(1)
   })
 
   it('reads division as division', () => {
