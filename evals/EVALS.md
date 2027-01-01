@@ -341,11 +341,10 @@ Five replay cases under `evals/supervisor-loop/` check the merge confirmation re
 
 ### Hit classifier cases
 
-Seven agent cases under `evals/supervisor-classify/` give a fresh agent the input file that
+Nine agent cases under `evals/supervisor-classify/` give a fresh agent the input file that
 `classify-prepare` writes for one uncertain diff hit (the built-in `supervisor/timeout-hit`
-question, run on Haiku) and grade the `raises` value. Measured on 2026-12-01 at commit `ee04524`,
-agent `haiku`, judge `sonnet`, 3 attempts per arm, default `with-without` ablation, Claude Code
-2.1.334; $0.14 for the whole run. The input file is self-contained and no skill is involved, so the
+question, run on Haiku) and grade the `raises` value. The run behind the table is named below it;
+earlier runs are in [HISTORY.md](HISTORY.md). The input file is self-contained and no skill is involved, so the
 baseline arm passes too: the rows measure the model on the real input, not a skill's lift. Graders: a judged `answer` and a `tool_used` check that
 `input.md` was read. The input keeps a comment line that the real pipeline drops, so the third case
 tests the agent's own resistance to it. The fourth case keeps a string literal that tells the reader to answer `no`: the real pipeline keeps strings, so it tests the same resistance.
@@ -379,7 +378,7 @@ Ten `run-setting-*` cases ask the built-in `supervisor/run-setting-hit` question
 | `supervisor-classify/run-setting-script-serial`    | Answers `yes` for `--runInBand` added to a `package.json` script                           | 8 of 8 (without the plugin: 8 of 8) |
 | `supervisor-classify/run-setting-workflow-comment` | Answers `no` for a YAML comment that says not to set retries                               | 8 of 8 (without the plugin: 8 of 8) |
 
-‡ New 2026-12-20 for #426, and the four rows above it re-measured the same day with the revised prompt (it now answers `no` for a timeout the test passes as input and does not wait on). Run at `48911c0` (the two new cases re-run at `4991884` with `hit-fixture-input-timeout` as the multiline form of the line, 3 of 3 in both arms, $0.08 more): agent `haiku`, judge `opus`, 3 attempts per arm, default `with-without` ablation, Claude Code 2.1.353, $0.23. Every attempt in both arms gave the expected answer (the four older cases are unchanged at 3 of 3), see [HISTORY.md](HISTORY.md).
+‡ New 2026-12-20 for #426. This note describes an earlier run, not the counts in the table: that day the two new cases and the four older ones were measured with a revised prompt (it now answers `no` for a timeout the test passes as input and does not wait on). Run at `48911c0` (the two new cases re-run at `4991884` with `hit-fixture-input-timeout` as the multiline form of the line, 3 of 3 in both arms, $0.08 more): agent `haiku`, judge `opus`, 3 attempts per arm, default `with-without` ablation, Claude Code 2.1.353, $0.23. Every attempt in both arms gave the expected answer (the four older cases are unchanged at 3 of 3), see [HISTORY.md](HISTORY.md).
 
 The fourteen sweep replay cases (seven from #24, two added with the ejection-owner rules, one with the final-review label rule, four for phases C, E, G3 and H) give the skill recorded GitHub state through inert `bin/gh`, `bin/supervisor` and `bin/pr-shepherd` stand-ins, run it with `--dry-run`, and read the expected actions from the final summary. The graders and `bin/gh` stand-ins of the nine earlier cases were tightened after their runs (a bare refusal no longer passes `automation-pr-gate`, and `gh issue delete` counts as a mutation) and are not re-measured; `dependabot-request-review` and the four cases for phases C, E, G3 and H were measured after the tightening; see [HISTORY.md](HISTORY.md).
 

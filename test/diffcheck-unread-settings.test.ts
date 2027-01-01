@@ -129,6 +129,13 @@ describe('run settings on a line no parser read', () => {
     expect(new Set(scan(CI, lines).map(({ answer }) => answer))).toEqual(new Set(['escalate']))
   })
 
+  it.each([
+    ['too long to show whole', `-  run: vitest ${'a'.repeat(200)} --test-timeout=1000`],
+    ['holding a secret', `-  run: TOKEN=ghp_${'a'.repeat(36)} vitest --test-timeout=1000`],
+  ])('escalates a timeout whose replaced line is %s', (_name, before) => {
+    expect(scan(CI, [before, `+${limit(4000, ' # a')}`])).toMatchObject([{ answer: 'escalate' }])
+  })
+
   it('shows the line replaced when the first setting on the new line is new', () => {
     const after = '  run: vitest --hook-timeout=100 --test-timeout=4000'
     const [hit] = scan(CI, [`-${limit(1000)}`, `+${after}`])

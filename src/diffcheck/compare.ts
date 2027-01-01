@@ -55,8 +55,8 @@ function nearLines(line: DiffLine, old?: DiffLine): string[] {
 
 /**
  * Ask about an added entry with nothing to compare, or one whose surroundings could not be read.
- * The classifier must see the whole hit line, since the detector read its number from the raw line:
- * when masking or the cut changed it, the hit escalates instead.
+ * The classifier must see the whole hit line, and the whole line it replaced, since the detector read
+ * their numbers from the raw lines: when masking or the cut changed either, the hit escalates instead.
  */
 export function asked(
   rule: string,
@@ -65,7 +65,8 @@ export function asked(
   note = '',
   old?: DiffLine,
 ): Hit {
-  if (masked(line.text) !== line.text.trimEnd()) return hit(rule, file, line, note)
+  const whole = ({ text }: DiffLine) => masked(text) === text.trimEnd()
+  if (!whole(line) || (old && !whole(old))) return hit(rule, file, line, note)
   return { ...hit(rule, file, line, note), answer: 'uncertain', context: nearLines(line, old) }
 }
 
@@ -99,18 +100,22 @@ function unproved(
   }
   const found = added.filter((entry) => entry.value !== 0 && !proved.has(entry))
   /** The lines an entry may have replaced: those of its key, or else of its name. */
-  const oldsOf = ({ key, name }: Entry): Entry[] => {
-    const same = pool.filter((old) => old.key === key)
-    return same.length > 0 || name === undefined ? same : pool.filter((old) => old.name === name)
-  }
-  return found.map((add) => {
-    const [old, ...others] = oldsOf(add)
+  const byKey = Map.groupBy(pool, ({ key }) => key)
+  const byName = Map.groupBy(pool, ({ name }) => name)
+  const traced = found.map((add) => ({
+    add,
+    olds: byKey.get(add.key) ?? (add.name === undefined ? [] : (byName.get(add.name) ?? [])),
+  }))
+  const claims = new Map<Entry, number>()
+  for (const old of traced.flatMap(({ olds }) => olds)) claims.set(old, (claims.get(old) ?? 0) + 1)
+  return traced.map(({ add, olds }) => {
+    const [old, ...others] = olds
     const known = add.value !== null && [old, ...others].every((entry) => entry?.value != null)
     const clear =
       old === undefined ||
       add.name === undefined ||
       (known && old.key === add.key) ||
-      (others.length === 0 && found.filter((entry) => oldsOf(entry).includes(old)).length === 1)
+      (others.length === 0 && claims.get(old) === 1)
     return { add, old: clear ? old : undefined }
   })
 }
