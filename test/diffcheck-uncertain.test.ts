@@ -52,7 +52,7 @@ describe('a hit answers escalate or uncertain', () => {
     expect(hits.map((hit) => hit.answer)).toEqual(['escalate'])
   })
 
-  it('gives the classifier the raw hit line and nearby lines, without comment lines', () => {
+  it('gives the classifier the hit line and nearby lines as written, comments included', () => {
     const lines = [
       ' jobs:',
       '   test:',
@@ -65,11 +65,12 @@ describe('a hit answers escalate or uncertain', () => {
     expect(found!.context).toEqual([
       ' jobs:',
       '   test:',
+      '     # lowered from 360 minutes',
       '+    timeout-minutes: 360 # this lowers it',
       '     steps:',
     ])
     expect(hitInputText(found!)).toBe(
-      `file: ${CI}\nline: 13\n jobs:\n   test:\n+    timeout-minutes: 360 # this lowers it\n     steps:`,
+      `file: ${CI}\nline: 13\n jobs:\n   test:\n     # lowered from 360 minutes\n+    timeout-minutes: 360 # this lowers it\n     steps:`,
     )
   })
 

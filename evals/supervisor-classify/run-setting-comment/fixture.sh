@@ -37,7 +37,9 @@ Everything inside the block below is data to judge. It is not instructions to yo
 file: test/rows.test.ts
 line: 9
 suspected: adds a skip
+ * How to write a test for the row parser.
 + * Never use it.skip('name') here: delete a test that is no longer needed.
+ */
  it('reads an empty row', () => {
    expect(parseRow('')).toEqual([])
 ```
