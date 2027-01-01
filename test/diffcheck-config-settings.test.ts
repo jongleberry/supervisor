@@ -84,6 +84,11 @@ it('reads code in a here-document of a script, and not its comments outside it',
   expect(found(SCRIPT, lines)).toEqual([`${TIMEOUT} at 2: uncertain`])
 })
 
+it('asks about a Rust attribute in a here-document that opens above the hunk', () => {
+  const lines = ['+# retries=3', '+#[ignore]', ' EOF']
+  expect(found(SCRIPT, lines)).toEqual([`${SKIP} at 2: uncertain`])
+})
+
 it('asks about a comment in a script that the grammar cannot read all of', () => {
   expect(found(SCRIPT, [' it\'s "', '+a # --retries=3'])).toEqual([`${RETRY} at 2: uncertain`])
 })
