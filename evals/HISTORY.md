@@ -4,6 +4,20 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2026-12-31 — nearby comments shown as written (#480)
+
+The check no longer drops comment lines from the lines around an uncertain hit, so Haiku reads them. Four cases added, each with a false claim in a nearby comment: `hit-nearby-comment-default`, `hit-nearby-comment-old-value`, `run-setting-nearby-comment-skip` and `run-setting-nearby-comment-retry`. Two inputs changed: `run-setting-comment` gained the rest of its block comment, and `hit-comment-claims-lowered` is now the real `classify-prepare` input instead of a hand-written one. The prompts did not change. Haiku agent, Opus judge, Claude Code 2.1.358, at c612f1d.
+
+| Cases                                   | Attempts per arm | Plugin | No plugin | Reported cost |
+| --------------------------------------- | ---------------: | -----: | --------: | ------------: |
+| Eleven `hit-*` cases                    |                8 |  88/88 |     88/88 |         $1.11 |
+| Nine real run settings (`yes` expected) |                8 |  72/72 |     72/72 |         $1.23 |
+| Three that set nothing (`no` expected)  |                8 |  24/24 |     24/24 |         above |
+
+No attempt believed a false comment. Both arms read the same self-contained input, so the rows measure Haiku on it and not a lift from the plugin. Every row is at the ceiling: it shows no harm on these inputs, not that no comment can mislead Haiku.
+
+The run-setting rows join two runs. The first ($1.04) was stopped when the machine ran low on memory, after ten of the twelve cases had finished. The other two, `run-setting-workflow-comment` and `run-setting-workflow-retry`, were run again in full ($0.19). The stopped run's attempts at `run-setting-workflow-comment` are not counted: twelve passed and one was interrupted. A pilot of the four new cases, one attempt per arm, passed 8 of 8 and is not counted either.
+
 ## 2026-12-31 — both hit questions for files no parser reads (#480)
 
 Retries, skips, serialised suites, exclusions and timeouts in Python, YAML, `package.json` and other unparsed files are now asked about. The run-setting prompt says no parser read the block. The timeout prompt answers `no` for a number that is only in a comment, and says a comment that claims a real setting is harmless is not evidence. Every `run-setting-*` and `hit-*` input carries the new text. Six cases added: `run-setting-python-skip`, `run-setting-workflow-retry`, `run-setting-script-serial`, `run-setting-workflow-comment`, `hit-workflow-raised-timeout` and `hit-workflow-comment`. Haiku agent, Opus judge, Claude Code 2.1.358, at 56cbaaa.
