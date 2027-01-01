@@ -8,10 +8,10 @@ function edit(...lines: string[]): string {
 
 const exportsOf = (...lines: string[]) => parseDiffSurfaces(edit(...lines)).exports
 
-describe('declarator scan', () => {
+describe('declarators of an export', () => {
   it('stops at a top-level semicolon', () => {
     expect(exportsOf('-export const a = 1; let b = 2, phantom = 3')).toEqual(['a'])
-    expect(exportsOf('-export const a = { x: 1; y: 2 }, b = 2')).toEqual(['a', 'b'])
+    expect(exportsOf('-export const a: { x: 1; y: 2 } = v, b = 2')).toEqual(['a', 'b'])
   })
 
   it('does not split a declarator on a comma inside generic arguments', () => {
@@ -40,8 +40,7 @@ describe('declarator scan', () => {
       exportsOf('-export const a = 1,', '+export const a = 1,', '-  b = 2', '+  b = 2'),
     ).toEqual([])
     expect(exportsOf('-export const a = 1', '-  phantom = 2')).toEqual(['a'])
-    // A destructured declarator has no single name to report.
-    expect(exportsOf('-export const a = 1, [b] = c, d = 2')).toEqual(['a', 'd'])
+    expect(exportsOf('-export const a = 1, [b] = c, d = 2')).toEqual(['a', 'b', 'd'])
   })
 
   it('does not read a regex literal as a comment', () => {

@@ -22,53 +22,90 @@ describe('declarator approval fixes', () => {
       'legacy',
     ])
   })
+})
 
-  it('warns about a removed leading destructure', () => {
-    for (const line of ['export const { a, b } = x', 'export let [a] = y, c = 1']) {
-      const { exports, warnings } = parseDiffSurfaces(edit(`-${line}`))
-      expect(exports, line).toEqual(line.endsWith('c = 1') ? ['c'] : [])
-      expect(warnings, line).toEqual([expect.stringContaining('src/a.ts could not be read')])
-    }
-    const open = parseDiffSurfaces(edit('-export const {', '-  a,', '-} = x, b = 1'))
-    expect(open.exports).toEqual(['b'])
-    expect(open.warnings).toHaveLength(1)
+describe('an export of several names', () => {
+  it.each([
+    ['export const { a, b: c, d = e, ...rest } = x', ['a', 'c', 'd', 'rest']],
+    ['export let [a, , { b }] = y, c = 1', ['a', 'b', 'c']],
+    ['export var [a = 1, ...b] = y', ['a', 'b']],
+    ['export declare const a: number, b: string', ['a', 'b']],
+  ])('has every name it declares: %s', (line, names) => {
+    expect(exportsOf(`-${line}`)).toEqual(names)
+  })
+
+  it('is read when only a member of it is removed', () => {
+    expect(exportsOf(' export const {', '-  a,', ' } = x')).toEqual(['a'])
+    expect(exportsOf(' export const [', '-  a,', ' ] = x, b = 1,', '-  c = 2')).toEqual(['a', 'c'])
+    expect(exportsOf(' export const first = 1, {', '-  a,', ' } = x')).toEqual(['a'])
+  })
+
+  it('has no name for a plain destructure or a key of an object literal', () => {
+    expect(exportsOf(' const {', '-  a,', ' } = x')).toEqual([])
+    expect(exportsOf(' export const a = {', '-  b: 1,', ' }')).toEqual([])
+    expect(exportsOf(' export const { a } = {', '-  b: 1,', ' }')).toEqual([])
+  })
+
+  it('is read from the hunk header', () => {
+    const diff = edit('-  a,').replace('@@ -1,9 +1,9 @@', '@@ -1,9 +1,9 @@ export const {')
+    expect(parseDiffSurfaces(diff)).toMatchObject({ exports: ['a'], warnings: [] })
   })
 })
 
-describe('destructure with a context opener', () => {
-  const warningsOf = (...lines: string[]) => parseDiffSurfaces(edit(...lines)).warnings
-
-  it('warns when only a member of an exported destructure is removed', () => {
-    expect(warningsOf(' export const {', '-  a,', ' } = x')).toEqual([
-      expect.stringContaining('src/a.ts could not be read'),
-    ])
-    expect(warningsOf(' export const [', '-  a,', ' ] = x, b = 1', '-  c = 2')).toHaveLength(1)
+describe('an export that ends outside the hunk', () => {
+  it.each([
+    ['export async function gone(', '  a: string,', ['gone']],
+    ['export const gone = make(', '  1,', ['gone']],
+    ['export const gone = 1,', '  b = make(', ['gone', 'b']],
+    ['export let a, b: Foo<A, B> = make(', '  1,', ['a', 'b']],
+    ['export type Gone =', "  | 'a' |", ['Gone']],
+    ['export default class Gone extends Base<', '  A,', ['Gone']],
+    ['export default function (', '  a,', []],
+    ['export default connect(', '  a,', []],
+  ])('has the name after its keywords: %s', (first, second, names) => {
+    const surfaces = parseDiffSurfaces(edit(`-${first}`, ` ${second}`))
+    expect(surfaces).toMatchObject({ exports: names, warnings: [] })
   })
 
-  it('does not warn for a plain destructure, an object literal or a closed pattern', () => {
-    expect(warningsOf(' const {', '-  a,', ' } = x')).toEqual([])
-    expect(warningsOf(' export const a = {', '-  b: 1,', ' }')).toEqual([])
-    expect(warningsOf(' export const { a } = x, b = 1,', '-  c = 2')).toEqual([])
+  it('is a warning when its names cannot be read', () => {
+    const warning = [expect.stringContaining('src/a.ts could not be read')]
+    expect(parseDiffSurfaces(edit(' export const [', '-  a,')).warnings).toEqual(warning)
+    expect(parseDiffSurfaces(edit('+export const [', '+  a,')).warnings).toEqual([])
   })
 
-  it('tracks the pattern by its own brackets, not an object-literal initializer', () => {
-    expect(warningsOf(' export const { a } = {', '-  b: 1,', ' }')).toEqual([])
-    expect(warningsOf(' export const { a = (1, 2) } = {', '-  b: 1,', ' }')).toEqual([])
-    expect(warningsOf(' export const {', '-  a: { c },', ' } = {', '-  b: 1,', ' }')).toHaveLength(
-      1,
-    )
+  it.each([
+    ['a comment', [' * text', ' */', '-export const gone = 1'], ['gone']],
+    ['an export list', ['-  a,', ' }', '-export const gone = 1'], ['gone']],
+    [
+      'cut exports',
+      ['-export const a = fn({', '-export const b = 1', '-export function c() {'],
+      ['a', 'b', 'c'],
+    ],
+  ])('is read below %s that the hunk cuts off', (_, lines, names) => {
+    expect(parseDiffSurfaces(edit(...lines))).toMatchObject({ exports: names, warnings: [] })
   })
 
-  it('warns for a destructure that follows a top-level comma', () => {
-    expect(warningsOf(' export const first = 1, {', '-  a,', ' } = x')).toEqual([
-      expect.stringContaining('src/a.ts could not be read'),
-    ])
-    expect(warningsOf(' export const first = 1, [', '-  a,', ' ] = x')).toHaveLength(1)
+  it('is not code inside a template', () => {
+    expect(exportsOf(' const source = `', '-export const a = 1', ' `')).toEqual([])
+  })
+})
+
+describe('an export whose names are on unchanged lines', () => {
+  it.each([
+    ['a pattern', ['-export const {', '+const {', '   gone,', ' } = source'], ['gone']],
+    ['a list made type-only', ['-export {', '+export type {', '   kept,', ' }'], []],
+    ['two lists joined', [' export {', '   a,', '-}', '-export {', '   b,', ' }'], []],
+  ])('follows the export line: %s', (_, lines, names) => {
+    expect(parseDiffSurfaces(edit(...lines))).toMatchObject({ exports: names, warnings: [] })
   })
 
-  it('reads the opener from the hunk header', () => {
-    const diff = edit('-  a,').replace('@@ -1,9 +1,9 @@', '@@ -1,9 +1,9 @@ export const {')
-    expect(parseDiffSurfaces(diff).warnings).toHaveLength(1)
+  it.each([
+    ['names read', ['-export const {', '+const {', '   gone,', '   b,'], ['gone', 'b']],
+    ['a name missing', ['-export const { gone:', '+const { gone:', ' ', ' '], []],
+  ])('is a warning when the hunk cuts the pattern off: %s', (_, lines, names) => {
+    const surfaces = parseDiffSurfaces(edit(...lines))
+    expect(surfaces.exports).toEqual(names)
+    expect(surfaces.warnings).toEqual([expect.stringContaining('src/a.ts could not be read')])
   })
 })
 
@@ -105,14 +142,5 @@ describe('declarator review fixes', () => {
       '',
     ].join('\n')
     expect(parseDiffSurfaces(diff).exports).toEqual(['x5'])
-  })
-
-  it('warns about a destructured declarator it could not read', () => {
-    const { exports, warnings } = parseDiffSurfaces(
-      edit('-export const a = 1, { b } = x, [c] = y, d = 2'),
-    )
-    expect(exports).toEqual(['a', 'd'])
-    expect(warnings).toEqual([expect.stringContaining('src/a.ts could not be read')])
-    expect(parseDiffSurfaces(edit('+export const a = 1, { b } = x')).warnings).toEqual([])
   })
 })

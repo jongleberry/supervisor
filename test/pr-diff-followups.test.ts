@@ -37,9 +37,9 @@ describe('exports', () => {
       edit([
         "-export const a = 1, bb = fn(1, 2), cc = { x: 1, y: 2 }, dd: Type = [3, 4], ee = 'a, b'",
         '-export let ff = "q\\", gg", hh',
-        '-export const ii = `x, jj`, kk = (1, 2),',
+        '-export const ii = `x, jj`, kk = (1, 2)',
         '-export function ll(a, mm) {}',
-        '-export const pp = 1,',
+        '-export const pp = 1',
         '-export const nn = 1',
         '+export const nn = 1, oo = 2',
       ]),
