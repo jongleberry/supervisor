@@ -56,9 +56,12 @@ describe('an export that ends outside the hunk', () => {
   it.each([
     ['export async function gone(', '  a: string,', ['gone']],
     ['export const gone = make(', '  1,', ['gone']],
-    ['export const gone = 1,', '  b = make(', ['gone']],
+    ['export const gone = 1,', '  b = make(', ['gone', 'b']],
+    ['export let a, b: Foo<A, B> = make(', '  1,', ['a', 'b']],
     ['export type Gone =', "  | 'a' |", ['Gone']],
     ['export default class Gone extends Base<', '  A,', ['Gone']],
+    ['export default function (', '  a,', []],
+    ['export default connect(', '  a,', []],
   ])('has the name after its keywords: %s', (first, second, names) => {
     const surfaces = parseDiffSurfaces(edit(`-${first}`, ` ${second}`))
     expect(surfaces).toMatchObject({ exports: names, warnings: [] })
@@ -84,6 +87,25 @@ describe('an export that ends outside the hunk', () => {
 
   it('is not code inside a template', () => {
     expect(exportsOf(' const source = `', '-export const a = 1', ' `')).toEqual([])
+  })
+})
+
+describe('an export whose names are on unchanged lines', () => {
+  it.each([
+    ['a pattern', ['-export const {', '+const {', '   gone,', ' } = source'], ['gone']],
+    ['a list made type-only', ['-export {', '+export type {', '   kept,', ' }'], []],
+    ['two lists joined', [' export {', '   a,', '-}', '-export {', '   b,', ' }'], []],
+  ])('follows the export line: %s', (_, lines, names) => {
+    expect(parseDiffSurfaces(edit(...lines))).toMatchObject({ exports: names, warnings: [] })
+  })
+
+  it.each([
+    ['names read', ['-export const {', '+const {', '   gone,', '   b,'], ['gone', 'b']],
+    ['a name missing', ['-export const { gone:', '+const { gone:', ' ', ' '], []],
+  ])('is a warning when the hunk cuts the pattern off: %s', (_, lines, names) => {
+    const surfaces = parseDiffSurfaces(edit(...lines))
+    expect(surfaces.exports).toEqual(names)
+    expect(surfaces.warnings).toEqual([expect.stringContaining('src/a.ts could not be read')])
   })
 })
 

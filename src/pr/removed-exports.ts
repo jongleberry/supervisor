@@ -1,5 +1,5 @@
-import type { SgNode } from '@ast-grep/napi'
 import { parseFramed } from '../diffcheck/syntax.js'
+import { exportAlone, exportedIn, isExport, rowOf } from './export-reader.js'
 
 interface Side {
   lines: string[]
@@ -12,12 +12,6 @@ interface Hunk {
   heading: string
   before: Side
   after: Side
-}
-
-/** The exported names on the changed lines of a side, and whether a changed export could not be read. */
-interface Names {
-  names: string[]
-  unread: boolean
 }
 
 function hunksOf(lines: readonly string[]): Hunk[] {
@@ -43,123 +37,52 @@ function hunksOf(lines: readonly string[]): Hunk[] {
   return hunks
 }
 
-/** The names a declarator binds: its own, or each one in a destructuring pattern. */
-function bound(node: SgNode): SgNode[] {
-  switch (node.kind()) {
-    case 'identifier':
-    case 'shorthand_property_identifier_pattern':
-      return [node]
-    case 'pair_pattern':
-      return bound(node.field('value')!)
-    case 'variable_declarator':
-      return bound(node.field('name')!)
-    case 'assignment_pattern':
-    case 'object_assignment_pattern':
-      return bound(node.field('left')!)
-    case 'object_pattern':
-    case 'array_pattern':
-    case 'rest_pattern':
-    case 'lexical_declaration':
-    case 'variable_declaration':
-    case 'ambient_declaration':
-      return node.children().flatMap(bound)
-    default: {
-      // A function, class, type, interface, enum or namespace.
-      const name = node.field('name')
-      return name ? [name] : []
-    }
-  }
-}
-
-/** The names of an export whose end is outside the hunk: what follows its keywords. */
-function cutNames(error: SgNode): SgNode[] {
-  return error
-    .children()
-    .filter((node) => node.kind() === 'export')
-    .flatMap((node) => bound(node.nextAll().find((next) => next.isNamed()) ?? node))
-}
-
-interface Name {
-  name: string
-  row: number
-}
-
-const nameAt = (node: SgNode): Name => ({ name: node.text(), row: node.range().start.line })
-
-/** The names that the complete export statements of a tree export. */
-function exportedIn(root: SgNode): Name[] {
-  const all = (kind: string) => root.findAll({ rule: { kind } })
-  const statements = all('export_statement')
-  // `export * from './widget.js'` is searched by the name of its module.
-  const modules = statements
-    .filter((node) => node.children()[1]!.kind() === '*')
-    .map((node) => {
-      const path = node.field('source')!.text().slice(1, -1)
-      return { ...nameAt(node), name: path.replace(/^.*\//, '').replace(/\.[jt]sx?$/, '') }
-    })
-  return [
-    ...all('export_specifier').map((node) => node.field('alias') ?? node.field('name')!),
-    ...all('namespace_export').flatMap((node) => node.children().filter((name) => name.isNamed())),
-    ...statements.flatMap((node) => {
-      const declared = node.field('declaration')
-      return declared ? bound(declared) : []
-    }),
-  ]
-    .map(nameAt)
-    .concat(modules)
-}
-
-const isExport = (line: string): boolean => /^export\b/.test(line)
-
-/**
- * The names of one export, parsed without the lines above it: a hunk that starts inside a comment or a
- * list, or an export cut off above this one, hides it from the parser.
- */
-function namesAlone(path: string, lines: readonly string[]): { names: Name[]; unread: boolean } {
-  const { root, unread } = parseFramed(path, lines.join('\n'), [
-    ['', ''],
-    ['', '}'],
-  ])
-  const names = [...exportedIn(root), ...unread.flatMap(cutNames).map(nameAt)]
-  return { names, unread: unread.length > 0 && !names.some(({ row }) => row === 0) }
-}
-
-function namesIn(path: string, side: Side, heading: string): Names {
-  const text = side.lines.join('\n')
+/** The exports of a side, with its rows, and which of those rows changed. */
+function exportsOf(path: string, side: Side, heading: string) {
   const frames = [heading, ''].flatMap((open) => [[open, ''] as const, [open, '}'] as const])
-  const { root, before, unread } = parseFramed(path, text, frames)
+  const { root, before, unread } = parseFramed(path, side.lines.join('\n'), frames)
   const lines = before === '' ? side.lines : [before.trimEnd(), ...side.lines]
   const above = lines.length - side.lines.length
-  const isChanged = (row: number) => side.changed.has(row - above)
-  const names = exportedIn(root)
-  const read = new Set(names.map(({ row }) => row))
+  const { names, cut } = exportedIn(root)
+  const read = new Set(names.map(({ header }) => header))
   const isUnread = (row: number) =>
-    unread.some((node) => node.range().start.line <= row && row <= node.range().end.line)
-  let isLost = false
+    unread.some((node) => rowOf(node) <= row && row <= node.range().end.line)
   for (const [at, line] of lines.entries()) {
     if (!isExport(line) || read.has(at) || !isUnread(at)) continue
     const next = lines.findIndex((other, row) => row > at && isExport(other))
-    const own = lines.slice(at, next < 0 ? undefined : next)
-    const alone = namesAlone(path, own)
-    names.push(...alone.names.map(({ name, row }) => ({ name, row: row + at })))
-    isLost ||= alone.unread && own.some((_, row) => isChanged(row + at))
+    const alone = exportAlone(path, lines.slice(at, next < 0 ? undefined : next))
+    names.push(
+      ...alone.names.map(({ name, row, header }) => ({ name, row: row + at, header: header + at })),
+    )
+    cut.push(...alone.cut.map((row) => row + at))
   }
-  return {
-    names: names
-      .filter(({ row }) => isChanged(row))
-      .sort((one, other) => one.row - other.row)
-      .map(({ name }) => name),
-    unread: isLost,
-  }
+  names.sort((one, other) => one.row - other.row)
+  return { names, cut, isChanged: (row: number) => side.changed.has(row - above) }
 }
 
-/** The exports that the hunks of a file ast-grep reads remove and do not add back. */
-export function removedExports(lines: readonly string[], path: string): Names {
+/** The exports that the hunks of a file ast-grep reads remove and do not add back, and whether one could not be read. */
+export function removedExports(
+  lines: readonly string[],
+  path: string,
+): { names: string[]; unread: boolean } {
   const hunks = hunksOf(lines)
-  const removed = hunks.map(({ before, heading }) => namesIn(path, before, heading))
-  const added = new Set(hunks.flatMap(({ after, heading }) => namesIn(path, after, heading).names))
+  const removed = hunks.map(({ before, heading }) => exportsOf(path, before, heading))
+  const after = hunks.map(({ after: side, heading }) => exportsOf(path, side, heading))
+  const added = new Set<string>()
+  const kept = new Set<string>()
+  for (const { names, isChanged } of after)
+    for (const { name, row, header } of names) {
+      kept.add(name)
+      if (isChanged(row) || isChanged(header)) added.add(name)
+    }
+  // A name on an unchanged line is removed when its `export` is, unless another one now exports it.
+  const names = removed.flatMap(({ names: all, isChanged }) =>
+    all.filter(({ name, row, header }) =>
+      isChanged(row) ? !added.has(name) : isChanged(header) && !kept.has(name),
+    ),
+  )
   return {
-    names: [...new Set(removed.flatMap(({ names }) => names))].filter((name) => !added.has(name)),
-    unread: removed.some(({ unread }) => unread),
+    names: [...new Set(names.map(({ name }) => name))],
+    unread: removed.some(({ cut, isChanged }) => cut.some(isChanged)),
   }
 }
