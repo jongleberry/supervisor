@@ -51,6 +51,12 @@ describe('rm of a temp path the script made', () => {
     ['unread text on the same line', ['+rm -rf "$tmp" (/srv/data']],
     ['unread text that names the variable', ['+rm -rf "$tmp"', "+it's tmp=/srv"]],
     ['a dash-named operand after the option terminator', ['+rm -rf -- "$tmp" -cache']],
+    ['a delete in a variable set for the rm', ['+out="$(rm -rf /srv/data)" rm -rf "$tmp"']],
+    ['a delete in an option', ['+rm -rf "$tmp" --interactive="$(rm -rf /srv/data)"']],
+    [
+      'a delete after nested temp deletes',
+      ['+out="$(rm -rf "$tmp")" rm -rf "$tmp"; rm -rf /srv/data'],
+    ],
     ['a delete next to it', ['+rm -f "$tmp"; psql -c "DELETE FROM users"']],
   ])('still fires for %s', (_name, lines) => {
     expect(human({ path: 'scripts/run.sh', lines: [made, ...lines] })).toEqual([
@@ -68,6 +74,11 @@ describe('rm of a temp path the script made', () => {
     'tmp=$(pwd)',
     'for tmp in /srv/*; do echo; done',
     'read -r tmp',
+    'read -r "tmp"',
+    'read -r t\\mp',
+    "printf -v 'tmp' /srv",
+    'printf -vtmp /srv',
+    'builtin read -r tmp',
     ': "${tmp:=/srv}"',
     "eval 'tmp=/srv/data'",
   ])('still fires after %s', (assign) => {
@@ -80,6 +91,11 @@ describe('rm of a temp path the script made', () => {
     expect(human({ path: 'scripts/run.sh', lines: ['+rm -f "$tmp"'] })).toEqual([
       'irreversible delete scripts/run.sh:1',
     ])
+  })
+
+  it('allows a setter that only reads the variable', () => {
+    const lines = [made, '+printf "%s" "$tmp"', '+read -r line <"$tmp"', '+rm -f "$tmp"']
+    expect(human({ path: 'scripts/run.sh', lines })).toEqual([])
   })
 
   it('allows a declaration with no value, and a default that is only read', () => {

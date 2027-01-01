@@ -1,24 +1,27 @@
 import type { SgNode } from '@ast-grep/napi'
 import { endRow, rowOf } from './code-settings.js'
 import { isScript, leavesOf, parseAs } from './grammars.js'
+import { bare, commandsIn, kindOf, skippedIn, treesIn, wordsOf } from './shell-tree.js'
 import type { DiffFile, DiffLine } from './types.js'
 
 /** Commands that set a variable named by a plain argument. */
 const SETTERS = new Set(['read', 'readarray', 'mapfile', 'printf', 'getopts'])
-/** Strings and heredocs: a shell may run their text, as it does for `trap` and `eval`. */
-const QUOTED = new Set(['raw_string', 'string_content', 'heredoc_body'])
 /** Operators of `${name:=value}` and `${name=value}`, which set the variable. */
 const DEFAULTS = new Set([':=', '='])
 
-const kindOf = (node: SgNode): string => String(node.kind())
+/** A word as the shell sees it once quotes and backslashes are gone. */
+const plain = (word: SgNode): string => word.text().replace(/["'\\]/g, '')
 
-const commandsIn = (root: SgNode): SgNode[] => root.findAll({ rule: { kind: 'command' } })
-
-/** The words of a command: its name, then its arguments. Variables set for it are left out. */
-function wordsOf(command: SgNode): SgNode[] {
-  const children = command.children()
-  return children.slice(children.findIndex((child) => kindOf(child) === 'command_name'))
+/** What follows a command that sets variables, also when it runs through another one, as in `builtin read`. */
+function setBy(command: SgNode): string[] {
+  const words = wordsOf(command).map(plain)
+  const at = words.findIndex((word) => SETTERS.has(word))
+  return at < 0 ? [] : words.slice(at + 1)
 }
+
+/** Whether a word names the variable, alone or joined to an option, as in `printf -vname`. */
+const names = (word: string, name: string): boolean =>
+  word === name || (word.startsWith('-') && word.endsWith(name))
 
 /** Whether a value is the output of one `mktemp` command and nothing else. */
 function isMktemp(value: SgNode): boolean {
@@ -51,28 +54,6 @@ function useOf(name: SgNode): 'temp' | 'other' | 'read' {
   }
 }
 
-/** Shell text, and the text of its strings and heredocs, each as a tree. */
-function treesIn(text: string): SgNode[] {
-  const root = parseAs('bash', text)
-  if (!root) return []
-  const quoted = leavesOf(root).filter((leaf) => QUOTED.has(kindOf(leaf)))
-  return [root, ...quoted.flatMap((leaf) => treesIn(bare(leaf)))]
-}
-
-/** The text of a string without the single quotes around it. */
-const bare = (leaf: SgNode): string =>
-  kindOf(leaf) === 'raw_string' ? leaf.text().slice(1, -1) : leaf.text()
-
-/**
- * The text the parser skipped, without punctuation such as the `;;` of a `case` that opened above. What it
- * could still read inside an error is not in it.
- */
-const skippedIn = (root: SgNode): SgNode[] =>
-  root
-    .findAll({ rule: { kind: 'ERROR' } })
-    .flatMap((error) => (error.children().length === 0 ? [error] : error.children()))
-    .filter((node) => node.children().length === 0 && kindOf(node) !== node.text())
-
 /** The variables that hold a `mktemp` path and nothing else. `mains` are the trees not read from a string. */
 function tempVars(trees: readonly SgNode[], mains: ReadonlySet<SgNode>): Set<string> {
   const temp = new Set<string>()
@@ -85,13 +66,16 @@ function tempVars(trees: readonly SgNode[], mains: ReadonlySet<SgNode>): Set<str
       if (use === 'temp' && mains.has(tree)) temp.add(leaf.text())
       else if (use === 'other') other.add(leaf.text())
     }
-    for (const [name, ...args] of commandsIn(tree).map(wordsOf)) {
-      if (SETTERS.has(name!.text())) for (const arg of args) other.add(arg.text())
-    }
   }
   const skipped = trees.flatMap(skippedIn).map((node) => node.text())
+  const set = trees.flatMap(commandsIn).flatMap(setBy)
   return new Set(
-    [...temp].filter((name) => !other.has(name) && !skipped.some((text) => text.includes(name))),
+    [...temp].filter(
+      (name) =>
+        !other.has(name) &&
+        !set.some((word) => names(word, name)) &&
+        !skipped.some((text) => text.includes(name)),
+    ),
   )
 }
 
@@ -99,11 +83,11 @@ const PLAIN = /^(?:\/[\w.-]+)*\/?$/
 
 /** Whether an operand is a temp variable, or a plain path below one. */
 function isTemp(operand: SgNode, vars: ReadonlySet<string>): boolean {
-  const names = operand.findAll({
+  const expansions = operand.findAll({
     rule: { any: [{ kind: 'simple_expansion' }, { kind: 'expansion' }] },
   })
-  const [name] = names
-  if (names.length !== 1 || !name) return false
+  const [name] = expansions
+  if (expansions.length !== 1 || !name) return false
   const parts = name.children()
   if (parts.length !== (kindOf(name) === 'expansion' ? 3 : 2) || !vars.has(parts[1]!.text())) {
     return false
@@ -146,7 +130,9 @@ function cutsIn(root: SgNode, vars: ReadonlySet<string>, row = 0, column = 0): C
       if (at.line !== endRow(handler)) return []
       return cutsIn(parseAs('bash', bare(handler))!, vars, row + at.line, column + at.column + 1)
     }
-    if (start.line !== end.line || !isTempRm(command, vars)) return []
+    // A command inside this one, as in `rm "$tmp" --x="$(rm -rf /srv)"`, would be cut with it.
+    const nested = commandsIn(command).length > 1
+    if (nested || start.line !== end.line || !isTempRm(command, vars)) return []
     return [[row + start.line, column + start.column, column + end.column]]
   })
 }

@@ -1,0 +1,37 @@
+import type { SgNode } from '@ast-grep/napi'
+import { leavesOf, parseAs } from './grammars.js'
+
+/** Strings and heredocs: a shell may run their text, as it does for `trap` and `eval`. */
+const QUOTED = new Set(['raw_string', 'string_content', 'heredoc_body'])
+
+export const kindOf = (node: SgNode): string => String(node.kind())
+
+export const commandsIn = (root: SgNode): SgNode[] => root.findAll({ rule: { kind: 'command' } })
+
+/** The words of a command: its name, then its arguments. Variables set for it are left out. */
+export function wordsOf(command: SgNode): SgNode[] {
+  const children = command.children()
+  return children.slice(children.findIndex((child) => kindOf(child) === 'command_name'))
+}
+
+/** Shell text, and the text of its strings and heredocs, each as a tree. */
+export function treesIn(text: string): SgNode[] {
+  const root = parseAs('bash', text)
+  if (!root) return []
+  const quoted = leavesOf(root).filter((leaf) => QUOTED.has(kindOf(leaf)))
+  return [root, ...quoted.flatMap((leaf) => treesIn(bare(leaf)))]
+}
+
+/** The text of a string without the single quotes around it. */
+export const bare = (leaf: SgNode): string =>
+  kindOf(leaf) === 'raw_string' ? leaf.text().slice(1, -1) : leaf.text()
+
+/**
+ * The text the parser skipped, without punctuation such as the `;;` of a `case` that opened above. What it
+ * could still read inside an error is not in it.
+ */
+export const skippedIn = (root: SgNode): SgNode[] =>
+  root
+    .findAll({ rule: { kind: 'ERROR' } })
+    .flatMap((error) => (error.children().length === 0 ? [error] : error.children()))
+    .filter((node) => node.children().length === 0 && kindOf(node) !== node.text())
