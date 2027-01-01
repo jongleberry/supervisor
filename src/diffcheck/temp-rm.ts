@@ -1,16 +1,13 @@
 import type { SgNode } from '@ast-grep/napi'
 import { endRow, rowOf } from './code-settings.js'
 import { isScript, leavesOf, parseAs } from './grammars.js'
-import { bare, commandsIn, kindOf, skippedIn, treesIn, wordsOf } from './shell-tree.js'
+import { bare, commandsIn, kindOf, plain, skippedIn, treesIn, wordsOf } from './shell-tree.js'
 import type { DiffFile, DiffLine } from './types.js'
 
 /** Commands that set a variable named by a plain argument. */
 const SETTERS = new Set(['read', 'readarray', 'mapfile', 'printf', 'getopts'])
 /** Operators of `${name:=value}` and `${name=value}`, which set the variable. */
 const DEFAULTS = new Set([':=', '='])
-
-/** A word as the shell sees it once quotes and backslashes are gone. */
-const plain = (word: SgNode): string => word.text().replace(/["'\\]/g, '')
 
 /** What follows a command that sets variables, also when it runs through another one, as in `builtin read`. */
 function setBy(command: SgNode): string[] {

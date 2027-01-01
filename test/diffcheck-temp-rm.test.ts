@@ -81,6 +81,8 @@ describe('rm of a temp path the script made', () => {
     'builtin read -r tmp',
     ': "${tmp:=/srv}"',
     "eval 'tmp=/srv/data'",
+    'eval tmp=/srv/data',
+    'builtin eval x=1\\; tmp+=/../x',
   ])('still fires after %s', (assign) => {
     expect(
       human({ path: 'scripts/run.sh', lines: [made, `+${assign}`, '+rm -rf "$tmp"'] }),
@@ -131,7 +133,10 @@ describe('rm of a temp path the script made', () => {
     },
   )
 
-  it('still fires in a file that is not a shell script', () => {
-    expect(human({ path: 'src/run.py', lines: [made, '+rm -rf "$tmp"'] })).toHaveLength(1)
-  })
+  it.each(['src/run.py', 'Dockerfile', 'docker/Containerfile', 'Makefile'])(
+    'still fires in %s, which is not a shell script',
+    (path) => {
+      expect(human({ path, lines: [made, '+rm -rf "$tmp"'] })).toHaveLength(1)
+    },
+  )
 })

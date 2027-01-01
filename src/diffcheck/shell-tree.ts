@@ -14,12 +14,23 @@ export function wordsOf(command: SgNode): SgNode[] {
   return children.slice(children.findIndex((child) => kindOf(child) === 'command_name'))
 }
 
-/** Shell text, and the text of its strings and heredocs, each as a tree. */
+/** A word as the shell sees it once quotes and backslashes are gone. */
+export const plain = (word: SgNode): string => word.text().replace(/["'\\]/g, '')
+
+/** What an `eval` runs, which the parser reads as plain words. */
+function evaluated(command: SgNode): string[] {
+  const words = wordsOf(command).map(plain)
+  const at = words.indexOf('eval')
+  return at < 0 ? [] : [words.slice(at + 1).join(' ')]
+}
+
+/** Shell text, and the text of its strings, its heredocs and what it passes to `eval`, each as a tree. */
 export function treesIn(text: string): SgNode[] {
   const root = parseAs('bash', text)
   if (!root) return []
   const quoted = leavesOf(root).filter((leaf) => QUOTED.has(kindOf(leaf)))
-  return [root, ...quoted.flatMap((leaf) => treesIn(bare(leaf)))]
+  const inner = [...quoted.map(bare), ...commandsIn(root).flatMap(evaluated)]
+  return [root, ...inner.flatMap(treesIn)]
 }
 
 /** The text of a string without the single quotes around it. */

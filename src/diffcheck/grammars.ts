@@ -19,8 +19,12 @@ const LANGUAGES: readonly [RegExp, Language][] = [
 export const languageOf = (path: string): Language | undefined =>
   LANGUAGES.find(([pattern]) => pattern.test(path))?.[1]
 
-/** Whether the file is a shell script, by its extension or by having none, as in `bin/deploy`. */
-export const isScript = (path: string): boolean => /(?:^|\/)(?:[^/]+\.(?:ba)?sh|[^/.]+)$/.test(path)
+/**
+ * Whether the file is a shell script, by its extension or by having none, as in `bin/deploy`. A name such
+ * as `Dockerfile` or `Makefile` is another format.
+ */
+export const isScript = (path: string): boolean =>
+  /(?:^|\/)(?:[^/]+\.(?:ba)?sh|(?![^/]*file$)[^/.]+)$/i.test(path)
 
 let loaded: boolean | undefined
 
