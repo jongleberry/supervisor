@@ -21,7 +21,7 @@ interface Rule {
   rule: string
   /** What sets it in files ast-grep does not read, and on lines it could not. */
   text: RegExp
-  /** The command-line flags in `text`: the only part matched in the strings of source code. */
+  /** The flags and `name=value` settings of a command: all that is matched in the strings of source code. */
   flags?: RegExp
   /** The settings in source code that set it. */
   settings: (tree: Tree) => Setting[]
@@ -29,12 +29,17 @@ interface Rule {
   rows: (tree: Tree) => ReadonlySet<number>
 }
 
-/** A value without the parentheses and type assertions around it. */
+/** Nodes that wrap a value, or start with one: `(1 as number)`, `true && ci`, `'slow: '.concat(why)`. */
+const LED = /^(?:as|satisfies|parenthesized|non_null|binary|member|call)_expression$/
+
+/** The value an expression starts with: `skip: true && ci` can skip as `skip: true` does. */
 function plain(node: SgNode): SgNode {
-  return /^(?:as|satisfies|parenthesized)_expression$/.test(String(node.kind()))
+  return LED.test(String(node.kind()))
     ? plain(node.children().find((child) => child.isNamed())!)
     : node
 }
+
+const either = (...patterns: RegExp[]) => new RegExp(patterns.map(({ source }) => source).join('|'))
 
 const SKIP_NAME = /^(?:.*\.)?(?:it|test|describe|suite|context)\.(?:skip|skipIf|todo|fixme|fails)$/
 const X_TEST = /^(?:xit|xtest|xdescribe|xcontext)\b/
@@ -42,6 +47,10 @@ const SERIAL = /^serial$/
 
 const SERIAL_FLAGS =
   /--runInBand\b|--no-file-parallelism\b|--(max-?workers|workers|test-threads|max-?concurrency|jobs)[= ]1\b/
+const SERIAL_COMMAND = either(
+  SERIAL_FLAGS,
+  /\b(maxWorkers|workers|maxConcurrency|max_workers|numWorkers)=['"]?1\b|\b(fileParallelism|fullyParallel)=false\b/,
+)
 const WORKERS = /^(?:maxWorkers|workers|maxConcurrency|max_workers|numWorkers)$/
 const PARALLEL = /^(?:fileParallelism|fullyParallel)$/
 
@@ -49,8 +58,6 @@ const EXCLUDE_FLAGS =
   /--(testPathIgnorePatterns|testIgnore|exclude|deselect|grep-invert)\b|--ignore(-glob)?[=\s]|(^|\s)-k\s*=?\s*['"\\]*\s*not\b/
 const EXCLUDE_NAMES =
   'exclude|testIgnore|testPathIgnorePatterns|modulePathIgnorePatterns|collect_ignore(?:_glob)?|norecursedirs'
-
-const either = (...patterns: RegExp[]) => new RegExp(patterns.map(({ source }) => source).join('|'))
 
 const SKIP: Rule = {
   rule: 'adds a skip',
@@ -79,9 +86,11 @@ const SERIALISE: Rule = {
     SERIAL_FLAGS,
     /\b(maxWorkers|workers|maxConcurrency|max_workers|numWorkers)['"]?\s*[:=]\s*['"]?1\b|\b(fileParallelism|fullyParallel)['"]?\s*[:=]\s*false\b|\bsingleThread['"]?\s*:\s*true\b|\bmode['"]?\s*:\s*['"]serial['"]|\bdescribe\.serial\b|\.serial\s*\(/,
   ),
-  flags: SERIAL_FLAGS,
+  flags: SERIAL_COMMAND,
   settings: perTree((tree) => [
-    ...settingsIn(tree, WORKERS).filter(({ value }) => numberIn(plain(value)) === 1),
+    ...settingsIn(tree, WORKERS).filter(
+      ({ value }) => (numberIn(value) ?? numberIn(plain(value))) === 1,
+    ),
     ...settingsIn(tree, PARALLEL).filter(({ value }) => plain(value).kind() === 'false'),
     ...settingsIn(tree, /^singleThread$/).filter(({ value }) => plain(value).kind() === 'true'),
     ...settingsIn(tree, /^mode$/).filter(({ value }) =>
@@ -107,7 +116,7 @@ const SERIALISE: Rule = {
 const EXCLUDE: Rule = {
   rule: 'excludes tests',
   text: either(new RegExp(`\\b(?:${EXCLUDE_NAMES})['"]?\\s*[:=]`), EXCLUDE_FLAGS),
-  flags: EXCLUDE_FLAGS,
+  flags: either(EXCLUDE_FLAGS, new RegExp(`\\b(?:${EXCLUDE_NAMES})=`)),
   settings: perTree((tree) => settingsIn(tree, new RegExp(`^(?:${EXCLUDE_NAMES})$`))),
   rows: () => new Set(),
 }
