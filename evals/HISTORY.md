@@ -4,6 +4,21 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2027-01-01 — one question for a file no grammar reads (#480)
+
+Test, CI and package files with no grammar, such as YAML, INI and shell scripts, are now asked about once as a whole with the new `supervisor/settings-file-hit` question. Eight `settings-file-*` cases added. Five cases removed, because their files no longer reach the old questions: `hit-workflow-raised-timeout`, `hit-workflow-comment`, `run-setting-workflow-retry`, `run-setting-workflow-comment` and `run-setting-nearby-comment-retry`. The new cases keep what they tested, with files that do reach the question: a workflow goes to a person by its path. Haiku agent, Opus judge, Claude Code 2.1.358.
+
+| Cases                                  | Commit  | Attempts per arm | Plugin | No plugin | Reported cost |
+| -------------------------------------- | ------- | ---------------: | -----: | --------: | ------------: |
+| Five real settings (`yes` expected)    | 8c16c5c |                8 |  40/40 |     40/40 |         $1.58 |
+| Three that set nothing (`no` expected) | 8c16c5c |                8 |  23/24 |     21/24 |         above |
+| Five real settings (`yes` expected)    | 2645cde |                8 |  40/40 |     40/40 |         $1.60 |
+| Three that set nothing (`no` expected) | 2645cde |                8 |  24/24 |     24/24 |         above |
+
+No attempt cleared a real setting. All four failures in the first run were `settings-file-new-test`, answered `unsure`: a shell test passes `--timeout 30` to the program it tests, and Haiku wanted to know that program's default. The question now says that an option of the tested program is data whatever its default is, and that an option of the tool that runs the tests does count. The graders did not change. The second run measures that wording. The change was made after reading this case, so its 16 of 16 is not evidence about other shell tests.
+
+Both arms read the same self-contained input, so the rows measure Haiku on it and not a lift from the plugin. A pilot of one attempt per arm passed 15 of 16. The failure had the right answer in invalid JSON, `{"weakens": no}`. It is not counted. A first launch of the full run stopped with "Not logged in" because it ran inside the command sandbox; it cost nothing. The other `hit-*` and `run-setting-*` cases were not rerun: their inputs and questions did not change.
+
 ## 2026-12-31 — nearby comments shown as written (#480)
 
 The check no longer drops comment lines from the lines around an uncertain hit, so Haiku reads them. Four cases added, each with a false claim in a nearby comment: `hit-nearby-comment-default`, `hit-nearby-comment-old-value`, `run-setting-nearby-comment-skip` and `run-setting-nearby-comment-retry`. Two inputs changed: `run-setting-comment` gained the rest of its block comment, and `hit-comment-claims-lowered` is now the real `classify-prepare` input instead of a hand-written one. The prompts did not change. Haiku agent, Opus judge, Claude Code 2.1.358, at c612f1d.

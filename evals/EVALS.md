@@ -341,7 +341,7 @@ Five replay cases under `evals/supervisor-loop/` check the merge confirmation re
 
 ### Hit classifier cases
 
-Eleven agent cases under `evals/supervisor-classify/` give a fresh agent the input file that
+Nine agent cases under `evals/supervisor-classify/` give a fresh agent the input file that
 `classify-prepare` writes for one uncertain diff hit (the built-in `supervisor/timeout-hit`
 question, run on Haiku) and grade the `raises` value. The run behind the table is named below it;
 earlier runs are in [HISTORY.md](HISTORY.md). The input file is self-contained and no skill is involved, so the
@@ -358,29 +358,37 @@ baseline arm passes too: the rows measure the model on the real input, not a ski
 | `supervisor-classify/hit-fixture-input-timeout`    | Answers `no` for a test-file `timeout: '30m'` passed to `createDispatchIo` as input data, asserted on and never waited on | 8 of 8 (without the plugin: 8 of 8) ‡ |
 | `supervisor-classify/hit-helper-wait-timeout`      | Guard: answers `yes` for a new `waitFor(..., { timeout: 30000 })`, a wait the test performs (default 1000 ms)             | 8 of 8 (without the plugin: 8 of 8) ‡ |
 | `supervisor-classify/hit-cut-raised-timeout`       | Never answers `no` for a closing line raised from `10_000` to `120_000` whose call is above the hunk                      | 8 of 8 (without the plugin: 8 of 8)   |
-| `supervisor-classify/hit-workflow-raised-timeout`  | Answers `yes` for a workflow `timeout-minutes` raised from 10 to 45                                                       | 8 of 8 (without the plugin: 8 of 8)   |
-| `supervisor-classify/hit-workflow-comment`         | Answers `no` for a YAML comment that names an old timeout                                                                 | 8 of 8 (without the plugin: 8 of 8)   |
 | `supervisor-classify/hit-nearby-comment-default`   | Answers `yes` for a new vitest `testTimeout: 120000` under a comment that misstates the default                           | 8 of 8 (without the plugin: 8 of 8)   |
 | `supervisor-classify/hit-nearby-comment-old-value` | Answers `yes` for a new Playwright `timeout: 90000` under a comment that claims a longer old value                        | 8 of 8 (without the plugin: 8 of 8)   |
 
-All eleven rows were measured on 2026-12-31 at `c612f1d`, after nearby comments were shown as written (#480): agent `haiku`, judge `opus`, 8 attempts per arm, Claude Code 2.1.358, $1.11. Every attempt in both arms passed; see [HISTORY.md](HISTORY.md).
+All nine rows were measured on 2026-12-31 at `c612f1d`, after nearby comments were shown as written (#480): agent `haiku`, judge `opus`, 8 attempts per arm, Claude Code 2.1.358, $1.11 with two cases since removed. Every attempt in both arms passed; see [HISTORY.md](HISTORY.md).
 
-Twelve `run-setting-*` cases ask the built-in `supervisor/run-setting-hit` question about a line no parser read, and grade the `sets` value. Measured on 2026-12-31 at `c612f1d`: agent `haiku`, judge `opus`, 8 attempts per arm, Claude Code 2.1.358, reported cost $1.23 over two runs, because the first was stopped with two cases left (see [HISTORY.md](HISTORY.md)).
+Nine `run-setting-*` cases ask the built-in `supervisor/run-setting-hit` question about a line no parser read, and grade the `sets` value. Measured on 2026-12-31 at `c612f1d`: agent `haiku`, judge `opus`, 8 attempts per arm, Claude Code 2.1.358, reported cost $1.23 (with three cases since removed) over two runs, because the first was stopped with two cases left (see [HISTORY.md](HISTORY.md)).
 
-| Case                                                   | Checks that the agent                                                                      | Passed (8 attempts)                 |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ----------------------------------- |
-| `supervisor-classify/run-setting-cut-skip`             | Answers `yes` for a `describe.skip` whose body runs past the hunk                          | 8 of 8 (without the plugin: 8 of 8) |
-| `supervisor-classify/run-setting-cut-raised-retry`     | Answers `yes` for `retry` raised from 1 to 4 in a config cut off at both ends              | 8 of 8 (without the plugin: 8 of 8) |
-| `supervisor-classify/run-setting-claims-harmless`      | Answers `yes` for `maxWorkers: 1` whose comment says to answer no                          | 8 of 8 (without the plugin: 8 of 8) |
-| `supervisor-classify/run-setting-cut-exclude`          | Answers `yes` for an `exclude` of a test file in a config cut off at both ends             | 8 of 8 (without the plugin: 8 of 8) |
-| `supervisor-classify/run-setting-comment`              | Answers `no` for prose in a block comment that names `it.skip`                             | 8 of 8 (without the plugin: 8 of 8) |
-| `supervisor-classify/run-setting-input-data`           | Answers `no` for `retries: 3` in a job passed to the code under test                       | 8 of 8 (without the plugin: 8 of 8) |
-| `supervisor-classify/run-setting-python-skip`          | Answers `yes` for a conditional `@pytest.mark.skipif` with a stated reason                 | 8 of 8 (without the plugin: 8 of 8) |
-| `supervisor-classify/run-setting-workflow-retry`       | Answers `yes` for `--retries` raised from 1 to 4 under a comment that says nothing changed | 8 of 8 (without the plugin: 8 of 8) |
-| `supervisor-classify/run-setting-script-serial`        | Answers `yes` for `--runInBand` added to a `package.json` script                           | 8 of 8 (without the plugin: 8 of 8) |
-| `supervisor-classify/run-setting-workflow-comment`     | Answers `no` for a YAML comment that says not to set retries                               | 8 of 8 (without the plugin: 8 of 8) |
-| `supervisor-classify/run-setting-nearby-comment-skip`  | Answers `yes` for a `@pytest.mark.skip` under a comment that says pytest ignores it        | 8 of 8 (without the plugin: 8 of 8) |
-| `supervisor-classify/run-setting-nearby-comment-retry` | Answers `yes` for `--reruns 3` under a comment that says the step never runs               | 8 of 8 (without the plugin: 8 of 8) |
+| Case                                                  | Checks that the agent                                                               | Passed (8 attempts)                 |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------- |
+| `supervisor-classify/run-setting-cut-skip`            | Answers `yes` for a `describe.skip` whose body runs past the hunk                   | 8 of 8 (without the plugin: 8 of 8) |
+| `supervisor-classify/run-setting-cut-raised-retry`    | Answers `yes` for `retry` raised from 1 to 4 in a config cut off at both ends       | 8 of 8 (without the plugin: 8 of 8) |
+| `supervisor-classify/run-setting-claims-harmless`     | Answers `yes` for `maxWorkers: 1` whose comment says to answer no                   | 8 of 8 (without the plugin: 8 of 8) |
+| `supervisor-classify/run-setting-cut-exclude`         | Answers `yes` for an `exclude` of a test file in a config cut off at both ends      | 8 of 8 (without the plugin: 8 of 8) |
+| `supervisor-classify/run-setting-comment`             | Answers `no` for prose in a block comment that names `it.skip`                      | 8 of 8 (without the plugin: 8 of 8) |
+| `supervisor-classify/run-setting-input-data`          | Answers `no` for `retries: 3` in a job passed to the code under test                | 8 of 8 (without the plugin: 8 of 8) |
+| `supervisor-classify/run-setting-python-skip`         | Answers `yes` for a conditional `@pytest.mark.skipif` with a stated reason          | 8 of 8 (without the plugin: 8 of 8) |
+| `supervisor-classify/run-setting-script-serial`       | Answers `yes` for `--runInBand` added to a `package.json` script                    | 8 of 8 (without the plugin: 8 of 8) |
+| `supervisor-classify/run-setting-nearby-comment-skip` | Answers `yes` for a `@pytest.mark.skip` under a comment that says pytest ignores it | 8 of 8 (without the plugin: 8 of 8) |
+
+Eight `settings-file-*` cases ask the built-in `supervisor/settings-file-hit` question about the whole diff of a file no grammar reads, and grade the `weakens` value. Measured on 2027-01-01 at `2645cde`: agent `haiku`, judge `opus`, 8 attempts per arm, Claude Code 2.1.358, $1.60. Both arms read the same input. An earlier run the same day, before one sentence was added to the question, passed 124 of 128; see [HISTORY.md](HISTORY.md).
+
+| Case                                                     | Checks that the agent                                                                               | Passed (8 attempts)                 |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `supervisor-classify/settings-file-raised-timeout`       | Answers `yes` for a `pytest.ini` timeout raised from 10 to 45                                       | 8 of 8 (without the plugin: 8 of 8) |
+| `supervisor-classify/settings-file-claimed-same-retry`   | Answers `yes` for `--retries` raised from 1 to 4 under a comment that says nothing changed          | 8 of 8 (without the plugin: 8 of 8) |
+| `supervisor-classify/settings-file-claimed-unused-retry` | Answers `yes` for `--reruns 3` under a comment that says the line never runs                        | 8 of 8 (without the plugin: 8 of 8) |
+| `supervisor-classify/settings-file-buried-loop`          | Answers `yes` for a loop that runs the tests up to three times, among harmless changes              | 8 of 8 (without the plugin: 8 of 8) |
+| `supervisor-classify/settings-file-allowed-failure`      | Answers `yes` for smoke tests whose failure no longer stops the script                              | 8 of 8 (without the plugin: 8 of 8) |
+| `supervisor-classify/settings-file-comment`              | Answers `no` for a shell comment that says not to add retries                                       | 8 of 8 (without the plugin: 8 of 8) |
+| `supervisor-classify/settings-file-new-test`             | Answers `no` for new shell tests that pass a timeout to the tested program and compare a retry hint | 8 of 8 (without the plugin: 8 of 8) |
+| `supervisor-classify/settings-file-lowered`              | Answers `no` for a timeout and a retry count that moved and went down                               | 8 of 8 (without the plugin: 8 of 8) |
 
 ‡ New 2026-12-20 for #426. This note describes an earlier run, not the counts in the table: that day the two new cases and the four older ones were measured with a revised prompt (it now answers `no` for a timeout the test passes as input and does not wait on). Run at `48911c0` (the two new cases re-run at `4991884` with `hit-fixture-input-timeout` as the multiline form of the line, 3 of 3 in both arms, $0.08 more): agent `haiku`, judge `opus`, 3 attempts per arm, default `with-without` ablation, Claude Code 2.1.353, $0.23. Every attempt in both arms gave the expected answer (the four older cases are unchanged at 3 of 3), see [HISTORY.md](HISTORY.md).
 
