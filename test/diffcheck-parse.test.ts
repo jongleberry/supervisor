@@ -82,11 +82,9 @@ describe('formatting', () => {
     expect(formatHit(hit!)).toBe('always-human: irreversible delete: a.sh:1: +rm -rf x')
   })
 
-  it('prints a path hit without a line and labels the trade-off check', () => {
+  it('prints a path hit without a line and labels a question', () => {
     const hits = scanDiff(diffOf({ path: 'test/a.test.ts', lines: ['+it.skip(1)'] }))
-    expect(formatHit(hits[0]!)).toBe(
-      'flake-fix trade-off: adds a skip: test/a.test.ts:1: +it.skip(1)',
-    )
+    expect(formatHit(hits[0]!)).toBe('test trade-off: may retry tests: test/a.test.ts')
     const [path] = scanDiff(diffOf({ path: '.env', lines: ['+A=1'] }), ['always-human'])
     expect(formatHit(path!)).toBe('always-human: secrets file: .env')
   })
@@ -101,9 +99,12 @@ describe('formatting', () => {
 
   it('runs only the checks it is given', () => {
     const diff = diffOf({ path: 'test/a.test.ts', lines: ['+it.skip(1)', '+rm -rf x'] })
-    expect(scanDiff(diff, ['tradeoff']).map((hit) => hit.check)).toEqual(['tradeoff'])
-    expect(scanDiff(diff, ['always-human']).map((hit) => hit.check)).toEqual(['always-human'])
-    expect(scanDiff(diff)).toHaveLength(2)
+    const checksOf = (hits: ReturnType<typeof scanDiff>) => [
+      ...new Set(hits.map((hit) => hit.check)),
+    ]
+    expect(checksOf(scanDiff(diff, ['tradeoff']))).toEqual(['tradeoff'])
+    expect(checksOf(scanDiff(diff, ['always-human']))).toEqual(['always-human'])
+    expect(checksOf(scanDiff(diff))).toEqual(['always-human', 'tradeoff'])
   })
 })
 

@@ -57,8 +57,8 @@ mergeAuthority.shadowRules would let the head merge, the next step is shadow: it
 nothing merges.
 
 check also reads the pull request's diff and runs \`supervisor diff-check\`'s always-human and
-flake-fix trade-off checks. Definite hits escalate. Uncertain hits need a classifier answer
-(raises: no for timeouts, covered: yes for removals). A diff GitHub will not return whole is a blocker too.
+test trade-off checks. Always-human hits escalate. A change to tests or test configuration raises
+narrow questions for a small classifier, and only a "no" to each one clears it. A diff GitHub will not return whole is a blocker too.
 
 When --dir is omitted, check and classify-prepare resolve the policy from the supervisor configuration
 ($SUPERVISOR_CONFIG, else .supervisor.json in the current directory, then ~/.supervisor.json if absent): mergeAuthority.policy

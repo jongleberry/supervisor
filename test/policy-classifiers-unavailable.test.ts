@@ -2,15 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { hitKey, scanDiff } from '../src/diffcheck/index.js'
 import type { PullCheckResult } from '../src/policy/pull-check.js'
 import { escalateUnavailable } from '../src/policy/unavailable.js'
-import { diffOf } from './helpers/diff.js'
+import { DELETED_TEST } from './helpers/diff.js'
 import { check, fixture, policyDir } from './helpers/pull.js'
 
-const NEW_TIMEOUT = diffOf({
-  path: 'vitest.config.ts',
-  lines: ['+  testTimeout: 5000,'],
-  start: 12,
-})
-const KEY = hitKey(scanDiff(NEW_TIMEOUT)[0]!)
+const KEY = hitKey(scanDiff(DELETED_TEST)[0]!)
 const OPTIONS = ['--dir', policyDir('pull-facts'), '--json']
 
 const resultOf = (nextStep: PullCheckResult['nextStep']) =>
@@ -41,7 +36,7 @@ describe('escalateUnavailable', () => {
 
 describe('policy check --classifiers-unavailable', () => {
   const run = async (extra: string[]) => {
-    const result = await check(fixture({ diff: NEW_TIMEOUT }), [...OPTIONS, ...extra])
+    const result = await check(fixture({ diff: DELETED_TEST }), [...OPTIONS, ...extra])
     return { ...result, json: result.stdout.startsWith('{') ? JSON.parse(result.stdout) : {} }
   }
 

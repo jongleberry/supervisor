@@ -1,15 +1,14 @@
 import { readdir } from 'node:fs/promises'
 import { expect, it } from 'vitest'
 import { classifyGh, policy, PR, tempDir } from './helpers/classify.js'
-import { diffOf } from './helpers/diff.js'
+import { DELETED_TEST, diffOf } from './helpers/diff.js'
 import { check, fixture, policyDir } from './helpers/pull.js'
-import { removals } from './helpers/removals.js'
 
 it.each([
   ['classify-single', diffOf({ path: 'src/a.ts', lines: Array(32).fill('+' + 'é'.repeat(4094)) })],
   [
     'pull-facts',
-    removals.absent + diffOf({ path: 'src/a.ts', lines: Array(10).fill('+' + '界'.repeat(9000)) }),
+    DELETED_TEST + diffOf({ path: 'src/a.ts', lines: Array(10).fill('+' + '界'.repeat(9000)) }),
   ],
 ] as const)(
   'escalates an oversized input through prepare, collect and check (%s)',

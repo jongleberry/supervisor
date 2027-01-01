@@ -1,6 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { REMOVAL_PREFIX } from '../diffcheck/index.js'
 import { checkAnswer } from '../policy/classifier-answer.js'
 import { readHead, readReviews } from '../policy/classify-gh.js'
 import { mapFinalReview } from '../policy/code-review.js'
@@ -44,7 +43,7 @@ const wasRefused = (entry: { answer: string }): Promise<boolean> =>
 /**
  * Adds the entry's result, or returns why it has none. A hit whose answer was attempted and is not
  * allowed (a refused reply, or an answer file that does not check) gets an `error` result, which
- * escalates it; a missing removal answer also escalates to prevent another reading.
+ * escalates it. One with no answer gets no result, so the check asks for it again.
  */
 async function collectOne(
   entry: ManifestEntry,
@@ -65,7 +64,6 @@ async function collectOne(
   try {
     text = await readFile(entry.answer, 'utf8')
   } catch {
-    if (entry.key?.startsWith(REMOVAL_PREFIX)) return unusable('there is no answer file')
     return 'there is no answer file'
   }
   const result = checkAnswer(entry.outputs, text)

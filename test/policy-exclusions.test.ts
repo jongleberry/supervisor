@@ -113,17 +113,19 @@ describe('exclusions keep classify-prepare and policy check in step', () => {
       .classifiers.map((entry: { key?: string }) => entry.key)
       .filter(Boolean)
 
-  it('asks the uncertain hit under the key the policy check expects', async () => {
+  it('asks each question under the key the policy check expects', async () => {
     const env = { SUPERVISOR_CONFIG: config }
     const { stdout } = await check(fixture({ diff }), ['--json'], env)
     const checked = JSON.parse(stdout)
     expect(checked.blockers).toEqual([])
-    expect(checked.uncertainHits).toHaveLength(1)
+    expect(checked.uncertainHits).not.toEqual([])
 
     const gh = classifyGh({ diff })
     const prepared = await policy([...prepare, '--out', await tempDir()], gh.run, env)
     expect(prepared.stderr).toBe('')
-    expect(keysOf(prepared.stdout)).toEqual([checked.uncertainHits[0].key])
+    expect(keysOf(prepared.stdout)).toEqual(
+      checked.uncertainHits.map(({ key }: { key: string }) => key),
+    )
 
     // Without the exclusion the lock hit blocks, so no question is asked at all.
     const bare = await policy([...prepare, '--out', await tempDir()], gh.run)

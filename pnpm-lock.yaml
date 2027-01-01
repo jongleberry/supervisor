@@ -188,21 +188,6 @@ importers:
       '@ast-grep/lang-bash':
         specifier: ^0.0.9
         version: 0.0.9
-      '@ast-grep/lang-go':
-        specifier: ^0.0.7
-        version: 0.0.7
-      '@ast-grep/lang-java':
-        specifier: ^0.0.8
-        version: 0.0.8
-      '@ast-grep/lang-python':
-        specifier: ^0.0.7
-        version: 0.0.7
-      '@ast-grep/lang-rust':
-        specifier: ^0.0.8
-        version: 0.0.8
-      '@ast-grep/lang-toml':
-        specifier: ^0.0.10
-        version: 0.0.10
       '@ast-grep/napi':
         specifier: ^0.51.4
         version: 0.51.4
@@ -245,46 +230,6 @@ packages:
 
   '@ast-grep/lang-bash@0.0.9':
     resolution: {integrity: sha512-VO4EkTFBWiv9f1raid9DwSC1dN+nHCl6pBXe4MFTI3D+tce3KcWZQUBDBIPdsfYgvmiR+4hNZqCtSJjgknuYmA==}
-    peerDependencies:
-      tree-sitter-cli: 0.26.7
-    peerDependenciesMeta:
-      tree-sitter-cli:
-        optional: true
-
-  '@ast-grep/lang-go@0.0.7':
-    resolution: {integrity: sha512-kBSyO8yDSbgUUW3jXhJkoOibqfMIDd0vOwJfnqXVFWMzvl8/zOFVNxdVj3oYfYullq9UR+JHBxX7O81VWwpY2w==}
-    peerDependencies:
-      tree-sitter-cli: 0.26.7
-    peerDependenciesMeta:
-      tree-sitter-cli:
-        optional: true
-
-  '@ast-grep/lang-java@0.0.8':
-    resolution: {integrity: sha512-KpAsT3EjlkDKdGBB2JVEONQsM9SnuMvQpq9KRdgTRAbUh7zkU3etfdDgFiuKaw692dDlvtGft7492uUxyfJufA==}
-    peerDependencies:
-      tree-sitter-cli: 0.26.7
-    peerDependenciesMeta:
-      tree-sitter-cli:
-        optional: true
-
-  '@ast-grep/lang-python@0.0.7':
-    resolution: {integrity: sha512-GtD5tvK/tUvN1bFZUqZxvgoqMSg06zmxq1srBY8aCX0KATJgPaIiJwqhy6EuZo3z6DQPBXmzxBBhkjagpsL1MA==}
-    peerDependencies:
-      tree-sitter-cli: 0.26.7
-    peerDependenciesMeta:
-      tree-sitter-cli:
-        optional: true
-
-  '@ast-grep/lang-rust@0.0.8':
-    resolution: {integrity: sha512-jtTUUjW7Vpyx10eGwtAbgYsfmoS3DIVsAlL7XTX2tUjMBQh9XC0udH727SZsUQ029uRRbsfpbrxMt/ghSkjtjA==}
-    peerDependencies:
-      tree-sitter-cli: 0.26.7
-    peerDependenciesMeta:
-      tree-sitter-cli:
-        optional: true
-
-  '@ast-grep/lang-toml@0.0.10':
-    resolution: {integrity: sha512-qWdMI8V6FCJFWrtkJQdcMMHmkTJvC7XaLInVBodu7nBB78fIaAOb3avZdBA7Ocw2BpktbUihEAbZxpTEh3b6Qw==}
     peerDependencies:
       tree-sitter-cli: 0.26.7
     peerDependenciesMeta:
@@ -1621,26 +1566,6 @@ packages:
 snapshots:
 
   '@ast-grep/lang-bash@0.0.9':
-    dependencies:
-      '@ast-grep/setup-lang': 0.0.7
-
-  '@ast-grep/lang-go@0.0.7':
-    dependencies:
-      '@ast-grep/setup-lang': 0.0.7
-
-  '@ast-grep/lang-java@0.0.8':
-    dependencies:
-      '@ast-grep/setup-lang': 0.0.7
-
-  '@ast-grep/lang-python@0.0.7':
-    dependencies:
-      '@ast-grep/setup-lang': 0.0.7
-
-  '@ast-grep/lang-rust@0.0.8':
-    dependencies:
-      '@ast-grep/setup-lang': 0.0.7
-
-  '@ast-grep/lang-toml@0.0.10':
     dependencies:
       '@ast-grep/setup-lang': 0.0.7
 

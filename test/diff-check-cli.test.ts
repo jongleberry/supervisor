@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { runCli } from '../src/cli/run.js'
 import { done } from './helpers/loop.js'
-import { diffOf } from './helpers/diff.js'
+import { DELETED_TEST, diffOf } from './helpers/diff.js'
 import { BENIGN_DIFF, fakeGh, fixture, REPO } from './helpers/pull.js'
 import type { RunProcess } from '../src/state/process.js'
 
@@ -48,48 +48,31 @@ describe('supervisor diff-check', () => {
     expect(result.stdout.split('\n').filter(Boolean)).toEqual([
       'always-human: migration: db/migrations/1.sql [escalate]',
       'always-human: irreversible delete: db/migrations/1.sql:1: +DROP TABLE t [escalate]',
-      'flake-fix trade-off: adds a skip: test/a.test.ts:4: +it.skip("x", () => {}) [escalate]',
+      'test trade-off: may retry tests: test/a.test.ts [uncertain]',
+      'test trade-off: may skip tests: test/a.test.ts [uncertain]',
+      'test trade-off: may run tests one at a time: test/a.test.ts [uncertain]',
+      'test trade-off: may wait longer in tests: test/a.test.ts [uncertain]',
     ])
   })
 
-  it('runs one check, and prints JSON', async () => {
-    const path = await diffFile(FLAKY)
+  it('runs one check, and prints JSON without what the classifier is shown', async () => {
+    const path = await diffFile(DELETED_TEST)
     const result = await run(['--diff', path, '--check', 'tradeoff', '--json'])
     expect(result.code).toBe(1)
     expect(JSON.parse(result.stdout).hits).toEqual([
       {
         check: 'tradeoff',
-        rule: 'adds a skip',
+        rule: 'may remove a test',
         file: 'test/a.test.ts',
-        answer: 'escalate',
-        line: 4,
-        text: '+it.skip("x", () => {})',
-      },
-    ])
-  })
-
-  it('prints the answer of an uncertain hit, in text and JSON, and still exits 1', async () => {
-    const diff = diffOf({ path: 'vitest.config.ts', lines: ['+  testTimeout: 5000,'], start: 2 })
-    const path = await diffFile(diff)
-    const text = await run(['--diff', path])
-    expect(text.code).toBe(1)
-    expect(text.stdout).toBe(
-      'flake-fix trade-off: raises a timeout: vitest.config.ts:2: +testTimeout: 5000, (was: none) [uncertain]\n',
-    )
-    const json = await run(['--diff', path, '--json'])
-    expect(json.code).toBe(1)
-    expect(JSON.parse(json.stdout).hits).toEqual([
-      expect.objectContaining({
-        rule: 'raises a timeout',
         answer: 'uncertain',
-        context: ['+  testTimeout: 5000,'],
-      }),
+        question: 'test-removals',
+      },
     ])
   })
 
   it('says in its help what escalate and uncertain mean', async () => {
     const result = await run(['--bogus'])
-    expect(result.stderr).toContain('"uncertain" matched but is not')
+    expect(result.stderr).toContain('"uncertain" is a question')
     expect(result.stderr).not.toContain('A hit escalates whatever the policy says')
   })
 

@@ -140,11 +140,10 @@ export function buildEntry(
     policyAction: check.policyNextStep.action,
     rules: rulesOf(check.files),
     classifiers: classifiersOf(check.classifiers),
-    clearedHits: check.clearedHits.map(({ key, rule, file, line, reason }) => ({
+    clearedHits: check.clearedHits.map(({ key, rule, file, reason }) => ({
       key,
       rule,
       file,
-      ...(line === undefined ? {} : { line }),
       ...(reason ? { reason: clip(reason) } : {}),
     })),
     seats: [...seats.values()],

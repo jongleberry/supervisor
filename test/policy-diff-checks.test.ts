@@ -33,11 +33,13 @@ describe('supervisor policy check runs the diff checks', () => {
     expect(stdout).not.toContain(secret)
   })
 
-  it('escalates a flake fix that adds a retry, with the hit as the reason', async () => {
-    const diff = diffOf({ path: 'vitest.config.ts', lines: ['+  retry: 3,'], start: 2 })
+  it('escalates a test change too long to ask about, with its length as the reason', async () => {
+    const diff = diffOf({ path: 'test/a.test.ts', lines: Array(200).fill('+' + 'a'.repeat(999)) })
     const { code, stdout } = await check(fixture({ diff }), ['--dir', policyDir('pull-facts')])
     expect(code).toBe(1)
-    expect(stdout).toContain('flake-fix trade-off: adds a retry: vitest.config.ts:2: +retry: 3,')
+    expect(stdout).toMatch(
+      /test trade-off: test change no classifier can read: test\/a\.test\.ts: its diff is \d+ characters long/,
+    )
   })
 
   it('escalates when GitHub returns a body that is not a diff', async () => {

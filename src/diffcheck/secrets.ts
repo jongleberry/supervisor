@@ -1,4 +1,4 @@
-import type { CheckName, DiffFile, DiffLine, Hit } from './types.js'
+import type { DiffFile, DiffLine, Hit } from './types.js'
 
 /** Every pattern that marks a secret on a line; the rules and the masking share them. */
 export const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY-----/
@@ -38,10 +38,10 @@ export function hitLine(text: string, limit: number): string {
 export const MAX_LINE = 10_000
 
 /** The hit for a line too long to scan. Its text is never copied, as a cut could leave half a secret. */
-export function longLineHit(check: CheckName, file: DiffFile, line: DiffLine): Hit {
+export function longLineHit(file: DiffFile, line: DiffLine): Hit {
   const text = `${line.kind === 'add' ? '+' : '-'}[line of ${line.text.length} characters]`
   return {
-    check,
+    check: 'always-human',
     rule: 'unreadable line',
     file: file.path,
     answer: 'escalate',

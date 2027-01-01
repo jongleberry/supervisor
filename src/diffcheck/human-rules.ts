@@ -157,7 +157,7 @@ function contentHits(file: DiffFile): Hit[] {
   for (const entry of file.lines) {
     const sign = entry.kind === 'add' ? '+' : '-'
     if (entry.text.length > MAX_LINE) {
-      if (!doc) hits.push(longLineHit('always-human', file, entry))
+      if (!doc) hits.push(longLineHit(file, entry))
       continue
     }
     for (const { rule, scope, pattern, also, removed } of CONTENT_RULES) {

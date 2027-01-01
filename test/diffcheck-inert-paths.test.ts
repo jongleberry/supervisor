@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { scanDiff, type CheckName } from '../src/diffcheck/index.js'
+import { scanDiff } from '../src/diffcheck/index.js'
 import { diffOf } from './helpers/diff.js'
 
-const scan = (check: CheckName, ...files: Parameters<typeof diffOf>) =>
-  scanDiff(diffOf(...files), [check]).map(
+const human = (...files: Parameters<typeof diffOf>) =>
+  scanDiff(diffOf(...files), ['always-human']).map(
     (hit) => `${hit.rule} ${hit.file}${hit.line === undefined ? '' : `:${hit.line}`}`,
   )
-const human = (...files: Parameters<typeof diffOf>) => scan('always-human', ...files)
-const trade = (...files: Parameters<typeof diffOf>) => scan('tradeoff', ...files)
 
 const DROP = '+("0002.sql", "CREATE TEMP TABLE c (id int); DROP TABLE parent CASCADE;"),'
 const LOCK = '+SELECT id FROM t FOR SHARE'
@@ -67,102 +65,5 @@ describe('always-human migration path', () => {
     'crates/pg-sql/src/migration/parse.rs',
   ])('still fires on %s', (path) => {
     expect(human({ path, lines: ['+fn up() {}'] })).toEqual([`migration ${path}`])
-  })
-})
-
-describe('trade-off content in fixtures', () => {
-  it('does not fire on analyzer input saved under fixtures', () => {
-    expect(
-      trade(
-        { path: 'fixtures/check/a/vitest.config.ts', lines: ['+  maxWorkers: 1,'] },
-        { path: 'fixtures/check/b/vitest.config.ts', lines: ['+  exclude: loadWidgetExcludes(),'] },
-        { path: 'test-cases/c/vitest.config.ts', lines: ['+  retry: 3,'] },
-      ),
-    ).toEqual([])
-  })
-
-  it('still fires on the repository own runner configuration', () => {
-    expect(trade({ path: 'vitest.config.ts', lines: ['+  maxWorkers: 1,'] })).toEqual([
-      'serialises a suite vitest.config.ts:1',
-    ])
-  })
-})
-
-describe('a Rust test moved to another file of the diff', () => {
-  const gone = ['-#[test]', '-fn parses_defaults() {', '-    assert!(true);']
-  const came = ['+#[test]', '+fn parses_defaults() {', '+    assert!(true);']
-
-  it('stays clean when the attribute and function reappear in a new file', () => {
-    expect(
-      trade(
-        { path: 'tests/parser_coverage.rs', lines: gone },
-        { path: 'tests/parser_coverage/shared.rs', status: 'added', lines: came },
-      ),
-    ).toEqual([])
-  })
-
-  it('still fires when an unrelated test with the same declaration is added elsewhere', () => {
-    expect(
-      trade(
-        { path: 'tests/parser.rs', lines: ['-#[test]', '-fn smoke() {', '-    decode();', '-}'] },
-        {
-          path: 'tests/serializer.rs',
-          lines: ['+#[test]', '+fn smoke() {', '+    encode();', '+}'],
-        },
-      ),
-    ).toEqual(['removes a test tests/parser.rs:1'])
-  })
-
-  it('still fires for a deleted file whose test only shares a declaration', () => {
-    expect(
-      trade(
-        {
-          path: 'tests/a.rs',
-          status: 'deleted',
-          lines: ['-#[test]', '-fn smoke() {', '-    a();'],
-        },
-        { path: 'tests/b.rs', lines: ['+#[test]', '+fn smoke() {', '+    b();'] },
-      ),
-    ).toEqual(['removes a test tests/a.rs'])
-  })
-
-  it('keys the whole test, second attribute included', () => {
-    expect(
-      trade(
-        { path: 'tests/a.rs', lines: ['-#[test]', '-#[should_panic]', '-fn parses_defaults() {'] },
-        { path: 'tests/b.rs', lines: ['+#[test]', '+#[should_panic]', '+fn parses_defaults() {'] },
-      ),
-    ).toEqual([])
-  })
-
-  it('reads only the removed lines as the removed test body', () => {
-    expect(
-      trade(
-        { path: 'tests/a.rs', lines: ['-#[test]', '-fn smoke() {', '+    let kept = 1;'] },
-        { path: 'tests/b.rs', lines: ['+#[test]', '+fn smoke() {'] },
-      ),
-    ).toEqual([])
-  })
-
-  it('still fires when the function that follows is a different test', () => {
-    expect(
-      trade(
-        { path: 'tests/a.rs', lines: gone },
-        { path: 'tests/b.rs', lines: ['+#[test]', '+fn other_test() {'] },
-      ),
-    ).toEqual(['removes a test tests/a.rs:1'])
-  })
-
-  it('still fires when the attribute ends the hunk with no function', () => {
-    expect(
-      trade(
-        { path: 'tests/a.rs', lines: ['-#[test]'] },
-        { path: 'tests/b.rs', lines: ['+#[test]'] },
-      ),
-    ).toEqual(['removes a test tests/a.rs:1'])
-  })
-
-  it('still fires when the test is removed and nothing adds it', () => {
-    expect(trade({ path: 'tests/a.rs', lines: gone })).toEqual(['removes a test tests/a.rs:1'])
   })
 })

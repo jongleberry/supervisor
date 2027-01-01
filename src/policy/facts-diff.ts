@@ -28,7 +28,7 @@ const failed = (err: unknown): DiffFindings => ({
 })
 
 /**
- * The always-human and flake-fix trade-off checks over a diff. Any escalating hit is a blocker, and then
+ * The always-human checks and the questions over a diff. Any escalating hit is a blocker, and then
  * no uncertain hit is asked about. A diff that cannot be read whole is a blocker too: the checks did
  * not run, so nothing may merge. A hit that the scope's exclusions cover is no blocker.
  */

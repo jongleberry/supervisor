@@ -1,7 +1,16 @@
 import type { SgNode } from '@ast-grep/napi'
-import { endRow, rowOf } from './code-settings.js'
-import { isScript, leavesOf, parseAs } from './grammars.js'
-import { bare, commandsIn, kindOf, plain, skippedIn, treesIn, wordsOf } from './shell-tree.js'
+import { isScript, leavesOf, parseShell } from './grammars.js'
+import {
+  bare,
+  commandsIn,
+  endRow,
+  kindOf,
+  plain,
+  rowOf,
+  skippedIn,
+  treesIn,
+  wordsOf,
+} from './shell-tree.js'
 import type { DiffFile, DiffLine } from './types.js'
 
 /** Commands that set a variable named by a plain argument. */
@@ -125,7 +134,7 @@ function cutsIn(root: SgNode, vars: ReadonlySet<string>, row = 0, column = 0): C
     if (name!.text() === 'trap' && handler && kindOf(handler) === 'raw_string') {
       const at = handler.range().start
       if (at.line !== endRow(handler)) return []
-      return cutsIn(parseAs('bash', bare(handler))!, vars, row + at.line, column + at.column + 1)
+      return cutsIn(parseShell(bare(handler))!, vars, row + at.line, column + at.column + 1)
     }
     // A command inside this one, as in `rm "$tmp" --x="$(rm -rf /srv)"`, would be cut with it.
     const nested = commandsIn(command).length > 1

@@ -54,7 +54,7 @@ export function checkOf(changes: Record<string, unknown> = {}): PullCheckResult 
       'repo/plain': { status: 'complete', value: 'yes' },
     },
     clearedHits: [
-      { key: 'k1', rule: 'r1', file: 'a.ts', line: 3, text: 'secret', reason: 'safe' },
+      { key: 'k1', rule: 'r1', file: 'a.ts', text: 'secret', reason: 'safe' },
       { key: 'k2', rule: 'r2', file: 'b.ts' },
     ],
     ...changes,

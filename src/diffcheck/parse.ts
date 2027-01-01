@@ -7,6 +7,12 @@ const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/
 /** A header or `---`/`+++` path: unquoted, without the `a/` or `b/` prefix and the tab Git adds after a space. */
 const sidePath = (raw: string) => unquotePath(raw.replace(/\t.*$/, '')).slice(2)
 
+const SECTION = new RegExp(`^(?=${DIFF_HEADER.source.slice(1)})`, 'm')
+
+/** The text of each file's part of a diff, in the order `parseDiff` gives the files. */
+export const sectionsOf = (diff: string): string[] =>
+  diff.split(SECTION).filter((section) => section.startsWith('diff --git '))
+
 /** The lines of one side of a hunk so far, and which of them changed. */
 interface Side {
   lines: string[]

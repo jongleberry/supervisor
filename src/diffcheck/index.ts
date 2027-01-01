@@ -1,20 +1,12 @@
 import { splitExcluded, type AlwaysHumanExclusion } from './exclusions.js'
 import { alwaysHumanHits, isPinnedActionsOnly } from './human-rules.js'
-import { parseDiff } from './parse.js'
-import { tradeoffHits } from './tradeoff-rules.js'
+import { parseDiff, sectionsOf } from './parse.js'
+import { questionHits } from './question-hits.js'
 import { CHECKS, type CheckName, type Hit } from './types.js'
 
 export { CHECKS, type CheckName, type Hit, type HitAnswer } from './types.js'
 export { EXEMPTABLE_RULES, type AlwaysHumanExclusion } from './exclusions.js'
-export {
-  REMOVAL_PREFIX,
-  RUN_PREFIX,
-  hitHash,
-  hitInputText,
-  hitKey,
-  isHitKey,
-  uncertainOf,
-} from './hit-input.js'
+export { hitKey, uncertainOf } from './question-hits.js'
 
 /** The repository a diff belongs to and the carve-outs that apply to its always-human content hits. */
 export interface ExclusionScope {
@@ -37,7 +29,7 @@ export function scanDiffDetailed(
   return {
     hits: [
       ...(split ? split.hits : human),
-      ...(checks.includes('tradeoff') ? tradeoffHits(files, diff) : []),
+      ...(checks.includes('tradeoff') ? questionHits(files, sectionsOf(diff)) : []),
     ],
     excluded: split ? split.excluded : [],
     pinnedActionsOnly: isPinnedActionsOnly(files),
@@ -51,7 +43,7 @@ export function scanDiff(diff: string, checks: readonly CheckName[] = CHECKS): H
 
 const LABEL: Record<CheckName, string> = {
   'always-human': 'always-human',
-  tradeoff: 'flake-fix trade-off',
+  tradeoff: 'test trade-off',
 }
 
 /** One hit as one line: the check, the rule, the file and line, and the changed line. */

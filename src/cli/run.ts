@@ -85,7 +85,7 @@ Commands:
   policy classify-collect --out <o> [--reviewer <a>]
                                        Check answers, map final review, and write classifier results
   diff-check <owner>/<repo> <pr> [--check <c>] [--json]
-                                       Scan a PR diff for always-human and flake-fix trade-off hits
+                                       Scan a PR diff for always-human hits and test trade-off questions
   diff-check --diff <file>             Scan a unified diff file the same way
   flake status <owner>/<repo> --workflow <f> [--job <n>] [--exclude-run <id>]... [--json]
                                        Scan, then read a flaky job's status from the CI ledger: green runs

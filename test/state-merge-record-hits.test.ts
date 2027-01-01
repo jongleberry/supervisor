@@ -2,12 +2,11 @@ import { writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { hitKey, scanDiff } from '../src/diffcheck/index.js'
-import { diffOf } from './helpers/diff.js'
+import { DELETED_TEST as DIFF } from './helpers/diff.js'
 import { cleanupLoops } from './helpers/loop.js'
 import { policyLoop, record } from './helpers/merge-record.js'
 import { fixture, HEAD, REPO } from './helpers/pull.js'
 
-const DIFF = diffOf({ path: 'vitest.config.ts', lines: ['+  testTimeout: 5000,'], start: 12 })
 const KEY = hitKey(scanDiff(DIFF)[0]!)
 const PULL = { repository: REPO, number: 7, head: HEAD }
 
@@ -30,14 +29,14 @@ describe('supervisor state merge-record and an uncertain diff hit', () => {
 
   it('refuses an answer that is not a no, and one for another hit', async () => {
     const loop = await policyLoop()
-    const yes = { status: 'complete', outputs: { raises: 'yes' } }
+    const yes = { status: 'complete', outputs: { found: 'yes' } }
     const path = await classifiers(loop, { pull: PULL, [KEY]: yes })
     const refused = await record(loop, fixture({ diff: DIFF }), ['--classifiers', path])
     expect(refused.code).toBe(1)
     expect(refused.stderr).toContain('next step is "escalate"')
     const other = await classifiers(loop, {
       pull: PULL,
-      'supervisor/timeout-hit#000000000000': { status: 'complete', outputs: { raises: 'no' } },
+      'supervisor/test-removals#000000000000': { status: 'complete', outputs: { found: 'no' } },
     })
     const ignored = await record(loop, fixture({ diff: DIFF }), ['--classifiers', other])
     expect(ignored.stderr).toContain('next step is "collect_classifiers"')
@@ -45,7 +44,7 @@ describe('supervisor state merge-record and an uncertain diff hit', () => {
 
   it('refuses a hit answer for another head, or with no head', async () => {
     const loop = await policyLoop()
-    const no = { status: 'complete', outputs: { raises: 'no' } }
+    const no = { status: 'complete', outputs: { found: 'no' } }
     const stale = await classifiers(loop, { pull: { ...PULL, head: 'c'.repeat(40) }, [KEY]: no })
     expect(
       (await record(loop, fixture({ diff: DIFF }), ['--classifiers', stale])).stderr,
@@ -58,7 +57,11 @@ describe('supervisor state merge-record and an uncertain diff hit', () => {
 
   it('records the hit its answer cleared, with the answer', async () => {
     const loop = await policyLoop()
-    const no = { status: 'complete', outputs: { raises: 'no' }, reason: 'below the default' }
+    const no = {
+      status: 'complete',
+      outputs: { found: 'no' },
+      reason: 'another test checks the sum',
+    }
     const path = await classifiers(loop, { pull: PULL, [KEY]: no })
     const done = await record(loop, fixture({ diff: DIFF }), ['--classifiers', path])
     expect(done).toMatchObject({ code: 0, stderr: '' })
@@ -67,11 +70,9 @@ describe('supervisor state merge-record and an uncertain diff hit', () => {
     expect(stored.clearedHits).toEqual([
       {
         key: KEY,
-        rule: 'raises a timeout',
-        file: 'vitest.config.ts',
-        line: 12,
-        text: '+testTimeout: 5000, (was: none)',
-        reason: 'below the default',
+        rule: 'may remove a test',
+        file: 'test/a.test.ts',
+        reason: 'another test checks the sum',
       },
     ])
   })

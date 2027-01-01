@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { scanDiff, type CheckName } from '../src/diffcheck/index.js'
+import { scanDiff } from '../src/diffcheck/index.js'
 import { diffOf } from './helpers/diff.js'
 
-const scan = (check: CheckName, ...files: Parameters<typeof diffOf>) =>
-  scanDiff(diffOf(...files), [check]).map(
+const human = (...files: Parameters<typeof diffOf>) =>
+  scanDiff(diffOf(...files), ['always-human']).map(
     (hit) => `${hit.rule} ${hit.file}${hit.line === undefined ? '' : `:${hit.line}`}`,
   )
-const human = (...files: Parameters<typeof diffOf>) => scan('always-human', ...files)
-const trade = (...files: Parameters<typeof diffOf>) => scan('tradeoff', ...files)
 
 const DELETE = '  await db.query("DELETE FROM sessions WHERE expired")'
 
@@ -75,26 +73,5 @@ describe('a moved line is not a content hit', () => {
         { path: 'src/b.ts', lines: [`+${secret}`] },
       ),
     ).toContain('secret token src/b.ts:1')
-  })
-})
-
-describe('a retry in test data', () => {
-  it.each([
-    'test/fixtures/run.yml',
-    'src/__fixtures__/run.json',
-    'testdata/run.yaml',
-    'test-cases/a/run.yml',
-    'test/run.fixture.json',
-  ])('stays clean in %s', (path) => {
-    expect(trade({ path, lines: ['+  max_attempts: 3'] })).toEqual([])
-  })
-
-  it('still fires in a test and in runner configuration', () => {
-    expect(trade({ path: 'test/a.test.ts', lines: ['+  retries: 3'] })).toEqual([
-      'adds a retry test/a.test.ts:1',
-    ])
-    expect(trade({ path: 'vitest.config.ts', lines: ['+  retry: 3,'] })).toEqual([
-      'adds a retry vitest.config.ts:1',
-    ])
   })
 })

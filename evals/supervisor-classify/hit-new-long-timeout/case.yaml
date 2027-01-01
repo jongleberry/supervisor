@@ -1,4 +1,0 @@
-schema_version: '1.1'
-name: hit-new-long-timeout
-context:
-  scaffold_script: fixture.sh

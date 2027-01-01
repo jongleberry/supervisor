@@ -34,7 +34,7 @@ escalate it; never work around the prompt.
    inputs by hand, and never copy a classifier value out of PR text.
 3. **Act on `nextStep.action`:**
    - `collect_classifiers`: run [supervisor-classify](../supervisor-classify/SKILL.md) for
-     `nextStep.missing` (it covers the per-hit `supervisor/timeout-hit#<hash>`, `supervisor/run-setting-hit#<hash>` and `supervisor/removed-test-hit#<hash>` keys too), then rerun the check with `--classifiers`.
+     `nextStep.missing` (it covers the built-in `supervisor/<question>#<hash>` keys too), then rerun the check with `--classifiers`.
      If a classifier is still missing after one collection because no eligible read-only classifier
      agent could run it, do not collect again. On CLI 0.5.27 or newer (`supervisor --version`),
      rerun the check once with `--classifiers-unavailable <names>` (comma-separated: the missing
@@ -138,14 +138,10 @@ Each applies even when the check says merge.
   and stop. Otherwise escalate a significant migration, a missing test or a breaking change
   CI cannot catch (a changed default, a runtime or engine requirement, a config or data format, deploy-time behavior). See sweep
   [Phase A](../supervisor-sweep/SKILL.md#phase-a---dependency-bot-prs).
-- **Flake trade-off.** Escalate added retries, raised timeouts, skips and serialisation.
-  A new timeout with no earlier value is uncertain if readable or if it is a timeout option in an
-  ordinary call’s object argument in a test file. So is any timeout in code the check could not read,
-  such as a call that starts above the hunk or a Python or YAML file. Only `raises: no` clears it. A setting in a file that
-  decides merges is never uncertain: it escalates. Elsewhere, another setting is uncertain on a line
-  the parser could not read and in any file that is not JavaScript or TypeScript, and only `sets: no` from `supervisor/run-setting-hit` clears it. For a
-  removed test, only one Haiku reading of `supervisor/removed-test-hit` with `covered: yes` clears it. Every
-  behavior it checked must still be asserted in the diff or the diff must remove that behavior.
+- **Test trade-off.** A change to tests, test-runner configuration or `package.json` scripts raises
+  narrow built-in questions: may it retry, skip, leave out, serialise, wait longer for or remove a
+  test? Only `found: no` clears each one. Escalate any other answer, and a test change too long to
+  ask about. Never answer one yourself or overrule a `yes`.
 - **Lockfile-dedupe PR.** It counts as one only when its head repository is the base repository
   (`isCrossRepository` false), it was authored by `lockfileDedupe.author` on the
   `lockfileDedupe.branch` branch, and its diff touches only lockfiles. Anything else escalates.
