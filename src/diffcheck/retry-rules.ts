@@ -82,7 +82,7 @@ const tokenRetries = (path: string, line: DiffLine): Entry[] | undefined =>
   onTokens(path, line, (reading) =>
     [
       ...tokenSettings(reading, line.at)
-        .filter(({ row, value }) => tokenSetsOn(line, row, value[0]!))
+        .filter(({ row, value }) => tokenSetsOn(line, row, value[0]))
         .map(({ name, value }) => ({
           key: `${name} ${tokenKey(reading, line, value)}`,
           name: name.toLowerCase(),

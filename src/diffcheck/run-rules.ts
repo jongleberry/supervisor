@@ -20,6 +20,8 @@ import {
   SERIAL as SERIAL_TOKENS,
   SKIP as SKIP_TOKENS,
   type TokenRule,
+  PARALLEL,
+  WORKERS,
 } from './token-runs.js'
 import { settingsNamed } from './token-settings.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
@@ -61,8 +63,6 @@ const SERIAL_COMMAND = either(
   SERIAL_FLAGS,
   /\b(maxWorkers|workers|maxConcurrency|max_workers|numWorkers)=['"]?1\b|\b(fileParallelism|fullyParallel)=false\b/,
 )
-const WORKERS = /^(?:maxWorkers|workers|maxConcurrency|max_workers|numWorkers)$/
-const PARALLEL = /^(?:fileParallelism|fullyParallel)$/
 
 const EXCLUDE_FLAGS =
   /--(testPathIgnorePatterns|testIgnore|exclude|deselect|grep-invert)\b|--ignore(-glob)?[=\s]|(^|\s)-k\s*=?\s*['"\\]*\s*not\b/

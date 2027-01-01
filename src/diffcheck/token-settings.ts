@@ -10,7 +10,7 @@ export interface TokenSetting {
   /** Whether the value is an argument: `max_retries(3)`, not `max_retries = 3`. */
   isCall: boolean
   row: number
-  /** The first value: the tokens up to a comma, a closing bracket or the end of the line. */
+  /** The first value: the tokens up to a comma, a closing bracket or the end of the line. Empty in `retry()`. */
   value: readonly Token[]
   /** The numbers in the arguments of a call, outside its blocks. */
   numbers: readonly Token[]
@@ -51,9 +51,9 @@ function numbersFrom(tokens: readonly Token[], start: number): Token[] {
   return numbers
 }
 
-/** The tokens of the value that starts at `start`. */
-function valueFrom(tokens: readonly Token[], start: number): Token[] {
-  const value: Token[] = []
+/** The tokens of the value that starts at `start`. In `timeout: int = 5` it comes after a type. */
+function valueFrom(tokens: readonly Token[], start: number, typed: boolean): Token[] {
+  let value: Token[] = []
   let depth = 0
   for (const token of tokens.slice(start, start + MAX_VALUE)) {
     if (depth === 0 && (ENDS.test(token.text) || CLOSES.test(token.text))) break
@@ -62,18 +62,20 @@ function valueFrom(tokens: readonly Token[], start: number): Token[] {
     if (OPENS.test(token.text)) depth += 1
     if (CLOSES.test(token.text)) depth -= 1
     value.push(token)
+    if (typed && depth === 0 && token.text === '=') value = []
   }
-  // In `timeout: int = 5` the value comes after the type.
-  return value.slice(value.findIndex(({ text }) => text === '=') + 1)
+  return value
 }
 
 function settingAt(tokens: readonly Token[], i: number, name: string): TokenSetting[] {
   const separator = tokens[i + 1]!
   const isCall = !tokens[i]!.isString && separator.text === '('
   if (!isCall && !ASSIGNS.test(separator.text)) return []
-  const value = valueFrom(tokens, i + 2)
+  const typed = separator.text === ':'
   // `if timeout:` is not given the statement below it.
-  if (!value[0] || (separator.text === ':' && value[0].row !== separator.row)) return []
+  if (typed && tokens[i + 2]?.row !== separator.row) return []
+  const value = valueFrom(tokens, i + 2, typed)
+  if (!value[0] && !isCall) return []
   const numbers = isCall ? numbersFrom(tokens, i + 2) : []
   return [{ name, isCall, row: tokens[i]!.row, value, numbers }]
 }
@@ -87,7 +89,10 @@ export function settingsNamed(pattern: RegExp): (reading: Reading, at: number) =
       if (!pattern.test(name)) continue
       for (const setting of settingAt(tokens, i, name)) {
         const { row, value, numbers } = setting
-        for (const at of new Set([row, value[0]!.row, ...numbers.map((number) => number.row)])) {
+        for (const at of new Set([
+          row,
+          ...[...value.slice(0, 1), ...numbers].map((token) => token.row),
+        ])) {
           rows.set(at, [...(rows.get(at) ?? []), setting])
         }
       }
@@ -101,9 +106,15 @@ export function settingsNamed(pattern: RegExp): (reading: Reading, at: number) =
 export const numberIn = (value: readonly Token[]): number | null =>
   numberOf(value.map(({ text }) => text).join(' '))
 
-/** Whether the line sets a value: it starts there, or the name is there and the value's line did not change. */
-export const setsOn = (line: DiffLine, row: number, value: Token): boolean =>
-  value.row === line.at || (row === line.at && !line.changed.has(value.row))
+/**
+ * Whether the line sets a value: it starts there, or the name is there and the value's line did not change.
+ * A call with no arguments is on the line of its name.
+ */
+export const setsOn = (
+  line: DiffLine,
+  row: number,
+  value: Token = { text: '', row, isString: false },
+): boolean => value.row === line.at || (row === line.at && !line.changed.has(value.row))
 
 const tokensByRow = perReading(({ tokens }) => Map.groupBy(tokens, ({ row }) => row))
 

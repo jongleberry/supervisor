@@ -40,7 +40,8 @@ function tokenTimeout(setting: TokenSetting, reading: Reading, line: DiffLine): 
     line,
   })
   if (!isCall || SETTER.test(name)) {
-    return setsOn(line, row, value[0]!) ? [entry(value, limit(numberIn(value)))] : []
+    // `client.timeout()` reads the timeout.
+    return value[0] && setsOn(line, row, value[0]) ? [entry(value, limit(numberIn(value)))] : []
   }
   // Which argument is the timeout of `with_timeout(fn, 60)` is for the classifier to read.
   return numbers.some((number) => setsOn(line, row, number)) ? [entry(numbers, null)] : []
@@ -78,8 +79,9 @@ function textTimeouts(line: DiffLine): Entry[] {
 
 /**
  * Every changed timeout is a hit unless a removed timeout of the same kind proves it stayed the same or
- * went down. A hit is `uncertain`, for the classifier, when the code around it is outside the hunk or no
- * parser read it, or when the timeout is new and its value is readable or may be test data. Every other hit escalates.
+ * went down. A hit is `uncertain`, for the classifier, when the code around it is outside the hunk, when the
+ * line is not read as JavaScript or TypeScript, or when the timeout is new and its value is readable or may be
+ * test data. Every other hit escalates.
  */
 export function timeoutHits(file: DiffFile, testFile: boolean): Hit[] {
   // A policy file is never asked about: a classifier cannot clear a change to what decides a merge.

@@ -62,12 +62,12 @@ export const SKIP: TokenRule = {
   switches: [[settingsNamed(/^skip$/), is(/^(?:true$|["'`])/)]],
 }
 
+export const WORKERS = /^(?:maxWorkers|workers|maxConcurrency|max_workers|numWorkers)$/
+export const PARALLEL = /^(?:fileParallelism|fullyParallel)$/
+
 export const SERIAL: readonly Switch[] = [
-  [
-    settingsNamed(/^(?:maxWorkers|workers|maxConcurrency|max_workers|numWorkers)$/),
-    (value) => numberIn(value) === 1,
-  ],
-  [settingsNamed(/^(?:fileParallelism|fullyParallel)$/), is(/^false$/i)],
+  [settingsNamed(WORKERS), (value) => numberIn(value) === 1],
+  [settingsNamed(PARALLEL), is(/^false$/i)],
   [settingsNamed(/^singleThread$/), is(/^true$/i)],
   [settingsNamed(/^mode$/), is(/^["']serial["']$/)],
 ]
