@@ -113,9 +113,9 @@ describe('a timeout in a runner position still escalates', () => {
     expect(answersOf([open, key])).toEqual(['escalate'])
   })
 
-  it('escalates a fixture key in a non-test file', () => {
+  it('asks about a fixture key in a file no parser reads', () => {
     const line = "+  run: x({ timeout: '30m' })"
-    expect(answersOf([line], '.github/workflows/ci.yml')).toEqual(['escalate'])
+    expect(answersOf([line], '.github/workflows/ci.yml')).toEqual(['uncertain'])
   })
 })
 

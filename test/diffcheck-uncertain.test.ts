@@ -22,18 +22,15 @@ describe('a hit answers escalate or uncertain', () => {
   })
 
   it.each([
-    [
-      'a raise from a readable earlier value',
-      ['-    timeout-minutes: 10', '+    timeout-minutes: 360'],
-    ],
-    ['an unreadable value', ['+    timeout-minutes: ${{ inputs.minutes }}']],
+    ['a raise from a readable earlier value', ['-  testTimeout: 10,', '+  testTimeout: 360,']],
+    ['an unreadable value', ['+  testTimeout: LIMIT,']],
     ['an added slow test', ['+test.slow()']],
     ['an added retry', ['+  retries: 3,']],
     ['an added skip', ["+it.skip('x', () => {})"]],
   ])('escalates %s', (_name, lines) => {
     const path = lines.some((line) => line.includes('slow') || line.includes('skip'))
       ? 'test/a.test.ts'
-      : CI
+      : 'vitest.config.ts'
     const hits = hitsOf(path, lines)
     expect(hits.length).toBeGreaterThan(0)
     expect(hits.every((hit) => hit.answer === 'escalate')).toBe(true)
@@ -94,11 +91,11 @@ describe('a hit answers escalate or uncertain', () => {
   })
 
   it('makes only escalating hits blockers, and counts the extra ones', () => {
-    const lines = ['+  SEGMENT_DOWNLOAD_TIMEOUT_MINS: 1', '+  retries: 2']
-    const hits = hitsOf(CI, lines)
+    const lines = ['+  testTimeout: 1,', '+  retry: 2,']
+    const hits = hitsOf('vitest.config.ts', lines)
     expect(hits.map((hit) => hit.answer)).toEqual(['escalate', 'uncertain'])
     expect(hitBlockers(hits)).toEqual([
-      'flake-fix trade-off: adds a retry: .github/workflows/ci.yml:11: +retries: 2',
+      'flake-fix trade-off: adds a retry: vitest.config.ts:11: +retry: 2,',
     ])
     expect(hitBlockers(hits.slice(1))).toEqual([])
     const many = hitsOf(

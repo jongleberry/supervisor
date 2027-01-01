@@ -11,16 +11,16 @@ describe('a timeout outside JavaScript and TypeScript', () => {
     scanDiff(diffOf({ path, lines }), ['tradeoff']).map((hit) => hit.answer)
 
   it.each([
-    ['timeout-minutes: 30', 'timeout-minutes: 0', ['escalate']],
+    ['timeout-minutes: 30', 'timeout-minutes: 0', ['uncertain']],
     ['timeout-minutes: 30', 'timeout-minutes: 20', []],
-    ['run: vitest --timeout 5000', 'run: vitest --timeout 9000', ['escalate']],
-    ['# timeout: 5', '# timeout: 50', []],
+    ['run: vitest --timeout 5000', 'run: vitest --timeout 9000', ['uncertain']],
+    ['# timeout: 5', '# timeout: 50', ['uncertain']],
   ])('reads %s -> %s in a workflow', (before, after, answers) => {
     expect(answer('.github/workflows/ci.yml', `-  ${before}`, `+  ${after}`)).toEqual(answers)
   })
 
   it.each([
-    ['page.set_default_timeout(5000)', 'page.set_default_timeout(9000)', ['escalate']],
+    ['page.set_default_timeout(5000)', 'page.set_default_timeout(9000)', ['uncertain']],
     ['with_timeout(fn, 60)', 'with_timeout(fn, 90)', ['uncertain']],
     ['with_timeout(fn)', 'with_timeout(other)', []],
   ])('reads %s -> %s in Python', (before, after, answers) => {

@@ -87,8 +87,9 @@ describe('a value that is easy to misread', () => {
     ])
   })
 
-  it('reads a disabled retry before a comment', () => {
-    expect(edit(CI, 'retry: 2', 'retry: false # disabled')).toEqual([])
+  it('asks about a disabled retry before a comment', () => {
+    expect(edit(CI, 'retry: 2', 'retry: false')).toEqual([])
+    expect(edit(CI, 'retry: 2', 'retry: false # disabled')).toEqual(['adds a retry 1 uncertain'])
   })
 
   it('shows the classifier the call it replaces', () => {

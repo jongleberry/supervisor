@@ -67,10 +67,8 @@ describe('a number inside an argument of a timeout call', () => {
   })
 })
 
-describe('trailing comments in text files', () => {
+describe('a comment mark in a file no parser reads', () => {
   it.each([
-    ['retry: false # disabled'],
-    ["retry: false # don't retry"],
     ['run: npm test # retries: 3'],
     ['run: npm test # timeout 30 minutes'],
     [`run: 'a "b"' # --retries=3`],
@@ -78,8 +76,8 @@ describe('trailing comments in text files', () => {
     [`run: vitest # don't set 'retry: 3'`],
     ['name: "a" # use "--timeout 900"'],
     [`run: echo a'b' # --retries=3`],
-  ])('does not read a setting from the comment of %s', (line) => {
-    expect(found(YAML, [`+  ${line}`])).toEqual([])
+  ])('asks about the setting in the comment of %s', (line) => {
+    expect(found(YAML, [`+  ${line}`])).toEqual([expect.stringMatching(/: uncertain$/)])
   })
 
   it.each([
@@ -90,7 +88,7 @@ describe('trailing comments in text files', () => {
     ["run: echo it's a 'b # c' --retries=3"],
     ["run: echo 'it's # ' --retries=3"],
     [String.raw`run: echo \"a # b\" --retries=3`],
-  ])('reads a setting after a mark that is or may be in quotes: %s', (line) => {
-    expect(found(YAML, [`+  ${line}`])).toEqual(['adds a retry: escalate'])
+  ])('asks about a setting after a mark that is or may be in quotes: %s', (line) => {
+    expect(found(YAML, [`+  ${line}`])).toEqual(['adds a retry: uncertain'])
   })
 })

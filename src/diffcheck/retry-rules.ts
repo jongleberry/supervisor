@@ -8,10 +8,10 @@ import {
   numberIn,
   settingsIn,
 } from './code-settings.js'
-import { changeHits, isComment, type Entry } from './compare.js'
+import { changeHits, type Entry } from './compare.js'
 import { isProtectedPath } from '../policy/protected.js'
 import { isCode, perTree, treeOf } from './syntax.js'
-import { numberOf, textKey, textSettings, uncommented } from './text-settings.js'
+import { numberOf, textKey, textSettings } from './text-settings.js'
 import type { DiffFile, DiffLine, Hit } from './types.js'
 
 const NAMES =
@@ -28,33 +28,41 @@ const ACTION = /\buses:\s*[\w.-]+\/retry@/i
 const OFF = /^(?:false|null|undefined)$/
 
 /** The retry count in `expr`: 0 when off, `null` when it is not a plain number. */
-const count = (expr: string): number | null => (OFF.test(uncommented(expr)) ? 0 : numberOf(expr))
+const count = (expr: string): number | null => (OFF.test(expr.trim()) ? 0 : numberOf(expr))
 
-const matched = (text: string, line: DiffLine, pattern: RegExp, value = /^/): Entry[] =>
+/** What `pattern` matches in text of a line; `whole` is the line as its key reads it. */
+const matched = (
+  text: string,
+  line: DiffLine,
+  pattern: RegExp,
+  whole = line.text,
+  value = /^/,
+): Entry[] =>
   textSettings(text, pattern)
     .filter(({ expr }) => value.test(expr))
     .map(({ name, expr }) => ({
-      key: `${name} ${textKey(line.text, pattern)}`,
+      key: `${name} ${textKey(whole, pattern)}`,
       value: count(expr),
       line,
     }))
 
 /** What a string sets: a flag, a variable, or a named count that is a number or comes from a variable. */
-function stringRetries(text: string, line: DiffLine): Entry[] {
+function stringRetries(text: string, line: DiffLine, whole: string): Entry[] {
   const named = matched(
     text.replace(VARIABLE, '').replace(QUERY, ''),
     line,
     KEYED,
+    whole,
     /^\s*["']?\d+["']?\s*$|\$/,
   )
-  return [...matched(text, line, FLAG), ...matched(text, line, VARIABLE), ...named]
+  return [...matched(text, line, FLAG, whole), ...matched(text, line, VARIABLE, whole), ...named]
 }
 
+/** What the text of a line may set. It may be a comment or data, so the classifier is asked about a match. */
 function textRetries(line: DiffLine): Entry[] {
-  if (isComment(line.text)) return []
-  const text = uncommented(line.text)
-  const found = [KEYED, FLAG].flatMap((pattern) => matched(text, line, pattern))
-  return ACTION.test(text) ? [...found, { key: 'action', value: null, line }] : found
+  const found = [KEYED, FLAG].flatMap((pattern) => matched(line.text, line, pattern))
+  if (ACTION.test(line.text)) found.push({ key: 'action', value: null, line })
+  return found.map((entry) => ({ ...entry, cut: true }))
 }
 
 const retriesIn = perTree((tree) => [
@@ -66,9 +74,7 @@ const retriesIn = perTree((tree) => [
 
 function codeRetries(path: string, line: DiffLine): Entry[] {
   const tree = treeOf(path, line.side)
-  // Text that could not be parsed may be a comment or data, so the classifier is asked about a match.
-  if (isUnreadLine(tree, line.at))
-    return textRetries(line).map((entry) => ({ ...entry, cut: true }))
+  if (isUnreadLine(tree, line.at)) return textRetries(line)
   const here = retriesIn(tree).filter(({ value, owner }) => setsOn(line, value, owner))
   const key = lineKey(
     tree,
@@ -81,13 +87,15 @@ function codeRetries(path: string, line: DiffLine): Entry[] {
       value: OFF.test(value.text()) ? 0 : numberIn(value),
       line,
     })),
-    ...stringsIn(tree, line.at).flatMap((text) => stringRetries(text, line)),
+    ...stringsIn(tree, line.at).flatMap((text) =>
+      stringRetries(text, line, lineKey(tree, line, [])),
+    ),
   ]
 }
 
 /**
  * Every added retry or raised retry count; a count of zero or a lower one is not a hit. A hit is
- * `uncertain`, for the classifier, only on a line of source code that could not be parsed.
+ * `uncertain`, for the classifier, only on a line no parser read.
  */
 export function retryHits(file: DiffFile): Hit[] {
   // A policy file is never asked about: a classifier cannot clear a change to what decides a merge.

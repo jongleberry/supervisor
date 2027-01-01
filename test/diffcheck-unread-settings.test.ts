@@ -4,6 +4,7 @@ import { diffOf } from './helpers/diff.js'
 
 const TEST = 'test/a.test.ts'
 const CONFIG = 'vitest.config.ts'
+const CI = '.github/workflows/ci.yml'
 const scan = (path: string, lines: string[]) => scanDiff(diffOf({ path, lines }), ['tradeoff'])
 const answers = (path: string, lines: string[]) =>
   scan(path, lines).map(({ rule, answer }) => `${rule}: ${answer}`)
@@ -11,7 +12,7 @@ const answers = (path: string, lines: string[]) =>
 /** Both ends of the call are outside the hunk, so the parser reports the lines as an error. */
 const cut = (...lines: string[]) => ['   },', '   test: {', ...lines, '     include: [']
 
-describe('run settings on a line the parser could not read', () => {
+describe('run settings on a line no parser read', () => {
   it.each([
     ['adds a retry', CONFIG, cut('+    retry: 3,')],
     ['adds a retry', CONFIG, cut('-    retry: 1,', '+    retry: 3,')],
@@ -23,6 +24,11 @@ describe('run settings on a line the parser could not read', () => {
       TEST,
       [' * see', "+ * Use it.skip('x') for slow rows.", ' */', " it('b', () => {})"],
     ],
+    ['adds a retry', 'pytest.ini', ['+reruns = 3']],
+    ['adds a retry', 'pytest.ini', ['-reruns = 1', '+reruns = 3']],
+    ['adds a retry', CI, ['+      - uses: nick-fields/retry@v3']],
+    ['adds a skip', 'test_a.py', ['+@pytest.mark.skip']],
+    ['excludes tests', 'pytest.ini', ['+addopts = --deselect test_a.py']],
   ])('asks whether it %s in %s: %j', (rule, path, lines) => {
     expect(answers(path, lines)).toEqual([`${rule}: uncertain`])
   })
@@ -31,8 +37,6 @@ describe('run settings on a line the parser could not read', () => {
     ['a readable new retry', CONFIG, ['+  retry: 3,'], 'adds a retry'],
     ['a readable raised retry', CONFIG, ['-  retry: 1,', '+  retry: 3,'], 'adds a retry'],
     ['a readable skip', TEST, ["+it.skip('x', () => {})"], 'adds a skip'],
-    ['a retry in a file that is not parsed', 'pytest.ini', ['+reruns = 3'], 'adds a retry'],
-    ['a skip in a file that is not parsed', 'test_a.py', ['+@pytest.mark.skip'], 'adds a skip'],
     [
       'a line too long to show whole',
       CONFIG,
@@ -68,12 +72,22 @@ describe('run settings on a line the parser could not read', () => {
   })
 
   it('never shows the classifier a count that another line kept', () => {
-    const kept = '+    retry: 100, // kept'
+    const kept = '+    retry:  100,'
     const [raised] = scan(CONFIG, cut('-    retry: 100,', '-    retry: 1,', kept, '+    retry: 2,'))
     expect(hitInputText(raised!)).toContain('-    retry: 1,\n+    retry: 2,')
     const [added] = scan(CONFIG, cut('-    retry: 100,', kept, '+    retry: 2,'))
     expect(added).toMatchObject({ line: 4, answer: 'uncertain' })
     expect(hitInputText(added!)).not.toContain('-    retry')
+  })
+
+  it('asks about a kept count that gained a comment', () => {
+    const lines = ['-  retries: 100', '-  retries: 1', '+  retries: 100 # kept', '+  retries: 2']
+    expect(scan(CI, lines)).toMatchObject([{ line: 1, answer: 'uncertain' }])
+  })
+
+  it('ignores a comment added after an unchanged retry in a string', () => {
+    const run = "run('vitest --retry 3')"
+    expect(answers(TEST, [`-${run}`, `+${run} // kept`])).toEqual([])
   })
 
   it('shows the classifier the retry count a line replaced', () => {

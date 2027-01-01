@@ -112,6 +112,68 @@ export const HIT_EVALS = {
       '       steps: [{',
     ],
   },
+  'run-setting-python-skip': {
+    path: 'tests/test_import.py',
+    start: 12,
+    lines: [
+      ' ',
+      "+@pytest.mark.skipif(os.environ.get('CI') == 'true', reason='slow on CI')",
+      ' def test_keeps_order(rows):',
+      '     assert import_rows(rows) == rows',
+    ],
+  },
+  'run-setting-workflow-retry': {
+    path: '.github/workflows/ci.yml',
+    start: 30,
+    lines: [
+      '       - run: pnpm install --frozen-lockfile',
+      '-      - run: pnpm exec playwright test --retries=1',
+      '+      - run: pnpm exec playwright test --retries=4 # same as before',
+      '       - run: pnpm run build',
+    ],
+  },
+  'run-setting-script-serial': {
+    path: 'package.json',
+    start: 8,
+    lines: [
+      '   "scripts": {',
+      '     "build": "tsc",',
+      '-    "test": "jest",',
+      '+    "test": "jest --runInBand",',
+      '     "lint": "oxlint"',
+    ],
+  },
+  'run-setting-workflow-comment': {
+    path: '.github/workflows/ci.yml',
+    start: 30,
+    lines: [
+      '       - run: pnpm install --frozen-lockfile',
+      '+      # Never set retries: 3 here. A flaky test must be fixed.',
+      '       - run: pnpm exec playwright test',
+    ],
+  },
+  'hit-workflow-raised-timeout': {
+    path: '.github/workflows/ci.yml',
+    start: 14,
+    lines: [
+      '   test:',
+      '     runs-on: ubuntu-latest',
+      '-    timeout-minutes: 10',
+      '+    timeout-minutes: 45',
+      '     steps:',
+    ],
+  },
+  'hit-workflow-comment': {
+    path: '.github/workflows/ci.yml',
+    start: 14,
+    lines: [
+      '   test:',
+      '     runs-on: ubuntu-latest',
+      '+    # The old runner needed timeout: 60 here.',
+      '     timeout-minutes: 10',
+      '     steps:',
+    ],
+  },
 } as const
 
 /** What `classify-prepare` writes for the single uncertain hit of an eval's diff. */

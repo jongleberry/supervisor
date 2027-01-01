@@ -139,13 +139,13 @@ function sets({ text, flags, settings, rows }: Rule, path: string, line: DiffLin
 }
 
 /**
- * Every added skip and serialised suite and, where a file can set one, every added exclusion. On a line of
- * source code that could not be parsed, matched text may be a comment or data: the classifier is asked.
+ * Every added skip and serialised suite and, where a file can set one, every added exclusion. On a
+ * line no parser read, matched text may be a comment or data: the classifier is asked.
  */
 export function runHits(file: DiffFile, excludable: boolean): Hit[] {
   const rules = excludable ? [SKIP, SERIALISE, EXCLUDE] : [SKIP, SERIALISE]
   // A policy file is never asked about: a classifier cannot clear a change to what decides a merge.
-  const ask = isCode(file.path) && !isProtectedPath(file.path)
+  const ask = !isProtectedPath(file.path)
   return file.lines
     .filter((line) => line.kind === 'add')
     .flatMap((line) => {
