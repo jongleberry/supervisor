@@ -18,5 +18,7 @@ export const PROTECTED_PATHS: readonly string[] = [
 ]
 
 export function isProtectedPath(filePath: string): boolean {
-  return matchesRulePaths(filePath.replace(/^\/+|\/+$/g, ''), [...PROTECTED_PATHS])
+  let end = filePath.length
+  while (filePath[end - 1] === '/') end -= 1
+  return matchesRulePaths(filePath.slice(0, end).replace(/^\/+/, ''), [...PROTECTED_PATHS])
 }

@@ -1,7 +1,7 @@
 import { readClassifiers } from '../policy/check-input.js'
 import { pullCheckResult } from '../policy/requested-check.js'
 import { reviewerFromConfig } from '../config/policy.js'
-import type { ShepherdAnswer, ShepherdStatus } from '../policy/facts-readiness.js'
+import type { ShepherdAnswer, ShepherdStatus } from '../shepherd/types.js'
 import type { ClassifiersInput } from '../policy/run-check.js'
 import type { PullCheckResult } from '../policy/pull-check.js'
 import type { MergeContext } from './context.js'

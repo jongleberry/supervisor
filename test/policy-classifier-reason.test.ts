@@ -1,7 +1,7 @@
 import type { ClassifierOutput } from '../src/diffcheck/types.js'
 import { describe, expect, it } from 'vitest'
 import { checkAnswer, MAX_REASON } from '../src/policy/classifier-answer.js'
-import { buildClassifierInput } from '../src/policy/classifier-input.js'
+import { buildClassifierInput } from '../src/diffcheck/classifier-input.js'
 
 const OUTPUTS: Record<string, ClassifierOutput> = {
   outcome: { type: 'criteria', values: ['merge', 'needs-human', 'needs-work'] },

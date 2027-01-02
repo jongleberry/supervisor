@@ -7,12 +7,12 @@ import {
   buildClassifierInput,
   INPUT_TOO_LARGE,
   MAX_INPUT_BYTES,
-} from '../policy/classifier-input.js'
+} from '../diffcheck/classifier-input.js'
 import { classifierRoot, findClassifiers, usesCodeReview } from '../policy/classify-find.js'
 import { readHead } from '../policy/classify-gh.js'
 import { loadPolicySet } from '../policy/run-check.js'
 import { FactsError, PULL_NUMBER, REPOSITORY } from '../lib/gh-api.js'
-import { readChangedDiff } from '../pulldiff/index.js'
+import { readChangedDiff } from '../diff/index.js'
 import { hitEntries } from './policy-classify-hits.js'
 import { answerClassifier } from './policy-classify-answer.js'
 import { collectClassifiers } from './policy-classify-collect.js'

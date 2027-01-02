@@ -1,5 +1,5 @@
 import { createPrShepherd } from 'pr-shepherd'
-import type { ShepherdStatus } from '../policy/facts-readiness.js'
+import type { ShepherdStatus } from './types.js'
 import { shepherdReason, stackHandoff } from './reason.js'
 
 /**

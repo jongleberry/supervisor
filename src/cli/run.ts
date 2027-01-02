@@ -1,12 +1,14 @@
 import { resolveConfigPath } from '../config/load.js'
 import { startMcpServer } from '../mcp/server.js'
-import type { ShepherdStatus } from '../policy/facts-readiness.js'
+import type { ShepherdStatus } from '../shepherd/types.js'
 import type { ShepherdStack } from '../shepherd/stack.js'
 import { runProcess, type RunProcess } from '../lib/process.js'
 import { runAuthCommand } from './auth-cmd.js'
 import { validateConfigFile } from '../config/validate.js'
 import { runCiCommand } from './ci-cmd.js'
 import { runDiffCheck } from './diff-check-cmd.js'
+import { runDiff } from './diff-cmd.js'
+import { runDiffQuestions } from './diff-questions-cmd.js'
 import { runFlakeCommand } from './flake-cmd.js'
 import { runGitLocksCommand } from './git-locks-cmd.js'
 import type { GitProcessCheck } from './git-process.js'
@@ -99,7 +101,9 @@ const COMMANDS = new Map<string, (args: string[], io: CliIo) => Promise<number>>
   ['config', runConfigCommand],
   ['auth', runAuthCommand],
   ['policy', runPolicyCommand],
+  ['diff', runDiff],
   ['diff-check', runDiffCheck],
+  ['diff-questions', runDiffQuestions],
   ['ci', runCiCommand],
   ['flake', runFlakeCommand],
   ['prepush', runPrepushCommand],

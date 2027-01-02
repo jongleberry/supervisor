@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { check, file, fixture, HEAD, policyDir, REPO, type GhFixture } from './helpers/pull.js'
-import type { ShepherdAnswer } from '../src/policy/facts-readiness.js'
+import type { ShepherdAnswer } from '../src/shepherd/types.js'
 
 const DIR = ['--dir', policyDir('pull-facts')]
 

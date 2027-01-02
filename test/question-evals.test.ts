@@ -1,8 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { scanDiff } from '../src/diffcheck/index.js'
+import { askedQuestion, scanDiff } from '../src/diffcheck/index.js'
 import { QUESTIONS } from '../src/diffcheck/questions.js'
-import { hitInput } from '../src/policy/hit-classifier.js'
 import { QUESTION_EVALS } from './helpers/question-evals/index.js'
 
 const ROOT = new URL('../evals/supervisor-classify/', import.meta.url)
@@ -32,7 +31,7 @@ Read \`./input.md\` and answer the question it asks. Reply with the one JSON obj
 set -euo pipefail
 
 cat > input.md <<'INPUT'
-${hitInput(hit).trimEnd()}
+${askedQuestion(hit).input.trimEnd()}
 INPUT
 `,
     'graders/answer.md': `---

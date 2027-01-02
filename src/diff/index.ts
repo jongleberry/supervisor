@@ -2,6 +2,12 @@ import { getDiff } from '@jongleberry/code-reviewer/pr'
 import type { RunProcess } from '../lib/process.js'
 import { cloneDir, cloneGit, commandOutput, fixedGit, requireOrigin } from './git.js'
 
+export {
+  runProcess,
+  type ProcessOptions,
+  type ProcessResult,
+  type RunProcess,
+} from '../lib/process.js'
 export { fixedGit } from './git.js'
 
 const GH_TIMEOUT_MS = 120_000

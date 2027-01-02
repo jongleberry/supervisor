@@ -1,7 +1,4 @@
-import { classifierPatch } from '../diffcheck/types.js'
 import { hitKey, type Hit } from '../diffcheck/index.js'
-import { questionId, questionOf } from '../diffcheck/questions.js'
-import { buildClassifierInput } from './classifier-input.js'
 import type { ClassifierResult, NextStep } from './types.js'
 
 /** An uncertain hit as the check reports it. */
@@ -25,12 +22,6 @@ export function summarizeHit(hit: Hit): UncertainHit {
     file,
     ...(text === undefined ? {} : { text }),
   }
-}
-
-/** The whole input for one uncertain hit's classifier. */
-export function hitInput(hit: Hit): string {
-  const question = questionOf(hitKey(hit))!
-  return buildClassifierInput(questionId(question), question.def, hit[classifierPatch]!)
 }
 
 /** What the answers say about the uncertain hits. */

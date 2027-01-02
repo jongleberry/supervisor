@@ -1,4 +1,4 @@
-import type { ShepherdAnswer } from '../policy/facts-readiness.js'
+import type { ShepherdAnswer } from '../shepherd/types.js'
 import type { StackLayer } from '../shepherd/stack.js'
 
 /**
