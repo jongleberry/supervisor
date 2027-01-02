@@ -190,14 +190,14 @@ import { flakeVerdict } from '@jongleberry/supervisor/flake'
 
 const { closable, incomplete } = flakeVerdict(
   { ...scanned, now, retentionDays, stateless: true },
-  { repository, workflow: 'ci.yml', job: 'test', threshold: 20, exclude: [] },
+  { workflow: 'ci.yml', job: 'test', threshold: 20, exclude: [] },
 )
 ```
 
-| Function          | Does                                                                                      | Command                                                       |
-| ----------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `flakeVerdict`    | Says whether one job's flake can be closed; after an incomplete scan it never says it can | `supervisor flake status <owner>/<repo> --workflow … --job …` |
-| `discoverRetries` | Lists the jobs that passed on a retry                                                     | `supervisor flake status <owner>/<repo> --workflow …`         |
+| Function          | Does                                                                                                                   | Command                                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `flakeVerdict`    | Says whether a flake of one job in the scanned repository can be closed; after an incomplete scan it never says it can | `supervisor flake status <owner>/<repo> --workflow … --job …` |
+| `discoverRetries` | Lists the jobs that passed on a retry                                                                                  | `supervisor flake status <owner>/<repo> --workflow …`         |
 
 ## `@jongleberry/supervisor/prepush`
 

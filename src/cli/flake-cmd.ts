@@ -143,7 +143,7 @@ async function runStatus(args: string[], io: CliIo): Promise<number> {
         retentionDays: config.retentionDays,
         stateless: config.dir === undefined,
       },
-      { repository, workflow, job, threshold: limit, exclude },
+      { workflow, job, threshold: limit, exclude },
     )
     io.stdout(json ? `${JSON.stringify(status)}\n` : describe(status))
     return 0
