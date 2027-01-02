@@ -16,18 +16,19 @@ describe('supervisor policy classify-prepare, when it cannot go on', () => {
     )
     expect(JSON.parse(result.stdout).classifiers).toEqual([])
     // The diff is still read, for the uncertain hits that a classifier is asked about.
-    expect(gh.calls.some((args) => args.includes('Accept: application/vnd.github.diff'))).toBe(true)
+    expect(gh.diffs).toHaveLength(1)
   })
 
-  it('fails when the diff is too large, empty, or the head moves while it is read', async () => {
+  it('fails when the diff cannot be read, is empty, or the head moves while it is read', async () => {
     const run = async (options: Parameters<typeof classifyGh>[0]) =>
       policy(PREPARE(await tempDir()), classifyGh(options).run)
-    const large = await run({ diffCode: 1 })
-    expect(large.code).toBe(2)
-    expect(large.stderr).toContain('too large')
-    expect(large.stdout).toBe('')
+    const unread = await run({ diffCode: 1 })
+    expect(unread.code).toBe(2)
+    expect(unread.stderr).toContain('The local diff failed')
+    expect(unread.stdout).toBe('')
     expect((await run({ diff: '\n' })).stderr).toContain('no diff')
     expect((await run({ heads: [HEAD, OLD_HEAD] })).stderr).toContain('got a new head')
+    expect((await run({ heads: [HEAD, HEAD, OLD_HEAD] })).stderr).toContain('got a new head')
   })
 
   it('reports usage errors', async () => {

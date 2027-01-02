@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { alwaysHumanExclusionsFromConfig } from '../config/policy.js'
+import { alwaysHumanExclusionsFromConfig, checkoutFromConfig } from '../config/policy.js'
 import {
   CHECKS,
   formatAnswered,
@@ -9,15 +9,17 @@ import {
   type Hit,
 } from '../diffcheck/index.js'
 import { PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
-import { readDiff } from '../policy/classify-gh.js'
+import { readChangedDiff } from '../pulldiff/index.js'
 import type { CliIo } from './run.js'
 
 export const DIFF_CHECK_HELP = `Usage:
   supervisor diff-check <owner>/<repo> <pr> [--check always-human|tradeoff] [--json]
   supervisor diff-check --diff <file> [--check always-human|tradeoff] [--json]
 
-Scans a pull request's diff (read with \`gh api\`, read-only) or a unified diff file and prints each
-hit with its file and line. Without --check both checks run.
+Scans a pull request's diff or a unified diff file and prints each hit with its file and line.
+Without --check both checks run. The pull request's diff comes from local Git: its commits are
+fetched into the configured checkout of the repository, or else into supervisor's own clone under
+~/.cache/supervisor/clones. Nothing is checked out.
 
 always-human  Paths that always go to a person: CI workflows (except an edit that only moves
               existing actions to other SHA-pinned refs), release, signing and key material,
@@ -34,7 +36,7 @@ Each hit has an answer, shown after it and as "answer" in --json. "escalate" goe
 policy check makes it a blocker and no classifier can overrule it. "uncertain" is a question that the
 policy check asks a small classifier about the change, and only a "no" clears it. A test change over
 100,000 characters, or one that hiding a private key would hide in part, escalates instead.
-A diff GitHub will not return whole fails here.
+A diff that cannot be read whole fails here.
 
 Exit codes: 0 no hits, 1 at least one hit, 2 the diff could not be read.
 `
@@ -75,6 +77,15 @@ function parseArgs(argv: string[]): Args | string {
   return { target: { repository, number: Number(number) }, checks, json }
 }
 
+async function readTargetDiff(
+  { repository, number }: { repository: string; number: number },
+  io: CliIo,
+): Promise<string> {
+  // The config only says where to read: without it, supervisor's own clone gives the same diff.
+  const repoDir = await checkoutFromConfig(io.env, process.cwd(), repository).catch(() => undefined)
+  return await readChangedDiff(io.runProcess, { repository, pr: number, repoDir, env: io.env })
+}
+
 export async function runDiffCheck(argv: string[], io: CliIo): Promise<number> {
   const args = parseArgs(argv)
   if (typeof args === 'string') {
@@ -86,7 +97,7 @@ export async function runDiffCheck(argv: string[], io: CliIo): Promise<number> {
     diff =
       'file' in args.target
         ? await readFile(args.target.file, 'utf8')
-        : await readDiff(io.runProcess, args.target.repository, args.target.number)
+        : await readTargetDiff(args.target, io)
   } catch (err) {
     io.stderr(`${(err as Error).message}\n`)
     return 2

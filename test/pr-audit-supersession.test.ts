@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { adviseSupersession, auditPr } from '../src/pr/pr-audit.js'
 import { parseDispositions } from '../src/pr/issue-audit.js'
-import { OVERSIZED_WARNING } from '../src/pr/supersession.js'
 import { createFakeGh, okJson } from './helpers/pr.js'
 import { DELETE_DIFF, fail, ok, REPO, world } from './helpers/pr-audit.js'
 
@@ -50,34 +49,23 @@ describe('supersession audit', () => {
 
   it('warns, and reports no scripts removed, for an unreadable package.json', async () => {
     const diff = 'diff --git a/package.json b/package.json\n@@ -1 +1 @@\n'
-    const run = createFakeGh((args) => {
-      if (args.includes('Accept: application/vnd.github.diff')) return ok(diff)
-      if (args.includes('--jq')) return okJson({ base: 'b1', head: 'h1' })
-      return fail()
-    }).run
-    expect(await auditPr(run, REPO, 7, '')).toEqual({
+    const gh = world({ diff: ok(diff), contents: () => fail() })
+    expect(await auditPr(gh.run, REPO, 7, '')).toEqual({
       errors: [],
       advisories: [],
-      warnings: [
-        'Removed scripts of package.json were not checked: gh api contents exited 1: boom',
-      ],
+      warnings: ['Removed scripts of package.json were not checked: git show failed.'],
     })
   })
 
-  it('falls back to files metadata for an oversized diff and warns', async () => {
-    const files = [
-      {
-        filename: 'src/legacy-widget.ts',
-        status: 'removed',
-        patch: '-export function legacyWidget() {}',
-      },
-      { filename: 'new.ts', previous_filename: 'old-thing.ts', status: 'renamed' },
-      { filename: 'big.ts', status: 'modified' },
-    ]
-    const gh = world({ files: ok(files.map((f) => JSON.stringify(f)).join('\n')) })
+  it('warns when the diff cannot be read, and asks GitHub for no other copy of it', async () => {
+    const gh = world({})
     const audit = await auditPr(gh.run, REPO, 7, '')
-    expect(audit.warnings).toEqual([OVERSIZED_WARNING])
-    expect(audit.errors).toHaveLength(1)
+    expect(audit.errors).toEqual([])
+    expect(audit.warnings).toEqual([
+      expect.stringContaining('Supersession search failed: The local diff failed'),
+    ])
+    const asked = gh.calls.filter((c) => c.command === 'gh').map((c) => c.args.slice(0, 2))
+    expect(new Set(asked.map((args) => args.join(' ')))).toEqual(new Set(['pr view']))
   })
 
   it('ignores a search result that is not a list', async () => {
@@ -99,10 +87,6 @@ describe('supersession audit', () => {
     const none = world({ diff: ok('') })
     await auditPr(none.run, REPO, 7, '')
     expect(none.calls.some((c) => c.args[0] === 'issue')).toBe(false)
-    const badFiles = world({ files: fail('nope') })
-    expect((await auditPr(badFiles.run, REPO, 7, '')).warnings[0]).toContain(
-      'Supersession search failed',
-    )
   })
 
   it('rethrows a non-gh failure reading the diff as a warning', async () => {
@@ -110,7 +94,7 @@ describe('supersession audit', () => {
       throw new Error('spawn failed')
     }
     expect((await auditPr(run, REPO, 7, '')).warnings).toEqual([
-      'Supersession search failed: spawn failed',
+      expect.stringContaining('spawn failed'),
     ])
   })
 })
@@ -155,7 +139,9 @@ describe('create-time advisory', () => {
   it('skips the scripts when the merge base or a manifest cannot be read', async () => {
     const diff = ok('diff --git a/package.json b/package.json\n@@ -1 +1 @@\n')
     const noBase = createFakeGh((args) => (args[0] === 'diff' ? diff : fail()))
-    expect(await adviseSupersession(noBase.run, REPO, 'main', 'topic', '/work')).toEqual([])
+    expect(await adviseSupersession(noBase.run, REPO, 'main', 'topic', '/work')).toEqual([
+      'warning: Removed scripts were not checked: git merge-base failed.',
+    ])
     const noFile = createFakeGh((args) => {
       if (args[0] === 'diff') return diff
       return args[0] === 'merge-base' ? ok('abc123\n') : fail()

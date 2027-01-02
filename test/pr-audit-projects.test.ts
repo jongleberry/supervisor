@@ -1,3 +1,4 @@
+import { withDiff } from './helpers/git-diff.js'
 import { describe, expect, it } from 'vitest'
 import { auditPr, formatAudit } from '../src/pr/pr-audit.js'
 import { createFakeGh, getFieldArg, okJson } from './helpers/pr.js'
@@ -87,10 +88,7 @@ describe('project completion advisory', () => {
   })
 
   it('skips the project audit when reading the issue lacks the scope', async () => {
-    const run = createFakeGh((args) => {
-      if (args.includes('Accept: application/vnd.github.diff')) return ok('')
-      return fail('insufficient_scopes')
-    }).run
+    const run = createFakeGh(withDiff(ok(''), () => fail('insufficient_scopes'))).run
     const audit = await auditPr(run, REPO, 7, 'Closes #10')
     expect(audit.advisories).toEqual([
       'Project completion audit skipped: gh api graphql exited 1: insufficient_scopes',

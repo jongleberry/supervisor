@@ -109,14 +109,13 @@ async function runAudit(args: string[], io: CliIo): Promise<number> {
   }
   try {
     const pull = await readPull(io.runProcess, repository, pr)
-    const { route, limit } = await resolvePrAudit(io.env, process.cwd(), repository)
+    const settings = await resolvePrAudit(io.env, process.cwd(), repository)
     const audit = await auditPr(
       io.runProcess,
       repository,
       pr,
       removeProvenanceSection(pull.body),
-      route,
-      limit,
+      settings,
     )
     if (json) {
       io.stdout(`${dumps({ ...audit })}\n`)

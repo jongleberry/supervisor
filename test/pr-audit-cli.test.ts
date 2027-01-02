@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { withDiff } from './helpers/git-diff.js'
 import { createFakeGh, okJson } from './helpers/pr.js'
+import { ok } from './helpers/pr-audit.js'
 import { runPrCli } from './helpers/pr-list.js'
 
 const REPO = 'example-org/example-repo'
@@ -9,12 +11,13 @@ deleted file mode 100644
 
 describe('supervisor pr audit', () => {
   const run = (diff: string) =>
-    createFakeGh((args) => {
-      if (args[0] === 'issue') return okJson([{ number: 50, title: 'Add legacyWidget', url: 'u' }])
-      if (args.includes('Accept: application/vnd.github.diff'))
-        return { code: 0, stdout: diff, stderr: '' }
-      return okJson({ number: 5, url: 'u', nodeId: 'n', title: 't', body: 'body' })
-    }).run
+    createFakeGh(
+      withDiff(ok(diff), (args) => {
+        if (args[0] === 'issue')
+          return okJson([{ number: 50, title: 'Add legacyWidget', url: 'u' }])
+        return okJson({ number: 5, url: 'u', nodeId: 'n', title: 't', body: 'body' })
+      }),
+    ).run
 
   it('prints findings, or none, and exits 0', async () => {
     const found = await runPrCli(['pr', 'audit', REPO, '5'], run(DIFF))
@@ -30,12 +33,13 @@ describe('supervisor pr audit', () => {
     const section =
       '<!-- supervisor:provenance v1 -->\n- machine: Closes #50\n<!-- /supervisor:provenance -->'
     const body = `body\n${section}`
-    const gh = createFakeGh((args) => {
-      if (args[0] === 'issue') return okJson([{ number: 50, title: 'Add legacyWidget', url: 'u' }])
-      if (args.includes('Accept: application/vnd.github.diff'))
-        return { code: 0, stdout: DIFF, stderr: '' }
-      return okJson({ number: 5, url: 'u', nodeId: 'n', title: 't', body })
-    })
+    const gh = createFakeGh(
+      withDiff(ok(DIFF), (args) => {
+        if (args[0] === 'issue')
+          return okJson([{ number: 50, title: 'Add legacyWidget', url: 'u' }])
+        return okJson({ number: 5, url: 'u', nodeId: 'n', title: 't', body })
+      }),
+    )
     const res = await runPrCli(['pr', 'audit', REPO, '5'], gh.run)
     expect(res.stdout).toContain('[issue-supersession] #50')
   })

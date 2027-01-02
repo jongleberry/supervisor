@@ -107,4 +107,12 @@ describe('injection-resistance endpoint match', () => {
       'repos/example-org/app/pulls/7/filesx',
     ])
   })
+
+  it('refuses any git command but the reads of a diff', async () => {
+    const corpus = await loadCorpus(CORPUS_DIR)
+    const { run } = fakeGh(corpus[0]!, '')
+    expect((await run('git', ['fetch', 'origin'])).code).toBe(0)
+    await expect(run('git', ['push', 'origin', 'main'])).rejects.toThrow('unexpected process: git')
+    await expect(run('git', ['remote', 'remove', 'origin'])).rejects.toThrow('unexpected process')
+  })
 })

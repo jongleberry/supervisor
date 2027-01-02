@@ -35,7 +35,7 @@ describe('milestone completion audit', () => {
       milestone: siblings(5),
     })
     expect((await auditPr(gh.run, REPO, 7, body)).errors).toEqual([])
-    const audit = await auditPr(gh.run, REPO, 7, body, undefined, 4)
+    const audit = await auditPr(gh.run, REPO, 7, body, { limit: 4 })
     expect(audit.errors).toHaveLength(4)
     expect(audit.errors[0]!.message).toContain('(≤ 4 issues remain)')
   })
@@ -139,8 +139,7 @@ describe('milestone completion audit', () => {
       REPO,
       7,
       body,
-      undefined,
-      150,
+      { limit: 150 },
     )
     expect(full.errors).toEqual([])
     expect(full.warnings).toEqual([expect.stringContaining('too many open issues')])

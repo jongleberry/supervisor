@@ -1,4 +1,5 @@
 import type { AlwaysHumanExclusion } from '../diffcheck/index.js'
+import type { PullDiffRequest } from '../pulldiff/index.js'
 import type { RunProcess } from '../state/process.js'
 import { approvers } from './approvals.js'
 import { pullReviews } from './classify-gh.js'
@@ -64,6 +65,8 @@ export interface CollectOptions {
   status: ShepherdStatus
   /** A checkout of the repository, where pr-shepherd reads its config. */
   cwd: string
+  /** Where the diff is read: the repository's checkout, or else supervisor's own clone. */
+  diffSource: Pick<PullDiffRequest, 'env' | 'repoDir'>
   /** The config's carve-outs for always-human content rules; they apply to this repository only. */
   alwaysHumanExclusions?: readonly AlwaysHumanExclusion[]
 }
@@ -117,10 +120,11 @@ export async function collectPullFacts(
   if (files.length !== fileCount) {
     throw new FactsError(`GitHub listed ${files.length} of ${fileCount} changed files`)
   }
-  const found = await readDiffFindings(run, repository, number, {
-    repository,
-    exclusions: options.alwaysHumanExclusions ?? [],
-  })
+  const found = await readDiffFindings(
+    run,
+    { repository, pr: number, head, ...options.diffSource },
+    { repository, exclusions: options.alwaysHumanExclusions ?? [] },
+  )
   blockers.push(...found.blockers)
   const commitCount = count(pull.commits, 'commit count')
   const commits = await ghObjects(run, `${endpoint}/commits?per_page=100`, COMMITS_JQ, true)

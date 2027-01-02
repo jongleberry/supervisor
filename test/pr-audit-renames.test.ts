@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { adviseSupersession, auditPr } from '../src/pr/pr-audit.js'
 import { createFakeGh, getFieldArg, okJson } from './helpers/pr.js'
-import { milestoneIssue, ok, REPO, world } from './helpers/pr-audit.js'
+import { filesShown, milestoneIssue, ok, REPO, world } from './helpers/pr-audit.js'
 
 const RENAME = [
   'diff --git a/old/package.json b/new/package.json',
@@ -12,15 +12,11 @@ const RENAME = [
 const search = okJson([{ number: 60, title: 'Fix legacy-task', url: 'u' }])
 
 describe('a renamed package.json', () => {
-  it('reads the old path at the merge base and the new path at the head through the API', async () => {
+  it('reads the old path at the merge base and the new path at the head of the PR', async () => {
     const gh = world({ diff: ok(RENAME), search })
     const audit = await auditPr(gh.run, REPO, 7, '')
     expect(audit.warnings).toEqual([])
-    const reads = gh.calls.flatMap((c) => c.args.filter((a) => a.includes('/contents/')))
-    expect(reads).toEqual([
-      `repos/${REPO}/contents/old/package.json?ref=m1`,
-      `repos/${REPO}/contents/new/package.json?ref=h1`,
-    ])
+    expect(filesShown(gh.calls)).toEqual(['m1:old/package.json', 'h1:new/package.json'])
     expect(gh.calls.find((c) => c.args[0] === 'issue')!.args.join(' ')).toContain('legacy-task')
   })
 
@@ -54,11 +50,7 @@ describe('a package.json renamed to a name that is not a manifest', () => {
   it('reads the old manifest as removed, as a deletion does', async () => {
     const gh = world({ diff: ok(BACKUP), search })
     await auditPr(gh.run, REPO, 7, '')
-    const reads = gh.calls.flatMap((c) => c.args.filter((a) => a.includes('/contents/')))
-    expect(reads).toEqual([
-      `repos/${REPO}/contents/package.json?ref=m1`,
-      `repos/${REPO}/contents/package.json?ref=h1`,
-    ])
+    expect(filesShown(gh.calls)).toEqual(['m1:package.json', 'h1:package.json'])
   })
 })
 

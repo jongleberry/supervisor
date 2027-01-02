@@ -65,8 +65,8 @@ export async function handlePrValidate(
       extraFields,
     })
     if (!result.valid || args.pr === undefined) return okResult(result)
-    const { route, limit } = await resolvePrAudit(deps.env, deps.cwd, args.repository)
-    const audit = await auditPr(deps.runProcess, args.repository, args.pr, body, route, limit)
+    const settings = await resolvePrAudit(deps.env, deps.cwd, args.repository)
+    const audit = await auditPr(deps.runProcess, args.repository, args.pr, body, settings)
     const { provenance: kept, ...rest } = result
     return okResult({
       ...rest,
@@ -161,14 +161,13 @@ export async function handlePrUpdate(
       },
       deps.runProcess,
     )
-    const { route, limit } = await resolvePrAudit(deps.env, deps.cwd, args.repository)
+    const settings = await resolvePrAudit(deps.env, deps.cwd, args.repository)
     const audit = await auditPr(
       deps.runProcess,
       args.repository,
       args.pr,
       removeProvenanceSection(prepared.body),
-      route,
-      limit,
+      settings,
     )
     if (audit.errors.length > 0) {
       const details = audit.errors.map((e) => `- [${e.rule}] ${e.message}`).join('\n')

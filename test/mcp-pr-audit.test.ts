@@ -1,3 +1,4 @@
+import { withDiff } from './helpers/git-diff.js'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -34,26 +35,24 @@ afterAll(async () => {
 })
 
 function gh() {
-  return createFakeGh((args) => {
-    if (args[0] === 'issue') {
-      return okJson([{ number: 50, title: 'Add legacyWidget', url: 'u' }])
-    }
-    if (args[0] === 'diff') return { code: 0, stdout: DIFF, stderr: '' }
-    if (args.includes('Accept: application/vnd.github.diff')) {
-      return { code: 0, stdout: DIFF, stderr: '' }
-    }
-    const query = getFieldArg(args, 'query')
-    if (query?.includes('issue(number:')) {
-      return okJson({ data: { repository: { issue: { state: 'OPEN', projectItems: {} } } } })
-    }
-    if (args.includes('.default_branch')) return { code: 0, stdout: 'main\n', stderr: '' }
-    if (args.includes('--paginate')) return { code: 0, stdout: '', stderr: '' }
-    if (args.some((a) => a.endsWith('/pulls/11') || a.endsWith('/pulls'))) {
-      return okJson({ number: 11, url: 'https://example.test/pull/11', nodeId: 'PR_11' })
-    }
-    if (args.some((a) => a.includes('/comments'))) return okJson({ id: 1, url: 'c' })
-    return okJson({ milestone: null, title: VALID_TITLE, body: VALID_BODY })
-  })
+  return createFakeGh(
+    withDiff({ code: 0, stdout: DIFF, stderr: '' }, (args) => {
+      if (args[0] === 'issue') {
+        return okJson([{ number: 50, title: 'Add legacyWidget', url: 'u' }])
+      }
+      const query = getFieldArg(args, 'query')
+      if (query?.includes('issue(number:')) {
+        return okJson({ data: { repository: { issue: { state: 'OPEN', projectItems: {} } } } })
+      }
+      if (args.includes('.default_branch')) return { code: 0, stdout: 'main\n', stderr: '' }
+      if (args.includes('--paginate')) return { code: 0, stdout: '', stderr: '' }
+      if (args.some((a) => a.endsWith('/pulls/11') || a.endsWith('/pulls'))) {
+        return okJson({ number: 11, url: 'https://example.test/pull/11', nodeId: 'PR_11' })
+      }
+      if (args.some((a) => a.includes('/comments'))) return okJson({ id: 1, url: 'c' })
+      return okJson({ milestone: null, title: VALID_TITLE, body: VALID_BODY })
+    }),
+  )
 }
 
 const env = () => ({ env: { SUPERVISOR_CONFIG: configPath } })
@@ -105,12 +104,13 @@ describe('pr audit through the MCP tools', () => {
   })
 
   it('pr_validate returns warnings and advisories without failing', async () => {
-    const run = createFakeGh((args) => {
-      if (args.includes('Accept: application/vnd.github.diff'))
-        return { code: 1, stdout: '', stderr: 'x' }
-      if (args.includes('--paginate')) return { code: 0, stdout: '', stderr: '' }
-      return { code: 1, stdout: '', stderr: 'insufficient_scopes' }
-    }).run
+    const run = createFakeGh(
+      withDiff({ code: 1, stdout: '', stderr: '' }, (args) =>
+        args.includes('--paginate')
+          ? { code: 0, stdout: '', stderr: '' }
+          : { code: 1, stdout: '', stderr: 'insufficient_scopes' },
+      ),
+    ).run
     const res = await callMcpTool(
       'pr_validate',
       {
@@ -126,7 +126,7 @@ describe('pr audit through the MCP tools', () => {
       valid: true,
       advisories: [expect.stringContaining('Project completion audit skipped')],
       warnings: [
-        expect.stringContaining('oversized unified PR diff'),
+        expect.stringContaining('Supersession search failed: The local diff failed'),
         expect.stringContaining('Closing issue example-org/example-repo#3 could not be read'),
       ],
     })
@@ -152,22 +152,19 @@ describe('pr audit through the MCP tools', () => {
   })
 
   it('pr_update reports audit warnings next to a successful write', async () => {
-    const run = createFakeGh((args) => {
-      if (args.includes('Accept: application/vnd.github.diff'))
-        return { code: 1, stdout: '', stderr: 'x' }
-      if (args.includes('--paginate') && args.includes('repos/' + REPO + '/pulls/11/files')) {
-        return { code: 0, stdout: '', stderr: '' }
-      }
-      if (args.includes('--paginate')) return { code: 0, stdout: '', stderr: '' }
-      return okJson({
-        number: 11,
-        url: 'u',
-        nodeId: 'n',
-        id: 1,
-        title: VALID_TITLE,
-        body: VALID_BODY,
-      })
-    }).run
+    const run = createFakeGh(
+      withDiff({ code: 1, stdout: '', stderr: '' }, (args) => {
+        if (args.includes('--paginate')) return { code: 0, stdout: '', stderr: '' }
+        return okJson({
+          number: 11,
+          url: 'u',
+          nodeId: 'n',
+          id: 1,
+          title: VALID_TITLE,
+          body: VALID_BODY,
+        })
+      }),
+    ).run
     const res = await callMcpTool(
       'pr_update',
       { repository: REPO, pr: 11, provenance: VALID_PROVENANCE },

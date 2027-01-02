@@ -41,6 +41,7 @@
   "dependencies": {
     "@ast-grep/lang-bash": "^0.0.9",
     "@ast-grep/napi": "^0.51.4",
+    "@jongleberry/code-reviewer": "^0.2.29",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "ajv": "^8.20.0",
     "hook-harness": "^0.11.0",

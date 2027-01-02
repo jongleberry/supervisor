@@ -1,5 +1,6 @@
 import {
   alwaysHumanExclusionsFromConfig,
+  checkoutFromConfig,
   requiredAlwaysHumanFromConfig,
   resolvePolicyFromConfig,
   shadowRulesFromConfig,
@@ -142,6 +143,11 @@ export async function collectPullCheckFacts(
     writers: writersNamed(policies),
     status: deps.shepherdStatus,
     cwd: request.repoDir ?? deps.cwd,
+    diffSource: {
+      env: deps.env,
+      repoDir:
+        request.repoDir ?? (await checkoutFromConfig(deps.env, deps.cwd, request.repository)),
+    },
     alwaysHumanExclusions: await alwaysHumanExclusionsFromConfig(deps.env, deps.cwd),
     ...(request.classifiers ? { classifiers: request.classifiers.results } : {}),
     ...(request.reviewer ? { reviewer: request.reviewer } : {}),

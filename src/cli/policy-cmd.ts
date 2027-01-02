@@ -22,7 +22,7 @@ const POLICY_HELP = `Usage:
   supervisor policy classify-answer --out <out dir> --name <classifier> --reply-file <file>
   supervisor policy classify-collect --out <out dir> [--reviewer <account>]
 
-classify-prepare reads the pull request's head and diff with \`gh api\`, finds the repo/<name>
+classify-prepare reads the pull request's head with \`gh api\` and its diff with local Git, finds the repo/<name>
 classifiers the policies in <dir> name (--dir resolves as for check), and writes for each one input file <out dir>/<name>.md
 (its question and the diff, nothing else about the pull request) and the path its answer goes to.
 It prints <out dir>/manifest.json, and sets codeReview: true when any policy names
@@ -30,7 +30,7 @@ claude/code_review. A classifier whose definition cannot be loaded is listed wit
 no input file. If a complete UTF-8 input (question and diff fences included) exceeds 256 KiB,
 classify-prepare records an error and skips that file. classify-collect preserves the error,
 and policy check escalates to a person even when the policy would merge.
-A diff too large for GitHub to return whole fails the command.
+A diff that cannot be read whole fails the command.
 An agent answers each input file with one JSON object, {"<output>": <value>, ...}.
 The reply is first written with a file-writing tool to a file inside <out dir>, never put in a
 shell command. classify-answer reads that --reply-file (it must be inside <out dir>), checks it
@@ -59,7 +59,7 @@ nothing merges.
 
 check also reads the pull request's diff and runs \`supervisor diff-check\`'s always-human and
 test trade-off checks. Always-human hits escalate. A change to tests or test configuration raises
-narrow questions for a small classifier, and only a "no" to each one clears it. A diff GitHub will not return whole is a blocker too.
+narrow questions for a small classifier, and only a "no" to each one clears it. A diff that cannot be read whole is a blocker too.
 
 When --dir is omitted, check and classify-prepare resolve the policy from the supervisor configuration
 ($SUPERVISOR_CONFIG, else .supervisor.json in the current directory, then ~/.supervisor.json if absent): mergeAuthority.policy

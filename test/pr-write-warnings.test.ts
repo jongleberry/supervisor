@@ -1,3 +1,4 @@
+import { withDiff } from './helpers/git-diff.js'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -32,19 +33,19 @@ const milestone = { number: 3, title: 'Next' }
 const warning = `Could not read projects for ${REPO}#17. Skipped copying projects: gh api graphql exited 1: required scopes: read:project`
 
 function refusedProjects() {
-  return createFakeGh((args) => {
-    const query = getFieldArg(args, 'query')
-    if (query?.includes('projectItems'))
-      return { code: 1, stdout: '', stderr: 'required scopes: read:project' }
-    if (query?.includes('issue(number:'))
-      return okJson({
-        data: { repository: { issue: { milestone: { ...milestone, state: 'OPEN' } } } },
-      })
-    if (args.includes('Accept: application/vnd.github.diff'))
-      return { code: 1, stdout: '', stderr: 'diff unavailable' }
-    if (args.includes('--paginate')) return { code: 0, stdout: '', stderr: '' }
-    return okJson({ number: 42, url: 'u', nodeId: 'n' })
-  })
+  return createFakeGh(
+    withDiff({ code: 1, stdout: '', stderr: '' }, (args) => {
+      const query = getFieldArg(args, 'query')
+      if (query?.includes('projectItems'))
+        return { code: 1, stdout: '', stderr: 'required scopes: read:project' }
+      if (query?.includes('issue(number:'))
+        return okJson({
+          data: { repository: { issue: { milestone: { ...milestone, state: 'OPEN' } } } },
+        })
+      if (args.includes('--paginate')) return { code: 0, stdout: '', stderr: '' }
+      return okJson({ number: 42, url: 'u', nodeId: 'n' })
+    }),
+  )
 }
 
 it('creates with the open milestone and reports the skipped projects in both MCP outputs', async () => {
@@ -74,8 +75,8 @@ it('returns both project and audit warnings in both MCP outputs on update', asyn
   expect(result.structuredContent).toMatchObject({
     pr: 42,
     inherited: { issue: 17, milestone, projects: [] },
-    warnings: [warning, expect.stringContaining('files API metadata')],
+    warnings: [warning, expect.stringContaining('Supersession search failed')],
   })
   expect(textContent(result)).toContain(warning)
-  expect(textContent(result)).toContain('files API metadata')
+  expect(textContent(result)).toContain('Supersession search failed')
 })

@@ -1,5 +1,6 @@
 import type { ProcessResult } from '../../src/state/process.js'
-import { createFakeGh, getFieldArg, okJson } from './pr.js'
+import { diffReply, gitCommand } from './git-diff.js'
+import { createFakeGh, getFieldArg, okJson, type RecordedGhCall } from './pr.js'
 
 export const REPO = 'example-org/example-repo'
 export const fail = (stderr = 'boom'): ProcessResult => ({ code: 1, stdout: '', stderr })
@@ -21,17 +22,30 @@ export interface World {
   /** The comments of a sibling issue; by default one that names PR 7. */
   comments?: (issue: string) => ProcessResult
   project?: ProcessResult
-  files?: ProcessResult
-  /** The PR base and head lookup. */
-  refs?: ProcessResult
   /** The project items query of an issue, when it should not come from `issues`. */
   projectItems?: ProcessResult
-  /** A package.json read, by ref (`m1` merge base, `h1` head, `b1` base branch tip). */
-  contents?: (ref: string) => ProcessResult | undefined
+  /** A package.json, by ref (`m1` merge base, `h1` head, `b1` base branch tip); null when it has none. */
+  contents?: (ref: string) => ProcessResult | null | undefined
 }
 
 export function world(w: World) {
-  return createFakeGh((args) => {
+  const manifest = (ref: string) => {
+    const given = w.contents?.(ref)
+    if (given !== undefined) return given ?? undefined
+    return ok(
+      ref === 'h1' ? '{"scripts":{"keep":"1"}}' : '{"scripts":{"keep":"1","legacy-task":"2"}}',
+    )
+  }
+  return createFakeGh((args, command) => {
+    const read = diffReply(command, args, {
+      head: 'h1',
+      base: 'b1',
+      mergeBase: 'm1',
+      diff: w.diff?.stdout ?? '',
+      diffCode: w.diff?.code ?? 1,
+      file: manifest,
+    })
+    if (read) return read
     if (args[0] === 'issue' && args.includes('--search')) {
       return w.search ?? okJson([{ number: 50, title: 'Add legacyWidget', url: 'u' }])
     }
@@ -53,21 +67,15 @@ export function world(w: World) {
       return w.projectItems ?? issueNode({ projectItems: node.projectItems })
     }
     if (query?.includes('ProjectV2')) return w.project ?? okJson({ data: { node: { items: {} } } })
-    if (args.includes('--paginate')) return w.files ?? okJson([])
-    if (args.includes('Accept: application/vnd.github.diff')) return w.diff ?? fail()
-    if (args.some((a) => a.includes('/compare/'))) return ok('m1\n')
-    if (args.includes('--jq')) return w.refs ?? okJson({ base: 'b1', head: 'h1' })
-    if (args.some((a) => a.includes('/contents/'))) {
-      const ref = args.find((a) => a.includes('ref='))!.split('ref=')[1]!
-      const atBase = ref !== 'h1'
-      return (
-        w.contents?.(ref) ??
-        ok(atBase ? '{"scripts":{"keep":"1","legacy-task":"2"}}' : '{"scripts":{"keep":"1"}}')
-      )
-    }
     return fail('unexpected')
   })
 }
+
+/** The `<commit>:<path>` of each file read with `git show`. */
+export const filesShown = (calls: RecordedGhCall[]): string[] =>
+  calls
+    .filter(({ command, args }) => command === 'git' && gitCommand(args)[0] === 'show')
+    .map(({ args }) => args.at(-1)!)
 
 export const ok = (stdout: string): ProcessResult => ({ code: 0, stdout, stderr: '' })
 export function milestoneIssue(state: string, milestone: unknown, projects: unknown[] = []) {

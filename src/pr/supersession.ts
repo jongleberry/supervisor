@@ -1,7 +1,7 @@
 import type { RunProcess } from '../state/process.js'
 import type { Surfaces } from './diff-surfaces.js'
 import { FRAMEWORK_EXPORTS } from './framework-exports.js'
-import { ghJson, ghJsonLines, PrToolError, runGh } from './gh-client.js'
+import { ghJson } from './gh-client.js'
 import { issueKey, type Dispositions } from './issue-audit.js'
 
 export const DEFAULT_STOPLIST = [
@@ -21,8 +21,6 @@ export const DEFAULT_STOPLIST = [
 ]
 const DEFAULT_TERM_LIMIT = 12
 const SEARCH_LIMIT = 100
-export const OVERSIZED_WARNING =
-  'GitHub refused the oversized unified PR diff; supersession validation used files API metadata. Files whose patches GitHub omits skip removed-export content checks.'
 
 export interface SupersessionHit {
   number: number
@@ -119,46 +117,4 @@ export function supersessionErrors(
       (hit) =>
         `#${hit.number} ("${hit.title}") matches removed surface "${hit.term}" and may be superseded by this PR. Add "Closes #${hit.number}" if this PR resolves it, or <!-- issue-audit: keep-open #${hit.number} because <classification>: <reason> --> if it should stay open.`,
     )
-}
-
-/** Reads the diff of a PR; falls back to files API metadata when GitHub refuses a large diff. */
-export async function readPrDiff(
-  run: RunProcess,
-  repository: string,
-  pr: number,
-): Promise<{ diff: string; warnings: string[] }> {
-  try {
-    const diff = await runGh(
-      run,
-      ['api', `repos/${repository}/pulls/${pr}`, '-H', 'Accept: application/vnd.github.diff'],
-      'api pull diff',
-    )
-    return { diff, warnings: [] }
-  } catch (error) {
-    const fallback = error instanceof PrToolError && error.code === 'gh-failed'
-    if (!fallback) throw error
-  }
-  const files = await ghJsonLines(
-    run,
-    [
-      'api',
-      '--paginate',
-      `repos/${repository}/pulls/${pr}/files`,
-      '--jq',
-      '.[] | {filename, status, previous_filename, patch}',
-    ],
-    'api pull files',
-  )
-  const diff = files.map((f) => {
-    const from = typeof f.previous_filename === 'string' ? f.previous_filename : String(f.filename)
-    const extra =
-      f.status === 'removed'
-        ? 'deleted file mode 100644\n'
-        : f.status === 'renamed'
-          ? `rename from ${from}\n`
-          : ''
-    const patch = typeof f.patch === 'string' ? `@@ -1 +1 @@\n${f.patch}\n` : ''
-    return `diff --git a/${from} b/${String(f.filename)}\n${extra}${patch}`
-  })
-  return { diff: diff.join(''), warnings: [OVERSIZED_WARNING] }
 }

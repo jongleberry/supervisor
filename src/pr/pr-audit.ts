@@ -3,8 +3,9 @@ import { auditCompletion } from './completion-audit.js'
 import { parseDiffSurfaces } from './diff-surfaces.js'
 import { parseDispositions } from './issue-audit.js'
 import type { RouteParser } from './routes.js'
-import { withLocalRemovedScripts, withRemovedScripts } from './package-scripts.js'
-import { buildSearchTerms, readPrDiff, searchIssues, supersessionErrors } from './supersession.js'
+import { fixedGit, readPullDiff } from '../pulldiff/index.js'
+import { withRemovedScripts } from './package-scripts.js'
+import { buildSearchTerms, searchIssues, supersessionErrors } from './supersession.js'
 
 /** The rule ids of the completion audits, apart from the synchronous `VALIDATOR_RULE_IDS`. */
 export const AUDIT_RULE_IDS = ['issue-supersession', 'milestone-completion'] as const
@@ -16,29 +17,40 @@ export interface PrAudit {
   warnings: string[]
 }
 
+export interface PrAuditOptions {
+  /** Reads route paths from removed files; the App Router layout by default. */
+  route?: RouteParser
+  /** The most open siblings that count as completing a milestone or project. */
+  limit?: number
+  /** The repository's checkout; without one the diff is read in supervisor's own clone. */
+  repoDir?: string | undefined
+  env?: Record<string, string | undefined>
+}
+
 /**
  * Audits an existing PR's description against live GitHub state: open issues its removals may
  * supersede and milestones it completes (errors), and projects it nearly completes (advisories).
- * A failed supersession search degrades to a warning; nothing is stored or closed. `route` reads
- * route paths from removed files (default: the App Router layout); `limit` is the most open
- * siblings that count as completing a milestone or project (default: `DEFAULT_REMAINING_LIMIT`).
+ * A failed supersession search degrades to a warning; nothing is stored or closed.
  */
 export async function auditPr(
   run: RunProcess,
   repository: string,
   pr: number,
   body: string,
-  route?: RouteParser,
-  limit?: number,
+  { route, limit, repoDir, env = {} }: PrAuditOptions = {},
 ): Promise<PrAudit> {
   const dispositions = parseDispositions(body, repository)
   const result: PrAudit = { errors: [], advisories: [], warnings: [] }
   try {
-    const { diff, warnings } = await readPrDiff(run, repository, pr)
-    result.warnings.push(...warnings)
-    const scripts = await withRemovedScripts(run, repository, pr, parseDiffSurfaces(diff, route))
-    result.warnings.push(...scripts.surfaces.warnings, ...scripts.warnings)
-    const surfaces = scripts.surfaces
+    const read = await readPullDiff(run, { repository, pr, repoDir, env })
+    const surfaces = await withRemovedScripts(
+      fixedGit(run),
+      parseDiffSurfaces(read.diff, route),
+      read.baseSha,
+      read.headSha,
+      read.tree,
+    )
+    result.warnings.push(...surfaces.warnings)
     const found = await searchIssues(run, repository, buildSearchTerms(surfaces))
     result.warnings.push(...found.warnings)
     const hits = found.hits
@@ -71,7 +83,7 @@ export async function adviseSupersession(
     if (done.code !== 0) {
       return [`Supersession search failed: git diff exited ${done.code}`]
     }
-    const surfaces = await withLocalRemovedScripts(
+    const surfaces = await withRemovedScripts(
       run,
       parseDiffSurfaces(done.stdout, route),
       base,

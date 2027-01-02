@@ -166,7 +166,7 @@ An attended orchestrator session that owns a repository's merges runs the check 
 
 ## What the evaluator tells an agent
 
-`supervisor policy check <owner>/<repo> <pr>` reads the PR from GitHub through `gh api` and prints:
+`supervisor policy check <owner>/<repo> <pr>` reads the PR from GitHub through `gh api`, and its diff with local Git (see `supervisor diff-check` in the [README](../README.md)), and prints:
 
 - the head it read
 - the rules that apply

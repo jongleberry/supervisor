@@ -1,3 +1,4 @@
+import { withDiff } from './helpers/git-diff.js'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -30,17 +31,16 @@ afterAll(async () => {
 })
 
 const fakeGh = () =>
-  createFakeGh((args) => {
-    if (args[0] === 'issue') return okJson([{ number: 50, title: 'Add legacyWidget', url: 'u' }])
-    if (args.includes('Accept: application/vnd.github.diff')) {
-      return { code: 0, stdout: DIFF, stderr: '' }
-    }
-    const query = getFieldArg(args, 'query')
-    if (query?.includes('issue(number:')) {
-      return okJson({ data: { repository: { issue: { state: 'OPEN', projectItems: {} } } } })
-    }
-    return okJson({ number: 11, url: 'https://example.test/pull/11', nodeId: 'PR_11' })
-  })
+  createFakeGh(
+    withDiff({ code: 0, stdout: DIFF, stderr: '' }, (args) => {
+      if (args[0] === 'issue') return okJson([{ number: 50, title: 'Add legacyWidget', url: 'u' }])
+      const query = getFieldArg(args, 'query')
+      if (query?.includes('issue(number:')) {
+        return okJson({ data: { repository: { issue: { state: 'OPEN', projectItems: {} } } } })
+      }
+      return okJson({ number: 11, url: 'https://example.test/pull/11', nodeId: 'PR_11' })
+    }),
+  )
 
 describe('MCP pr_update audit', () => {
   it('does not count a provenance field value as an issue disposition', async () => {

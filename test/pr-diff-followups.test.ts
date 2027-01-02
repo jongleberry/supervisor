@@ -3,7 +3,7 @@ import { parseDiffHeader } from '../src/pr/diff-paths.js'
 import { parseDiffSurfaces } from '../src/pr/diff-surfaces.js'
 import { adviseSupersession, auditPr } from '../src/pr/pr-audit.js'
 import { createFakeGh, okJson } from './helpers/pr.js'
-import { fail, ok, REPO, world } from './helpers/pr-audit.js'
+import { filesShown, fail, ok, REPO, world } from './helpers/pr-audit.js'
 
 const edit = (lines: string[]) =>
   `diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1,9 +1,9 @@\n${lines.join('\n')}\n`
@@ -82,15 +82,11 @@ describe('a rename that keeps its route', () => {
 })
 
 describe('package manifest reads', () => {
-  it('encodes the manifest path and the ref in the contents call', async () => {
+  it('reads a manifest whose path holds a special character', async () => {
     const diff = 'diff --git a/pkg#1/package.json b/pkg#1/package.json\n@@ -1 +1 @@\n'
     const gh = world({ diff: ok(diff) })
     await auditPr(gh.run, REPO, 7, '')
-    const reads = gh.calls.flatMap((c) => c.args.filter((a) => a.includes('/contents/')))
-    expect(reads).toEqual([
-      `repos/${REPO}/contents/pkg%231/package.json?ref=m1`,
-      `repos/${REPO}/contents/pkg%231/package.json?ref=h1`,
-    ])
+    expect(filesShown(gh.calls)).toEqual(['m1:pkg#1/package.json', 'h1:pkg#1/package.json'])
   })
 
   it('warns, and removes no scripts, when a local read fails for another reason', async () => {

@@ -104,7 +104,10 @@ export interface RecordedGhCall {
   args: string[]
 }
 
-export type GhRouteHandler = (args: string[]) => ProcessResult | Promise<ProcessResult>
+export type GhRouteHandler = (
+  args: string[],
+  command: string,
+) => ProcessResult | Promise<ProcessResult>
 
 export function createFakeGh(handler: GhRouteHandler): {
   run: RunProcess
@@ -113,7 +116,7 @@ export function createFakeGh(handler: GhRouteHandler): {
   const calls: RecordedGhCall[] = []
   const run: RunProcess = async (command, args) => {
     calls.push({ command, args })
-    return await handler(args)
+    return await handler(args, command)
   }
   return { run, calls }
 }
