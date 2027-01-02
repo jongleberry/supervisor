@@ -57,6 +57,14 @@
       "types": "./dist/prepush/index.d.ts",
       "default": "./dist/prepush/index.js"
     },
+    "./state": {
+      "types": "./dist/state/index.d.ts",
+      "default": "./dist/state/index.js"
+    },
+    "./wait": {
+      "types": "./dist/wait/index.d.ts",
+      "default": "./dist/wait/index.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {
