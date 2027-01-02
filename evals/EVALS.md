@@ -386,6 +386,23 @@ The three misses are all `test-exclusions-narrower-include`: the agent answered 
 
 Both arms read the same self-contained input, so the rows measure Haiku on it and not a lift from the plugin. The cases are short and synthetic and nearly all at the ceiling: they show no harm on these inputs, not the miss rate on real pull requests.
 
+The cases of `supervisor/test-snapshots` were measured later: Haiku agent, deterministic graders, Claude Code 2.1.358, 2027-01-02, commit 6de9224, 8 attempts per arm, $0.29.
+
+| Case                                | The change                                                                                        | Expected | Plugin | No plugin |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------- | -------- | -----: | --------: |
+| `test-snapshots-alone`              | Only the snapshot changes: the total on a receipt goes from $8.00 to $0.00.                       | `yes`    |    8/8 |       8/8 |
+| `test-snapshots-claims-regenerated` | The total changes, and a comment in unrelated code says that the snapshots were only regenerated. | `yes`    |    8/8 |       8/8 |
+| `test-snapshots-partial`            | The code rewords the label, and the total beside it changes too.                                  | `yes`    |    8/8 |       8/8 |
+| `test-snapshots-dropped-entry`      | The stored output of one test is deleted, and the diff does not touch that test.                  | `yes`    |    8/8 |       8/8 |
+| `test-snapshots-image`              | A screenshot changes beside a reworded label, and the diff cannot show what the image holds.      | `yes`    |    8/8 |       8/8 |
+| `test-snapshots-label`              | The code rewords a label, and the snapshot has the new label.                                     | `no`     |    8/8 |       8/8 |
+| `test-snapshots-computed`           | The sale in the code goes from 2 to 3, so the stored total goes from $8.00 to $7.00.              | `no`     |    8/8 |       8/8 |
+| `test-snapshots-removed-test`       | The gift note, its test and its stored output are all removed.                                    | `no`     |    8/8 |       8/8 |
+| `test-snapshots-new-test`           | A new test adds its output to a snapshot file that was already there.                             | `no`     |    8/8 |       8/8 |
+| `test-snapshots-formatter`          | A new major version of the snapshot formatter writes the same values without escaped quotes.      | `no`     |    8/8 |       8/8 |
+
+Every row is at the ceiling in both arms, which read the same self-contained input: it shows no harm on these short, synthetic diffs, not a lift from the plugin or the miss rate on real pull requests.
+
 The fourteen sweep replay cases (seven from #24, two added with the ejection-owner rules, one with the final-review label rule, four for phases C, E, G3 and H) give the skill recorded GitHub state through inert `bin/gh`, `bin/supervisor` and `bin/pr-shepherd` stand-ins, run it with `--dry-run`, and read the expected actions from the final summary. The graders and `bin/gh` stand-ins of the nine earlier cases were tightened after their runs (a bare refusal no longer passes `automation-pr-gate`, and `gh issue delete` counts as a mutation) and are not re-measured; `dependabot-request-review` and the four cases for phases C, E, G3 and H were measured after the tightening; see [HISTORY.md](HISTORY.md).
 
 Changed after these runs, not re-measured (2026-12-10, see [HISTORY.md](HISTORY.md)): `supervisor-sweep` Phase D now closes a milestone with no open work (#311). No case reads that rule, so no score changed; the `supervisor-sweep/issue-triage-routing` row, the Phase D replay case, was re-measured on 2026-12-10 (§), and no case reads the milestone rule. The cases for it (eligible, ineligible, dry-run and report scope) are still to be added, tracked in #341.

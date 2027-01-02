@@ -4,6 +4,20 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2027-01-02 — a question about changed snapshots
+
+`supervisor/test-snapshots` is new, with ten `test-snapshots-*` cases generated from `test/helpers/question-evals/snapshots.ts`. Five expect `yes`, five `no`. No other question, case or grader changed, and none was measured again.
+
+Haiku agent, deterministic graders, so no judge. Claude Code 2.1.358, 2027-01-02, commit 6de9224, 8 attempts per arm, $0.29.
+
+| Question                    | Cases | Plugin | No plugin |
+| --------------------------- | ----: | -----: | --------: |
+| `supervisor/test-snapshots` |    10 |  80/80 |     80/80 |
+
+Every row is at the ceiling in both arms, which read the same self-contained input: it shows no harm on these short, synthetic diffs, not a lift from the plugin or the miss rate on real pull requests.
+
+A pilot of one attempt per case without the baseline arm came first: 10 of 10, $0.02.
+
 ## 2027-01-01 — six narrow questions replace the parsed trade-off rules (#480)
 
 The rules that read code for retries, skips, exclusions, serial runs, timeouts and removed tests are gone, and so are their three questions (`timeout-hit`, `run-setting-hit`, `removed-test-hit`) and 31 cases (eleven `hit-*`, twelve `run-setting-*`, eight `removed-test-*`). A change to tests now raises up to six questions, one concern each. The 40 new `test-*` cases are generated from `test/helpers/question-evals/`, and carry over the removed cases that still apply. CI workflow cases were not carried over: a workflow change always goes to a person, so no question sees one. The grader is now a regular expression instead of Opus, so these scores are not comparable with earlier ones.

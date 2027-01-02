@@ -56,6 +56,23 @@ describe('which questions a diff raises', () => {
     expect(asked({ path: 'docs/a.md', from: path, status: 'renamed' })).toEqual(['test-removals'])
   })
 
+  it.each([
+    'src/__snapshots__/cart.test.tsx.snap',
+    'test/__snapshots__/cart.ambr',
+    'crates/x/src/snapshots/cart.snap',
+    'web/cart.spec.ts-snapshots/cart.txt',
+  ])('asks about a change to the snapshot %s', (path) => {
+    expect(asked({ path, lines: ['-x = 2', '+x = 1'] })).toEqual(['test-snapshots'])
+    expect(asked({ path, status: 'deleted', lines: ['-x = 1'] })).toEqual(['test-snapshots'])
+    expect(asked({ path: 'docs/a.md', from: path, status: 'renamed' })).toEqual(['test-snapshots'])
+    expect(asked({ path, status: 'added', lines: ['+x = 1'] })).toEqual([])
+  })
+
+  it('asks about a changed image that a test compares with', () => {
+    const path = 'web/cart.spec.ts-snapshots/cart.png'
+    expect(asked({ path, binary: true })).toEqual(['test-snapshots'])
+  })
+
   it('asks nothing about a dependency version that package.json bumps', () => {
     const lines = [' "dependencies": {', '-    "yaml": "^2.9.0",', '+    "yaml": "^2.9.1",', ' }']
     expect(asked({ path: 'package.json', lines })).toEqual([])
@@ -73,6 +90,11 @@ describe('what a question is shown', () => {
     expect(shownTo('test-retries', ...all)).toBe(diffOf(test, config))
     expect(shownTo('test-exclusions', ...all)).toBe(diffOf(config))
     expect(shownTo('test-removals', ...all)).toBe(diffOf(source, test, config))
+  })
+
+  it('shows the cause of a changed snapshot', () => {
+    const snapshot = { path: 'src/__snapshots__/a.test.ts.snap', lines: ['-old', '+next'] }
+    expect(shownTo('test-snapshots', source, snapshot, lock)).toBe(diffOf(source, snapshot))
   })
 
   it('names the first file and counts the rest', () => {

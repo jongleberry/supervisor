@@ -32,6 +32,14 @@ The three misses are all `test-exclusions-narrower-include`: the agent answered 
 
 Both arms read the same self-contained input, so the rows measure Haiku on it and not a lift from the plugin. The cases are short and synthetic and nearly all at the ceiling: they show no harm on these inputs, not the miss rate on real pull requests. See [EVALS.md](EVALS.md#cases-of-the-built-in-questions) for each case.
 
+**Built-in question about changed snapshots.** Haiku agent, deterministic graders, so no judge. Claude Code 2.1.358, 2027-01-02, commit 6de9224, 8 attempts per arm, $0.29.
+
+| Question                    | Cases | Plugin | No plugin |
+| --------------------------- | ----: | -----: | --------: |
+| `supervisor/test-snapshots` |    10 |  80/80 |     80/80 |
+
+Every row is at the ceiling in both arms, which read the same self-contained input: it shows no harm on these short, synthetic diffs, not a lift from the plugin or the miss rate on real pull requests.
+
 **Pilot only (#402).** `supervisor-loop/memory-owner-gone` checks that the supervisor reports
 a missing owner remembered only in notes and processes both green Dependabot PRs through
 Phase A or asks the user. Sonnet with Opus judging, 2026-12-14. Existing loop and sweep

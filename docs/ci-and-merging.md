@@ -41,7 +41,7 @@ The supervisor keeps no flake ledger. Flake status is read live from CI history,
 
 ## Trade-offs are not fixes
 
-A test change that adds a retry, skips a test, leaves tests out of a run, runs them one at a time, waits longer or removes a test trades coverage for green. Code review is where such a change should be stopped. `supervisor policy check` is the last gate: it asks a small classifier, on Haiku, about each of these and sends the pull request to a person unless every answer is `no`.
+A test change that adds a retry, skips a test, leaves tests out of a run, runs them one at a time, waits longer, removes a test or accepts new output that nothing explains trades coverage for green. Code review is where such a change should be stopped. `supervisor policy check` is the last gate: it asks a small classifier, on Haiku, about each of these and sends the pull request to a person unless every answer is `no`.
 
 No rule here reads the code. `supervisor diff-check` looks only at which files changed, and each question is about one concern and nothing else:
 
@@ -53,8 +53,9 @@ No rule here reads the code. `supervisor diff-check` looks only at which files c
 | `supervisor/test-timeouts`   | lets a test wait longer                           | the same                                                                     | those files                      |
 | `supervisor/test-exclusions` | leaves tests out of a run                         | runner configuration, `package.json`, `conftest.py` or a test script changes | those files                      |
 | `supervisor/test-removals`   | stops checking a behavior that the code still has | a test file loses a line, is deleted or is renamed                           | the whole diff but its lockfiles |
+| `supervisor/test-snapshots`  | changes a snapshot with no cause in the diff      | a stored snapshot changes, is deleted or is renamed                          | the whole diff but its lockfiles |
 
-Runner configuration includes `pyproject.toml`, `setup.cfg`, `pytest.ini` and `tox.ini`. Fixtures, docs and a `package.json` edit that only changes dependency versions raise no question. A CI workflow raises none either, because it always goes to a person.
+Runner configuration includes `pyproject.toml`, `setup.cfg`, `pytest.ini` and `tox.ini`. A snapshot is a `.snap` file, or a file in a `__snapshots__` directory or one whose name ends in `-snapshots`; a new one raises no question, and an image always goes to a person, because the diff does not show it. Other fixtures, docs and a `package.json` edit that only changes dependency versions raise no question. A CI workflow raises none either, because it always goes to a person.
 
 - **The answer.** `no` clears the question. `yes`, `unsure`, a malformed reply and a missing one send the pull request to a person, with the question and the classifier's reason. Each question is asked once per head and never again for another answer.
 - **The key** ends in a hash of what the classifier was shown, so an answer holds only for that change.
