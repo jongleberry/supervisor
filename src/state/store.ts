@@ -115,3 +115,19 @@ export async function withStateLock<T>(dir: string, fn: () => Promise<T>): Promi
   await mkdir(dir, { recursive: true })
   return await withLock(join(dir, 'state.lock'), fn)
 }
+
+/**
+ * Load the state under its lock, let `change` edit it, and save it. Returns what `change` returns;
+ * when it throws, nothing is written.
+ */
+export async function updateState<T>(
+  dir: string,
+  change: (state: JsonObject) => T | Promise<T>,
+): Promise<T> {
+  return await withStateLock(dir, async () => {
+    const state = await loadState(dir)
+    const result = await change(state)
+    await saveState(dir, state)
+    return result
+  })
+}

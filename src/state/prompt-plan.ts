@@ -62,7 +62,7 @@ export function planPrompts(input: {
   lap?: number | undefined
   runs: Json[]
   quota: number
-  budget?: number
+  budget?: number | undefined
 }): PromptPlan | undefined {
   const list = [...new Set(input.entries)].sort(compare)
   if (list.length === 0) {

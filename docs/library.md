@@ -4,7 +4,7 @@ Each module below is a public import path with types, and each has a command tha
 
 [Back to the README](../README.md)
 
-Functions that read GitHub or pr-shepherd, and those that read a pull request with Git, take what they run as an argument, so a caller can limit it or replace it in a test. Pass `runProcess`, which each of those modules exports, to run the real commands. None of these functions changes anything on GitHub.
+Functions that read GitHub or pr-shepherd, and those that read a pull request with Git, take what they run as an argument, so a caller can limit it or replace it in a test. Pass `runProcess`, which each of those modules exports, to run the real commands. Only `createPullRequest` and `updatePullRequest` in `pr` change anything on GitHub.
 
 ## `@jongleberry/supervisor/diff`
 
@@ -221,30 +221,58 @@ These run `git` themselves, in the directory they are given.
 
 ## `@jongleberry/supervisor/state`
 
-Sets and reads the stop switch, and reads the state that a supervisor loop keeps in its state directory.
+Sets and reads the stop switch, and reads and writes the state that a supervisor loop keeps in its state directory.
 
 ```ts
 import { loadConfig, requireStateDir } from '@jongleberry/supervisor/config'
-import { refuseWhenStopped, setStop, timestamp } from '@jongleberry/supervisor/state'
+import { finishSweep, recordRoute, startSweep, timestamp } from '@jongleberry/supervisor/state'
 
 const dir = requireStateDir(await loadConfig(process.env, process.cwd()))
-await setStop(dir, timestamp(new Date()), 'releases are frozen')
-await refuseWhenStopped(dir, 'my deploy script') // throws StoppedError
+const now = () => timestamp(new Date())
+await startSweep(dir, { id: 'sweep-1' }, now) // throws when another sweep is running
+await recordRoute(dir, { what: 'example-org/example-repo#12', to: 'repo-session' }, now)
+await finishSweep(dir, { id: 'sweep-1' }, now)
 ```
 
-| Function            | Does                                                                             | Command                          |
-| ------------------- | -------------------------------------------------------------------------------- | -------------------------------- |
-| `setStop`           | Sets the stop switch, which stops the loop and every merge                       | `supervisor stop`                |
-| `setLoopStop`       | Sets the switch that stops only the loop                                         | `supervisor stop --loop`         |
-| `readStop`          | Returns the stop switch, or undefined when it is not set                         | `supervisor stop --status`       |
-| `readLoopStop`      | The same for the loop's switch                                                   | `supervisor stop --status`       |
-| `clearStop`         | Clears the stop switch, and returns what it held                                 | `supervisor resume`              |
-| `clearLoopStop`     | The same for the loop's switch                                                   | `supervisor resume --loop`       |
-| `refuseWhenStopped` | Throws `StoppedError` when the switch is set, for a program that is about to act | The check in each acting command |
-| `loadState`         | Reads the whole state                                                            | `supervisor state show <field>`  |
-| `timestamp`         | The same function as in `merge`                                                  | None                             |
+| Function                 | Does                                                                               | Command                                |
+| ------------------------ | ---------------------------------------------------------------------------------- | -------------------------------------- |
+| `setStop`                | Sets the stop switch, which stops the loop and every merge                         | `supervisor stop`                      |
+| `setLoopStop`            | Sets the switch that stops only the loop                                           | `supervisor stop --loop`               |
+| `readStop`               | Returns the stop switch, or undefined when it is not set                           | `supervisor stop --status`             |
+| `readLoopStop`           | The same for the loop's switch                                                     | `supervisor stop --status`             |
+| `clearStop`              | Clears the stop switch, and returns what it held                                   | `supervisor resume`                    |
+| `clearLoopStop`          | The same for the loop's switch                                                     | `supervisor resume --loop`             |
+| `refuseWhenStopped`      | Throws `StoppedError` when the switch is set, for a program that is about to act   | The check in each acting command       |
+| `loadState`              | Reads the whole state                                                              | `supervisor state show`                |
+| `setValue`               | Sets the value at a path, given as a list of keys                                  | `supervisor state set`                 |
+| `appendValue`            | Adds a value to the list at a path, and returns how many it holds                  | `supervisor state append`              |
+| `removeValue`            | Removes the key at a path, and returns whether it was there                        | `supervisor state remove`              |
+| `startSweep`             | Claims the one running sweep; throws when another holds it or a stop switch is set | `supervisor state sweep-start`         |
+| `finishSweep`            | Releases the claim and sets the last-run times                                     | `supervisor state sweep-done`          |
+| `releaseSweep`           | Releases the claim of an interrupted sweep                                         | `supervisor state sweep-release`       |
+| `recordPromotion`        | Records a promoted pull request or a finished window, and moves the cursor         | `supervisor state promote-record`      |
+| `advanceWaitCursor`      | Stores the cursor and the seen events of the last wait                             | `supervisor state advance-hh`          |
+| `recordRoute`            | Records where an item was routed                                                   | `supervisor state route`               |
+| `annotateRoute`          | Annotates the routed items that match, and returns them                            | `supervisor state annotate-route`      |
+| `recordPromptRun`        | Records a scheduled-prompt run and the prompt that is next                         | `supervisor state sp-record`           |
+| `planPromptRuns`         | Returns this sweep's scheduled-prompt rotation; writes nothing                     | `supervisor state sp-plan`             |
+| `setNextPrompt`          | Sets the next scheduled prompt and its lap                                         | `supervisor state sp-next`             |
+| `recordReviewedComments` | Adds harvested comment ids, and drops old ones                                     | `supervisor state reviewed`            |
+| `addWatch`               | Adds a merge watch                                                                 | `supervisor state watch add`           |
+| `listWatches`            | Returns the merge watches                                                          | `supervisor state watch list`          |
+| `acknowledgeWatch`       | Marks a watch as handled                                                           | `supervisor state watch ack`           |
+| `removeWatch`            | Removes a watch                                                                    | `supervisor state watch remove`        |
+| `checkLateReview`        | Returns the unresolved threads and late reviews of one merged pull request         | `supervisor state late-review`         |
+| `finishUpdateChecks`     | Removes the queued update checks that a finished check covered                     | `supervisor state update-check-done`   |
+| `updateCheckScript`      | Returns the browser script that runs an update check                               | `supervisor state update-check-script` |
+| `runProcess`             | The same function as in `diff`                                                     | None                                   |
+| `timestamp`              | The same function as in `merge`                                                    | None                                   |
 
 A switch that cannot be read counts as set.
+
+Each function that writes holds the state lock for its whole update, and writes nothing when it throws: `UsageError` for an argument it cannot accept, `StateError` for a state or a value of the wrong shape. Their messages name the options of the command.
+
+`now` returns the current time as `timestamp` writes it. It is a function because an update can wait for the lock first.
 
 ## `@jongleberry/supervisor/wait`
 
@@ -323,7 +351,3 @@ console.log(pull.url)
 | `runProcess`          | The same function as in `diff`                                                              | None                                                       |
 
 The first three functions take the arguments of the MCP tool of the same name, check each one, and throw `PrToolError` with a `code`. After `pr-partially-written` the pull request exists: finish it with `updatePullRequest`, and do not create it again. When the config lists provenance fields for the repository, set them in `provenance.fields`.
-
-## Not public yet
-
-The `supervisor state` subcommands that write records have no functions yet. [Issue #502](https://github.com/jongleberry/supervisor/issues/502) tracks them.
