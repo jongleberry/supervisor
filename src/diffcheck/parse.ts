@@ -93,7 +93,7 @@ export function parseDiff(diff: string): DiffFile[] {
       continue
     }
     // Skipped, it would give this file's lines to the file before it, and one of the two would go unchecked.
-    if (raw.startsWith(DIFF_HEADER)) {
+    if (raw.startsWith(DIFF_HEADER) || raw.trimEnd() === DIFF_HEADER.trimEnd()) {
       throw new Error(
         `The diff has a file header that cannot be read: ${JSON.stringify(raw.slice(0, 200))}`,
       )

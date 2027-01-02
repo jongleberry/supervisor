@@ -74,8 +74,9 @@ export async function setValue(dir: string, keys: string[], value: Json): Promis
 }
 
 /**
- * Add a value to the end of the list at a path, and return how many the list then holds. `keep`
- * keeps only the newest ones; 0 keeps all.
+ * Add a value to the end of the list at a path, and return how many the list then holds. A positive
+ * `keep` keeps only that many of the newest ones, 0 keeps all, and a negative one drops that many of
+ * the oldest.
  */
 export async function appendValue(
   dir: string,

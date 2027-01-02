@@ -16,6 +16,8 @@ describe('the header of a file', () => {
   })
 
   it.each([
+    'diff --git',
+    'diff --git\r',
     'diff --git b/a',
     'diff --git a/a "b/a',
     'diff --git x/a b/a',

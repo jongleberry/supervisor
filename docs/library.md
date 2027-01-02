@@ -4,7 +4,7 @@ Each module below is a public import path with types, and each has a command tha
 
 [Back to the README](../README.md)
 
-Functions that read GitHub or pr-shepherd, and those that read a pull request with Git, take what they run as an argument, so a caller can limit it or replace it in a test. Pass `runProcess`, which each of those modules exports, to run the real commands. Only `createPullRequest` and `updatePullRequest` in `pr` change anything on GitHub.
+Functions that read GitHub or pr-shepherd, and those that read a pull request with Git, take what they run as an argument, so a caller can limit it or replace it in a test. Pass `runProcess`, which each of those modules exports, to run the real commands. Only `createPullRequest`, `updatePullRequest` and `reportOwnership` (with `applyTo`) in `pr` change anything on GitHub.
 
 ## `@jongleberry/supervisor/diff`
 
