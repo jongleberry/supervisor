@@ -4,7 +4,7 @@ Each module below is a public import path with types, and each has a command tha
 
 [Back to the README](../README.md)
 
-Functions that read GitHub, Git or pr-shepherd take what they run as an argument, so a caller can limit it or replace it in a test. Pass `runProcess`, which each of those modules exports, to run the real commands. None of these functions changes anything on GitHub.
+Functions that read GitHub or pr-shepherd, and those that read a pull request with Git, take what they run as an argument, so a caller can limit it or replace it in a test. Pass `runProcess`, which each of those modules exports, to run the real commands. None of these functions changes anything on GitHub.
 
 ## `@jongleberry/supervisor/diff`
 
@@ -93,6 +93,132 @@ The classifier functions write their files only in the directory they are given.
 
 A merge needs more than a `merge` answer here: record it first with `supervisor merge record`.
 
+## `@jongleberry/supervisor/config`
+
+Reads the supervisor config: `$SUPERVISOR_CONFIG`, else `.supervisor.json` in the directory, else `~/.supervisor.json`.
+
+```ts
+import { ghRead, listSelected, loadConfig, runProcess } from '@jongleberry/supervisor/config'
+
+const { config } = await loadConfig(process.env, process.cwd())
+const owners = await listSelected(ghRead(runProcess), config.scopes)
+```
+
+| Function                  | Does                                                                             | Command                                         |
+| ------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `loadConfig`              | Loads and validates the config, with its defaults filled in                      | The load in each command                        |
+| `resolveConfigPath`       | Returns the path `loadConfig` reads                                              | `supervisor config validate` with no file       |
+| `requireStateDir`         | Returns the configured `stateDir`, and throws when there is none                 | The same check in each command that needs state |
+| `validateConfigFile`      | Returns each error in a config file                                              | `supervisor config validate <file>`             |
+| `validateConfigData`      | The same, for parsed JSON                                                        | `supervisor config validate <file>`             |
+| `resolvePolicyFromConfig` | Returns the policy directory and settings the config names for a repository      | The lookup in `policy check` without `--dir`    |
+| `listSelected`            | Lists the repositories the scopes select, without archived and disabled ones     | `supervisor repos`                              |
+| `inactiveReason`          | Says why a repository cannot take work, or returns undefined                     | `supervisor repos --check <owner>/<repo>`       |
+| `ghRead`                  | Makes the GitHub reader that `listSelected` and `inactiveReason` take, from `gh` | None                                            |
+| `runProcess`              | The same function as in `diff`                                                   | None                                            |
+
+## `@jongleberry/supervisor/merge`
+
+Records a merge before it is made, and refuses one the policy does not allow. It never merges.
+
+```ts
+import { loadConfig, requireStateDir } from '@jongleberry/supervisor/config'
+import * as merge from '@jongleberry/supervisor/merge'
+
+const loaded = await loadConfig(process.env, process.cwd())
+const record = await merge.recordMerge(
+  { pr: 'jongleberry/supervisor#500', head, review, alwaysHuman },
+  {
+    dir: requireStateDir(loaded),
+    loaded,
+    env: process.env,
+    run: merge.runProcess,
+    shepherdStatus: merge.shepherdStatus,
+    shepherdStack: merge.shepherdStack,
+    now: () => merge.timestamp(new Date()),
+  },
+)
+```
+
+| Function           | Does                                                                                  | Command                    |
+| ------------------ | ------------------------------------------------------------------------------------- | -------------------------- |
+| `recordMerge`      | Runs the policy check on a head, and records the merge only when it answers `merge`   | `supervisor merge record`  |
+| `recordStackMerge` | The same for every open layer up to a pull request, and returns the one merge command | `supervisor merge stack`   |
+| `listMergeRecords` | Lists the recorded merges                                                             | `supervisor merge records` |
+| `shepherdStatus`   | The same function as in `policy`                                                      | None                       |
+| `shepherdStack`    | Asks pr-shepherd, read-only, for the layers of a native stack                         | The read in `merge stack`  |
+| `timestamp`        | Formats a time the way the state keeps it, for `now`                                  | None                       |
+| `runProcess`       | The same function as in `diff`                                                        | None                       |
+
+A set stop switch throws `StoppedError`, and a refused merge throws `StateError`.
+
+## `@jongleberry/supervisor/ci`
+
+Keeps a ledger of finished CI jobs in the state directory, and reports on it.
+
+```ts
+import { missRateReport, runProcess, scanRepository } from '@jongleberry/supervisor/ci'
+
+const now = new Date()
+const retentionDays = 14
+const repository = 'jongleberry/supervisor'
+const scanned = await scanRepository({
+  dir: undefined, // or the state directory, to keep the ledger
+  repository,
+  run: runProcess,
+  now,
+  retentionDays,
+  floor: 1000,
+})
+const period = { start: '2026-12-28', end: '2026-12-31' }
+const report = await missRateReport(runProcess, { ...scanned, ...period, now, retentionDays })
+```
+
+| Function         | Does                                                                                     | Command                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `scanRepository` | Reads a repository's finished runs into the ledger, and returns both the scan and ledger | `supervisor ci scan <owner>/<repo>`                        |
+| `ingestEvents`   | Adds the finished jobs the hook-harness relay reports to the ledger                      | `supervisor ci ingest`                                     |
+| `missRateReport` | Reports a period's failed jobs and test-plan verdicts, and what the ledger may miss      | `supervisor ci miss-rate <owner>/<repo> --start … --end …` |
+| `runProcess`     | The same function as in `diff`                                                           | None                                                       |
+
+## `@jongleberry/supervisor/flake`
+
+Judges flakes from a ledger that `scanRepository` of `ci` returned. It reads no network and no files.
+
+```ts
+import { flakeVerdict } from '@jongleberry/supervisor/flake'
+
+const { closable, incomplete } = flakeVerdict(
+  { ...scanned, now, retentionDays, stateless: true },
+  { repository, workflow: 'ci.yml', job: 'test', threshold: 20, exclude: [] },
+)
+```
+
+| Function          | Does                                                                                      | Command                                                       |
+| ----------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `flakeVerdict`    | Says whether one job's flake can be closed; after an incomplete scan it never says it can | `supervisor flake status <owner>/<repo> --workflow … --job …` |
+| `discoverRetries` | Lists the jobs that passed on a retry                                                     | `supervisor flake status <owner>/<repo> --workflow …`         |
+
+## `@jongleberry/supervisor/prepush`
+
+Looks for private text in the commits about to be pushed.
+
+```ts
+import { loadDenylist, scanOutgoingCommits } from '@jongleberry/supervisor/prepush'
+
+const denylist = await loadDenylist(process.env)
+if (denylist.status === 'missing') throw new Error(`no denylist at ${denylist.path}`)
+const matches = await scanOutgoingCommits(process.cwd(), denylist.entries)
+```
+
+| Function              | Does                                                                    | Command                      |
+| --------------------- | ----------------------------------------------------------------------- | ---------------------------- |
+| `scanOutgoingCommits` | Returns each match in the diff and the messages of the outgoing commits | `supervisor prepush`         |
+| `loadDenylist`        | Loads the private patterns, or says that the file is missing            | The load in `prepush`        |
+| `installPrePushHook`  | Writes the pre-push hook of a checkout                                  | `supervisor prepush install` |
+
+These run `git` themselves, in the directory they are given.
+
 ## Not public yet
 
-The modules behind `merge`, `pr`, `ci`, `flake`, `prepush`, `wait`, `state` and `config` have no import path yet. [Issue #502](https://github.com/jongleberry/supervisor/issues/502) tracks them.
+The modules behind `pr`, `wait` and `state` have no import path yet. [Issue #502](https://github.com/jongleberry/supervisor/issues/502) tracks them.

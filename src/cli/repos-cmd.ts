@@ -1,11 +1,9 @@
 import { parseArgs } from 'node:util'
 import { loadConfig } from '../config/load.js'
-import { inactiveReason, listSelected, type GhRead } from '../config/repo-list.js'
+import { ghRead, inactiveReason, listSelected, type GhRead } from '../config/repo-list.js'
 import { FLAG, REPOSITORY, TEXT } from '../state/context.js'
 import { dumps } from '../lib/json.js'
 import type { CliIo } from './run.js'
-
-const TIMEOUT_MS = 120_000
 
 const REPOS_HELP = `Usage: supervisor repos [--owner <owner>] [--json]
        supervisor repos --check <owner>/<repo> [--json]
@@ -92,13 +90,7 @@ export async function runReposCommand(args: string[], io: CliIo): Promise<number
     io.stderr(`supervisor repos: ${(error as Error).message}\n${REPOS_HELP}`)
     return 2
   }
-  const read: GhRead = async (ghArgs) => {
-    const result = await io.runProcess('gh', ghArgs, { timeoutMs: TIMEOUT_MS })
-    if (result.code !== 0) {
-      throw new Error(`gh exited ${result.code}: ${result.stderr.trim().slice(0, 200)}`)
-    }
-    return result.stdout
-  }
+  const read = ghRead(io.runProcess)
   try {
     if (values.check !== undefined) {
       return await check(values.check, values.json === true, io, read)
