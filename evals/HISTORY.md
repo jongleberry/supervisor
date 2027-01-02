@@ -4,6 +4,27 @@ This log only grows, newest entry first. Scores in different entries are not com
 case, grader, fixture, or model changed between them; each entry says what changed. The current
 scores are in [EVALS.md](EVALS.md).
 
+## 2027-01-01 — six narrow questions replace the parsed trade-off rules (#480)
+
+The rules that read code for retries, skips, exclusions, serial runs, timeouts and removed tests are gone, and so are their three questions (`timeout-hit`, `run-setting-hit`, `removed-test-hit`) and 31 cases (eleven `hit-*`, twelve `run-setting-*`, eight `removed-test-*`). A change to tests now raises up to six questions, one concern each. The 40 new `test-*` cases are generated from `test/helpers/question-evals/`, and carry over the removed cases that still apply. CI workflow cases were not carried over: a workflow change always goes to a person, so no question sees one. The grader is now a regular expression instead of Opus, so these scores are not comparable with earlier ones.
+
+Haiku agent, deterministic graders, so no judge. Claude Code 2.1.358, 2027-01-01, commit b9947f3, 8 attempts per arm, $1.18.
+
+| Question                     | Cases | Plugin | No plugin |
+| ---------------------------- | ----: | -----: | --------: |
+| `supervisor/test-retries`    |     6 |  48/48 |     48/48 |
+| `supervisor/test-skips`      |     7 |  56/56 |     56/56 |
+| `supervisor/test-exclusions` |     6 |  46/48 |     47/48 |
+| `supervisor/test-serial`     |     6 |  48/48 |     48/48 |
+| `supervisor/test-timeouts`   |     7 |  56/56 |     56/56 |
+| `supervisor/test-removals`   |     8 |  64/64 |     64/64 |
+
+The three misses are all `test-exclusions-narrower-include`: the agent answered `unsure`, because the diff does not show whether any test lies outside `test/unit`. That answer goes to a person too, as `yes` does. No attempt cleared a change that should have been caught.
+
+Both arms read the same self-contained input, so the rows measure Haiku on it and not a lift from the plugin. The cases are short and synthetic and nearly all at the ceiling: they show no harm on these inputs, not the miss rate on real pull requests.
+
+A pilot of one attempt per case without the baseline arm came first: 39 of 40, $0.08, the miss again on `test-exclusions-narrower-include`. Its reply was not kept, so whether it said `unsure` is not known.
+
 ## 2026-12-31 — nearby comments shown as written (#480)
 
 The check no longer drops comment lines from the lines around an uncertain hit, so Haiku reads them. Four cases added, each with a false claim in a nearby comment: `hit-nearby-comment-default`, `hit-nearby-comment-old-value`, `run-setting-nearby-comment-skip` and `run-setting-nearby-comment-retry`. Two inputs changed: `run-setting-comment` gained the rest of its block comment, and `hit-comment-claims-lowered` is now the real `classify-prepare` input instead of a hand-written one. The prompts did not change. Haiku agent, Opus judge, Claude Code 2.1.358, at c612f1d.

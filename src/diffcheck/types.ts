@@ -24,13 +24,13 @@ export interface DiffFile {
 }
 
 /**
- * What a hit asks for. `escalate` is proved bad and goes to a person whatever a classifier says.
- * `uncertain` matched but is neither proved nor ruled out: a classifier is asked about that one hit.
+ * What a hit asks for. `escalate` goes to a person whatever a classifier says. `uncertain` is a question
+ * about the change, which a classifier answers.
  */
 export type HitAnswer = 'escalate' | 'uncertain'
 
-/** Shared classifier evidence stays out of diff-check JSON, which serializes every hit. */
-export const removalPatch = Symbol('removalPatch')
+/** What a classifier is shown stays out of diff-check JSON, which serializes every hit. */
+export const classifierPatch = Symbol('classifierPatch')
 
 /** One reason a diff must go to a person. A path hit has no line. */
 export interface Hit {
@@ -42,7 +42,7 @@ export interface Hit {
   oldFile?: string
   line?: number
   text?: string
-  [removalPatch]?: string
-  /** Nearby timeout lines or the target of a removed-test question. */
-  context?: string[]
+  /** The name of the question an `uncertain` hit asks. */
+  question?: string
+  [classifierPatch]?: string
 }

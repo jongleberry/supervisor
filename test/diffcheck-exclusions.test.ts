@@ -114,7 +114,7 @@ describe('scanDiffDetailed', () => {
   )
 
   it('lists excluded hits apart and leaves the rest', () => {
-    const { hits, excluded } = scanDiffDetailed(diff, undefined, SCOPE)
+    const { hits, excluded } = scanDiffDetailed(diff, ['always-human'], SCOPE)
     expect(excluded.map((entry) => entry.file)).toEqual([LEGACY, TESTS_DIR])
     expect(hits.map((entry) => `${entry.rule}: ${entry.file}`)).toEqual([
       `${LOCK}: src/db.ts`,
@@ -123,7 +123,7 @@ describe('scanDiffDetailed', () => {
   })
 
   it('excludes nothing without a scope', () => {
-    const result = scanDiffDetailed(diff)
+    const result = scanDiffDetailed(diff, ['always-human'])
     expect(result.excluded).toEqual([])
     expect(result.hits).toHaveLength(4)
   })

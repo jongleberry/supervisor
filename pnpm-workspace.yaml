@@ -6,8 +6,3 @@ minimumReleaseAgeExclude:
 # The grammars ship prebuilt parsers and find them at run time; their install scripts only build a missing one.
 allowBuilds:
   '@ast-grep/lang-bash': false
-  '@ast-grep/lang-go': false
-  '@ast-grep/lang-java': false
-  '@ast-grep/lang-python': false
-  '@ast-grep/lang-rust': false
-  '@ast-grep/lang-toml': false

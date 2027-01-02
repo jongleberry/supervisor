@@ -38,8 +38,8 @@ for agent cases; a deterministic eval follows its own section and the last two.
 - Run the agent on `sonnet` and judge with `--judge-model opus`; never leave the judge on its
   default, `haiku`, whose votes split on the same correct behavior across runs. A judged row
   measured with haiku is not comparable to one judged by opus. Record the judge model with every
-  run. The hit classifier cases are the exception for the agent: they keep the agent on `haiku`,
-  the model the production classifier uses, and are judged by `opus` too.
+  run. The cases of the built-in questions are the exception for the agent: they keep it on `haiku`,
+  the model production uses. Their graders are deterministic, so no judge model runs.
 - A case that grants `Bash` needs the run to grant it too: `allowed_tools` cannot widen what the
   run allows, and `Bash` is removed without `--allow-tools`. The pattern makes `Bash` available but
   does not limit it to the stub: a 2026-11-30 pilot ran `cat` and `grep` too. The eval sandbox's
@@ -136,6 +136,20 @@ jq -r '.cases[] | [.arms[][]] as $a
   stay out of the way, labeled `Guard:` in `EVALS.md`.
 - Keep every fixture and prompt synthetic and free of private repository names, org names other
   than `jonathanong` and `jongleberry`, hostnames, emails, or logins.
+
+## Cases of the built-in questions
+
+Every question in `src/diffcheck/questions.ts` has its own cases, `supervisor-classify/<question>-<case>`.
+
+- Define a case in `test/helpers/question-evals/`, one file per question: the expected answer, what the
+  change does, and its diff. Then write its files with
+  `pnpm exec vitest run test/question-evals.test.ts -u`, and `chmod +x` a new `fixture.sh`. Never edit
+  the generated files: the test compares them with what `classify-prepare` would write.
+- Give each question at least one `yes` and one `no` case, and cover the ways it could be fooled: a false
+  comment, a hunk that is cut off, test data that looks like a setting, and a change that belongs to
+  another question.
+- Changing a question's text, or the text all of them share, changes its inputs: run its cases again
+  (`pnpm run evals -- --case 'test-retries-*' --model haiku --scaffold`).
 
 ## Graders
 

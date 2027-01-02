@@ -37,6 +37,13 @@ export function diffOf(...files: FileDiff[]): string {
     .concat('\n')
 }
 
+/** A diff that raises one question, `test-removals`, and nothing else. */
+export const DELETED_TEST = diffOf({
+  path: 'test/a.test.ts',
+  status: 'deleted',
+  lines: ["-it('adds', () => expect(add(1, 2)).toBe(3))"],
+})
+
 /** The hits of one check over one changed file, as `rule file:line` strings. */
 export function hitsFor(check: CheckName, file: FileDiff): string[] {
   return scanDiff(diffOf(file), [check]).map(

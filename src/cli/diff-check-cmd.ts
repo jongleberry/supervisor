@@ -26,19 +26,14 @@ always-human  Paths that always go to a person: CI workflows (except an edit tha
               secrets, private keys and tokens; on added or removed lines: locks and isolation
               levels; irreversible deletes (DROP, TRUNCATE, DELETE FROM, rm -rf, force pushes).
               Docs are skipped by the path and content rules.
-tradeoff      A flake fix that trades coverage for green, in test, test-runner, CI and
-              package.json files: an added retry, an added skip, a serialised suite, or a
-              raised or added timeout (a changed line whose numbers only went up,
-              a raised last argument of a test call such as "}, 2000)", or a new timeout).
+tradeoff      A test change that can trade coverage for green. No rule reads the code. A change to
+              tests, test-runner configuration or package.json scripts raises one question for each
+              concern: retries, skips, exclusions, serial runs, longer timeouts and removed tests.
 
-Each hit has an answer, shown after it and as "answer" in --json. "escalate" is proved bad: the
-policy check makes it a blocker and no classifier can overrule it. "uncertain" matched but is not
-proved: a new timeout with a readable value and no earlier one to compare, or in a test file a
-"timeout" option inside an object argument of an ordinary call (on its line or the lines above it),
-whatever its value, with no earlier one to compare (a changed value still escalates, and runner,
-hook and config calls get no such exception); the policy check asks one classifier about that hit,
-and only a "no" clears it. A removed test can also be uncertain. Only "covered: yes" clears it.
-A patch over 100,000 characters or a deleted test file without a replacement blocks that reading.
+Each hit has an answer, shown after it and as "answer" in --json. "escalate" goes to a person: the
+policy check makes it a blocker and no classifier can overrule it. "uncertain" is a question that the
+policy check asks a small classifier about the change, and only a "no" clears it. A test change over
+100,000 characters, or one that hiding a private key would hide in part, escalates instead.
 A diff GitHub will not return whole fails here.
 
 Exit codes: 0 no hits, 1 at least one hit, 2 the diff could not be read.

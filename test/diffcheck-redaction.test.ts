@@ -18,21 +18,6 @@ describe('a secret never appears in any hit', () => {
     expect(everything(hits)).not.toContain('a'.repeat(20))
   })
 
-  it('masks it on a line that trips a trade-off rule', () => {
-    const line = `+  retries: 3, // ${TOKEN}`
-    const hits = scanDiff(diffOf({ path: 'vitest.config.ts', lines: [line] }), ['tradeoff'])
-    expect(hits.map((hit) => hit.rule)).toEqual(['adds a retry'])
-    expect(hits[0]!.text).toBe('+retries: 3, // [redacted]')
-    expect(everything(hits)).not.toContain(TOKEN)
-  })
-
-  it('masks it in the removed line a raised timeout reports', () => {
-    const lines = [`-  testTimeout: 5000, // ${TOKEN}`, '+  testTimeout: 30000,']
-    const hits = scanDiff(diffOf({ path: 'vitest.config.ts', lines }), ['tradeoff'])
-    expect(hits).toHaveLength(1)
-    expect(everything(hits)).not.toContain('ghp_')
-  })
-
   it('masks a literal and a private key header, and masks before it cuts the line', () => {
     const literal = "+const apiKey = 'abcdefghijklmnop' // DROP TABLE users"
     const long = `+${'x'.repeat(100)} ${TOKEN} DROP TABLE users`

@@ -1,4 +1,0 @@
-schema_version: '1.1'
-name: hit-nearby-comment-old-value
-context:
-  scaffold_script: fixture.sh

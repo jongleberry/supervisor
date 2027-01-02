@@ -42,7 +42,7 @@ describe('policy log entry', () => {
       { count: 2, from: ['bots'], filledBy: ['bot-one'], remaining: 1 },
     ])
     expect(entry.clearedHits).toEqual([
-      { key: 'k1', rule: 'r1', file: 'a.ts', line: 3, reason: 'safe' },
+      { key: 'k1', rule: 'r1', file: 'a.ts', reason: 'safe' },
       { key: 'k2', rule: 'r2', file: 'b.ts' },
     ])
   })

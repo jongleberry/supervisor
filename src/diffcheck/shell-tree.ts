@@ -1,10 +1,16 @@
 import type { SgNode } from '@ast-grep/napi'
-import { leavesOf, parseAs } from './grammars.js'
+import { leavesOf, parseShell } from './grammars.js'
 
 /** Strings and heredocs: a shell may run their text, as it does for `trap` and `eval`. */
 const QUOTED = new Set(['raw_string', 'string_content', 'heredoc_body'])
 
 export const kindOf = (node: SgNode): string => String(node.kind())
+
+/** The index of the line a node starts on, in the text it was parsed from. */
+export const rowOf = (node: SgNode): number => node.range().start.line
+
+/** The index of the line a node ends on, in the text it was parsed from. */
+export const endRow = (node: SgNode): number => node.range().end.line
 
 export const commandsIn = (root: SgNode): SgNode[] => root.findAll({ rule: { kind: 'command' } })
 
@@ -26,7 +32,7 @@ function evaluated(command: SgNode): string[] {
 
 /** Shell text, and the text of its strings, its heredocs and what it passes to `eval`, each as a tree. */
 export function treesIn(text: string): SgNode[] {
-  const root = parseAs('bash', text)
+  const root = parseShell(text)
   if (!root) return []
   const quoted = leavesOf(root).filter((leaf) => QUOTED.has(kindOf(leaf)))
   const inner = [...quoted.map(bare), ...commandsIn(root).flatMap(evaluated)]

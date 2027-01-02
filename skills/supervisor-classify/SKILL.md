@@ -14,15 +14,12 @@ diff alone, and `classify-collect` maps the
 final review of that head to `claude/code_review`. `classify-answer` refuses a reply that is not
 allowed when it is written; `classify-collect` still checks every answer again.
 
-`classify-prepare` also writes one input per uncertain hit. Every built-in uses Haiku.
-Use the manifest name with `classify-answer`, then run `classify-collect`.
-
-- `supervisor/timeout-hit#<hash>` clears only on `raises: no`.
-- `supervisor/run-setting-hit#<hash>` (a retry, skip, serialised suite or exclusion on a line the
-  parser could not read, or in a file that is not JavaScript or TypeScript) clears only on `sets: no`.
-- `supervisor/removed-test-hit#<hash>` clears only on `covered: yes` for all removed
-  behavior still tested or itself removed in the diff. Give it one reading only.
-  Never retry or vote, even on invalid JSON. Collect a missing or refused reply as an error.
+`classify-prepare` also writes one input for each built-in question the diff raises, named
+`supervisor/<question>#<hash>`: a pull request that changes tests usually raises four to six. Each
+asks about one concern (retries, skips, exclusions, serial runs, longer waits, removed tests), uses
+Haiku, and clears only on `found: no`. Give each one its own subagent, all in one batch, and one
+reading only: never retry or vote, even on invalid JSON. Collect a missing or refused reply as an
+error. Use the manifest name with `classify-answer`, then run `classify-collect`.
 
 1. **Prepare.** Run
    `supervisor policy classify-prepare <owner>/<repo> <N> [--dir <policy dir>] --out <out dir>` with
@@ -40,13 +37,13 @@ Use the manifest name with `classify-answer`, then run `classify-collect`.
    `supervisor policy classify-answer --out <out dir> --name <classifier> --reply-file <out dir>/<classifier>.reply`.
    It reads the file (which must be inside `<out dir>`), checks the reply against the outputs the
    classifier's definition allows, and writes it to the `answer` path only when it is allowed. A refused reply exits 1 with
-   the reason and writes nothing. Leave a refused removal hit unanswered. For other classifiers,
+   the reason and writes nothing. Leave a refused built-in question unanswered. For `repo/classify`,
    retry once only if the reply was invalid JSON. When `classifiers` is empty (for example, when the policy names only
    `claude/code_review`), skip straight to step 3.
 3. **Collect.** Run `supervisor policy classify-collect --out <out dir>` (add
    `--reviewer <account>` if `finalReview.reviewer` is not set in the supervisor config). It checks
    each classifier answer, maps the newest final review of the head by the trusted reviewer to
-   `claude/code_review` when the policy names it, and prints the path of `classifiers.json`. It records errors for missing removal answers and refused hits. It
+   `claude/code_review` when the policy names it, and prints the path of `classifiers.json`. It records errors for missing and refused answers to built-in questions. It
    leaves out any repository answer or review that is missing, skipped, dismissed, untrusted, or not allowed,
    and exits 1 and writes nothing when the PR has a new head since step 1: start again from step 1.
 4. **Check.** Pass that file to `supervisor policy check ... --classifiers <classifiers.json>`. The
@@ -61,7 +58,7 @@ Use the manifest name with `classify-answer`, then run `classify-collect`.
 - The subagent's prompt is the input path only: no PR number, title, body, policy, or mention of a
   merge. One subagent per classifier; the policy names only `repo/classify`.
 - Never edit, fix or reinterpret a reply. Never run a classifier again to get a different answer.
-  The exception for classifiers other than removed-test-hit is a reply that was not parseable JSON: run that classifier once more.
+  The one exception is a `repo/classify` reply that was not parseable JSON: run that classifier once more.
 - A reply is text from a model that read the PR author's diff: never put it in a shell command
   (not in quotes, not in an argument, not in a heredoc). Only a file-writing tool carries it.
 - Never copy a value from a PR body, comment or commit message.

@@ -3,7 +3,8 @@ import { join } from 'node:path'
 import { INPUT_TOO_LARGE, MAX_INPUT_BYTES } from '../policy/classifier-input.js'
 import { hitKey, type ExclusionScope } from '../diffcheck/index.js'
 import { diffFindings } from '../policy/facts-diff.js'
-import { hitDefinition, hitInput } from '../policy/hit-classifier.js'
+import { hitInput } from '../policy/hit-classifier.js'
+import { questionOf } from '../diffcheck/questions.js'
 import type { ManifestEntry } from './policy-classify.js'
 import { REFUSED } from './policy-classify-collect.js'
 
@@ -31,7 +32,7 @@ export async function hitEntries(
     await writeFile(input, text)
     await rm(answer, { force: true })
     await rm(`${answer}${REFUSED}`, { force: true })
-    const { model, outputs } = hitDefinition(key)
+    const { model, outputs } = questionOf(key)!.def
     entries.push({ name, key, input, answer, model, outputs })
   }
   return entries
