@@ -25,9 +25,9 @@ export interface OwnershipReport {
  * adds their missing milestone and projects.
  */
 export async function reportOwnership(
+  run: RunProcess,
   repository: string,
   live: LiveSession[],
-  run: RunProcess,
   applyTo: ReadonlySet<number> = new Set(),
 ): Promise<OwnershipReport> {
   const findings: OwnershipFinding[] = []

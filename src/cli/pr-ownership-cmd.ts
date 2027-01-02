@@ -108,7 +108,7 @@ export async function runOwnership(args: string[], io: CliIo): Promise<number> {
     return 2
   }
   try {
-    const { pulls, warnings } = await reportOwnership(repository, live, io.runProcess, applyTo)
+    const { pulls, warnings } = await reportOwnership(io.runProcess, repository, live, applyTo)
     io.stdout(json ? `${JSON.stringify({ pulls, warnings })}\n` : formatOwnership(pulls, warnings))
     return 0
   } catch (error) {

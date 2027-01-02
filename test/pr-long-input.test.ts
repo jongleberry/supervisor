@@ -23,6 +23,19 @@ describe('a description written to be slow to read', () => {
     expect(refs(`Refs #7 why ${long(text)}`)).toEqual([`${REPO}#7`])
   })
 
+  it('reads keep-open markers that never close', () => {
+    const marker = '<!-- issue-audit: keep-open #1 because unrelated: x'
+    const keepOpen = (text: string) => [...parseDispositions(text, REPO).keepOpen]
+    expect(keepOpen(long(`${marker} `))).toEqual([])
+    expect(keepOpen(`${marker} -->\n${marker.replace('#1', '#2')}`)).toEqual([`${REPO}#1`])
+  })
+
+  it('strips the header of each private key that never ends', () => {
+    const header = '-----BEGIN PRIVATE KEY-----'
+    const { text } = stripCredentials(long(`${header}\n`))
+    expect(text.replaceAll('[REDACTED]\n', '')).toBe('')
+  })
+
   it('reads a heading and a provenance field with a long run of spaces', () => {
     const body = `## Problem${long(' ')}x`
     expect(validatePr({ title: 't', body, provenanceSection: '', extraFields: [] }).valid).toBe(
