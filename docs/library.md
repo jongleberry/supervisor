@@ -140,15 +140,15 @@ const record = await merge.recordMerge(
 )
 ```
 
-| Function           | Does                                                                                  | Command                    |
-| ------------------ | ------------------------------------------------------------------------------------- | -------------------------- |
-| `recordMerge`      | Runs the policy check on a head, and records the merge only when it answers `merge`   | `supervisor merge record`  |
-| `recordStackMerge` | The same for every open layer up to a pull request, and returns the one merge command | `supervisor merge stack`   |
-| `listMergeRecords` | Lists the recorded merges                                                             | `supervisor merge records` |
-| `shepherdStatus`   | The same function as in `policy`                                                      | None                       |
-| `shepherdStack`    | Asks pr-shepherd, read-only, for the layers of a native stack                         | The read in `merge stack`  |
-| `timestamp`        | Formats a time the way the state keeps it, for `now`                                  | None                       |
-| `runProcess`       | The same function as in `diff`                                                        | None                       |
+| Function           | Does                                                                                                              | Command                    |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `recordMerge`      | Runs the policy check on a head, and records the merge only when it answers `merge`                               | `supervisor merge record`  |
+| `recordStackMerge` | The same for every open layer of the pull request's stack, also those above it, and returns the one merge command | `supervisor merge stack`   |
+| `listMergeRecords` | Lists the recorded merges                                                                                         | `supervisor merge records` |
+| `shepherdStatus`   | The same function as in `policy`                                                                                  | None                       |
+| `shepherdStack`    | Asks pr-shepherd, read-only, for the layers of a native stack                                                     | The read in `merge stack`  |
+| `timestamp`        | Formats a time the way the state keeps it, for `now`                                                              | None                       |
+| `runProcess`       | The same function as in `diff`                                                                                    | None                       |
 
 A set stop switch throws `StoppedError`, and a refused merge throws `StateError`.
 
