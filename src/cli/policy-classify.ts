@@ -1,46 +1,13 @@
-import type { ClassifierOutput } from '../diffcheck/types.js'
-import { mkdir, rm, writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
-import { alwaysHumanExclusionsFromConfig, checkoutFromConfig } from '../config/policy.js'
-import { loadClassifierDef } from '../policy/classifier-def.js'
-import {
-  buildClassifierInput,
-  INPUT_TOO_LARGE,
-  MAX_INPUT_BYTES,
-} from '../diffcheck/classifier-input.js'
-import { classifierRoot, findClassifiers, usesCodeReview } from '../policy/classify-find.js'
-import { readHead } from '../policy/classify-gh.js'
-import { loadPolicySet } from '../policy/run-check.js'
-import { FactsError, PULL_NUMBER, REPOSITORY } from '../lib/gh-api.js'
-import { readChangedDiff } from '../diff/index.js'
-import { hitEntries } from './policy-classify-hits.js'
-import { answerClassifier } from './policy-classify-answer.js'
-import { collectClassifiers } from './policy-classify-collect.js'
-import { fieldNames, jsonText, OptionError, unknownOption } from './policy-fields.js'
+import { resolve } from 'node:path'
+import { PULL_NUMBER, REPOSITORY } from '../lib/gh-api.js'
+import { answerClassifier } from '../policy/classify-answer.js'
+import { collectClassifiers } from '../policy/classify-collect.js'
+import { prepareClassifiers } from '../policy/classify-prepare.js'
 import { resolveRequestedPolicy } from '../policy/resolve.js'
+import { fieldNames, jsonText, OptionError, unknownOption } from './policy-fields.js'
 import type { CliIo } from './run.js'
 
-/** What `classify-prepare` wrote for one classifier, or why it wrote nothing. */
-export type ManifestEntry =
-  | {
-      name: string
-      /** Where the result goes in the classifiers file; `repo/<name>` when not set. */
-      key?: string
-      input: string
-      answer: string
-      model: string
-      outputs: Record<string, ClassifierOutput>
-    }
-  | { name: string; key?: string; error: string; oversized?: true }
-
-export interface Manifest {
-  pull: { repository: string; number: number; head: string }
-  classifiers: ManifestEntry[]
-  /** Set when at least one loaded policy names `claude/code_review`. */
-  codeReview?: true
-}
-
-export interface ClassifyArgs {
+interface ClassifyArgs {
   positionals: string[]
   supervisorPolicy: boolean
   out: string
@@ -93,6 +60,14 @@ function parseArgs(args: string[]): ClassifyArgs | string | OptionError {
   return { positionals, supervisorPolicy, out: resolve(out), values }
 }
 
+/** Whether anything but `--out` and the `allowed` options was given. */
+function hasOther(args: ClassifyArgs, allowed: string[]): boolean {
+  const extra = [...args.values.keys()].some((key) => key !== '--out' && !allowed.includes(key))
+  return args.positionals.length > 0 || extra || args.supervisorPolicy
+}
+
+const depsOf = (io: CliIo) => ({ env: io.env, cwd: process.cwd(), runProcess: io.runProcess })
+
 async function prepare(args: ClassifyArgs, io: CliIo): Promise<number | string> {
   if (args.values.has('--reviewer')) return '--reviewer is only valid with classify-collect.'
   if (args.values.has('--name') || args.values.has('--reply-file')) {
@@ -113,59 +88,39 @@ async function prepare(args: ClassifyArgs, io: CliIo): Promise<number | string> 
     repoDir: args.values.get('--repo-dir'),
     supervisorPolicy: args.supervisorPolicy,
   })
-  const policies = await loadPolicySet(source, io.env, process.cwd())
-  const found = findClassifiers(policies, classifierRoot(source))
-  const codeReview = usesCodeReview(policies)
-
-  const pr = Number(number)
-  const head = await readHead(io.runProcess, repository, pr)
-  const repoDir = source.repoDir ?? (await checkoutFromConfig(io.env, process.cwd(), repository))
-  const diff = await readChangedDiff(io.runProcess, {
-    repository,
-    pr,
-    head,
-    repoDir,
-    env: io.env,
-  })
-  if ((await readHead(io.runProcess, repository, pr)) !== head) {
-    throw new FactsError(`${repository}#${pr} got a new head while its diff was read`)
-  }
-  await mkdir(args.out, { recursive: true })
-  const classifiers: ManifestEntry[] = []
-  for (const { name, classifiers: where, error } of found) {
-    let entry: ManifestEntry
-    try {
-      if (error) throw new Error(error)
-      const def = await loadClassifierDef(where, name)
-      const input = join(args.out, `${name}.md`)
-      const answer = join(args.out, `${name}.answer.json`)
-      const text = buildClassifierInput(name, def, diff)
-      if (Buffer.byteLength(text) > MAX_INPUT_BYTES) {
-        classifiers.push({ name, error: INPUT_TOO_LARGE, oversized: true })
-        continue
-      }
-      await writeFile(input, text)
-      await rm(answer, { force: true })
-      entry = { name, input, answer, model: def.model, outputs: def.outputs }
-    } catch (err) {
-      entry = { name, error: (err as Error).message }
-    }
-    classifiers.push(entry)
-  }
-  classifiers.push(
-    ...(await hitEntries(diff, args.out, {
-      repository,
-      exclusions: await alwaysHumanExclusionsFromConfig(io.env, process.cwd()),
-    })),
-  )
-  const manifest: Manifest = {
-    pull: { repository, number: pr, head },
-    classifiers,
-    ...(codeReview ? { codeReview: true } : {}),
-  }
+  const request = { ...source, repository, pr: Number(number), out: args.out }
+  const manifest = await prepareClassifiers(request, depsOf(io))
   // The manifest file is always whole; --fields only narrows what is printed.
-  await writeFile(join(args.out, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
-  io.stdout(jsonText(manifest, args.values.get('--fields')))
+  io.stdout(jsonText(manifest, fields))
+  return 0
+}
+
+async function answer(args: ClassifyArgs, io: CliIo): Promise<number | string> {
+  if (hasOther(args, ['--name', '--reply-file'])) {
+    return 'classify-answer takes only --out, --name and --reply-file.'
+  }
+  const name = args.values.get('--name')
+  const replyFile = args.values.get('--reply-file')
+  if (name === undefined || replyFile === undefined) return '--name and --reply-file are required.'
+  const outcome = await answerClassifier({ out: args.out, name, replyFile })
+  if ('refused' in outcome) {
+    io.stderr(`${outcome.key}: reply refused, nothing written: ${outcome.refused}\n`)
+    return 1
+  }
+  io.stdout(`${outcome.answer}\n`)
+  return 0
+}
+
+async function collect(args: ClassifyArgs, io: CliIo): Promise<number | string> {
+  if (hasOther(args, ['--reviewer'])) return 'classify-collect takes only --out and --reviewer.'
+  const reviewer = args.values.get('--reviewer')
+  const outcome = await collectClassifiers({ out: args.out, reviewer }, depsOf(io))
+  for (const { key, reason } of outcome.missing) io.stderr(`${key}: no result: ${reason}\n`)
+  if ('moved' in outcome) {
+    io.stderr(`${outcome.moved}\n`)
+    return 1
+  }
+  io.stdout(`${outcome.file}\n`)
   return 0
 }
 
@@ -181,7 +136,7 @@ export async function runClassify(
     return 2
   }
   try {
-    const run = { prepare, collect: collectClassifiers, answer: answerClassifier }[command]
+    const run = { prepare, collect, answer }[command]
     const result = typeof args === 'string' ? args : await run(args, io)
     if (typeof result === 'number') return result
     io.stderr(`${result}\n${help}`)
