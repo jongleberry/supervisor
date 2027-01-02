@@ -11,9 +11,11 @@ async function gitShow(
   ref: string,
   path: string,
 ): Promise<string | undefined> {
-  const listed = await run('git', ['ls-tree', '--full-tree', '--name-only', ref, '--', path], {
-    cwd,
-  })
+  const listed = await run(
+    'git',
+    ['--literal-pathspecs', 'ls-tree', '--full-tree', '--name-only', ref, '--', path],
+    { cwd },
+  )
   if (listed.code !== 0) return undefined
   if (listed.stdout.trim() === '') return ''
   const done = await run('git', ['show', `${ref}:${path}`], { cwd })

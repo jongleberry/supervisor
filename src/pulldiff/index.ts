@@ -1,6 +1,6 @@
 import { getDiff } from '@jongleberry/code-reviewer/pr'
 import type { RunProcess } from '../state/process.js'
-import { cloneDir, cloneGit, commandOutput, fixedGit } from './git.js'
+import { cloneDir, cloneGit, commandOutput, fixedGit, requireOrigin } from './git.js'
 
 export { fixedGit } from './git.js'
 
@@ -64,6 +64,7 @@ async function diffAnywhere(run: RunProcess, request: PullDiffRequest): Promise<
   if (request.repoDir === undefined) return await diffInClone(run, request)
   let problem: string
   try {
+    await requireOrigin(fixedGit(run), request.repoDir, request.repository)
     return await diffIn(run, fixedGit(run), request.repoDir, request)
   } catch (err) {
     problem = (err as Error).message
@@ -80,7 +81,7 @@ async function diffAnywhere(run: RunProcess, request: PullDiffRequest): Promise<
 /**
  * A pull request's whole diff, read with local Git and never from GitHub's diff API, which refuses
  * more than 300 files. It uses the checkout when there is one, and supervisor's own clone when
- * there is none or the checkout fails. Nothing from the pull request is checked out or run.
+ * there is none, its origin is another repository, or Git fails in it. Nothing from the pull request is checked out or run.
  */
 export async function readPullDiff(run: RunProcess, request: PullDiffRequest): Promise<PullDiff> {
   const found = await diffAnywhere(run, request)

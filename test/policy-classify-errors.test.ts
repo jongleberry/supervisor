@@ -28,6 +28,7 @@ describe('supervisor policy classify-prepare, when it cannot go on', () => {
     expect(unread.stdout).toBe('')
     expect((await run({ diff: '\n' })).stderr).toContain('no diff')
     expect((await run({ heads: [HEAD, OLD_HEAD] })).stderr).toContain('got a new head')
+    expect((await run({ heads: [HEAD, HEAD, OLD_HEAD] })).stderr).toContain('got a new head')
   })
 
   it('reports usage errors', async () => {

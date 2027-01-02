@@ -13,7 +13,12 @@ interface FakeDiff {
   mergeBase?: string
   /** A file at a commit, as `git show` reads it. */
   file?: (ref: string, path: string) => ProcessResult | undefined
+  /** The repository the checkout's origin names. */
+  repository?: string
 }
+
+/** The subcommands of a diff read that print nothing. */
+const SILENT = ['init', 'fetch', 'cat-file']
 
 const answer = (stdout: string, code = 0, stderr = ''): ProcessResult => ({ code, stdout, stderr })
 
@@ -28,7 +33,15 @@ export function gitCommand(args: string[]): string[] {
 export function diffReply(
   command: string,
   args: string[],
-  { head, diff, diffCode, base = BASE, mergeBase = MERGE_BASE, file }: FakeDiff,
+  {
+    head,
+    diff,
+    diffCode,
+    base = BASE,
+    mergeBase = MERGE_BASE,
+    file,
+    repository = 'example-org/example-repo',
+  }: FakeDiff,
 ): ProcessResult | undefined {
   if (command === 'gh') {
     if (
@@ -60,8 +73,9 @@ export function diffReply(
     const [ref, path] = rest[0]!.split(':') as [string, string]
     return file!(ref, path)
   }
-  // init, fetch and cat-file print nothing.
-  return answer('')
+  if (name === 'remote' && rest[0] === 'get-url')
+    return answer(`https://github.com/${repository}.git\n`)
+  return SILENT.includes(name!) ? answer('') : undefined
 }
 
 /** A handler that answers the reads of a pull request's diff, and passes on every other command. */

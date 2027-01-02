@@ -6,7 +6,7 @@ See [how Supervisor coordinates agents](https://github.com/jongleberry/superviso
 
 ## Install
 
-Requires Node.js >=24 and [pnpm](https://pnpm.io/).
+Requires Node.js >=24, Git >=2.41, and [pnpm](https://pnpm.io/).
 
 ```bash
 pnpm add -g @jongleberry/supervisor

@@ -17,6 +17,7 @@ const FIXED_OPTIONS = [
   `--attr-source=${EMPTY_TREE}`,
   ...[
     'core.attributesFile=/dev/null',
+    'core.bigFileThreshold=512m',
     'core.quotePath=true',
     'diff.algorithm=default',
     'diff.context=3',
@@ -53,6 +54,28 @@ export async function commandOutput(
   const name = args[0] === '-C' ? args[2] : args[0]
   const detail = stripCredentials(done.stderr.trim()).text.slice(0, 200)
   throw new Error(`${command} ${name} exited ${done.code}: ${detail}`)
+}
+
+/** The start of each URL form that reaches a repository on GitHub. */
+const GITHUB_URL = /^(https:\/\/([^/@]+@)?github\.com\/|(ssh:\/\/)?git@github\.com[:/])/i
+
+/**
+ * Refuses a checkout whose `origin` is another repository, such as a fork. The diff's base branch
+ * is read from `origin`, so a fork that already holds some of the commits would hide them.
+ */
+export async function requireOrigin(
+  git: RunProcess,
+  tree: string,
+  repository: string,
+): Promise<void> {
+  const url = (await commandOutput(git, 'git', ['-C', tree, 'remote', 'get-url', 'origin'])).trim()
+  const name = url
+    .replace(GITHUB_URL, '')
+    .replace(/\/$/, '')
+    .replace(/\.git$/, '')
+  if (!GITHUB_URL.test(url) || name.toLowerCase() !== repository.toLowerCase()) {
+    throw new Error(`the origin of ${tree} is not ${repository} on GitHub`)
+  }
 }
 
 /** Where supervisor keeps its own bare clone of a repository that has no checkout here. */
