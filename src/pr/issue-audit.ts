@@ -28,8 +28,9 @@ const REF_RE = new RegExp(KEY, 'g')
 const URL_REF_OR_WORD_RE = /https?:\/\/\S+|(?:[\w.-]+\/[\w.-]+)?#\d+|(?:(?!https?:\/\/)[\w.-])+/g
 // A `Refs` left in the text after a reference is the next reference's introducer, not an explanation.
 const INTRODUCER_RE = /\b(?:refs?|part of)\b/gi
+// Takes a marker that never closes to the end too, so the rest is read once.
 const MARKER_RE = new RegExp(
-  `<!--\\s*issue-audit:\\s*keep-open\\s+${KEY}\\s+because\\s+([\\w-]+):([\\s\\S]*?)-->`,
+  `<!--\\s*issue-audit:\\s*keep-open\\s+${KEY}\\s+because\\s+([\\w-]+):([\\s\\S]*?)(-->|$)`,
   'gi',
 )
 
@@ -98,6 +99,7 @@ export function parseDispositions(body: string, repository: string): Disposition
   })
   const keepOpen = new Set<string>()
   for (const m of clean.matchAll(MARKER_RE)) {
+    if (m[5] === '') continue
     const valid =
       (KEEP_OPEN_CLASSIFICATIONS as readonly string[]).includes(m[3]!.toLowerCase()) &&
       m[4]!.trim() !== ''

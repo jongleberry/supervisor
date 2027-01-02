@@ -7,8 +7,10 @@ interface RedactionRule {
 
 const TOKEN_PATTERNS: readonly RedactionRule[] = [
   {
-    pattern: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g,
-    replace: () => REDACTED,
+    // Takes a block with no end too, and puts it back for the next rule, so the rest is read once.
+    pattern:
+      /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/g,
+    replace: (match, end) => (end === '' ? match! : REDACTED),
   },
   {
     pattern: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/g,

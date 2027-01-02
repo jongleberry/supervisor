@@ -15,13 +15,20 @@ describe('the header of a file', () => {
     expect([file!.oldPath, file!.path]).toEqual(paths)
   })
 
-  it.each(['diff --git', 'diff --git b/a', 'diff --git a/a "b/a', 'diff --git x/a b/a'])(
-    'refuses %s',
-    (line) => {
-      expect(() => parseDiff(line)).toThrow("no 'diff --git' header")
-      expect(sectionsOf(line)).toEqual([])
-    },
-  )
+  it.each([
+    'diff --git',
+    'diff --git\r',
+    'diff --git b/a',
+    'diff --git a/a "b/a',
+    'diff --git x/a b/a',
+    'diff --git a/AGENTS.md b/AGENTS.md\r',
+  ])('refuses %j, also after a file it can read', (line) => {
+    expect(() => parseDiff(line)).toThrow('a file header that cannot be read')
+    const first = 'diff --git a/REVIEW.md b/REVIEW.md\nold mode 100644\nnew mode 100755\n'
+    expect(() => parseDiff(`${first}${line}\n--- a/n.txt\n+++ b/n.txt\n`)).toThrow(
+      'a file header that cannot be read',
+    )
+  })
 
   it('splits a diff into the text of each file', () => {
     const [a, b] = [
@@ -38,7 +45,7 @@ describe('a hostile line', () => {
 
   it('does not stall the parser', () => {
     const line = `diff --git a/a${' "b/a'.repeat(MANY)}`
-    expect(() => parseDiff(line)).toThrow("no 'diff --git' header")
+    expect(() => parseDiff(line)).toThrow('a file header that cannot be read')
     expect(parseDiff(`diff --git a/a b/a\n+++ b/a${'\t'.repeat(MANY)}\r`)[0]!.path).toBe('a')
   })
 

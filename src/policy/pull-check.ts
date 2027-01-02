@@ -74,7 +74,7 @@ function settle(result: EvaluationResult, facts: PullFacts): PullCheckResult {
 
 /**
  * Evaluate collected facts. A blocker always escalates. An uncertain diff hit waits for its classifier
- * answer: only raises=no or covered=yes clears the respective hit. A merge the policy allows waits for
+ * answer: only `found: no` clears it. A merge the policy allows waits for
  * pr-shepherd: unless it would merge the head, the next step is to run it. CI stays outside the
  * policy itself, and a pending check needs no person.
  *

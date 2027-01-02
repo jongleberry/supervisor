@@ -1,60 +1,53 @@
 import { DEFAULT_PROMPT_HISTORY, DEFAULT_PROMPT_QUOTA } from '../config/defaults.js'
 import { loadConfig, requireStateDir } from '../config/load.js'
-import { advanceHookHarness, lateReview, updateCheck } from '../state/commands-external.js'
-import { appendValue, removeValue, setValue } from '../state/commands-path.js'
-import { promoteRecord } from '../state/commands-promote.js'
-import {
-  scheduledPromptNext,
-  scheduledPromptPlan,
-  scheduledPromptRecord,
-} from '../state/commands-prompts.js'
-import { annotateRoute, reviewed, route, show } from '../state/commands-records.js'
-import { sweepDone, sweepRelease, sweepStart } from '../state/commands-sweep.js'
-import { watch } from '../state/commands-watch.js'
-import { updateCheckDone } from '../state/update-check-done.js'
-import { isUsageError, UsageError, type StateContext } from '../state/context.js'
+import { isUsageError, UsageError } from '../state/context.js'
 import { dumps } from '../lib/json.js'
-import { refuseWhenStopped, StoppedError, STOPPED_EXIT } from '../state/stop.js'
-import { timestamp, withStateLock } from '../state/store.js'
+import { StoppedError, STOPPED_EXIT } from '../state/stop.js'
+import { timestamp } from '../state/store.js'
 import { runMergeCommand } from './merge-cmd.js'
 import type { CliIo } from './run.js'
+import { runLateReview, runUpdateCheckScript } from './state-check-cmds.js'
+import type { StateContext } from './state-context.js'
 import { STATE_HELP } from './state-help.js'
+import { runPromptNext, runPromptPlan, runPromptRecord } from './state-prompt-cmds.js'
+import {
+  runAdvance,
+  runAnnotateRoute,
+  runReviewed,
+  runRoute,
+  runUpdateCheckDone,
+  runWatch,
+} from './state-record-cmds.js'
 import { closestSubcommand } from './state-suggest.js'
+import {
+  runPromoteRecord,
+  runSweepDone,
+  runSweepRelease,
+  runSweepStart,
+} from './state-sweep-cmds.js'
+import { runAppend, runRemove, runSet, runShow } from './state-value-cmds.js'
 
-type Locked = (args: string[], ctx: StateContext) => Promise<void>
-
-/** The subcommands that hold the state lock for their whole read-modify-write. */
-const LOCKED: Record<string, Locked> = {
-  show,
-  set: setValue,
-  append: appendValue,
-  remove: removeValue,
-  'sweep-start': sweepStart,
-  'sweep-done': sweepDone,
-  'sweep-release': sweepRelease,
-  'promote-record': promoteRecord,
-  'advance-hh': advanceHookHarness,
-  route,
-  'annotate-route': annotateRoute,
-  'sp-record': scheduledPromptRecord,
-  'sp-next': scheduledPromptNext,
-  reviewed,
-  watch,
-  'update-check-done': updateCheckDone,
-}
-
-/** The subcommands that read only, call the forge, or take the lock themselves. */
-const UNLOCKED: Record<string, (args: string[], ctx: StateContext) => Promise<number>> = {
-  'late-review': lateReview,
-  // Reads the state without a lock and writes nothing.
-  'sp-plan': async (args, ctx) => {
-    await scheduledPromptPlan(args, ctx)
-    return 0
-  },
-  'update-check-script': async (args, ctx) => {
-    updateCheck(args, ctx)
-    return 0
-  },
+/** Each subcommand; only `late-review` answers with an exit code, and the others exit 0. */
+const COMMANDS: Record<string, (args: string[], ctx: StateContext) => Promise<number | void>> = {
+  show: runShow,
+  set: runSet,
+  append: runAppend,
+  remove: runRemove,
+  'sweep-start': runSweepStart,
+  'sweep-done': runSweepDone,
+  'sweep-release': runSweepRelease,
+  'promote-record': runPromoteRecord,
+  'advance-hh': runAdvance,
+  route: runRoute,
+  'annotate-route': runAnnotateRoute,
+  'sp-record': runPromptRecord,
+  'sp-next': runPromptNext,
+  reviewed: runReviewed,
+  watch: runWatch,
+  'update-check-done': runUpdateCheckDone,
+  'late-review': runLateReview,
+  'sp-plan': runPromptPlan,
+  'update-check-script': runUpdateCheckScript,
 }
 
 /** The older names of `supervisor merge <subcommand>`, kept while callers move to the new ones. */
@@ -64,31 +57,14 @@ const MERGE_NAMES: Record<string, string> = {
   'merge-stack': 'stack',
 }
 
-/** The subcommands that start or allow an action, so they refuse while the stop switch is set. */
-const ACTS = ['sweep-start']
-
 async function dispatch(name: string, args: string[], ctx: StateContext): Promise<number> {
-  if (Object.hasOwn(UNLOCKED, name)) {
-    return await UNLOCKED[name]!(args, ctx)
-  }
-  const command = Object.hasOwn(LOCKED, name) ? LOCKED[name] : undefined
+  const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined
   if (command === undefined) {
-    const close = closestSubcommand(name, [LOCKED, UNLOCKED, MERGE_NAMES].flatMap(Object.keys))
+    const close = closestSubcommand(name, [COMMANDS, MERGE_NAMES].flatMap(Object.keys))
     const hint = close === undefined ? '' : `; did you mean "${close}"?`
     throw new UsageError(`unknown subcommand "${name}"${hint}`)
   }
-  if (ACTS.includes(name)) {
-    // Checked before the lock is taken, so a stuck lock never delays the refusal.
-    await refuseWhenStopped(ctx.dir, `supervisor state ${name}`, true)
-  }
-  return await withStateLock(ctx.dir, async () => {
-    if (ACTS.includes(name)) {
-      // Checked again under the lock: a stop set while this waited for the lock must still refuse.
-      await refuseWhenStopped(ctx.dir, `supervisor state ${name}`, true)
-    }
-    await command(args, ctx)
-    return 0
-  })
+  return (await command(args, ctx)) ?? 0
 }
 
 export async function runStateCommand(args: string[], io: CliIo): Promise<number> {

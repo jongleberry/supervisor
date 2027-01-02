@@ -26,12 +26,15 @@ function incompleteReason(scanned: ScannedLedger): string | null {
   return reason === null || !stateless ? reason : `${reason}${hint}`
 }
 
+/** The job to judge. Its repository is the scanned one: the ledger may hold old rows of others. */
+export type FlakeJob = Omit<FlakeQuery, 'repository'>
+
 /**
  * Whether one job's flake can be closed. A scan that was held, stopped early or cut off may have
  * missed the newest failure, so it never gives a closable answer.
  */
-export function flakeVerdict(scanned: ScannedLedger, query: FlakeQuery): FlakeStatus {
-  const found = flakeStatus(scanned.ledger, query)
+export function flakeVerdict(scanned: ScannedLedger, job: FlakeJob): FlakeStatus {
+  const found = flakeStatus(scanned.ledger, { ...job, repository: scanned.scan.repository })
   const incomplete = incompleteReason(scanned)
   return incomplete === null ? found : { ...found, closable: false, incomplete }
 }

@@ -13,7 +13,7 @@ export interface PolicyFlags {
 }
 
 /**
- * The policy directory, checkout and required paths for a CLI command: the flags win, and what they
+ * The policy directory, checkout and required paths for a check: the flags win, and what they
  * leave out comes from the supervisor config. With no flag and no config the error says so.
  */
 export async function resolveRequestedPolicy(

@@ -30,6 +30,15 @@ describe('supervisor state watch ack and remove', () => {
     expect(removed.stdout).toBe(`[{"id": "w2", "prs": [], "ackedAt": "${NOW}"}, "junk"]\n`)
   })
 
+  it('exits 2 when ack or remove names no watch', async () => {
+    const loop = await seeded()
+    for (const action of ['ack', 'remove']) {
+      const refused = await loop.cli(['state', 'watch', action])
+      expect(refused).toMatchObject({ code: 2, stdout: '' })
+      expect(refused.stderr).toContain('--id is required')
+    }
+  })
+
   it('exits 2 for a missing or unknown watch subcommand', async () => {
     const loop = await seeded()
     expect((await loop.cli(['state', 'watch'])).code).toBe(2)

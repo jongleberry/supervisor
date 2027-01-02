@@ -13,8 +13,9 @@ export interface AskedQuestion {
   /** What a yes means. */
   rule: string
   description: string
-  /** The first file the question is about, and how many more there are. */
+  /** The first file the question is about. */
   file: string
+  /** How many more files it is about, when there are any. */
   text?: string
   /** The model the question is written for. */
   model: string
