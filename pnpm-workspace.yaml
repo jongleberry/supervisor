@@ -1,6 +1,7 @@
 # First-party packages, published by this repository's owner, skip the minimum release age.
 # Every other package keeps it.
 minimumReleaseAgeExclude:
+  - '@jongleberry/code-reviewer'
   - hook-harness
   - pr-shepherd
 # The grammars ship prebuilt parsers and find them at run time; their install scripts only build a missing one.

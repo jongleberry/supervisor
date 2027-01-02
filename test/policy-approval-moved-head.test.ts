@@ -23,6 +23,7 @@ async function approvedBy(overrides: Partial<GhFixture>) {
     teams: [],
     status: async () => ({ action: 'merge', headSha: HEAD }),
     cwd: '/',
+    diffSource: { env: {} },
   })
   return {
     approvedBy: facts?.approvedBy,

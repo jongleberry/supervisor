@@ -48,8 +48,7 @@ describe('supervisor policy classify-prepare', () => {
     // The pull request is read for its head and its diff only: no title, body or author.
     const endpoint = `repos/${PR[0]}/pulls/7`
     const head = ['api', endpoint, '--jq', '{head: .head.sha}']
-    const diff = ['api', '-H', 'Accept: application/vnd.github.diff', endpoint]
-    expect(gh.calls).toEqual([head, diff, head])
+    expect(gh.calls).toEqual([head])
     for (const word of ['merge', 'approv', 'policy', 'title', 'author']) {
       expect(input.toLowerCase()).not.toContain(word)
     }

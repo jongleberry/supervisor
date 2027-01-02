@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { afterEach } from 'vitest'
 import { runCli } from '../../src/cli/run.js'
 import type { RunProcess } from '../../src/state/process.js'
+import { diffReply, gitCommand } from './git-diff.js'
 import { done, type CliResult } from './loop.js'
 import { HEAD, REPO } from './pull.js'
 
@@ -21,26 +22,33 @@ export const DIFF = 'diff --git a/src/a.ts b/src/a.ts\n-await sleep(50)\n+await 
 
 /**
  * A fake `gh api`. The pull request has a title, a body and an author that it would hand over
- * if asked for them; each call here answers only the head, the diff, or the reviews.
+ * if asked for them; each call here answers only the head, the diff's commits, or the reviews.
  */
-export function classifyGh(options: FakeGh = {}): { run: RunProcess; calls: string[][] } {
+export function classifyGh(options: FakeGh = {}) {
   const calls: string[][] = []
+  const diffs: string[][] = []
   const heads = [...(options.heads ?? [HEAD])]
   const run: RunProcess = async (command, args) => {
+    const nextHead = () => (heads.length > 1 ? heads.shift()! : heads[0]!)
+    if (command === 'git' || args[0] === 'pr') {
+      const reply = diffReply(command, args, {
+        head: args[0] === 'pr' ? nextHead() : heads[0]!,
+        diff: options.diff ?? DIFF,
+        ...(options.diffCode ? { diffCode: options.diffCode } : {}),
+      })
+      const isDiff = command === 'git' && gitCommand(args)[0] === 'diff'
+      if (isDiff && !args.includes('--numstat')) diffs.push(args)
+      if (reply) return reply
+    }
     if (command !== 'gh' || args[0] !== 'api') throw new Error(`unexpected process: ${command}`)
     calls.push(args)
-    if (args.includes('Accept: application/vnd.github.diff')) {
-      const code = options.diffCode ?? 0
-      return code === 0 ? done(options.diff ?? DIFF) : done('', code, 'gh: diff too large')
-    }
     if (args.some((arg) => arg.includes('/reviews?'))) {
       const lines = (options.reviews ?? []).map((entry) => `${JSON.stringify(entry)}\n`).join('')
       return done(lines)
     }
-    const head = heads.length > 1 ? heads.shift() : heads[0]
-    return done(`${JSON.stringify({ head })}\n`)
+    return done(`${JSON.stringify({ head: nextHead() })}\n`)
   }
-  return { run, calls }
+  return { run, calls, diffs }
 }
 
 const dirs: string[] = []

@@ -7,7 +7,7 @@ import {
   type Hit,
 } from '../diffcheck/index.js'
 import type { RunProcess } from '../state/process.js'
-import { readDiff } from './classify-gh.js'
+import { readChangedDiff, type PullDiffRequest } from '../pulldiff/index.js'
 
 /**
  * What the diff checks found: blockers that escalate, uncertain hits a classifier is asked about,
@@ -50,12 +50,11 @@ export function diffFindings(diff: string, scope?: ExclusionScope): DiffFindings
 /** The findings over the pull request's diff, read whole. */
 export async function readDiffFindings(
   run: RunProcess,
-  repository: string,
-  number: number,
+  request: PullDiffRequest,
   scope?: ExclusionScope,
 ): Promise<DiffFindings> {
   try {
-    return diffFindings(await readDiff(run, repository, number), scope)
+    return diffFindings(await readChangedDiff(run, request), scope)
   } catch (err) {
     return failed(err)
   }

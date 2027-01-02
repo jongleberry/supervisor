@@ -7,6 +7,7 @@ updates:
     cooldown:
       default-days: 7
       exclude:
+        - '@jongleberry/code-reviewer'
         - hook-harness
         - pr-shepherd
     open-pull-requests-limit: 5

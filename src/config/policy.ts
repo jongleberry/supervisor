@@ -111,6 +111,20 @@ async function configuredRepoDir(
   return await findCheckoutDir(scope.checkoutRoot!, repo)
 }
 
+/**
+ * The checkout of `repository` under its scope's `checkoutRoot`, or undefined when there is none
+ * or no config file is present. A config that is named but missing, or that is unreadable or
+ * invalid, throws.
+ */
+export async function checkoutFromConfig(
+  env: Record<string, string | undefined>,
+  cwd: string,
+  repository: string,
+): Promise<string | undefined> {
+  const config = await loadOptionalConfig(env, cwd)
+  return config && (await configuredRepoDir(config.scopes, repository))
+}
+
 async function resolvePolicyDir(loaded: LoadedConfig): Promise<string> {
   const expanded = expandHome(loaded.config.mergeAuthority.policy)
   return isAbsolute(expanded) ? expanded : resolve(dirname(await realpath(loaded.path)), expanded)

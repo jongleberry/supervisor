@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { runCli } from '../../src/cli/run.js'
 import type { ShepherdAnswer } from '../../src/policy/facts-readiness.js'
 import type { RunProcess } from '../../src/state/process.js'
+import { diffReply } from './git-diff.js'
 import { done, type CliResult } from './loop.js'
 
 export const REPO = 'example-org/example-repo'
@@ -125,12 +126,15 @@ function reply(endpoint: string, jq: string, gh: GhFixture): string {
 export function fakeGh(gh: GhFixture): { run: RunProcess; calls: string[][] } {
   const calls: string[][] = []
   const run: RunProcess = async (command, args) => {
+    const diff = diffReply(command, args, {
+      head: HEAD,
+      diff: gh.diff,
+      ...(gh.diffCode ? { diffCode: gh.diffCode } : {}),
+    })
+    if (diff) return diff
     if (command !== 'gh' || args[0] !== 'api') throw new Error(`unexpected process: ${command}`)
     calls.push(args)
     const endpoint = args.find((arg) => arg.startsWith('repos/') || arg.startsWith('orgs/'))!
-    if (args.includes('Accept: application/vnd.github.diff')) {
-      return gh.diffCode ? done('', gh.diffCode, 'gh: Not Acceptable') : done(gh.diff)
-    }
     const raw = Object.entries(gh.raw).find(([part]) => endpoint.includes(part))?.[1]
     if (typeof raw === 'number') return done('', raw, 'gh: Not Found (HTTP 404)')
     return done(raw ?? reply(endpoint, args.at(-1)!, gh))

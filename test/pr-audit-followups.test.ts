@@ -1,3 +1,4 @@
+import { withDiff } from './helpers/git-diff.js'
 import { describe, expect, it } from 'vitest'
 import { parseDispositions } from '../src/pr/issue-audit.js'
 import { auditPr } from '../src/pr/pr-audit.js'
@@ -27,15 +28,11 @@ describe('supersession search with a failing term', () => {
       'deleted file mode 100644',
       '',
     ].join('\n')
-    const gh = createFakeGh((args) => {
-      if (args.includes('Accept: application/vnd.github.diff')) return ok(diff)
-      if (args[0] === 'issue') {
-        return args[5]!.includes('alpha-term')
-          ? fail()
-          : okJson([{ number: 9, title: 'T', url: 'u' }])
-      }
-      return okJson([])
-    })
+    const gh = createFakeGh(
+      withDiff(ok(diff), (args) =>
+        args[5]!.includes('alpha-term') ? fail() : okJson([{ number: 9, title: 'T', url: 'u' }]),
+      ),
+    )
     const audit = await auditPr(gh.run, REPO, 7, '')
     expect(audit.errors).toHaveLength(1)
     expect(audit.warnings).toHaveLength(1)

@@ -1,3 +1,4 @@
+import { withDiff } from './helpers/git-diff.js'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -32,22 +33,22 @@ afterAll(async () => {
 describe('MCP pr_update validation-failed', () => {
   it('puts the audit warnings and advisories in the text as well as the structured content', async () => {
     let reads = 0
-    const run = createFakeGh((args) => {
-      if (args[0] === 'issue') return okJson([{ number: 50, title: 'Add legacyWidget', url: 'u' }])
-      if (args.includes('Accept: application/vnd.github.diff')) {
-        return { code: 0, stdout: DIFF, stderr: '' }
-      }
-      const query = getFieldArg(args, 'query')
-      if (query?.includes('issue(number:')) {
-        // The taxonomy read before the audit succeeds; the audit's own read of the issue fails.
-        if (reads++ < 3) {
-          return okJson({ data: { repository: { issue: { state: 'OPEN', projectItems: {} } } } })
+    const run = createFakeGh(
+      withDiff({ code: 0, stdout: DIFF, stderr: '' }, (args) => {
+        if (args[0] === 'issue')
+          return okJson([{ number: 50, title: 'Add legacyWidget', url: 'u' }])
+        const query = getFieldArg(args, 'query')
+        if (query?.includes('issue(number:')) {
+          // The taxonomy read before the audit succeeds; the audit's own read of the issue fails.
+          if (reads++ < 3) {
+            return okJson({ data: { repository: { issue: { state: 'OPEN', projectItems: {} } } } })
+          }
+          return { code: 1, stdout: '', stderr: 'insufficient_scopes' }
         }
-        return { code: 1, stdout: '', stderr: 'insufficient_scopes' }
-      }
-      if (args.includes('--paginate')) return { code: 0, stdout: '', stderr: '' }
-      return okJson({ milestone: null, title: VALID_TITLE, body: VALID_BODY })
-    }).run
+        if (args.includes('--paginate')) return { code: 0, stdout: '', stderr: '' }
+        return okJson({ milestone: null, title: VALID_TITLE, body: VALID_BODY })
+      }),
+    ).run
     const res = await callMcpTool(
       'pr_update',
       {

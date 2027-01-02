@@ -1,11 +1,15 @@
 import { routeParser, type RouteParser } from '../pr/routes.js'
 import { ConfigAbsentError, loadConfig } from './load.js'
+import { checkoutFromConfig } from './policy.js'
 import { findMatchingScope } from './provenance.js'
 
 export interface PrAuditSettings {
   route: RouteParser
   /** Undefined means the audit's built-in default applies. */
   limit?: number
+  /** The repository's configured checkout, when there is one. */
+  repoDir?: string | undefined
+  env: Record<string, string | undefined>
 }
 
 /**
@@ -24,12 +28,14 @@ export async function resolvePrAudit(
     const { config } = await loadConfig(env, cwd)
     const audit = findMatchingScope(config.scopes, repository)?.prAudit
     return {
+      env,
+      repoDir: await checkoutFromConfig(env, cwd, repository),
       route: routeParser(audit?.routePatterns),
       ...(audit?.remainingIssueLimit !== undefined ? { limit: audit.remainingIssueLimit } : {}),
     }
   } catch (error) {
     if (error instanceof ConfigAbsentError) {
-      return { route: routeParser(undefined) }
+      return { env, route: routeParser(undefined) }
     }
     throw error
   }

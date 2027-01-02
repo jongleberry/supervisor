@@ -28,7 +28,7 @@ error. Use the manifest name with `classify-answer`, then run `classify-collect`
    `<out dir>`. It prints the manifest: the PR head, whether the policy names `claude/code_review`,
    and for the `repo/classify` classifier, its `input` file, its `answer` path and its `model`. A
    classifier with an `error` has no input. Skip its subagent. Collect an oversized input as an error for a person to decide. If the command fails,
-   for example because the diff is too large, there are no results: run the check without
+   for example because Git could not read the diff, there are no results: run the check without
    `--classifiers`.
 2. **Answer.** When the classifier has an `input`, spawn one fresh `supervisor-classifier`
    subagent. Its whole prompt is the path of the `input` file. Use the classifier's `model` when

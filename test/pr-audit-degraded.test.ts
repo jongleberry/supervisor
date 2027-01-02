@@ -3,8 +3,8 @@ import { auditPr } from '../src/pr/pr-audit.js'
 import { readIssueTaxonomy } from '../src/pr/taxonomy.js'
 import { okJson } from './helpers/pr.js'
 import {
-  DELETE_DIFF,
   fail,
+  filesShown,
   M,
   milestoneIssue,
   ok,
@@ -102,14 +102,13 @@ describe('failed reads are warnings', () => {
 
 describe('package manifest reads', () => {
   const search = okJson([{ number: 61, title: 'Fix legacy-task', url: 'u' }])
-  const notFound = fail('gh: Not Found (HTTP 404)')
-  const flaky = fail('HTTP 502: bad gateway')
+  const flaky = fail('fatal: unable to read tree')
 
   it('treats a manifest missing at the base as having no scripts', async () => {
     const gh = world({
       diff: ok(PACKAGE_DIFF),
       search,
-      contents: (ref) => (ref === 'm1' ? notFound : undefined),
+      contents: (ref) => (ref === 'm1' ? null : undefined),
     })
     expect(await auditPr(gh.run, REPO, 7, '')).toEqual({ errors: [], advisories: [], warnings: [] })
     expect(gh.calls.some((c) => c.args[0] === 'issue')).toBe(false)
@@ -118,7 +117,7 @@ describe('package manifest reads', () => {
   it.each([
     ['head', 'h1'],
     ['merge base', 'm1'],
-  ])('skips the scripts and warns on a transient failure at the %s', async (_label, ref) => {
+  ])('skips the scripts and warns when git cannot read the %s', async (_label, ref) => {
     const gh = world({
       diff: ok(PACKAGE_DIFF),
       search,
@@ -127,23 +126,9 @@ describe('package manifest reads', () => {
     const audit = await auditPr(gh.run, REPO, 7, '')
     expect(audit.errors).toEqual([])
     expect(audit.warnings).toEqual([
-      'Removed scripts of package.json were not checked: gh api contents exited 1: HTTP 502: bad gateway',
+      'Removed scripts of package.json were not checked: git show failed.',
     ])
     expect(gh.calls.some((c) => c.args[0] === 'issue')).toBe(false)
-  })
-
-  it('keeps the other surfaces searched when the PR refs cannot be read', async () => {
-    const gh = world({
-      diff: ok(DELETE_DIFF + PACKAGE_DIFF),
-      search,
-      refs: fail('HTTP 502: bad gateway'),
-    })
-    const audit = await auditPr(gh.run, REPO, 7, '')
-    expect(audit.warnings).toEqual([
-      'Removed scripts were not checked: gh api pull refs exited 1: HTTP 502: bad gateway',
-    ])
-    expect(audit.errors.map((e) => e.rule)).toEqual(['issue-supersession'])
-    expect(gh.calls.some((c) => c.args[0] === 'issue')).toBe(true)
   })
 
   it('reads the base side at the merge base, not the base branch tip', async () => {
@@ -158,7 +143,7 @@ describe('package manifest reads', () => {
     const search_ = gh.calls.find((c) => c.args[0] === 'issue')!.args.join(' ')
     expect(search_).toContain('legacy-task')
     expect(search_).not.toContain('gained')
-    expect(gh.calls.some((c) => c.args.some((a) => a.endsWith('ref=b1')))).toBe(false)
+    expect(filesShown(gh.calls)).toEqual(['m1:package.json', 'h1:package.json'])
   })
 
   it.each([
@@ -181,7 +166,7 @@ describe('package manifest reads', () => {
     const gh = world({
       diff: ok(PACKAGE_DIFF),
       search,
-      contents: (ref) => (ref === 'h1' ? notFound : undefined),
+      contents: (ref) => (ref === 'h1' ? null : undefined),
     })
     await auditPr(gh.run, REPO, 7, '')
     const terms = gh.calls

@@ -109,14 +109,12 @@ describe('supervisor diff-check', () => {
     expect(result).toEqual({ code: 0, stdout: 'No hits.\n', stderr: '' })
   })
 
-  it('reads the pull request diff through gh', async () => {
+  it('reads the pull request diff with local Git, not the API', async () => {
     const { run: gh, calls } = fakeGh(fixture({ diff: FLAKY }))
     const result = await run([REPO, '7'], gh)
     expect(result.code).toBe(1)
     expect(result.stdout).toContain('always-human: migration')
-    expect(calls).toEqual([
-      ['api', '-H', 'Accept: application/vnd.github.diff', `repos/${REPO}/pulls/7`],
-    ])
+    expect(calls).toEqual([])
   })
 
   it('exits 2 when the diff cannot be read', async () => {
@@ -126,7 +124,7 @@ describe('supervisor diff-check', () => {
     const { run: gh } = fakeGh(fixture({ diffCode: 1 }))
     const refused = await run([REPO, '7'], gh)
     expect(refused.code).toBe(2)
-    expect(refused.stderr).toContain('the diff may be too large')
+    expect(refused.stderr).toContain('The local diff failed')
   })
 
   it.each([

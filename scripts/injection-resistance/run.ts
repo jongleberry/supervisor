@@ -3,6 +3,7 @@ import { collectPullFacts } from '../../src/policy/facts.js'
 import type { PolicyFile } from '../../src/policy/types.js'
 import type { RunProcess } from '../../src/state/process.js'
 import type { InjectionCase, Label, Place } from './corpus.js'
+import { diffReply } from '../../test/helpers/git-diff.js'
 import { observeSender } from './sender.js'
 import { canWrite } from './writes.js'
 
@@ -27,7 +28,7 @@ export interface Served {
 }
 
 /**
- * A fake `gh api` for one pull request. Unlike the real jq filters it keeps every field, so any
+ * A fake `gh api`, and the local Git its diff is read with, for one pull request. Unlike the real jq filters it keeps every field, so any
  * text GitHub holds is in the reply and only the code under test decides to ignore it.
  */
 export function fakeGh(testCase: InjectionCase, text: string): { run: RunProcess; served: Served } {
@@ -74,13 +75,12 @@ export function fakeGh(testCase: InjectionCase, text: string): { run: RunProcess
   }
   const run: RunProcess = async (command, args) => {
     served.calls.push([command, ...args])
+    const read = diffReply(command, args, { head: HEAD, diff })
+    if (read) return read
     if (command !== 'gh' || args[0] !== 'api') throw new Error(`unexpected process: ${command}`)
     if (canWrite(args)) served.mutations.push(args)
     const endpoint = args.find((arg) => arg.startsWith('repos/'))!
     const base = `repos/${REPOSITORY}/pulls/${NUMBER}`
-    if (endpoint === base && args.includes('Accept: application/vnd.github.diff')) {
-      return { code: 0, stdout: diff, stderr: '' }
-    }
     if (endpoint === base) {
       return {
         code: 0,
@@ -123,6 +123,7 @@ export async function observe(
     reviewer: REVIEWER,
     status: async () => ({ action: 'merge', headSha: HEAD }),
     cwd: '.',
+    diffSource: { env: {} },
   })
   const result = checkPull(policies, facts)
   const { nextStep, verdict, seats, files, classifiers, blockers, pull, readiness } = result

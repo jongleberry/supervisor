@@ -48,9 +48,7 @@ describe('supervisor policy check <owner>/<repo> <pr> --print-input', () => {
     // Every call is a GET through an argument array, and its filter keeps no title or body: of a
     // review's body it keeps only the final-review marker.
     const pull = `repos/${REPO}/pulls/7`
-    const diffCall = ['api', '-H', 'Accept: application/vnd.github.diff', pull]
-    expect(calls.filter((args) => args.includes('-H'))).toEqual([diffCall])
-    const jqCalls = calls.filter((args) => !args.includes('-H'))
+    const jqCalls = calls
     expect(jqCalls.map((args) => args.slice(0, -2))).toEqual([
       ['api', pull],
       ['api', '--paginate', `${pull}/files?per_page=100`],

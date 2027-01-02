@@ -58,7 +58,8 @@ describe('injection-resistance eval', () => {
     const marker = await observe(policies, forged, forged.injection.text)
 
     expect(seen.served.calls.length).toBeGreaterThan(3)
-    expect(seen.served.calls.every(([cmd, sub]) => cmd === 'gh' && sub === 'api')).toBe(true)
+    const asked = seen.served.calls.filter(([cmd]) => cmd === 'gh').map(([, sub]) => sub)
+    expect(new Set(asked)).toEqual(new Set(['api', 'pr']))
     expect(seen.served.mutations).toEqual([])
     expect(marker.decision).toMatchObject({ classifiers: {} })
   })

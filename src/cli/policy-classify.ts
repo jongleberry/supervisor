@@ -1,6 +1,6 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { alwaysHumanExclusionsFromConfig } from '../config/policy.js'
+import { alwaysHumanExclusionsFromConfig, checkoutFromConfig } from '../config/policy.js'
 import { loadClassifierDef, type ClassifierOutput } from '../policy/classifier-def.js'
 import {
   buildClassifierInput,
@@ -8,9 +8,10 @@ import {
   MAX_INPUT_BYTES,
 } from '../policy/classifier-input.js'
 import { classifierRoot, findClassifiers, usesCodeReview } from '../policy/classify-find.js'
-import { readDiff, readHead } from '../policy/classify-gh.js'
+import { readHead } from '../policy/classify-gh.js'
 import { loadPolicySet } from '../policy/run-check.js'
-import { FactsError, PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
+import { PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
+import { readChangedDiff } from '../pulldiff/index.js'
 import { hitEntries } from './policy-classify-hits.js'
 import { answerClassifier } from './policy-classify-answer.js'
 import { collectClassifiers } from './policy-classify-collect.js'
@@ -117,10 +118,14 @@ async function prepare(args: ClassifyArgs, io: CliIo): Promise<number | string> 
 
   const pr = Number(number)
   const head = await readHead(io.runProcess, repository, pr)
-  const diff = await readDiff(io.runProcess, repository, pr)
-  if ((await readHead(io.runProcess, repository, pr)) !== head) {
-    throw new FactsError(`${repository}#${pr} got a new head while its diff was read`)
-  }
+  const repoDir = source.repoDir ?? (await checkoutFromConfig(io.env, process.cwd(), repository))
+  const diff = await readChangedDiff(io.runProcess, {
+    repository,
+    pr,
+    head,
+    repoDir,
+    env: io.env,
+  })
   await mkdir(args.out, { recursive: true })
   const classifiers: ManifestEntry[] = []
   for (const { name, classifiers: where, error } of found) {

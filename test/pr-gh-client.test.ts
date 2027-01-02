@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ghJson, ghJsonLines, PrToolError, runGh } from '../src/pr/gh-client.js'
+import { ghJson, PrToolError, runGh } from '../src/pr/gh-client.js'
 
 const run = (stdout: string) => async () => ({ code: 0, stdout, stderr: '' })
 
@@ -18,10 +18,6 @@ describe('gh client errors', () => {
     expect(single).toBeInstanceOf(PrToolError)
     expect(single.code).toBe('gh-invalid-response')
     expect(single.cause).toBeInstanceOf(SyntaxError)
-
-    const lines = await caught(ghJsonLines(run('{bad\n'), [], 'x'))
-    expect(lines.code).toBe('gh-invalid-response')
-    expect(lines.cause).toBeInstanceOf(SyntaxError)
   })
 
   it.each([

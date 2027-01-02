@@ -1,4 +1,3 @@
-import { isObject } from '../state/json.js'
 import type { RunProcess } from '../state/process.js'
 import { stripCredentials } from './redact.js'
 
@@ -57,29 +56,6 @@ export async function ghJson(run: RunProcess, args: string[], label: string): Pr
   try {
     return JSON.parse(stdout) as unknown
   } catch (err) {
-    throw new PrToolError('gh-invalid-response', `gh ${label} returned invalid JSON`, {
-      cause: err,
-    })
-  }
-}
-
-export async function ghJsonLines(
-  run: RunProcess,
-  args: string[],
-  label: string,
-): Promise<Array<Record<string, unknown>>> {
-  const stdout = await runGh(run, args, label)
-  try {
-    const values = stdout
-      .split('\n')
-      .filter((line) => line.trim() !== '')
-      .map((line) => JSON.parse(line) as unknown)
-    if (!values.every(isObject)) {
-      throw new PrToolError('gh-invalid-response', `gh ${label} returned a non-object item`)
-    }
-    return values
-  } catch (err) {
-    if (err instanceof PrToolError) throw err
     throw new PrToolError('gh-invalid-response', `gh ${label} returned invalid JSON`, {
       cause: err,
     })

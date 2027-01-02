@@ -1,3 +1,4 @@
+import { withDiff } from './helpers/git-diff.js'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -41,13 +42,11 @@ afterAll(async () => {
 
 describe('configured route patterns', () => {
   it('pr_validate searches for the route a configured pattern finds', async () => {
-    const fake = createFakeGh((args) => {
-      if (args[0] === 'issue') return okJson([])
-      if (args.includes('Accept: application/vnd.github.diff')) {
-        return { code: 0, stdout: DIFF, stderr: '' }
-      }
-      return okJson({})
-    })
+    const fake = createFakeGh(
+      withDiff({ code: 0, stdout: DIFF, stderr: '' }, (args) =>
+        okJson(args[0] === 'issue' ? [] : {}),
+      ),
+    )
     await callMcpTool(
       'pr_validate',
       {

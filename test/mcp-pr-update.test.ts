@@ -1,3 +1,4 @@
+import { withDiff } from './helpers/git-diff.js'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -32,29 +33,31 @@ afterAll(async () => {
 
 describe('MCP pr_update', () => {
   it('updates the PR body with the section, and inherits taxonomy', async () => {
-    const gh = createFakeGh((args) => {
-      if (args.includes('graphql') && getFieldArg(args, 'query')?.includes('issue(number:')) {
-        return okJson({
-          data: {
-            repository: {
-              issue: {
-                milestone: { number: 2, state: 'OPEN', title: 'M2' },
-                projectItems: {
-                  nodes: [{ project: { id: 'PVT_2', title: 'Board', closed: false } }],
+    const gh = createFakeGh(
+      withDiff({ code: 0, stdout: '', stderr: '' }, (args) => {
+        if (args.includes('graphql') && getFieldArg(args, 'query')?.includes('issue(number:')) {
+          return okJson({
+            data: {
+              repository: {
+                issue: {
+                  milestone: { number: 2, state: 'OPEN', title: 'M2' },
+                  projectItems: {
+                    nodes: [{ project: { id: 'PVT_2', title: 'Board', closed: false } }],
+                  },
                 },
               },
             },
-          },
-        })
-      }
-      if (args.includes('graphql')) {
-        return okJson({ data: { addProjectV2ItemById: { item: { id: 'PVTI_2' } } } })
-      }
-      if (args.includes(`repos/${REPO}/pulls/11`)) {
-        return okJson({ number: 11, url: `https://github.com/${REPO}/pull/11`, nodeId: 'PR_11' })
-      }
-      return okJson({ milestone: 2 })
-    })
+          })
+        }
+        if (args.includes('graphql')) {
+          return okJson({ data: { addProjectV2ItemById: { item: { id: 'PVTI_2' } } } })
+        }
+        if (args.includes(`repos/${REPO}/pulls/11`)) {
+          return okJson({ number: 11, url: `https://github.com/${REPO}/pull/11`, nodeId: 'PR_11' })
+        }
+        return okJson({ milestone: 2 })
+      }),
+    )
 
     const body = `${VALID_BODY}\n\nResolves example-org/example-repo#17`
     const res = await callMcpTool(
