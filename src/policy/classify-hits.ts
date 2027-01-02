@@ -2,9 +2,8 @@ import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { INPUT_TOO_LARGE, MAX_INPUT_BYTES } from '../diffcheck/classifier-input.js'
 import { askedQuestion, type ExclusionScope } from '../diffcheck/index.js'
-import { diffFindings } from '../policy/facts-diff.js'
-import type { ManifestEntry } from './policy-classify.js'
-import { REFUSED } from './policy-classify-collect.js'
+import { REFUSED, type ManifestEntry } from './classify-manifest.js'
+import { diffFindings } from './facts-diff.js'
 
 /**
  * One input and one manifest entry per uncertain diff hit, from the built-in definition and never one

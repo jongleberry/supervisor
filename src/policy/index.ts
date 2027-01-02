@@ -11,6 +11,15 @@ export type {
   ShepherdStatusOptions,
   StackHandoff,
 } from '../shepherd/types.js'
+export { answerClassifier, type AnswerOutcome, type AnswerRequest } from './classify-answer.js'
+export {
+  collectClassifiers,
+  type CollectOutcome,
+  type CollectRequest,
+  type MissingResult,
+} from './classify-collect.js'
+export type { Manifest, ManifestEntry } from './classify-manifest.js'
+export { prepareClassifiers, type ClassifyDeps, type PrepareRequest } from './classify-prepare.js'
 export { readClassifiers, readInput } from './check-input.js'
 export {
   discoverPolicies,

@@ -70,24 +70,29 @@ const check = await runConfiguredPullCheck('jongleberry/supervisor', 500, {
 console.log(check.nextStep.action, check.blockers)
 ```
 
-| Function                 | Does                                                                              | Command                                                     |
-| ------------------------ | --------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `runConfiguredPullCheck` | Checks a pull request with the policy the supervisor config names                 | `supervisor policy check <owner>/<repo> <pr>`               |
-| `runPullCheck`           | Checks a pull request with the policy in `dir`, and classifier results when given | `supervisor policy check <owner>/<repo> <pr> --dir <dir>`   |
-| `collectPullCheckFacts`  | Reads the facts a check is made from, without evaluating them                     | `supervisor policy check <owner>/<repo> <pr> --print-input` |
-| `checkPull`              | Evaluates collected facts, with pr-shepherd's answer and the blockers             | `supervisor policy check --input <file>`                    |
-| `evaluatePolicies`       | Evaluates the policy alone                                                        | `supervisor policy check --input <file>`                    |
-| `loadPolicySet`          | Loads and validates the policies of a check                                       | The load in `policy check`                                  |
-| `discoverPolicies`       | Loads the policy files of one directory tree                                      | `supervisor policy explain <dir>`                           |
-| `loadLayeredPolicies`    | Loads the supervisor policy with a repository's own below it                      | `supervisor policy explain <dir> --repo-dir <checkout>`     |
-| `selectRulesForFile`     | Returns the rules that apply to one path                                          | `supervisor policy explain <dir> <path>`                    |
-| `readInput`              | Reads a written input file                                                        | `--input` of `policy check`                                 |
-| `readClassifiers`        | Reads and checks a file of classifier results                                     | `--classifiers` of `policy check`                           |
-| `shepherdStatus`         | Asks pr-shepherd, read-only, whether a pull request is ready                      | `readiness` in `policy check --json`                        |
-| `runProcess`             | The same function as in `diff`                                                    | None                                                        |
+| Function                 | Does                                                                                         | Command                                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `runConfiguredPullCheck` | Checks a pull request with the policy the supervisor config names                            | `supervisor policy check <owner>/<repo> <pr>`                                     |
+| `runPullCheck`           | Checks a pull request with the policy in `dir`, and classifier results when given            | `supervisor policy check <owner>/<repo> <pr> --dir <dir>`                         |
+| `collectPullCheckFacts`  | Reads the facts a check is made from, without evaluating them                                | `supervisor policy check <owner>/<repo> <pr> --print-input`                       |
+| `checkPull`              | Evaluates collected facts, with pr-shepherd's answer and the blockers                        | `supervisor policy check --input <file>`                                          |
+| `evaluatePolicies`       | Evaluates the policy alone                                                                   | `supervisor policy check --input <file>`                                          |
+| `loadPolicySet`          | Loads and validates the policies of a check                                                  | The load in `policy check`                                                        |
+| `prepareClassifiers`     | Writes one input file for each classifier a check of this head needs, and a manifest of them | `supervisor policy classify-prepare <owner>/<repo> <pr> --out <dir>`              |
+| `answerClassifier`       | Checks one classifier's reply, and stores it only when it is allowed                         | `supervisor policy classify-answer --out <dir> --name <name> --reply-file <file>` |
+| `collectClassifiers`     | Checks every answer, maps the final review, and writes the `classifiers.json` a check reads  | `supervisor policy classify-collect --out <dir>`                                  |
+| `discoverPolicies`       | Loads the policy files of one directory tree                                                 | `supervisor policy explain <dir>`                                                 |
+| `loadLayeredPolicies`    | Loads the supervisor policy with a repository's own below it                                 | `supervisor policy explain <dir> --repo-dir <checkout>`                           |
+| `selectRulesForFile`     | Returns the rules that apply to one path                                                     | `supervisor policy explain <dir> <path>`                                          |
+| `readInput`              | Reads a written input file                                                                   | `--input` of `policy check`                                                       |
+| `readClassifiers`        | Reads and checks a file of classifier results                                                | `--classifiers` of `policy check`                                                 |
+| `shepherdStatus`         | Asks pr-shepherd, read-only, whether a pull request is ready                                 | `readiness` in `policy check --json`                                              |
+| `runProcess`             | The same function as in `diff`                                                               | None                                                                              |
+
+The classifier functions write their files only in the directory they are given. `prepareClassifiers` also fetches the pull request's commits, into the checkout or into supervisor's own clone in its cache directory. None of them calls a model: the caller gives each input file to the `model` the manifest names, and passes the reply back.
 
 A merge needs more than a `merge` answer here: record it first with `supervisor merge record`.
 
 ## Not public yet
 
-The `policy classify-*` commands and the modules behind `merge`, `pr`, `ci`, `flake`, `prepush`, `wait`, `state` and `config` have no import path yet. [Issue #502](https://github.com/jongleberry/supervisor/issues/502) tracks them.
+The modules behind `merge`, `pr`, `ci`, `flake`, `prepush`, `wait`, `state` and `config` have no import path yet. [Issue #502](https://github.com/jongleberry/supervisor/issues/502) tracks them.
