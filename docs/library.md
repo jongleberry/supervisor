@@ -270,7 +270,7 @@ await finishSweep(dir, { id: 'sweep-1' }, now)
 
 A switch that cannot be read counts as set.
 
-Each function that writes holds the state lock for its whole update, and writes nothing when it throws: `UsageError` for an argument it cannot accept, `StateError` for a state or a value of the wrong shape. Their messages name the options of the command.
+Each function that writes the state holds the state lock for its whole update, and writes nothing when it throws: `UsageError` for an argument it cannot accept, `StateError` for a state or a value of the wrong shape. Their messages name the options of the command. The functions that set or clear a stop switch take no lock, so a held lock never delays a stop.
 
 `now` returns the current time as `timestamp` writes it. It is a function because an update can wait for the lock first.
 

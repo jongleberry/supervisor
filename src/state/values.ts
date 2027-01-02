@@ -1,4 +1,5 @@
 import { get, put, type Json, type JsonObject } from '../lib/json.js'
+import { UsageError } from './context.js'
 import { refuseCursorRegression } from './cursor-guard.js'
 import { refuseReportRegression } from './miss-rate-guard.js'
 import { FIELDS } from './schema.js'
@@ -84,6 +85,9 @@ export async function appendValue(
 ): Promise<number> {
   const last = lastKey(keys)
   checked(keys)
+  if (!Number.isInteger(keep)) {
+    throw new UsageError(`--keep must be an integer, got '${keep}'`)
+  }
   return await updateState(dir, (state) => {
     const parent = parentOf(state, keys, true)
     const items = arrayField(parent, last, keys.join('.'))

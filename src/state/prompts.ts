@@ -1,4 +1,5 @@
 import { isObject, type Json, type JsonObject } from '../lib/json.js'
+import { checkCount } from './context.js'
 import { planPrompts, type PromptPlan } from './prompt-plan.js'
 import { arrayField, loadState, objectField, updateState } from './store.js'
 
@@ -74,6 +75,7 @@ export async function recordPromptRun(
   history: number,
   now: () => string,
 ): Promise<{ recorded: JsonObject; next: string; lap: Json }> {
+  checkCount(history, 'history')
   return await updateState(dir, (state) => {
     const recorded: JsonObject = {
       prompt: run.prompt,
@@ -96,6 +98,8 @@ export async function planPromptRuns(
   dir: string,
   input: { entries: string[]; quota: number; budget?: number | undefined },
 ): Promise<PromptPlan | EmptyPlan> {
+  checkCount(input.quota, 'quota')
+  if (input.budget !== undefined) checkCount(input.budget, '--budget')
   const prompts = objectField(await loadState(dir), 'scheduledPrompts')
   const plan = planPrompts({
     entries: input.entries,

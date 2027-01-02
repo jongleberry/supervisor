@@ -3,11 +3,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  addWatch,
   appendValue,
   finishSweep,
   finishUpdateChecks,
   loadState,
+  planPromptRuns,
   recordPromotion,
+  recordPromptRun,
   setLoopStop,
   setNextPrompt,
   setValue,
@@ -38,6 +41,34 @@ describe('the state functions, called without the command', () => {
     )
     expect(counts.toSorted()).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
     expect(await readdir(dir)).toEqual(['state.json'])
+  })
+
+  it.each([-1, 0.5, Number.NaN])('refuse %d as a number of runs to keep or plan', async (count) => {
+    const run = { prompt: 'a', runId: '1', outcome: 'ok', lap: 1 }
+    await recordPromptRun(dir, run, { next: 'a' }, 3, now)
+    const before = await loadState(dir)
+    await expect(recordPromptRun(dir, run, { next: 'a' }, count, now)).rejects.toThrow(UsageError)
+    expect(await loadState(dir)).toEqual(before)
+    const entries = ['b', 'c', 'd']
+    await expect(planPromptRuns(dir, { entries, quota: count })).rejects.toThrow(UsageError)
+    await expect(planPromptRuns(dir, { entries, quota: 2, budget: count })).rejects.toThrow(
+      UsageError,
+    )
+  })
+
+  it.each([0.5, Number.NaN])('refuse to keep %d items of a list', async (keep) => {
+    await expect(appendValue(dir, ['intake'], 1, keep)).rejects.toThrow(UsageError)
+    expect(await loadState(dir)).toEqual({})
+  })
+
+  it('watch the pull requests given, even when the caller then empties its list', async () => {
+    const prs = [`${REPOSITORY}#1`]
+    const run = async () => {
+      prs.length = 0
+      return { code: 0, stdout: '', stderr: '' }
+    }
+    const [watch] = await addWatch(dir, { id: 'w', notify: 's', prs }, now, run)
+    expect(watch).toMatchObject({ prs: [`${REPOSITORY}#1`], merged: [] })
   })
 
   it('refuse to start a sweep while the loop is stopped', async () => {

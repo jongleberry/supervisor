@@ -8,7 +8,7 @@ const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/
 const sidePath = (raw: string) => unquotePath(raw.split('\t', 1)[0]!).slice(2)
 
 /**
- * The old and new path of a `diff --git` line, or undefined for any other line. Git quotes a path
+ * The old and new path of a `diff --git` line, or undefined for any line that is not one. Git quotes a path
  * that holds a quote, so an unquoted old path ends at the first `b/` after a space. Nothing here
  * backtracks: the diff is the author's text, and a slow pattern would let one line stall a check.
  */
@@ -91,6 +91,12 @@ export function parseDiff(diff: string): DiffFile[] {
       inHunk = false
       block += 1
       continue
+    }
+    // Skipped, it would give this file's lines to the file before it, and one of the two would go unchecked.
+    if (raw.startsWith(DIFF_HEADER)) {
+      throw new Error(
+        `The diff has a file header that cannot be read: ${JSON.stringify(raw.slice(0, 200))}`,
+      )
     }
     if (!file) continue
     const hunk = HUNK_HEADER.exec(raw)

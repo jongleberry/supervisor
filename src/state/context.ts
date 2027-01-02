@@ -20,6 +20,13 @@ export function need(value: string | undefined, flag: string): string {
   return value
 }
 
+/** Refuse a number that is not a count. */
+export function checkCount(count: number, name: string): void {
+  if (!Number.isSafeInteger(count) || count < 0) {
+    throw new UsageError(`${name} must be a non-negative integer, got '${count}'`)
+  }
+}
+
 /** Owner and repository names: safe in a file name, a URL path, and generated script text. */
 export const NAME = /^[\w.-]+$/
 

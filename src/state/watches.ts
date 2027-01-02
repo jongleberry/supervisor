@@ -42,10 +42,12 @@ export async function listWatches(dir: string): Promise<Json[]> {
 /** Add a merge watch, noting which pull requests have already merged; returns the watches. */
 export async function addWatch(
   dir: string,
-  { id, notify, prs, note = '' }: Watch,
+  { id, notify, prs: given, note = '' }: Watch,
   now: () => string,
   run: RunProcess,
 ): Promise<Json[]> {
+  // The caller may change its list while the merge states are read.
+  const prs = [...given]
   if (!id || prs.length === 0 || !notify) {
     throw new StateError('watch add needs --id, --notify, and at least one --pr')
   }
