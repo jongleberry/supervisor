@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
-import { validateConfigData } from '../src/cli/config-validate.js'
+import { validateConfigData } from '../src/config/validate.js'
 import { isSweepPhase, SWEEP_PHASES } from '../src/config/phases.js'
 import { cleanupLoops, makeLoop, NOW } from './helpers/loop.js'
 import { lines, makeWorld, ORG_ONLY } from './helpers/wait.js'

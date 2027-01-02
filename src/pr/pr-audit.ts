@@ -1,4 +1,4 @@
-import type { RunProcess } from '../state/process.js'
+import type { RunProcess } from '../lib/process.js'
 import { auditCompletion } from './completion-audit.js'
 import { parseDiffSurfaces } from './diff-surfaces.js'
 import { parseDispositions } from './issue-audit.js'

@@ -5,7 +5,7 @@ import { vi } from 'vitest'
 import { scanRepository } from '../../src/ci/scan.js'
 import type { CliIo } from '../../src/cli/run.js'
 import { makeLoop } from './loop.js'
-import type { ProcessResult, RunProcess } from '../../src/state/process.js'
+import type { ProcessResult, RunProcess } from '../../src/lib/process.js'
 
 export interface FakeRun {
   id: number

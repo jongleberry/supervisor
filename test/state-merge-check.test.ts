@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { pullCheckResult } from '../src/cli/policy-check.js'
+import { pullCheckResult } from '../src/policy/requested-check.js'
 import type { StateContext } from '../src/state/context.js'
 import { logCheck, logHold } from '../src/policylog/store.js'
 import { checkedForRecord } from '../src/state/merge-check.js'
 
-vi.mock('../src/cli/policy-check.js', () => ({
-  pullCheckResult: vi.fn(),
+vi.mock('../src/policy/requested-check.js', () => ({ pullCheckResult: vi.fn() }))
+vi.mock('../src/policy/check-input.js', () => ({
   readClassifiers: vi.fn(async () => ({ results: {} })),
 }))
 vi.mock('../src/policylog/store.js', () => ({

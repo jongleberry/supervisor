@@ -1,4 +1,4 @@
-import { isObject, type JsonObject } from '../state/json.js'
+import { isObject, type JsonObject } from '../lib/json.js'
 import { fullRepo } from './events.js'
 
 export const MARKER = 'final-review:'

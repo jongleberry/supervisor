@@ -6,7 +6,7 @@ import {
 } from '../config/policy.js'
 
 /** What `--dir`, `--repo-dir` and `--supervisor-policy` gave, if anything. */
-interface PolicyFlags {
+export interface PolicyFlags {
   dir?: string | undefined
   repoDir?: string | undefined
   supervisorPolicy: boolean
@@ -16,7 +16,7 @@ interface PolicyFlags {
  * The policy directory, checkout and required paths for a CLI command: the flags win, and what they
  * leave out comes from the supervisor config. With no flag and no config the error says so.
  */
-export async function resolveCliPolicy(
+export async function resolveRequestedPolicy(
   env: Record<string, string | undefined>,
   cwd: string,
   repository: string | undefined,

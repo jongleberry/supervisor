@@ -1,7 +1,7 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { stripCredentials } from '../pr/redact.js'
-import type { RunProcess } from '../state/process.js'
+import { stripCredentials } from '../lib/redact.js'
+import type { RunProcess } from '../lib/process.js'
 
 const GIT_TIMEOUT_MS = 600_000
 /** Git knows this object without storing it. */

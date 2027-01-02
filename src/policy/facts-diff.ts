@@ -6,7 +6,7 @@ import {
   type ExclusionScope,
   type Hit,
 } from '../diffcheck/index.js'
-import type { RunProcess } from '../state/process.js'
+import type { RunProcess } from '../lib/process.js'
 import { readChangedDiff, type PullDiffRequest } from '../pulldiff/index.js'
 
 /**

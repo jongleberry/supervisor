@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { containsCredential, stripCredentials } from '../src/pr/redact.js'
+import { containsCredential, stripCredentials } from '../src/lib/redact.js'
 
 describe('credential redaction', () => {
   it('strips every supported token and credential family', () => {

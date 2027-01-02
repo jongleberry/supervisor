@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runCli, type CliIo } from '../../src/cli/run.js'
-import type { ProcessResult, RunProcess } from '../../src/state/process.js'
+import type { ProcessResult, RunProcess } from '../../src/lib/process.js'
 import { MIN_CLI_VERSION } from '../../src/cli/version.js'
 
 const exampleUrl = new URL('../../examples/config.example.json', import.meta.url)

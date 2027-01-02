@@ -7,7 +7,7 @@ import {
   PROVENANCE_MARKER,
   validateProvenanceSection,
 } from './provenance.js'
-import { containsCredential } from './redact.js'
+import { containsCredential } from '../lib/redact.js'
 
 export const VALIDATOR_RULE_IDS = [
   'title-required',

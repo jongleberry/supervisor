@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest'
-import type { RunProcess } from '../src/state/process.js'
+import type { RunProcess } from '../src/lib/process.js'
 import { cleanupLoops, done, makeLoop, type Loop } from './helpers/loop.js'
 
 afterEach(cleanupLoops)

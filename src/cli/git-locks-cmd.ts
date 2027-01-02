@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util'
 import { loadConfig } from '../config/load.js'
 import { FLAG } from '../state/context.js'
-import { dumps } from '../state/json.js'
+import { dumps } from '../lib/json.js'
 import { checkGitLocks, EMPTY_STALE_SECONDS, STALE_SECONDS } from './git-locks.js'
 import { defaultGitProcessCheck } from './git-process.js'
 import type { CliIo } from './run.js'

@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, rmdir, writeFile } from 'node:fs
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { withLock } from '../src/state/lock.js'
+import { withLock } from '../src/lib/lock.js'
 import { cleanupLoops, makeLoop } from './helpers/loop.js'
 
 let dir: string

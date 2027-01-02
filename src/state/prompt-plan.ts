@@ -1,4 +1,4 @@
-import { isObject, type Json } from './json.js'
+import { isObject, type Json } from '../lib/json.js'
 
 export type PlanEntry = {
   prompt: string

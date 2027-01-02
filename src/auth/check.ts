@@ -1,8 +1,8 @@
-import { REPOSITORY } from '../policy/facts-gh.js'
-import { stripCredentials } from '../pr/redact.js'
-import { isObject } from '../state/json.js'
-import type { RunProcess } from '../state/process.js'
-import { firstLine } from './preflight-checks.js'
+import { REPOSITORY } from '../lib/gh-api.js'
+import { stripCredentials } from '../lib/redact.js'
+import { isObject } from '../lib/json.js'
+import type { RunProcess } from '../lib/process.js'
+import { firstLine } from '../lib/text.js'
 
 /** Permissions that grant push access or higher on a repository. */
 const ALLOWED_PERMISSIONS = new Set(['admin', 'maintain', 'write'])

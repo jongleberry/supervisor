@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { parseArgs } from 'node:util'
 import { FLAG, need, TEXT, UsageError } from '../state/context.js'
 import { install, localIdle, validateSnapshot } from '../state/handoff.js'
-import type { JsonObject } from '../state/json.js'
+import type { JsonObject } from '../lib/json.js'
 import {
   STOPPED_EXIT,
   type Stop,

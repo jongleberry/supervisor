@@ -1,5 +1,5 @@
 import { globToRegExp } from '../diffcheck/exclusions.js'
-import { isObject } from '../state/json.js'
+import { isObject } from '../lib/json.js'
 
 const WILDCARD = /[*?[\]{}]/
 

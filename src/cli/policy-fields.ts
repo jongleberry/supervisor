@@ -1,4 +1,4 @@
-import { isObject } from '../state/json.js'
+import { isObject } from '../lib/json.js'
 
 /** A usage error about one option: printed as one line, without the usage text. */
 export class OptionError extends Error {}

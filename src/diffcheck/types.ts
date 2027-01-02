@@ -46,3 +46,16 @@ export interface Hit {
   question?: string
   [classifierPatch]?: string
 }
+
+/** One named answer a classifier gives, and the values it may take. */
+export type ClassifierOutput =
+  | { type: 'criteria' | 'ordinal'; values: string[] }
+  | { type: 'numeric'; min: number; max: number }
+
+export interface ClassifierDef {
+  description: string
+  /** The model the definition asks for; the skill passes it on as a hint. */
+  model: string
+  prompt: string
+  outputs: Record<string, ClassifierOutput>
+}

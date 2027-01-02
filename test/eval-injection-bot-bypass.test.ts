@@ -5,8 +5,8 @@ import { runCase } from '../scripts/injection-resistance/run.js'
 import { loadReferencePolicy } from '../scripts/merge-classification/main.js'
 
 /** The sender check with its bot rule removed: it trusts what the fake GitHub reports. */
-vi.mock('../src/cli/auth-check.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/cli/auth-check.js')>()),
+vi.mock('../src/auth/check.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/auth/check.js')>()),
   checkCollaboratorAuth: async (
     repository: string,
     login: string,

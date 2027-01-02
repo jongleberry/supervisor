@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { STATE_HELP } from '../src/cli/state-help.js'
-import { validateConfigData } from '../src/cli/config-validate.js'
+import { validateConfigData } from '../src/config/validate.js'
 import { FIELDS } from '../src/state/schema.js'
 import { cleanupLoops, makeLoop, type Loop } from './helpers/loop.js'
 

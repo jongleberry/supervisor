@@ -1,6 +1,7 @@
+import type { ClassifierDef, ClassifierOutput } from '../diffcheck/types.js'
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { loadClassifierDef, type ClassifierDef, type ClassifierOutput } from './classifier-def.js'
+import { loadClassifierDef } from './classifier-def.js'
 import { definitionConflict } from './classify-conflict.js'
 import { findClassifiers } from './classify-find.js'
 import {

@@ -1,6 +1,6 @@
-import type { RunProcess } from '../state/process.js'
+import type { RunProcess } from '../lib/process.js'
 import { reviewedHead } from './code-review.js'
-import { accountName, FactsError, ghObjects, text } from './facts-gh.js'
+import { accountName, FactsError, ghObjects, text } from '../lib/gh-api.js'
 
 type Review = Record<string, unknown>
 

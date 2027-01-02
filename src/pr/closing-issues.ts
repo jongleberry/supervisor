@@ -1,4 +1,4 @@
-import type { RunProcess } from '../state/process.js'
+import type { RunProcess } from '../lib/process.js'
 import { PrToolError } from './gh-client.js'
 import type { Dispositions } from './issue-audit.js'
 import { readIssueContext, type IssueContext } from './taxonomy.js'

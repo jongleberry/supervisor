@@ -1,5 +1,5 @@
 import { MIN_CLI_VERSION } from '../../src/cli/version.js'
-import type { ProcessResult, RunProcess } from '../../src/state/process.js'
+import type { ProcessResult, RunProcess } from '../../src/lib/process.js'
 import { done } from './loop.js'
 
 export interface Calls {

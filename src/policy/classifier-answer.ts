@@ -1,4 +1,4 @@
-import type { ClassifierOutput } from './classifier-def.js'
+import type { ClassifierOutput } from '../diffcheck/types.js'
 import { isPlainObject } from './locals.js'
 import type { ClassifierResult } from './types.js'
 

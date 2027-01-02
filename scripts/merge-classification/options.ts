@@ -1,6 +1,6 @@
+import type { AlwaysHumanRequirement } from '../../src/config/types.js'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import type { AlwaysHumanRequirement } from '../../src/policy/always-human.js'
 import { PRIORITIES, type EvalCase, type Priority } from './corpus.js'
 
 /** The approver every corpus case uses; `--reviewer` maps it onto a consumer's trusted reviewer. */

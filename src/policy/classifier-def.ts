@@ -1,22 +1,10 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseDocument } from 'yaml'
+import type { ClassifierDef, ClassifierOutput } from '../diffcheck/types.js'
 import { isPlainObject } from './locals.js'
 import { PolicyLoadError, type PolicyValidationError } from './types.js'
 import { checkAllowedKeys } from './validate-parts.js'
-
-/** One named answer a classifier gives, and the values it may take. */
-export type ClassifierOutput =
-  | { type: 'criteria' | 'ordinal'; values: string[] }
-  | { type: 'numeric'; min: number; max: number }
-
-export interface ClassifierDef {
-  description: string
-  /** The model the definition asks for; the skill passes it on as a hint. */
-  model: string
-  prompt: string
-  outputs: Record<string, ClassifierOutput>
-}
 
 const KEYS = new Set(['version', 'description', 'model', 'prompt', 'outputs'])
 /** Claude Approvals keys this loader does not run: a definition that sets one has no result. */

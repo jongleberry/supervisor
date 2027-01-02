@@ -1,7 +1,7 @@
 import { NOT_OPEN_BLOCKER } from '../policy/facts.js'
 import type { PullCheckResult } from '../policy/pull-check.js'
 import type { ClassifierResult, FileEvaluation, NextStep } from '../policy/types.js'
-import { dumps, type Json } from '../state/json.js'
+import { dumps, type Json } from '../lib/json.js'
 
 /** Which command ran the check. */
 export type LogSource = 'policy-check' | 'merge-record' | 'merge-stack'

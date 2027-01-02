@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { triageSummary } from '../src/cli/triage-summary.js'
+import { triageSummary } from '../src/shepherd/triage-summary.js'
 
 describe('triageSummary', () => {
   it('names the ids of each kind of item and caps long lists', () => {

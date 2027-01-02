@@ -1,5 +1,5 @@
 import { PINNED_ACTIONS_FACT } from './condition-validate.js'
-import { matchGlob } from './glob.js'
+import { matchGlob } from '../lib/glob.js'
 import {
   DEPTH_RANK,
   DIFF_RANK,

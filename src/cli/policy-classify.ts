@@ -1,7 +1,8 @@
+import type { ClassifierOutput } from '../diffcheck/types.js'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { alwaysHumanExclusionsFromConfig, checkoutFromConfig } from '../config/policy.js'
-import { loadClassifierDef, type ClassifierOutput } from '../policy/classifier-def.js'
+import { loadClassifierDef } from '../policy/classifier-def.js'
 import {
   buildClassifierInput,
   INPUT_TOO_LARGE,
@@ -10,13 +11,13 @@ import {
 import { classifierRoot, findClassifiers, usesCodeReview } from '../policy/classify-find.js'
 import { readHead } from '../policy/classify-gh.js'
 import { loadPolicySet } from '../policy/run-check.js'
-import { FactsError, PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
+import { FactsError, PULL_NUMBER, REPOSITORY } from '../lib/gh-api.js'
 import { readChangedDiff } from '../pulldiff/index.js'
 import { hitEntries } from './policy-classify-hits.js'
 import { answerClassifier } from './policy-classify-answer.js'
 import { collectClassifiers } from './policy-classify-collect.js'
 import { fieldNames, jsonText, OptionError, unknownOption } from './policy-fields.js'
-import { resolveCliPolicy } from './policy-resolve.js'
+import { resolveRequestedPolicy } from '../policy/resolve.js'
 import type { CliIo } from './run.js'
 
 /** What `classify-prepare` wrote for one classifier, or why it wrote nothing. */
@@ -107,7 +108,7 @@ async function prepare(args: ClassifyArgs, io: CliIo): Promise<number | string> 
   if (!REPOSITORY.test(repository)) return `'${repository}' must look like <owner>/<repo>.`
   if (!PULL_NUMBER.test(number)) return `'${number}' must be a pull request number.`
   // The directory is the one policy check resolves: the flags, else the supervisor config.
-  const source = await resolveCliPolicy(io.env, process.cwd(), repository, {
+  const source = await resolveRequestedPolicy(io.env, process.cwd(), repository, {
     dir: args.values.get('--dir'),
     repoDir: args.values.get('--repo-dir'),
     supervisorPolicy: args.supervisorPolicy,

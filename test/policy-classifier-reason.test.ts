@@ -1,5 +1,5 @@
+import type { ClassifierOutput } from '../src/diffcheck/types.js'
 import { describe, expect, it } from 'vitest'
-import type { ClassifierOutput } from '../src/policy/classifier-def.js'
 import { checkAnswer, MAX_REASON } from '../src/policy/classifier-answer.js'
 import { buildClassifierInput } from '../src/policy/classifier-input.js'
 

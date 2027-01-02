@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import { runCli } from '../src/cli/run.js'
 import { requiredAlwaysHumanFromConfig } from '../src/config/policy.js'
-import { resolvePrAudit } from '../src/config/pr-audit.js'
+import { resolvePrAudit } from '../src/pr/audit-settings.js'
 import { flakeIo, runs } from './helpers/flake.js'
 import { cleanupLoops } from './helpers/loop.js'
 

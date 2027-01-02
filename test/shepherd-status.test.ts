@@ -18,7 +18,7 @@ vi.mock('pr-shepherd', () => ({
   },
 }))
 
-const { shepherdStatus } = await import('../src/cli/shepherd-status.js')
+const { shepherdStatus } = await import('../src/shepherd/status.js')
 
 describe('the default pr-shepherd status', () => {
   it('reads the status in the given directory and never iterates', async () => {

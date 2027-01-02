@@ -1,9 +1,9 @@
 import { parseArgs } from 'node:util'
 import { loadConfig, requireStateDir } from '../config/load.js'
-import type { CliIo } from '../cli/run.js'
-import { OUTCOMES, type LogEntry, type Outcome } from './entry.js'
-import { formatEntry } from './format.js'
-import { readAllEntries } from './store.js'
+import type { CliIo } from './run.js'
+import { OUTCOMES, type LogEntry, type Outcome } from '../policylog/entry.js'
+import { formatEntry } from '../policylog/format.js'
+import { readAllEntries } from '../policylog/store.js'
 
 export const LOG_HELP = `Usage:
   supervisor policy log [--since <iso>] [--repo <owner/repo>] [--pr <owner/repo#N>]

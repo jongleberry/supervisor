@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util'
 import { FLAG } from '../state/context.js'
-import { dumps } from '../state/json.js'
-import { checkCollaboratorAuth, isValidLogin, isValidRepository } from './auth-check.js'
+import { dumps } from '../lib/json.js'
+import { checkCollaboratorAuth, isValidLogin, isValidRepository } from '../auth/check.js'
 import type { CliIo } from './run.js'
 
 const AUTH_HELP = `Usage: supervisor auth check <owner>/<repo> <login> [--json]

@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { INSTALL_HINT, MIN_CLI_VERSION } from '../src/cli/version.js'
-import type { RunProcess } from '../src/state/process.js'
+import type { RunProcess } from '../src/lib/process.js'
 import { cleanupLoops, done, makeLoop, NOW } from './helpers/loop.js'
 import { fake, GOOD } from './helpers/preflight.js'
 

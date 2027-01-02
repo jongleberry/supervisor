@@ -136,3 +136,12 @@ export interface LoopConfig extends Omit<SupervisorConfig, 'trustedLogins' | 'me
   flake: Required<NonNullable<SupervisorConfig['flake']>>
   ci: Required<NonNullable<SupervisorConfig['ci']>>
 }
+
+/**
+ * One class of path that must always go to a person. Two globs cannot be compared directly, so a
+ * requirement lists sample paths, and it is met when an always-human rule matches every sample.
+ */
+export interface AlwaysHumanRequirement {
+  name: string
+  samples: readonly string[]
+}

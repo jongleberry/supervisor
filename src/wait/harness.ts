@@ -7,7 +7,7 @@ import {
   UnauthorizedError,
 } from 'hook-harness/client'
 import { listSelected } from '../config/repo-list.js'
-import { get, isObject, type Json, type JsonObject } from '../state/json.js'
+import { get, isObject, type Json, type JsonObject } from '../lib/json.js'
 import { loadState } from '../state/store.js'
 import { WaitError, type WaitContext } from './context.js'
 import { seconds } from './duration.js'

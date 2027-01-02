@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ConfigError } from '../src/config/load.js'
-import { resolvePrAudit, resolveRouteParser } from '../src/config/pr-audit.js'
+import { resolvePrAudit, resolveRouteParser } from '../src/pr/audit-settings.js'
 import { writePrConfig } from './helpers/pr.js'
 
 let temp: string

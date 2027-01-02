@@ -1,4 +1,4 @@
-import { accountName, commitSha } from './facts-gh.js'
+import { accountName, commitSha } from '../lib/gh-api.js'
 
 /**
  * The commits read: the author as GitHub maps the commit's author email to a login, the login of

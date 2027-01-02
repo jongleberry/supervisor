@@ -8,7 +8,7 @@ import {
   type CheckName,
   type Hit,
 } from '../diffcheck/index.js'
-import { PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
+import { PULL_NUMBER, REPOSITORY } from '../lib/gh-api.js'
 import { readChangedDiff } from '../pulldiff/index.js'
 import type { CliIo } from './run.js'
 

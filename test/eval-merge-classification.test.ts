@@ -14,7 +14,7 @@ import {
   replaceReadmeBlock,
 } from '../scripts/merge-classification/report.js'
 import { evaluatePolicies } from '../src/policy/evaluate.js'
-import { isProtectedPath } from '../src/policy/protected.js'
+import { isProtectedPath } from '../src/diffcheck/protected.js'
 import type { PolicyFile } from '../src/policy/types.js'
 
 /** Cases whose evaluator answer differs from their label. Each needs a reason in evals/EVALS.md. */

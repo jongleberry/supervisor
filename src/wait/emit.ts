@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { inReportMode } from '../config/repos.js'
 import type { LoadedConfig } from '../config/load.js'
 import { lastWaitPath, recordEvents } from '../state/hook-harness.js'
-import { dumps, get, isObject, type Json, type JsonObject } from '../state/json.js'
+import { dumps, get, isObject, type Json, type JsonObject } from '../lib/json.js'
 import { expectArray, loadState, saveState, withStateLock } from '../state/store.js'
 import type { WaitContext } from './context.js'
 

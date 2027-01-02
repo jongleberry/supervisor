@@ -1,4 +1,4 @@
-import type { RunProcess } from '../state/process.js'
+import type { RunProcess } from '../lib/process.js'
 import { readClosingIssues } from './closing-issues.js'
 import { parseDispositions } from './issue-audit.js'
 import type { OpenPull } from './ownership.js'

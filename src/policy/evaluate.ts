@@ -1,3 +1,4 @@
+import { PROTECTED_BASELINE } from './protected-baseline.js'
 import { evaluateCondition } from './conditions.js'
 import { computeNextStep } from './evaluate-next.js'
 import { missingClassifiers } from './missing-classifiers.js'
@@ -9,8 +10,8 @@ import {
   ruleReviewDepth,
   strictestClaude,
 } from './evaluate-helpers.js'
-import { matchesRulePaths, toRelativePath } from './glob.js'
-import { PROTECTED_BASELINE, isProtectedPath } from './protected.js'
+import { matchesRulePaths, toRelativePath } from '../lib/glob.js'
+import { isProtectedPath } from '../diffcheck/protected.js'
 import type {
   AppliedRuleResult,
   ClaudeAction,

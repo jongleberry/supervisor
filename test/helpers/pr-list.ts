@@ -1,5 +1,5 @@
 import { runCli, type CliIo } from '../../src/cli/run.js'
-import type { RunProcess } from '../../src/state/process.js'
+import type { RunProcess } from '../../src/lib/process.js'
 
 export const REPO = 'example-org/example-repo'
 

@@ -1,4 +1,4 @@
-import type { ProcessOptions, RunProcess } from '../../src/state/process.js'
+import type { ProcessOptions, RunProcess } from '../../src/lib/process.js'
 import { graphqlReply, liveReply, type PullFixture } from './gh.js'
 import { done, NOW, type LoopCliExtra } from './loop.js'
 

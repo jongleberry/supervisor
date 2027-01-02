@@ -1,3 +1,4 @@
+import type { AlwaysHumanRequirement } from '../config/types.js'
 import {
   alwaysHumanExclusionsFromConfig,
   checkoutFromConfig,
@@ -5,14 +6,13 @@ import {
   resolvePolicyFromConfig,
   shadowRulesFromConfig,
 } from '../config/policy.js'
-import { isObject } from '../state/json.js'
-import type { RunProcess } from '../state/process.js'
-import type { AlwaysHumanRequirement } from './always-human.js'
+import { isObject } from '../lib/json.js'
+import type { RunProcess } from '../lib/process.js'
 import { questionOf } from '../diffcheck/questions.js'
 import { classifierRoot } from './classify-find.js'
 import { validateClassifiers } from './classifier-validate.js'
 import { discoverPolicies } from './discover.js'
-import { FactsError, PULL_NUMBER, REPOSITORY } from './facts-gh.js'
+import { FactsError, PULL_NUMBER, REPOSITORY } from '../lib/gh-api.js'
 import type { ShepherdStatus } from './facts-readiness.js'
 import { teamsNamed, writersNamed } from './facts-teams.js'
 import { collectPullFacts, type PullFacts } from './facts.js'

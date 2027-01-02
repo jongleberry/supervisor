@@ -1,4 +1,4 @@
-import type { ClassifierDef, ClassifierOutput } from './classifier-def.js'
+import type { ClassifierDef, ClassifierOutput } from '../diffcheck/types.js'
 
 export const MAX_INPUT_BYTES = 256 * 1024
 export const INPUT_TOO_LARGE = 'Classifier input exceeds 256 KiB. A person must decide.'

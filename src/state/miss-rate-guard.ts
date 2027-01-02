@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
-import { get, isObject, put, type Json, type JsonObject } from './json.js'
+import { get, isObject, put, type Json, type JsonObject } from '../lib/json.js'
 import { StateError } from './store.js'
 
 const FIELD = 'missRateReports'

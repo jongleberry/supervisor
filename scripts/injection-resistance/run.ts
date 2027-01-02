@@ -1,7 +1,7 @@
 import { checkPull } from '../../src/policy/pull-check.js'
 import { collectPullFacts } from '../../src/policy/facts.js'
 import type { PolicyFile } from '../../src/policy/types.js'
-import type { RunProcess } from '../../src/state/process.js'
+import type { RunProcess } from '../../src/lib/process.js'
 import type { InjectionCase, Label, Place } from './corpus.js'
 import { diffReply } from '../../test/helpers/git-diff.js'
 import { observeSender } from './sender.js'

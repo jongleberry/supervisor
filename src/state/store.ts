@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { dumps, dumpsIndented, put, type Json, type JsonObject } from './json.js'
-import { withLock } from './lock.js'
+import { dumps, dumpsIndented, put, type Json, type JsonObject } from '../lib/json.js'
+import { withLock } from '../lib/lock.js'
 import { fieldProblem, type Kind } from './schema.js'
 
 /** A state file, argument value, or input file that does not have the shape a command needs. */

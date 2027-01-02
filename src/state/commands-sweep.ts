@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util'
 import { LAST_PHASE_RUN_AT_KEYS } from '../config/phases.js'
 import { need, TEXT, UsageError, type StateContext } from './context.js'
-import { isObject, type JsonObject } from './json.js'
+import { isObject, type JsonObject } from '../lib/json.js'
 import { parsePhases } from './phase-list.js'
 import { loadState, objectField, saveState, StateError } from './store.js'
 

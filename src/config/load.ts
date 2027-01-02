@@ -2,7 +2,7 @@ import { lstatSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { validateConfigData } from '../cli/config-validate.js'
+import { validateConfigData } from './validate.js'
 import { applyDefaults, expandHome } from './defaults.js'
 import type { LoopConfig, SupervisorConfig } from './types.js'
 

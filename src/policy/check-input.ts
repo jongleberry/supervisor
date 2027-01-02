@@ -1,8 +1,9 @@
+import { parseClassifiersData, type ClassifiersInput } from './run-check.js'
 import { readFile } from 'node:fs/promises'
-import { FactsError } from '../policy/facts-gh.js'
-import type { PullFacts } from '../policy/facts.js'
-import type { EvaluationInput } from '../policy/types.js'
-import { isObject } from '../state/json.js'
+import { FactsError } from '../lib/gh-api.js'
+import type { PullFacts } from './facts.js'
+import type { EvaluationInput } from './types.js'
+import { isObject } from '../lib/json.js'
 
 export async function readJson(path: string, what: string): Promise<unknown> {
   try {
@@ -37,4 +38,9 @@ export async function readInput(path: string): Promise<EvaluationInput | PullFac
     }
   }
   return raw as unknown as EvaluationInput | PullFacts
+}
+
+/** The classifier results a file holds, checked. */
+export async function readClassifiers(path: string): Promise<ClassifiersInput> {
+  return parseClassifiersData(await readJson(path, 'classifiers'))
 }

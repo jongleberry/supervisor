@@ -1,6 +1,6 @@
 import * as fs from 'node:fs'
 import { expect, it, vi } from 'vitest'
-import { validateConfigData } from '../src/cli/config-validate.js'
+import { validateConfigData } from '../src/config/validate.js'
 
 vi.mock('node:fs', { spy: true })
 

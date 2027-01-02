@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { runCli } from '../../src/cli/run.js'
 import type { ShepherdAnswer } from '../../src/policy/facts-readiness.js'
-import type { RunProcess } from '../../src/state/process.js'
+import type { RunProcess } from '../../src/lib/process.js'
 import { diffReply } from './git-diff.js'
 import { done, type CliResult } from './loop.js'
 

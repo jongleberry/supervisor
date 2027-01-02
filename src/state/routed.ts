@@ -1,4 +1,4 @@
-import { isObject, type JsonObject } from './json.js'
+import { isObject, type JsonObject } from '../lib/json.js'
 import { arrayField } from './store.js'
 
 /** How long a finished routed record stays in state before a write drops it. */

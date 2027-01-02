@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { dumps, isObject } from './json.js'
+import { dumps, isObject } from '../lib/json.js'
 
 /** The exit code of a command that refused to act, or reported, because the stop switch is set. */
 export const STOPPED_EXIT = 3

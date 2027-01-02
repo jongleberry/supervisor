@@ -8,7 +8,7 @@ import {
   idProblem,
   type SessionIds,
 } from '../pr/session-ids.js'
-import { isObject } from '../state/json.js'
+import { isObject } from '../lib/json.js'
 
 export function invalid(message: string): PrToolError {
   return new PrToolError('invalid-argument', message)

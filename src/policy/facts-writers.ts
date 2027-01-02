@@ -1,6 +1,6 @@
-import { checkCollaboratorAuth } from '../cli/auth-check.js'
-import type { RunProcess } from '../state/process.js'
-import { FactsError } from './facts-gh.js'
+import { checkCollaboratorAuth } from '../auth/check.js'
+import type { RunProcess } from '../lib/process.js'
+import { FactsError } from '../lib/gh-api.js'
 
 /**
  * The accounts among `accounts` with push access (`write`, `maintain` or `admin`) to

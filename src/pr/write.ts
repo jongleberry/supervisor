@@ -3,11 +3,11 @@ import { readPull, updatePull, type PullDetails, type PullRef } from './github.j
 import { PROVENANCE_END_MARKER, renderProvenanceLines, type ProvenanceInput } from './provenance.js'
 import { sanitizeProvenanceInput } from './provenance-sanitize.js'
 import { applyProvenanceSection, removeProvenanceSection } from './provenance-section.js'
-import { stripCredentials } from './redact.js'
+import { stripCredentials } from '../lib/redact.js'
 import { applyIssueTaxonomy, readIssueTaxonomy } from './taxonomy.js'
 import { extractClosingIssue } from './body-text.js'
 import { validatePr } from './validate.js'
-import type { RunProcess } from '../state/process.js'
+import type { RunProcess } from '../lib/process.js'
 
 export interface PrWriteResult {
   repository: string

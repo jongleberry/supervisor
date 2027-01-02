@@ -20,7 +20,7 @@ vi.mock('../src/state/merge-stack-review.js', () => ({
 }))
 
 const dflt = vi.hoisted(() => ({ fn: vi.fn() }))
-vi.mock('../src/cli/shepherd-stack.js', () => ({ shepherdStack: dflt.fn }))
+vi.mock('../src/shepherd/stack.js', () => ({ shepherdStack: dflt.fn }))
 
 describe('supervisor state merge-stack', () => {
   let loop: Loop

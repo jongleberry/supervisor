@@ -1,8 +1,8 @@
 import type { LoadedConfig } from '../config/load.js'
-import type { Json } from './json.js'
+import type { Json } from '../lib/json.js'
 import type { ShepherdStatus } from '../policy/facts-readiness.js'
 import type { ShepherdStack } from './merge-stack.js'
-import type { RunProcess } from './process.js'
+import type { RunProcess } from '../lib/process.js'
 
 /** A subcommand called with arguments it cannot accept; the caller prints the help and exits 2. */
 export class UsageError extends Error {}

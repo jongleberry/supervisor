@@ -1,6 +1,6 @@
 import { createPrShepherd } from 'pr-shepherd'
 import type { ShepherdStatus } from '../policy/facts-readiness.js'
-import { shepherdReason, stackHandoff } from './shepherd-reason.js'
+import { shepherdReason, stackHandoff } from './reason.js'
 
 /**
  * pr-shepherd's read-only `status`: one tick that makes no GitHub mutation and writes no local

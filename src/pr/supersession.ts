@@ -1,4 +1,4 @@
-import type { RunProcess } from '../state/process.js'
+import type { RunProcess } from '../lib/process.js'
 import type { Surfaces } from './diff-surfaces.js'
 import { FRAMEWORK_EXPORTS } from './framework-exports.js'
 import { ghJson } from './gh-client.js'

@@ -1,6 +1,6 @@
-import { PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
+import { PULL_NUMBER, REPOSITORY } from '../lib/gh-api.js'
 import type { ProvenanceInput } from '../pr/provenance.js'
-import { isObject } from '../state/json.js'
+import { isObject } from '../lib/json.js'
 import { invalid, parseFieldsArg, parseIdsArg, requireSingleLine } from './pr-arg-parts.js'
 
 const VALIDATE_ARGS = new Set([

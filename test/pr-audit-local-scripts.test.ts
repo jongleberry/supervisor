@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { adviseSupersession } from '../src/pr/pr-audit.js'
-import type { ProcessResult } from '../src/state/process.js'
+import type { ProcessResult } from '../src/lib/process.js'
 import { gitCommand } from './helpers/git-diff.js'
 import { createFakeGh, okJson } from './helpers/pr.js'
 import { fail, ok, REPO } from './helpers/pr-audit.js'

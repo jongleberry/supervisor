@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { listProvenancePulls } from '../src/pr/list.js'
 import { PROVENANCE_MARKER } from '../src/pr/provenance.js'
-import type { RunProcess } from '../src/state/process.js'
+import type { RunProcess } from '../src/lib/process.js'
 import { getFieldArg, okJson } from './helpers/pr.js'
 import { makePullNode, REPO } from './helpers/pr-list.js'
 

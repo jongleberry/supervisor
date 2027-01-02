@@ -1,10 +1,9 @@
 import { readdir, realpath, stat } from 'node:fs/promises'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import type { AlwaysHumanExclusion } from '../diffcheck/index.js'
-import type { AlwaysHumanRequirement } from '../policy/always-human.js'
 import { expandHome } from './defaults.js'
 import { ConfigAbsentError, loadConfig, type LoadedConfig } from './load.js'
-import type { LoopConfig, Scope } from './types.js'
+import type { AlwaysHumanRequirement, LoopConfig, Scope } from './types.js'
 
 export interface PolicyConfigOverrides {
   dir?: string

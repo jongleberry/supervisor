@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { validateConfigData, validateConfigFile } from '../src/cli/config-validate.js'
+import { validateConfigData, validateConfigFile } from '../src/config/validate.js'
 
 const exampleConfigPath = fileURLToPath(new URL('../examples/config.example.json', import.meta.url))
 const invalidJsonPath = fileURLToPath(new URL('./fixtures/invalid-json.txt', import.meta.url))
