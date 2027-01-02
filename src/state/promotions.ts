@@ -96,13 +96,12 @@ export async function recordPromotion(
     if (forgotten !== undefined) {
       const reach = iso(Date.parse(String(forgotten)) - OVERLAP_MS)
       cursor = Date.parse(cursor) > Date.parse(reach) ? reach : cursor
-      delete recent[forget!]
     }
     put(cursors, repo, cursor)
     const floor = Date.parse(cursor) - OVERLAP_MS
     const kept: JsonObject = {}
     for (const [key, value] of Object.entries(recent)) {
-      if (!(Date.parse(String(value)) < floor)) {
+      if (key !== forget && !(Date.parse(String(value)) < floor)) {
         put(kept, key, value)
       }
     }
