@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 import { runCli, type CliIo } from '../../src/cli/run.js'
 import { flakeIo, type FakeRun } from './flake.js'
-import type { ProcessResult, RunProcess } from '../../src/state/process.js'
+import type { ProcessResult, RunProcess } from '../../src/lib/process.js'
 
 export interface FakeIssue {
   number: number

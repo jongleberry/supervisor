@@ -1,7 +1,7 @@
-import { routeParser, type RouteParser } from '../pr/routes.js'
-import { ConfigAbsentError, loadConfig } from './load.js'
-import { checkoutFromConfig } from './policy.js'
-import { findMatchingScope } from './provenance.js'
+import { routeParser, type RouteParser } from './routes.js'
+import { ConfigAbsentError, loadConfig } from '../config/load.js'
+import { checkoutFromConfig } from '../config/policy.js'
+import { findMatchingScope } from '../config/provenance.js'
 
 export interface PrAuditSettings {
   route: RouteParser

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { AuthCheckResult } from '../src/cli/auth-check.js'
+import type { AuthCheckResult } from '../src/auth/check.js'
 import { runCli, type CliIo } from '../src/cli/run.js'
-import type { ProcessResult, RunProcess } from '../src/state/process.js'
+import type { ProcessResult, RunProcess } from '../src/lib/process.js'
 
 function createTestIo(runProcess: RunProcess) {
   const stdoutChunks: string[] = []

@@ -1,5 +1,5 @@
 import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js'
-import { FactsError } from '../policy/facts-gh.js'
+import { FactsError } from '../lib/gh-api.js'
 import { runConfiguredPullCheck, type PullCheckDeps } from '../policy/run-check.js'
 
 const ALLOWED_ARGS = new Set(['repository', 'pr'])

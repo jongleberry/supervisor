@@ -1,4 +1,4 @@
-import { isProtectedPath } from '../policy/protected.js'
+import { isProtectedPath } from './protected.js'
 import {
   MAX_LINE,
   PRIVATE_KEY,

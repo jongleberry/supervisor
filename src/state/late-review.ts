@@ -1,4 +1,4 @@
-import type { RunProcess } from './process.js'
+import type { RunProcess } from '../lib/process.js'
 
 /** Threads and reviews are paged 100 at a time; a pull request with more pages is `truncated`. */
 const MAX_PAGES = 5

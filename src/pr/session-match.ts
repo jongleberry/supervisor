@@ -1,5 +1,5 @@
 import { UsageError } from '../state/context.js'
-import { isObject } from '../state/json.js'
+import { isObject } from '../lib/json.js'
 import {
   CLOUD,
   HARNESS_KIND,

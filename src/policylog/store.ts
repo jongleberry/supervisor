@@ -3,7 +3,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { loadConfig } from '../config/load.js'
 import type { PullCheckResult } from '../policy/pull-check.js'
-import { withLock } from '../state/lock.js'
+import { withLock } from '../lib/lock.js'
 import { buildEntry, buildHoldEntry, type LogEntry, type LogSource } from './entry.js'
 
 /** The log keeps this many of the newest entries; an append past it drops the oldest. */

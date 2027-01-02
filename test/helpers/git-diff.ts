@@ -1,4 +1,4 @@
-import type { ProcessResult } from '../../src/state/process.js'
+import type { ProcessResult } from '../../src/lib/process.js'
 import type { GhRouteHandler } from './pr.js'
 
 export const BASE = 'c'.repeat(40)

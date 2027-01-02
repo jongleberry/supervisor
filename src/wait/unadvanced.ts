@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import type { LoadedConfig } from '../config/load.js'
 import { ownersOf } from '../config/repos.js'
 import { lastWaitPath, seenIds } from '../state/hook-harness.js'
-import { get, isObject, type JsonObject } from '../state/json.js'
+import { get, isObject, type JsonObject } from '../lib/json.js'
 import { loadState, parseJson } from '../state/store.js'
 import type { WaitContext } from './context.js'
 

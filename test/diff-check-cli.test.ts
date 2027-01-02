@@ -6,7 +6,7 @@ import { runCli } from '../src/cli/run.js'
 import { done } from './helpers/loop.js'
 import { DELETED_TEST, diffOf } from './helpers/diff.js'
 import { BENIGN_DIFF, fakeGh, fixture, REPO } from './helpers/pull.js'
-import type { RunProcess } from '../src/state/process.js'
+import type { RunProcess } from '../src/lib/process.js'
 
 const dirs: string[] = []
 afterEach(async () => {

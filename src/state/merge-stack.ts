@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util'
 import { need, TEXT, UsageError, type StateContext } from './context.js'
-import type { JsonObject } from './json.js'
+import type { JsonObject } from '../lib/json.js'
 import { logCheck, logHold, warnOnStderr } from '../policylog/store.js'
 import type { PullCheckResult } from '../policy/pull-check.js'
 import { classifierFile, mergeCommand, quote, shape } from './merge-stack-command.js'

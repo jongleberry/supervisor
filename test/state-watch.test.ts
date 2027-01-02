@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import type { RunProcess } from '../src/state/process.js'
+import type { RunProcess } from '../src/lib/process.js'
 import { graphqlReply, MERGED_AT, type PullFixture } from './helpers/gh.js'
 import { cleanupLoops, done, makeLoop, NOW } from './helpers/loop.js'
 

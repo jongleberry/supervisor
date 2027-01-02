@@ -1,6 +1,6 @@
 import { lstat, readdir, readFile, readlink, realpath, stat } from 'node:fs/promises'
 import { dirname, join, sep } from 'node:path'
-import type { ProcessResult, RunProcess } from '../state/process.js'
+import type { ProcessResult, RunProcess } from '../lib/process.js'
 
 /** Answers whether git may be using the lock (a git process in the repository, or any holder of the file). */
 export type GitProcessCheck = (repo: string, lockPath: string) => Promise<boolean>

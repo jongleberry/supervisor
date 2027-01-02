@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { checkCollaboratorAuth, type AuthCheckResult } from '../src/cli/auth-check.js'
-import type { ProcessResult, RunProcess } from '../src/state/process.js'
+import { checkCollaboratorAuth, type AuthCheckResult } from '../src/auth/check.js'
+import type { ProcessResult, RunProcess } from '../src/lib/process.js'
 
 const REPO = 'example-org/example-repo'
 

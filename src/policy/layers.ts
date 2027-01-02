@@ -1,4 +1,4 @@
-import type { AlwaysHumanRequirement } from './always-human.js'
+import type { AlwaysHumanRequirement } from '../config/types.js'
 import { discoverPolicies } from './discover.js'
 import { PolicyLoadError, type PolicyFile } from './types.js'
 

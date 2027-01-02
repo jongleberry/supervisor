@@ -1,4 +1,4 @@
-import type { RunProcess } from '../state/process.js'
+import type { RunProcess } from '../lib/process.js'
 import { removedScripts, type Surfaces } from './diff-surfaces.js'
 
 /**

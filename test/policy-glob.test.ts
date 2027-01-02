@@ -4,7 +4,7 @@ import {
   matchesRulePaths,
   toRelativePath,
   validatePathPattern,
-} from '../src/policy/glob.js'
+} from '../src/lib/glob.js'
 
 describe('policy glob matching and validation', () => {
   it('validates path patterns per approvals.yml rules', () => {

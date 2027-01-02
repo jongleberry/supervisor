@@ -1,5 +1,5 @@
-import { ghObjects } from '../policy/facts-gh.js'
-import type { RunProcess } from '../state/process.js'
+import { ghObjects } from '../lib/gh-api.js'
+import type { RunProcess } from '../lib/process.js'
 import { PER_PAGE } from './rest.js'
 
 /** Search pages read: a period whose coordinating issues fill them all is reported as not covered. */

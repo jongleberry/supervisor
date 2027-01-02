@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { validateConfigData } from '../src/cli/config-validate.js'
+import { validateConfigData } from '../src/config/validate.js'
 import { applyDefaults, expandHome } from '../src/config/defaults.js'
 import { ConfigError, loadConfig, requireStateDir, resolveConfigPath } from '../src/config/load.js'
 import {

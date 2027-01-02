@@ -3,7 +3,7 @@ import { snapshot } from '../state/handoff.js'
 import { parseArgs } from 'node:util'
 import { loadConfig, requireStateDir } from '../config/load.js'
 import { FLAG, isUsageError, TEXT, UsageError } from '../state/context.js'
-import { dumps } from '../state/json.js'
+import { dumps } from '../lib/json.js'
 import {
   clearLoopStop,
   clearStop,

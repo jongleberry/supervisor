@@ -1,5 +1,5 @@
-import type { RunProcess } from '../state/process.js'
-import { stripCredentials } from './redact.js'
+import type { RunProcess } from '../lib/process.js'
+import { stripCredentials } from '../lib/redact.js'
 
 /** The one list of codes a PR MCP tool error can carry. */
 export const PR_TOOL_ERROR_CODES = [

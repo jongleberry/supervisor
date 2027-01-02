@@ -12,7 +12,7 @@ vi.mock('pr-shepherd', () => ({
   }),
 }))
 
-const { shepherdStatus } = await import('../src/cli/shepherd-status.js')
+const { shepherdStatus } = await import('../src/shepherd/status.js')
 
 const PULL = 'example-org/example-repo#7'
 const stack = { number: 3, size: 3, position: 1 }

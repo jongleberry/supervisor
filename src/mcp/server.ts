@@ -2,10 +2,10 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
-import { shepherdStatus as defaultShepherdStatus } from '../cli/shepherd-status.js'
+import { shepherdStatus as defaultShepherdStatus } from '../shepherd/status.js'
 import type { ShepherdStatus } from '../policy/facts-readiness.js'
 import type { PullCheckDeps } from '../policy/run-check.js'
-import { runProcess as defaultRunProcess, type RunProcess } from '../state/process.js'
+import { runProcess as defaultRunProcess, type RunProcess } from '../lib/process.js'
 import { handlePolicyCheck, POLICY_CHECK_TOOL } from './policy-check.js'
 import {
   handlePrCreate,

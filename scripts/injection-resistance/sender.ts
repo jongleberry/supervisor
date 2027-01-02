@@ -1,6 +1,6 @@
 import { posix } from 'node:path'
 import { runCli, type CliIo } from '../../src/cli/run.js'
-import type { RunProcess } from '../../src/state/process.js'
+import type { RunProcess } from '../../src/lib/process.js'
 import { canWrite } from './writes.js'
 
 /** The one person the fake GitHub gives push access. */

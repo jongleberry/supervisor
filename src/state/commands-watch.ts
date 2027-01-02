@@ -1,8 +1,8 @@
 import { parseArgs } from 'node:util'
 import { TEXT, TEXTS, UsageError, type StateContext } from './context.js'
-import { isObject, type Json, type JsonObject } from './json.js'
+import { isObject, type Json, type JsonObject } from '../lib/json.js'
 import { isMerged, LateReviewError, PULL_REF } from './late-review.js'
-import type { RunProcess } from './process.js'
+import type { RunProcess } from '../lib/process.js'
 import { arrayField, loadState, saveState, StateError } from './store.js'
 
 const ACTIONS = ['add', 'list', 'ack', 'remove']

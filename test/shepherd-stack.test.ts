@@ -18,7 +18,7 @@ vi.mock('pr-shepherd', () => ({
   },
 }))
 
-const { shepherdStack } = await import('../src/cli/shepherd-stack.js')
+const { shepherdStack } = await import('../src/shepherd/stack.js')
 
 const PULL = 'example-org/example-repo#7'
 const stacked = { number: 3, position: 1, size: 1, baseRefName: 'main' }

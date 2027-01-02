@@ -1,4 +1,4 @@
-import { get, isObject, type Json, type JsonObject } from './json.js'
+import { get, isObject, type Json, type JsonObject } from '../lib/json.js'
 import { StateError } from './store.js'
 
 /** True when both are timestamps and `next` is before `saved`. */

@@ -1,5 +1,5 @@
-import { isObject } from '../state/json.js'
-import type { RunProcess } from '../state/process.js'
+import { isObject } from '../lib/json.js'
+import type { RunProcess } from '../lib/process.js'
 import { ghJson, PrToolError, runGh } from './gh-client.js'
 
 const ISSUE_TAXONOMY_QUERY = `

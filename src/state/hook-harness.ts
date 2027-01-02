@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { get, isObject, type Json, type JsonObject } from './json.js'
+import { get, isObject, type Json, type JsonObject } from '../lib/json.js'
 import { arrayField, objectField } from './store.js'
 
 /** How many recently seen event ids state keeps. */

@@ -1,4 +1,4 @@
-import type { RunProcess } from '../state/process.js'
+import type { RunProcess } from '../lib/process.js'
 import { ALL_JOBS } from './compact.js'
 import {
   addRows,

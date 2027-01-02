@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { homedir, tmpdir } from 'node:os'
 import { afterEach, it, expect } from 'vitest'
 import { loadConfig } from '../src/config/load.js'
-import type { RunProcess } from '../src/state/process.js'
+import type { RunProcess } from '../src/lib/process.js'
 import { cleanupLoops, done, makeLoop, NOW, type Loop } from './helpers/loop.js'
 
 afterEach(cleanupLoops)

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { validateConfigData } from '../src/cli/config-validate.js'
+import { validateConfigData } from '../src/config/validate.js'
 import {
   EXEMPTABLE_RULES,
   globToRegExp,

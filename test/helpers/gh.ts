@@ -1,4 +1,4 @@
-import type { ProcessResult } from '../../src/state/process.js'
+import type { ProcessResult } from '../../src/lib/process.js'
 import { done } from './loop.js'
 
 export interface PullFixture {

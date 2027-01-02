@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util'
 import { need, REPOSITORY, TEXT, UsageError, type StateContext } from './context.js'
-import { dumps, get, isObject, type JsonObject } from './json.js'
+import { dumps, get, isObject, type JsonObject } from '../lib/json.js'
 import { PULL_REF } from './late-review.js'
 import { logCheck, warnOnStderr } from '../policylog/store.js'
 import { checkedForRecord, refuse } from './merge-check.js'

@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util'
 import { need, TEXT, TEXTS, UsageError, type StateContext } from './context.js'
-import { isObject, type Json, type JsonObject } from './json.js'
+import { isObject, type Json, type JsonObject } from '../lib/json.js'
 import { planPrompts } from './prompt-plan.js'
 import { arrayField, loadState, objectField, saveState } from './store.js'
 

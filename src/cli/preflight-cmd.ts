@@ -1,14 +1,14 @@
+import { firstLine } from '../lib/text.js'
 import { parseArgs } from 'node:util'
 import { loadConfig, type LoadedConfig } from '../config/load.js'
 import { FLAG } from '../state/context.js'
-import { dumps } from '../state/json.js'
+import { dumps } from '../lib/json.js'
 import {
   checkGh,
   checkHarness,
   checkShepherd,
   checkStop,
   checkSupervisor,
-  firstLine,
   type Check,
 } from './preflight-checks.js'
 import { checkLabels } from './preflight-labels.js'

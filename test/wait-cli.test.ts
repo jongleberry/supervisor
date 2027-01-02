@@ -1,7 +1,7 @@
 import { realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { afterEach, describe, expect, it } from 'vitest'
-import { runProcess } from '../src/state/process.js'
+import { runProcess } from '../src/lib/process.js'
 import { compact } from '../src/wait/events.js'
 import { cleanupLoops, makeLoop } from './helpers/loop.js'
 import { envelope, lines, makeWorld, ORG_ONLY } from './helpers/wait.js'

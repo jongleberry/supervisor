@@ -1,4 +1,4 @@
-import { get, isObject, type Json, type JsonObject } from '../state/json.js'
+import { get, isObject, type Json, type JsonObject } from '../lib/json.js'
 import { expectArray, loadState, saveState, withStateLock } from '../state/store.js'
 
 function lowered(refs: Json | undefined): string[] {

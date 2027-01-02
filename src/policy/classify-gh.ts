@@ -1,6 +1,6 @@
-import { accountName, commitSha, ghObjects } from './facts-gh.js'
+import { accountName, commitSha, ghObjects } from '../lib/gh-api.js'
 import type { PullReview } from './code-review.js'
-import type { RunProcess } from '../state/process.js'
+import type { RunProcess } from '../lib/process.js'
 
 const REVIEWS_JQ = '.[] | {user: (.user | {login, type}), state, commit: .commit_id, body}'
 

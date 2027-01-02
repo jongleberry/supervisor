@@ -1,5 +1,5 @@
-import { isObject } from '../state/json.js'
-import type { RunProcess } from '../state/process.js'
+import { isObject } from './json.js'
+import type { RunProcess } from './process.js'
 
 /** A pull request's facts could not be collected whole, so nothing is evaluated. */
 export class FactsError extends Error {}

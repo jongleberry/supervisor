@@ -1,4 +1,4 @@
-import type { ClassifierDef } from '../policy/classifier-def.js'
+import type { ClassifierDef } from './types.js'
 
 /** Every built-in question gives this one output, and only `no` clears it. */
 const OUTPUTS: ClassifierDef['outputs'] = {

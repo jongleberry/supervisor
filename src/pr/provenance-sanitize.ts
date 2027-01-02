@@ -1,5 +1,5 @@
 import type { ProvenanceInput } from './provenance.js'
-import { stripCredentials } from './redact.js'
+import { stripCredentials } from '../lib/redact.js'
 
 export function sanitizeProvenanceInput(input: ProvenanceInput): {
   input: ProvenanceInput

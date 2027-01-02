@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
-import { REPOSITORY } from '../policy/facts-gh.js'
+import { REPOSITORY } from '../lib/gh-api.js'
 import { listOpenPulls } from '../pr/ownership.js'
 import type { PullOwner } from '../pr/provenance-section.js'
 import { matchOwnership, parseSessions, type LiveSession } from '../pr/session-match.js'

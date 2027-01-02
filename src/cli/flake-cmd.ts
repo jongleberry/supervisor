@@ -9,7 +9,7 @@ import {
 import { ConfigAbsentError, ConfigError, loadConfig } from '../config/load.js'
 import { discoverRetries, type RetryDiscovery } from '../flake/discover.js'
 import { flakeStatus, type FlakeStatus } from '../flake/status.js'
-import { FactsError, REPOSITORY } from '../policy/facts-gh.js'
+import { FactsError, REPOSITORY } from '../lib/gh-api.js'
 import { FLAG, TEXT, TEXTS } from '../state/context.js'
 import { heldNote } from './ci-cmd.js'
 import { FLAKE_HELP } from './flake-help.js'

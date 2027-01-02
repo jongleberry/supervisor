@@ -1,5 +1,5 @@
-import { commitSha, count, FactsError, ghObjects, text } from '../policy/facts-gh.js'
-import type { RunProcess } from '../state/process.js'
+import { commitSha, count, FactsError, ghObjects, text } from '../lib/gh-api.js'
+import type { RunProcess } from '../lib/process.js'
 
 export const PER_PAGE = 100
 // GitHub can return 502 for a large run attempt at 100 jobs per page.

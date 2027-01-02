@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { runProcess, type RunProcess } from '../../src/state/process.js'
+import { runProcess, type RunProcess } from '../../src/lib/process.js'
 import { gitCommand } from './git-diff.js'
 
 export const REPO = 'example-org/app'

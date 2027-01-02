@@ -1,5 +1,5 @@
-import { isObject } from '../state/json.js'
-import type { RunProcess } from '../state/process.js'
+import { isObject } from '../lib/json.js'
+import type { RunProcess } from '../lib/process.js'
 import { ghJson } from './gh-client.js'
 import { issueKey, type Dispositions } from './issue-audit.js'
 import { isScopeError, readClosingIssues, type ClosingIssue } from './closing-issues.js'

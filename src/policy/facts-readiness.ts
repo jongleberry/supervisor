@@ -1,4 +1,4 @@
-import { FactsError } from './facts-gh.js'
+import { FactsError } from '../lib/gh-api.js'
 
 /** A native stack layer pr-shepherd handed to the stack merge: the stack PR, the layer and the size. */
 export interface StackHandoff {

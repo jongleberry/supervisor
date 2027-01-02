@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { evaluatePolicies } from '../src/policy/evaluate.js'
 import { parsePolicySource } from '../src/policy/load.js'
-import { isProtectedPath } from '../src/policy/protected.js'
+import { isProtectedPath } from '../src/diffcheck/protected.js'
 import type { EvaluationFacts } from '../src/policy/types.js'
 
 const policy = parsePolicySource(`

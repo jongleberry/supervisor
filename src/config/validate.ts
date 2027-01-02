@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { Ajv2020, type ErrorObject, type ValidateFunction } from 'ajv/dist/2020.js'
-import { scheduledPromptsHistoryError } from '../config/defaults.js'
-import type { SupervisorConfig } from '../config/types.js'
+import { scheduledPromptsHistoryError } from './defaults.js'
+import type { SupervisorConfig } from './types.js'
 
 export interface ConfigValidationError {
   path: string

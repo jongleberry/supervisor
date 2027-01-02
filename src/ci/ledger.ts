@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { withLock } from '../state/lock.js'
+import { withLock } from '../lib/lock.js'
 import { compactGreen } from './compact.js'
 
 /** Rows kept at most: the oldest go first, so the file stays bounded however busy CI is. */

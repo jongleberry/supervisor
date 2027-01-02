@@ -1,6 +1,6 @@
 import { inReportMode } from '../config/repos.js'
 import { recordEvents, seenIds } from '../state/hook-harness.js'
-import { dumps, get, isObject, type Json, type JsonObject } from '../state/json.js'
+import { dumps, get, isObject, type Json, type JsonObject } from '../lib/json.js'
 import { checkLateReview } from '../state/late-review.js'
 import { arrayField, loadState, saveState, timestamp, withStateLock } from '../state/store.js'
 import type { WaitContext } from './context.js'

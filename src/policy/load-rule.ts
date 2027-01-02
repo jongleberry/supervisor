@@ -1,4 +1,4 @@
-import { validatePathPattern } from './glob.js'
+import { validatePathPattern } from '../lib/glob.js'
 import { parseAdvisory, parseOverrides } from './load-overrides.js'
 import { expandStringListWithLocals, expandUseMaps, isPlainObject } from './locals.js'
 import {

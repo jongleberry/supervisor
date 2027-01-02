@@ -1,6 +1,7 @@
+import type { AlwaysHumanRequirement } from '../config/types.js'
 import { SINGLE_CLASSIFIER } from './classify-find.js'
 import { PINNED_ACTIONS_FACT } from './condition-validate.js'
-import { matchesRulePaths } from './glob.js'
+import { matchesRulePaths } from '../lib/glob.js'
 import {
   PolicyLoadError,
   type ClaudeAction,
@@ -9,15 +10,6 @@ import {
   type PolicyRule,
   type SeatSet,
 } from './types.js'
-
-/**
- * One class of path that must always go to a person. Two globs cannot be compared directly, so a
- * requirement lists sample paths, and it is met when an always-human rule matches every sample.
- */
-export interface AlwaysHumanRequirement {
-  name: string
-  samples: readonly string[]
-}
 
 /**
  * An example list of what a supervisor policy might be required to send to a person: CI workflow

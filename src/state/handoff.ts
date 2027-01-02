@@ -2,7 +2,7 @@ import { parseLedger } from '../ci/ledger.js'
 import { mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { DEFAULT_TTL_MINUTES } from './commands-sweep.js'
-import { dumpsIndented, isObject, type JsonObject } from './json.js'
+import { dumpsIndented, isObject, type JsonObject } from '../lib/json.js'
 import { fieldProblem } from './schema.js'
 import { expectObject, loadState, parseJson, withStateLock } from './store.js'
 

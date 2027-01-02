@@ -1,4 +1,4 @@
-import { get, isObject, type Json, type JsonObject } from '../state/json.js'
+import { get, isObject, type Json, type JsonObject } from '../lib/json.js'
 
 const FIELDS = [
   'id',

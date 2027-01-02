@@ -1,7 +1,8 @@
+import { firstLine } from '../lib/text.js'
 import { readFile } from 'node:fs/promises'
 import { resolveClient } from 'hook-harness/client'
 import { requireStateDir, type LoadedConfig } from '../config/load.js'
-import type { RunProcess } from '../state/process.js'
+import type { RunProcess } from '../lib/process.js'
 import { readLoopStop, readStop } from '../state/stop.js'
 import { compareVersion, INSTALL_HINT, MIN_CLI_VERSION, parseVersion } from './version.js'
 
@@ -18,12 +19,6 @@ const TIMEOUT_MS = 120_000
 
 function message(error: unknown): string {
   return (error as Error).message
-}
-
-/** The first non-empty line of some output, trimmed and capped, so a detail is always one line. */
-export function firstLine(text: string): string {
-  const line = text.split('\n').find((entry) => entry.trim() !== '') ?? ''
-  return line.trim().slice(0, 200)
 }
 
 /** Run one command and report its first output line, or why it failed. */

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { need, REPOSITORY, TEXT, UsageError, type StateContext } from './context.js'
-import { dumpsIndented, get, isObject, put, type Json, type JsonObject } from './json.js'
+import { dumpsIndented, get, isObject, put, type Json, type JsonObject } from '../lib/json.js'
 import {
   arrayField,
   expectArray,

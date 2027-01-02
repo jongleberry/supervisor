@@ -1,5 +1,5 @@
-import { isObject } from '../state/json.js'
-import type { RunProcess } from '../state/process.js'
+import { isObject } from '../lib/json.js'
+import type { RunProcess } from '../lib/process.js'
 import { hasProvenanceMarker } from './comments.js'
 import { PrToolError } from './gh-client.js'
 import { badResponse, parseAuthorLogin, parsePageInfo, runGraphql } from './graphql.js'

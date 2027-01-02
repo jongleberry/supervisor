@@ -1,13 +1,13 @@
 import { parseArgs } from 'node:util'
-import { resolvePrAudit } from '../config/pr-audit.js'
-import { REPOSITORY } from '../policy/facts-gh.js'
+import { resolvePrAudit } from '../pr/audit-settings.js'
+import { REPOSITORY } from '../lib/gh-api.js'
 import { readPull } from '../pr/github.js'
 import { removeProvenanceSection } from '../pr/provenance-section.js'
 import { auditPr, formatAudit } from '../pr/pr-audit.js'
 import { listProvenancePulls } from '../pr/list.js'
 import { runOwnership } from './pr-ownership-cmd.js'
 import { FLAG, UsageError } from '../state/context.js'
-import { dumps } from '../state/json.js'
+import { dumps } from '../lib/json.js'
 import type { CliIo } from './run.js'
 
 const PR_HELP = `Usage: supervisor pr list <owner>/<repo> [--json]

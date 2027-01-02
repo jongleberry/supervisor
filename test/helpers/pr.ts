@@ -5,7 +5,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { getVersion } from '../../src/cli/version.js'
 import { startMcpServer, type McpServerDeps } from '../../src/mcp/server.js'
-import type { ProcessResult, RunProcess } from '../../src/state/process.js'
+import type { ProcessResult, RunProcess } from '../../src/lib/process.js'
 
 const exampleConfigPath = fileURLToPath(
   new URL('../../examples/config.example.json', import.meta.url),

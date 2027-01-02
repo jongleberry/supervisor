@@ -2,22 +2,15 @@ import { configuredStateDir, logCheck } from '../policylog/store.js'
 import { timestamp } from '../state/store.js'
 import { shadowRulesFromConfig } from '../config/policy.js'
 import { evaluatePolicies } from '../policy/evaluate.js'
-import { PULL_NUMBER, REPOSITORY } from '../policy/facts-gh.js'
+import { PULL_NUMBER, REPOSITORY } from '../lib/gh-api.js'
 import type { PullFacts } from '../policy/facts.js'
 import { checkPull, type PullCheckResult } from '../policy/pull-check.js'
-import {
-  collectPullCheckFacts,
-  loadPolicySet,
-  parseClassifiersData,
-  runPullCheck,
-  type ClassifiersInput,
-  type PullCheckDeps,
-  type PullCheckRequest,
-} from '../policy/run-check.js'
+import { collectPullCheckFacts, loadPolicySet, type PullCheckDeps } from '../policy/run-check.js'
 import type { EvaluationInput } from '../policy/types.js'
-import { readInput, readJson } from './policy-check-input.js'
+import { readClassifiers, readInput } from '../policy/check-input.js'
 import { jsonText, OptionError, unknownOption } from './policy-fields.js'
-import { resolveCliPolicy } from './policy-resolve.js'
+import { pullCheckRequest, pullCheckResult } from '../policy/requested-check.js'
+import { resolveRequestedPolicy } from '../policy/resolve.js'
 import { formatHumanCheck, formatPullCheck } from './policy-format.js'
 import type { CliIo } from './run.js'
 
@@ -84,54 +77,9 @@ function parseArgs(args: string[]): CheckArgs | string | OptionError {
   return parsed
 }
 
-export async function readClassifiers(path: string): Promise<ClassifiersInput> {
-  return parseClassifiersData(await readJson(path, 'classifiers'))
-}
-
 function inputRepository(input: EvaluationInput | PullFacts): string | undefined {
   const candidate = input.facts?.repository
   return typeof candidate === 'string' && REPOSITORY.test(candidate) ? candidate : undefined
-}
-
-type PolicyFlags = Pick<CheckArgs, 'dir' | 'repoDir' | 'supervisorPolicy'> & {
-  classifiersUnavailable?: readonly string[]
-}
-
-async function pullCheckRequest(
-  repository: string,
-  number: string,
-  classifiers: ClassifiersInput | undefined,
-  flags: PolicyFlags,
-  deps: PullCheckDeps,
-  reviewer?: string,
-): Promise<PullCheckRequest> {
-  const source = await resolveCliPolicy(deps.env, deps.cwd, repository, flags)
-  return {
-    repository,
-    pr: Number(number),
-    ...source,
-    ...(classifiers ? { classifiers } : {}),
-    ...(flags.classifiersUnavailable?.length
-      ? { classifiersUnavailable: flags.classifiersUnavailable }
-      : {}),
-    ...(reviewer ? { reviewer } : {}),
-  }
-}
-
-/**
- * The check of one pull request, as `supervisor policy check <owner>/<repo> <N> --json` prints it.
- * With no `dir` or `repoDir` in `flags` the policy comes from the supervisor config alone.
- */
-export async function pullCheckResult(
-  repository: string,
-  number: string,
-  classifiers: ClassifiersInput | undefined,
-  flags: PolicyFlags,
-  deps: PullCheckDeps,
-  reviewer?: string,
-): Promise<PullCheckResult> {
-  const request = await pullCheckRequest(repository, number, classifiers, flags, deps, reviewer)
-  return await runPullCheck(request, deps)
 }
 
 /** --fields selects from the JSON object, so it prints JSON as --json does. */
@@ -175,7 +123,7 @@ export async function runCheck(argv: string[], io: CliIo, help: string): Promise
     if (args.positionals.length > 0) return await checkPullRequest(args, io)
     const input = await readInput(args.input!)
     const cwd = process.cwd()
-    const source = await resolveCliPolicy(io.env, cwd, inputRepository(input), args)
+    const source = await resolveRequestedPolicy(io.env, cwd, inputRepository(input), args)
     const policies = await loadPolicySet(source, io.env, cwd)
     const collected = 'blockers' in input
     const result = collected

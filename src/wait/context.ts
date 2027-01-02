@@ -1,5 +1,5 @@
 import type { LoadedConfig } from '../config/load.js'
-import type { RunProcess } from '../state/process.js'
+import type { RunProcess } from '../lib/process.js'
 
 /** What one `supervisor wait` works with. */
 export interface WaitContext {

@@ -1,5 +1,5 @@
-import type { RunProcess } from '../state/process.js'
-import { accountName, ghObjects } from './facts-gh.js'
+import type { RunProcess } from '../lib/process.js'
+import { accountName, ghObjects } from '../lib/gh-api.js'
 import type { ConditionExpr, PolicyFile, SeatSet } from './types.js'
 
 const TEAM = /^[\w.-]+\/[\w.-]+$/

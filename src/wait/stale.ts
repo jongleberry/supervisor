@@ -1,4 +1,4 @@
-import { get, isObject, type JsonObject } from '../state/json.js'
+import { get, isObject, type JsonObject } from '../lib/json.js'
 import { PULL_REF } from '../state/late-review.js'
 import type { WaitContext } from './context.js'
 import { fullRepo } from './events.js'

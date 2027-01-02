@@ -1,7 +1,7 @@
 import { discoverPolicies, selectRulesForFile } from '../policy/discover.js'
 import { loadLayeredPolicies } from '../policy/layers.js'
 import type { PolicyFile } from '../policy/types.js'
-import { runPolicyLog } from '../policylog/cmd.js'
+import { runPolicyLog } from './policy-log-cmd.js'
 import { runCheck } from './policy-check.js'
 import { runClassify } from './policy-classify.js'
 import { requiredAlwaysHumanFromConfig } from '../config/policy.js'

@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util'
 import { loadConfig } from '../config/load.js'
 import { inactiveReason, listSelected, type GhRead } from '../config/repo-list.js'
 import { FLAG, REPOSITORY, TEXT } from '../state/context.js'
-import { dumps } from '../state/json.js'
+import { dumps } from '../lib/json.js'
 import type { CliIo } from './run.js'
 
 const TIMEOUT_MS = 120_000

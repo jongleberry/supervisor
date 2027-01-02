@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { auditPr } from '../src/pr/pr-audit.js'
-import type { ProcessResult } from '../src/state/process.js'
+import type { ProcessResult } from '../src/lib/process.js'
 import { okJson } from './helpers/pr.js'
 import { fail, M, milestoneIssue, ok, REPO, siblings, world } from './helpers/pr-audit.js'
 

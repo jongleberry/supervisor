@@ -1,5 +1,5 @@
-import { isObject, type JsonObject } from '../state/json.js'
-import type { RunProcess } from '../state/process.js'
+import { isObject, type JsonObject } from '../lib/json.js'
+import type { RunProcess } from '../lib/process.js'
 import { ghJson, PrToolError } from './gh-client.js'
 
 export function badResponse(message: string): never {

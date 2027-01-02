@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util'
 import { FLAG, TEXT, UsageError, type StateContext } from './context.js'
-import { get, put, type JsonObject } from './json.js'
+import { get, put, type JsonObject } from '../lib/json.js'
 import { loadState, objectField, saveState } from './store.js'
 
 /** The overlap a Phase G4 cursor keeps behind what it covered, for PRs GitHub indexes late. */

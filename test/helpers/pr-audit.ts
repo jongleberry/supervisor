@@ -1,4 +1,4 @@
-import type { ProcessResult } from '../../src/state/process.js'
+import type { ProcessResult } from '../../src/lib/process.js'
 import { diffReply, gitCommand } from './git-diff.js'
 import { createFakeGh, getFieldArg, okJson, type RecordedGhCall } from './pr.js'
 

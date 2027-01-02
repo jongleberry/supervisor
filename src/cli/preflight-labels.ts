@@ -1,9 +1,10 @@
 import type { LoadedConfig } from '../config/load.js'
 import { listSelected } from '../config/repo-list.js'
 import type { Scope } from '../config/types.js'
-import { isObject } from '../state/json.js'
-import type { RunProcess } from '../state/process.js'
-import { firstLine, type Check } from './preflight-checks.js'
+import { isObject } from '../lib/json.js'
+import type { RunProcess } from '../lib/process.js'
+import { firstLine } from '../lib/text.js'
+import type { Check } from './preflight-checks.js'
 import { holdsPrompts, promptProbe, type PromptProbe } from './preflight-prompt-probe.js'
 
 const DEFAULT_FOLLOW_UP = 'follow-up'

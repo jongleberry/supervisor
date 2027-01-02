@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ProcessResult, RunProcess } from '../src/state/process.js'
+import type { ProcessResult, RunProcess } from '../src/lib/process.js'
 import { getFieldArg, okJson } from './helpers/pr.js'
 import { makePullNode, REPO, runPrCli } from './helpers/pr-list.js'
 

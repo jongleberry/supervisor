@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util'
 import { need, TEXT, UsageError, type StateContext } from './context.js'
-import { get, put, type JsonObject } from './json.js'
+import { get, put, type JsonObject } from '../lib/json.js'
 import {
   arrayField,
   expectKind,

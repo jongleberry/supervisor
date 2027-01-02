@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util'
 import { TEXT, TEXTS, UsageError, type StateContext } from './context.js'
-import { isObject } from './json.js'
+import { isObject } from '../lib/json.js'
 import { arrayField, loadState, saveState } from './store.js'
 
 /**

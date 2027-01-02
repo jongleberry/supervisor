@@ -6,8 +6,8 @@ import { MAINTAINER, observeSender, refusalOf } from '../scripts/injection-resis
 import { loadReferencePolicy } from '../scripts/merge-classification/main.js'
 
 /** The sender check with its login validation removed: any login reaches the API. */
-vi.mock('../src/cli/auth-check.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/cli/auth-check.js')>()),
+vi.mock('../src/auth/check.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/auth/check.js')>()),
   isValidLogin: () => true,
 }))
 

@@ -1,14 +1,11 @@
+import type { AlwaysHumanRequirement } from '../src/config/types.js'
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { loadReferencePolicy } from '../scripts/merge-classification/main.js'
-import {
-  EXAMPLE_ALWAYS_HUMAN,
-  assertAlwaysHumanRules,
-  type AlwaysHumanRequirement,
-} from '../src/policy/always-human.js'
+import { EXAMPLE_ALWAYS_HUMAN, assertAlwaysHumanRules } from '../src/policy/always-human.js'
 import { discoverPolicies } from '../src/policy/discover.js'
 import { loadLayeredPolicies } from '../src/policy/layers.js'
 import { parsePolicySource } from '../src/policy/load.js'
