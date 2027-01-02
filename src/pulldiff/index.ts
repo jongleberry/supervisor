@@ -81,7 +81,8 @@ async function diffAnywhere(run: RunProcess, request: PullDiffRequest): Promise<
 /**
  * A pull request's whole diff, read with local Git and never from GitHub's diff API, which refuses
  * more than 300 files. It uses the checkout when there is one, and supervisor's own clone when
- * there is none, its origin is another repository, or Git fails in it. Nothing from the pull request is checked out or run.
+ * there is none, its origin is another repository, or Git fails in it. Nothing from the pull
+ * request is checked out or run.
  */
 export async function readPullDiff(run: RunProcess, request: PullDiffRequest): Promise<PullDiff> {
   const found = await diffAnywhere(run, request)
