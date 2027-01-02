@@ -5,22 +5,22 @@ import { cleanupLoops, makeLoop, type Loop } from './helpers/loop.js'
 import { ALLOWED, REPO, sha, STACK, WHO, stackReady } from './helpers/merge-stack.js'
 
 const check = vi.hoisted(() => ({ fn: vi.fn() }))
-vi.mock('../src/state/merge-check.js', () => ({
+vi.mock('../src/merge/check.js', () => ({
   checkedForRecord: check.fn,
   refuse: (message: string) => {
     throw new Error(message)
   },
 }))
-vi.mock('../src/state/merge-stack-review.js', () => ({
+vi.mock('../src/merge/stack-review.js', () => ({
   trustedReviewer: async (arg: string | undefined) => arg ?? 'reviewer',
   approvedReviews: async (_repository: string, layers: { pr: number }[]) =>
     new Map(layers.map((l) => [l.pr, `reviewer approved ${l.pr}`])),
 }))
 
-describe('supervisor state merge-stack decision log', () => {
+describe('supervisor merge stack decision log', () => {
   let loop: Loop
   const run = async () =>
-    await loop.cli(['state', 'merge-stack', '--pr', `${REPO}#8`, ...WHO], undefined, undefined, {
+    await loop.cli(['merge', 'stack', '--pr', `${REPO}#8`, ...WHO], undefined, undefined, {
       shepherdStatus: stackReady,
       shepherdStack: async () => ({ repository: REPO, layers: STACK() }),
     })

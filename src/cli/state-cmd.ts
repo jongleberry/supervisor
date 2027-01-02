@@ -1,9 +1,6 @@
 import { DEFAULT_PROMPT_HISTORY, DEFAULT_PROMPT_QUOTA } from '../config/defaults.js'
-import { ConfigError, loadConfig, requireStateDir } from '../config/load.js'
+import { loadConfig, requireStateDir } from '../config/load.js'
 import { advanceHookHarness, lateReview, updateCheck } from '../state/commands-external.js'
-import { mergeRecord, mergeRecords } from '../state/commands-merge.js'
-import { mergeStack } from '../state/merge-stack.js'
-import { shepherdStack } from '../shepherd/stack.js'
 import { appendValue, removeValue, setValue } from '../state/commands-path.js'
 import { promoteRecord } from '../state/commands-promote.js'
 import {
@@ -19,6 +16,7 @@ import { isUsageError, UsageError, type StateContext } from '../state/context.js
 import { dumps } from '../lib/json.js'
 import { refuseWhenStopped, StoppedError, STOPPED_EXIT } from '../state/stop.js'
 import { timestamp, withStateLock } from '../state/store.js'
+import { runMergeCommand } from './merge-cmd.js'
 import type { CliIo } from './run.js'
 import { STATE_HELP } from './state-help.js'
 import { closestSubcommand } from './state-suggest.js'
@@ -47,12 +45,7 @@ const LOCKED: Record<string, Locked> = {
 
 /** The subcommands that read only, call the forge, or take the lock themselves. */
 const UNLOCKED: Record<string, (args: string[], ctx: StateContext) => Promise<number>> = {
-  // Checks the pull request first and takes the lock only to append the record.
-  'merge-record': mergeRecord,
-  // Checks every layer first and takes the lock only to append all the records at once.
-  'merge-stack': mergeStack,
   'late-review': lateReview,
-  'merge-records': mergeRecords,
   // Reads the state without a lock and writes nothing.
   'sp-plan': async (args, ctx) => {
     await scheduledPromptPlan(args, ctx)
@@ -64,6 +57,13 @@ const UNLOCKED: Record<string, (args: string[], ctx: StateContext) => Promise<nu
   },
 }
 
+/** The older names of `supervisor merge <subcommand>`, kept while callers move to the new ones. */
+const MERGE_NAMES: Record<string, string> = {
+  'merge-record': 'record',
+  'merge-records': 'records',
+  'merge-stack': 'stack',
+}
+
 /** The subcommands that start or allow an action, so they refuse while the stop switch is set. */
 const ACTS = ['sweep-start']
 
@@ -73,7 +73,7 @@ async function dispatch(name: string, args: string[], ctx: StateContext): Promis
   }
   const command = Object.hasOwn(LOCKED, name) ? LOCKED[name] : undefined
   if (command === undefined) {
-    const close = closestSubcommand(name, [...Object.keys(LOCKED), ...Object.keys(UNLOCKED)])
+    const close = closestSubcommand(name, [LOCKED, UNLOCKED, MERGE_NAMES].flatMap(Object.keys))
     const hint = close === undefined ? '' : `; did you mean "${close}"?`
     throw new UsageError(`unknown subcommand "${name}"${hint}`)
   }
@@ -97,6 +97,9 @@ export async function runStateCommand(args: string[], io: CliIo): Promise<number
     io.stderr(STATE_HELP)
     return 2
   }
+  if (Object.hasOwn(MERGE_NAMES, name)) {
+    return await runMergeCommand([MERGE_NAMES[name]!, ...rest], io)
+  }
   if ([name, rest[0]].some((arg) => arg === '--help' || arg === '-h')) {
     io.stdout(STATE_HELP)
     return 0
@@ -108,11 +111,7 @@ export async function runStateCommand(args: string[], io: CliIo): Promise<number
       history: loaded.config.scheduledPrompts?.history ?? DEFAULT_PROMPT_HISTORY,
       quota: loaded.config.scheduledPrompts?.quota ?? DEFAULT_PROMPT_QUOTA,
       owners: [...new Set(loaded.config.scopes.map((scope) => scope.owner))],
-      loaded,
       run: io.runProcess,
-      env: io.env,
-      shepherdStatus: io.shepherdStatus,
-      shepherdStack: io.shepherdStack ?? shepherdStack,
       now: () => timestamp(io.now()),
       print: (value) => {
         io.stdout(`${dumps(value)}\n`)
@@ -124,11 +123,7 @@ export async function runStateCommand(args: string[], io: CliIo): Promise<number
       io.stderr(`supervisor state: ${(error as Error).message}\n${STATE_HELP}`)
       return 2
     }
-    const need =
-      (name === 'merge-record' || name === 'merge-stack') && error instanceof ConfigError
-        ? `\n${name} runs the policy check itself from the supervisor config, so it needs a valid one ($SUPERVISOR_CONFIG or .supervisor.json)`
-        : ''
-    io.stderr(`${(error as Error).message}${need}\n`)
+    io.stderr(`${(error as Error).message}\n`)
     return error instanceof StoppedError ? STOPPED_EXIT : 1
   }
 }

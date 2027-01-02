@@ -60,11 +60,11 @@ function onePath(args: string[], options: Record<string, typeof TEXT>) {
   return { values, ...parsePath(positionals) }
 }
 
-/** `mergeRecords` is written only by `merge-record`, which checks what it stores. */
+/** `mergeRecords` is written only by `supervisor merge record`, which checks what it stores. */
 function checked(keys: string[]): string[] {
   if (keys[0] === 'mergeRecords') {
     throw new StateError(
-      'supervisor state: mergeRecords is written only by "supervisor state merge-record"',
+      'supervisor state: mergeRecords is written only by "supervisor merge record"',
     )
   }
   return keys

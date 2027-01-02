@@ -1,4 +1,4 @@
-import type { StackLayer } from '../../src/state/merge-stack.js'
+import type { StackLayer } from '../../src/shepherd/stack.js'
 
 export const REPO = 'example-org/example-repo'
 export const sha = (c: string) => c.repeat(40)

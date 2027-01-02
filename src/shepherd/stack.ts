@@ -1,5 +1,34 @@
 import { createPrShepherd } from 'pr-shepherd'
-import type { ShepherdStack, StackLayer } from '../state/merge-stack.js'
+
+/** One layer of a native stack, as pr-shepherd reads it from the forge. */
+export interface StackLayer {
+  pr: number
+  state: string
+  /** 1 is the layer on the trunk. */
+  position: number
+  headRefName: string
+  headRefOid: string
+  baseRefName: string
+  /** The stack's number and its trunk. */
+  stack: number
+  stackBase: string
+  /** pr-shepherd verified a current READY receipt for this head. */
+  readyReceipt: boolean
+  /** The transport or transports the receipt was looked for over, for the refusal's account. */
+  receiptRead: string
+  /** Queue membership and removal were read from a source that has them (GraphQL, not REST). */
+  queueKnown: boolean
+  /** The layer is in the merge queue now. */
+  inMergeQueue: boolean
+  /** The layer carries a merge-queue removal that no one-PR session has acknowledged. */
+  queueRemoval: boolean
+}
+
+/** Reads the layers of the stack of `owner/repo#N`, with `cwd` a checkout of that repository. */
+export type ShepherdStack = (
+  pull: string,
+  cwd: string,
+) => Promise<{ repository: string; layers: StackLayer[] }>
 
 type Result = Awaited<ReturnType<ReturnType<typeof createPrShepherd>['stack']>>
 type Transport = 'rest' | 'graphql'

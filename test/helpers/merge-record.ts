@@ -47,7 +47,7 @@ export async function record(
     if (gh.shepherd instanceof Error) throw gh.shepherd
     return gh.shepherd
   }
-  const result = await loop.cli(['state', 'merge-record', ...flags], run, undefined, {
+  const result = await loop.cli(['merge', 'record', ...flags], run, undefined, {
     shepherdStatus,
   })
   return { ...result, calls }

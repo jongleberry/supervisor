@@ -1,5 +1,5 @@
 import type { ShepherdAnswer } from '../policy/facts-readiness.js'
-import type { StackLayer } from './merge-stack.js'
+import type { StackLayer } from '../shepherd/stack.js'
 
 /**
  * What pr-shepherd's own merge path holds a layer for, which its read-only `status` (asked without

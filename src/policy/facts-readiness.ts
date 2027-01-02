@@ -22,7 +22,7 @@ export interface ShepherdAnswer {
   stackReady?: true
   /**
    * Set only when pr-shepherd answered the one-PR stack refusal by itself (nothing else pending):
-   * the layer belongs to `supervisor state merge-stack`. Never set from `log` text.
+   * the layer belongs to `supervisor merge stack`. Never set from `log` text.
    */
   stackHandoff?: StackHandoff
   /**

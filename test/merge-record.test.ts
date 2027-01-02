@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanupLoops, NOW } from './helpers/loop.js'
 import { file, fixture, HEAD, type GhFixture } from './helpers/pull.js'
 import { PR, policyLoop, record } from './helpers/merge-record.js'
-describe('supervisor state merge-record', () => {
+describe('supervisor merge record', () => {
   afterEach(cleanupLoops)
 
   it('records a merge that its own check of the pull request allows', async () => {
@@ -44,7 +44,7 @@ describe('supervisor state merge-record', () => {
     const refused = await record(loop, fixture())
     expect(refused).toMatchObject({ code: 1, stdout: '' })
     expect(refused.stderr).toContain('supervisor config')
-    expect(refused.stderr).toContain('merge-record runs the policy check itself')
+    expect(refused.stderr).toContain('merge record runs the policy check itself')
     expect(refused.calls).toEqual([])
     await expect(loop.state()).rejects.toMatchObject({ code: 'ENOENT' })
   })
@@ -112,11 +112,11 @@ describe('supervisor state merge-record', () => {
     const all = ['--pr', PR, '--head', HEAD, '--review', 'r']
     for (let at = 0; at < all.length; at += 2) {
       const args = [...all.slice(0, at), ...all.slice(at + 2), '--always-human', 'clear']
-      const result = await loop.cli(['state', 'merge-record', ...args])
+      const result = await loop.cli(['merge', 'record', ...args])
       expect(result).toMatchObject({ code: 2, stdout: '' })
       expect(result.stderr).toContain(`${all[at]} is required`)
     }
-    expect((await loop.cli(['state', 'merge-record', ...all])).stderr).toContain(
+    expect((await loop.cli(['merge', 'record', ...all])).stderr).toContain(
       '--always-human is required',
     )
     expect((await record(loop, fixture(), ['--review', '  '])).stderr).toContain(
@@ -129,7 +129,7 @@ describe('supervisor state merge-record', () => {
     await loop.cli(['stop', '--reason', 'pause'])
     const stopped = await record(loop, fixture())
     expect(stopped).toMatchObject({ code: 3, stdout: '' })
-    expect(stopped.stderr).toMatch(/^supervisor state merge-record: stopped by .+ \(pause\); /)
+    expect(stopped.stderr).toMatch(/^supervisor merge record: stopped by .+ \(pause\); /)
     expect(stopped.calls).toEqual([])
     await loop.cli(['resume'])
     expect((await record(loop, fixture())).code).toBe(0)

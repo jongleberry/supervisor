@@ -40,7 +40,7 @@ name, ok, and detail:
   pr-shepherd-version
                 Warning only: the detail says "warning: ..." and gives the upgrade command (outside
                 the sandbox) when the pr-shepherd on PATH differs from the one bundled with
-                supervisor, which policy check and merge-record read
+                supervisor, which policy check and merge record read
   hook-harness  The hook-harness relay URL (https:, or http: only for localhost, 127.0.0.1, or
                 [::1]) and token are configured via HOOK_HARNESS_URL/HOOK_HARNESS_TOKEN or
                 hook-harness login; the detail is the relay origin. Reported ok, with the detail

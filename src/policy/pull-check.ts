@@ -20,7 +20,7 @@ export interface PullCheckResult extends EvaluationResult {
   excludedHits: string[]
   /**
    * Set only when the next step is `shepherd` because pr-shepherd handed a native stack layer to
-   * `supervisor state merge-stack` and nothing else was pending. The loop routes on this field,
+   * `supervisor merge stack` and nothing else was pending. The loop routes on this field,
    * never on the reason text.
    */
   stackHandoff?: StackHandoff

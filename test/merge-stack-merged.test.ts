@@ -1,28 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadConfig } from '../src/config/load.js'
-import type { StackLayer } from '../src/state/merge-stack.js'
+import type { StackLayer } from '../src/shepherd/stack.js'
 import { cleanupLoops, makeLoop, NOW, type Loop } from './helpers/loop.js'
 import { ALLOWED, layer, REPO, sha, STACK, WHO, stackReady } from './helpers/merge-stack.js'
 
 const check = vi.hoisted(() => ({ fn: vi.fn() }))
-vi.mock('../src/state/merge-check.js', () => ({
+vi.mock('../src/merge/check.js', () => ({
   checkedForRecord: check.fn,
   refuse: (message: string) => {
     throw new Error(message)
   },
 }))
 
-vi.mock('../src/state/merge-stack-review.js', () => ({
+vi.mock('../src/merge/stack-review.js', () => ({
   trustedReviewer: async (arg: string | undefined) => arg ?? 'reviewer',
   approvedReviews: async (_repository: string, layers: { pr: number }[]) =>
     new Map(layers.map((l) => [l.pr, `reviewer approved ${l.pr}`])),
 }))
 
-describe('supervisor state merge-stack on a partly merged stack', () => {
+describe('supervisor merge stack on a partly merged stack', () => {
   let loop: Loop
   const reads: StackLayer[][] = []
   const run = async (extra: string[] = [], pr = `${REPO}#8`) =>
-    await loop.cli(['state', 'merge-stack', '--pr', pr, ...WHO, ...extra], undefined, undefined, {
+    await loop.cli(['merge', 'stack', '--pr', pr, ...WHO, ...extra], undefined, undefined, {
       shepherdStatus: stackReady,
       shepherdStack: async () => ({ repository: REPO, layers: reads.shift() ?? STACK() }),
     })
@@ -107,7 +107,7 @@ describe('supervisor state merge-stack on a partly merged stack', () => {
   it('keeps the original error as the cause of a refused layer', async () => {
     const cause = new Error('boom')
     check.fn.mockRejectedValueOnce(cause)
-    const { mergeStack } = await import('../src/state/merge-stack.js')
+    const { recordStackMerge } = await import('../src/merge/index.js')
     const ctx = {
       dir: loop.stateDir,
       env: loop.env,
@@ -115,7 +115,10 @@ describe('supervisor state merge-stack on a partly merged stack', () => {
       shepherdStatus: stackReady,
       shepherdStack: async () => ({ repository: REPO, layers: STACK() }),
     }
-    const error = await mergeStack(['--pr', `${REPO}#8`, ...WHO], ctx as never).catch((e) => e)
-    expect(error.cause).toBe(cause)
+    const error = await recordStackMerge(
+      { pr: `${REPO}#8`, alwaysHuman: 'clear, checker' },
+      ctx as never,
+    ).catch((e: unknown) => e)
+    expect((error as Error).cause).toBe(cause)
   })
 })

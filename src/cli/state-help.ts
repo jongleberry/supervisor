@@ -12,13 +12,9 @@ Typed, locked, atomic updates to <stateDir>/state.json. The config file is $SUPE
 else .supervisor.json in the current directory, then ~/.supervisor.json if absent. Each subcommand holds the state lock for its whole
 read-modify-write, checks the shape of the fields it touches, and replaces the file atomically.
 
-While the stop switch is set (see: supervisor stop --help), sweep-start, merge-record and merge-stack refuse
-with one line and exit ${STOPPED_EXIT}. The loop-only switch (supervisor stop --loop) refuses only sweep-start.
+While the stop switch is set (see: supervisor stop --help), sweep-start refuses with one line and
+exits ${STOPPED_EXIT}, as supervisor merge record and merge stack do. The loop-only switch (supervisor stop --loop) refuses only sweep-start.
 Every other subcommand only records facts and keeps working.
-
-merge-record and merge-stack record only in an enforce scope: before any GitHub or pr-shepherd call,
-they refuse with exit 1, recording nothing, a repository that no scope covers or that every covering
-scope runs in report mode.
 
 Subcommands:
   show [key]                              Print one key, or the top-level keys
@@ -30,7 +26,7 @@ Subcommands:
                                           Append a JSON value to the list at a path;
                                           --keep keeps only the newest n entries
   remove <path>                           Remove the key at a path
-                                          (set and append refuse mergeRecords: use merge-record)
+                                          (set and append refuse mergeRecords: use supervisor merge record)
   sweep-start --id <id> [--ttl-minutes <n>] [--phases <A,G2,...>]
                                           Claim the one running sweep; exits 1 while another id's
                                           claim is newer than the limit (default 120 minutes), and
@@ -58,53 +54,10 @@ Subcommands:
                                           promoted again (a no-op when M is not recorded).
                                           --keep-cursor (with --pr) records the PR but leaves the
                                           cursor where it is, for a stack ancestor promoted again
-  merge-record --pr <owner/repo#N> --head <sha> --review <text> --always-human <text>
-               [--classifiers <file>]
-                                          Record one autonomous merge before it is made. It runs
-                                          "supervisor policy check <owner>/<repo> <N>" itself, in
-                                          process, with the policy from the supervisor config only
-                                          (no --dir, --repo-dir or --input), and records only when
-                                          that check allows the merge. <sha> is the full head
-                                          commit, --classifiers the file "policy check
-                                          --classifiers" takes: its repo/<name> answers are
-                                          trusted, but claude/code_review is ignored there and
-                                          mapped from GitHub's final review of the head by
-                                          finalReview.reviewer, and a file for another head is
-                                          refused. --review who reviewed the head and
-                                          the outcome, --always-human who checked the always-human
-                                          list. Exits 1 with no config, or unless the check is of
-                                          that pull request at that head with next step merge, no
-                                          blocker, pr-shepherd ready to merge the head, no
-                                          author-only warning, and a rule; ${STOPPED_EXIT} while
-                                          the stop switch is set
-  merge-stack --pr <owner/repo#N> --always-human <text> [--reviewer <account>]
-               [--classifiers <dir>]
-                                          Record every open layer of the native stack of that
-                                          pull request (any layer), but only when the newest final
-                                          review by finalReview.reviewer (or --reviewer) of every
-                                          layer approves its live head, naming each layer that has
-                                          no review, a stale head or no approval; the record's
-                                          review comes from that check. Each layer gets the
-                                          merge-record policy evaluation at its live head, but
-                                          not its one-PR readiness (pr-shepherd refuses every
-                                          stack layer there): a layer is ready when CI, review
-                                          threads and drafts pass, and it is not in the merge
-                                          queue, has a known queue state (a GraphQL read) and a
-                                          current READY receipt, then print the one "pr-shepherd apply
-                                          merge --expected-stack" command, which
-                                          checks those heads before submitting; the merge request is
-                                          bound only to the top head, so push nothing to a lower layer
-                                          until the stack merges (ratchet-stack#267). The attended
-                                          session runs it (this merges nothing).
-                                          A stack merges only this way, never "gh stack merge".
-                                          <dir> holds <PR number>.json classifier files. Exits
-                                          1, recording nothing, unless every layer passes and the
-                                          stack is unchanged; ${STOPPED_EXIT} while the stop switch
-                                          is set
-  merge-records [--repo <owner/repo>] [--rule <text>]
-                                          Print the merge records, one JSON line each: all, or
-                                          those of one repository, or those with a rule whose
-                                          purpose contains <text> (takes no lock)
+  merge-record, merge-stack, merge-records
+                                          Older names of "supervisor merge record", "merge stack"
+                                          and "merge records", with the same options and output
+                                          (see: supervisor merge --help)
   advance-hh                              Store the cursor and seen ids from hh-last.json under
                                           hookHarness (a 0.3.0 per-owner entry is dropped and its
                                           seen ids kept)

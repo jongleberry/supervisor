@@ -30,15 +30,15 @@ needs supervisor >=0.5.33 for stop --status --handoff (locked snapshot) or --pre
 
 The stop switch is one file, <stateDir>/stop. While it exists the supervisor takes no action:
 "supervisor wait" refuses to start and ends a wait in progress between two hook-harness rounds,
-"supervisor state sweep-start" and "supervisor state merge-record" refuse, and the skills run
+"supervisor state sweep-start" and "supervisor merge record" refuse, and the skills run
 "supervisor stop --status" before every mutation and every merge. A command that refuses prints one
 line and exits ${STOPPED_EXIT}. The "supervisor state" subcommands that only record facts keep working,
 so a session can still write down what it saw.
 
 The loop-only switch is a second file, <stateDir>/stop-loop, for a host that no longer runs the
 supervisor loop but whose agent sessions still check and record merge authority. While it exists,
-"supervisor wait" and "supervisor state sweep-start" refuse with exit ${STOPPED_EXIT}; "supervisor state
-merge-record", "supervisor state merge-stack", and "supervisor stop --status" ignore it.
+"supervisor wait" and "supervisor state sweep-start" refuse with exit ${STOPPED_EXIT}; "supervisor merge
+record", "supervisor merge stack", and "supervisor stop --status" ignore it.
 
   stop [--reason <text>]   Create the stop file, recording the time and the reason as JSON; a second
                            stop replaces the first

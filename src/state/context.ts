@@ -1,7 +1,4 @@
-import type { LoadedConfig } from '../config/load.js'
 import type { Json } from '../lib/json.js'
-import type { ShepherdStatus } from '../policy/facts-readiness.js'
-import type { ShepherdStack } from './merge-stack.js'
 import type { RunProcess } from '../lib/process.js'
 
 /** A subcommand called with arguments it cannot accept; the caller prints the help and exits 2. */
@@ -25,14 +22,7 @@ export interface StateContext {
   quota: number
   /** The distinct owners of the configured scopes, in order. */
   owners: string[]
-  /** The supervisor config, whose scopes decide where `merge-record` and `merge-stack` may record. */
-  loaded: LoadedConfig
   run: RunProcess
-  /** The environment and pr-shepherd, for the policy check `merge-record` runs itself. */
-  env: Record<string, string | undefined>
-  shepherdStatus: ShepherdStatus
-  /** pr-shepherd's read of one native stack, for `merge-stack`. */
-  shepherdStack: ShepherdStack
   /** The current UTC time, to the second. */
   now: () => string
   /** Print one value as a line of JSON. */

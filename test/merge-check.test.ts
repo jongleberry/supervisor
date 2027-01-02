@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { pullCheckResult } from '../src/policy/requested-check.js'
-import type { StateContext } from '../src/state/context.js'
+import type { MergeContext } from '../src/merge/context.js'
 import { logCheck, logHold } from '../src/policylog/store.js'
-import { checkedForRecord } from '../src/state/merge-check.js'
+import { checkedForRecord } from '../src/merge/check.js'
 
 vi.mock('../src/policy/requested-check.js', () => ({ pullCheckResult: vi.fn() }))
 vi.mock('../src/policy/check-input.js', () => ({
@@ -24,7 +24,7 @@ const ctx = {
   env: {},
   run: vi.fn(),
   shepherdStatus: vi.fn(),
-} as unknown as StateContext
+} as unknown as MergeContext
 
 /** A check result that allows the merge, with `changes` laid over it. */
 function allowed(changes: Record<string, unknown> = {}) {

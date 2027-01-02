@@ -4,13 +4,13 @@ import { cleanupLoops, makeLoop, type Loop } from './helpers/loop.js'
 import { ALLOWED, REPO, sha, STACK, stackReady } from './helpers/merge-stack.js'
 
 const check = vi.hoisted(() => ({ fn: vi.fn() }))
-vi.mock('../src/state/merge-check.js', () => ({
+vi.mock('../src/merge/check.js', () => ({
   checkedForRecord: check.fn,
   refuse: (message: string) => {
     throw new Error(message)
   },
 }))
-vi.mock('../src/state/merge-stack-review.js', () => ({
+vi.mock('../src/merge/stack-review.js', () => ({
   trustedReviewer: async () => 'reviewer',
   approvedReviews: async (_repository: string, layers: { pr: number }[]) =>
     new Map(layers.map((l) => [l.pr, `reviewer approved ${l.pr}`])),
@@ -31,7 +31,7 @@ describe('merge-record and merge-stack refuse a repository outside an enforce sc
   const stacks = vi.fn()
   const record = async (repo = REPO) =>
     await loop.cli(
-      ['state', 'merge-record', '--pr', `${repo}#7`, '--head', sha('a')].concat([
+      ['merge', 'record', '--pr', `${repo}#7`, '--head', sha('a')].concat([
         '--review',
         'reviewer approved',
         '--always-human',
@@ -40,7 +40,7 @@ describe('merge-record and merge-stack refuse a repository outside an enforce sc
     )
   const stack = async (repo = REPO) =>
     await loop.cli(
-      ['state', 'merge-stack', '--pr', `${repo}#8`, '--always-human', 'clear, checker'],
+      ['merge', 'stack', '--pr', `${repo}#8`, '--always-human', 'clear, checker'],
       undefined,
       undefined,
       { shepherdStack: stacks, shepherdStatus: stackReady },

@@ -5,7 +5,7 @@ import { cleanupLoops } from './helpers/loop.js'
 import { docs, policyLoop, record, review } from './helpers/merge-record.js'
 import { file, fixture, HEAD } from './helpers/pull.js'
 
-describe('supervisor state merge-record: what it trusts', () => {
+describe('supervisor merge record: what it trusts', () => {
   afterEach(cleanupLoops)
 
   it('maps claude/code_review from GitHub, and passes --classifiers through', async () => {
