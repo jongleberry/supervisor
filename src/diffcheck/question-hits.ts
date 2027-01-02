@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { evidenceOf } from './evidence.js'
 import { DOC_FILE } from './human-rules.js'
-import { isFixturePath } from './inert-paths.js'
+import { isFixturePath, isSnapshotPath } from './inert-paths.js'
 import { isDependencyVersionBump, isLockfile } from './manifest.js'
 import { QUESTIONS, type Scope } from './questions.js'
 import { isScript } from './grammars.js'
@@ -33,6 +33,12 @@ const losesTest = (file: DiffFile): boolean =>
     file.path !== file.oldPath ||
     file.lines.some(({ kind }) => kind === 'remove'))
 
+/** A new snapshot replaces no expected output, so it raises nothing. */
+const changesSnapshot = (file: DiffFile): boolean =>
+  file.status !== 'added' && isSnapshotPath(file.oldPath)
+
+const isNotLockfile = (file: DiffFile): boolean => !isLockfile(file.path)
+
 /** The files that raise a question, and the files it is shown. */
 const SCOPES: Record<
   Scope,
@@ -40,7 +46,8 @@ const SCOPES: Record<
 > = {
   runs: { asks: (file) => isChanged(file) && (isTest(file.path) || isRun(file.path)) },
   selection: { asks: (file) => isChanged(file) && isSelection(file.path) },
-  'removed-tests': { asks: losesTest, shows: (file) => !isLockfile(file.path) },
+  'removed-tests': { asks: losesTest, shows: isNotLockfile },
+  snapshots: { asks: changesSnapshot, shows: isNotLockfile },
 }
 
 /**

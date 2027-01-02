@@ -15,11 +15,11 @@ final review of that head to `claude/code_review`. `classify-answer` refuses a r
 allowed when it is written; `classify-collect` still checks every answer again.
 
 `classify-prepare` also writes one input for each built-in question the diff raises, named
-`supervisor/<question>#<hash>`: a pull request that changes tests usually raises four to six. Each
-asks about one concern (retries, skips, exclusions, serial runs, longer waits, removed tests), uses
-Haiku, and clears only on `found: no`. Give each one its own subagent, all in one batch, and one
-reading only: never retry or vote, even on invalid JSON. Collect a missing or refused reply as an
-error. Use the manifest name with `classify-answer`, then run `classify-collect`.
+`supervisor/<question>#<hash>`: a pull request that changes tests usually raises four to seven. Each
+asks about one concern (retries, skips, exclusions, serial runs, longer waits, removed tests,
+unexplained snapshot changes), uses Haiku, and clears only on `found: no`. Give each one its own
+subagent, all in one batch, and one reading only: never retry or vote, even on invalid JSON. Collect
+a missing or refused reply as an error. Use the manifest name with `classify-answer`, then run `classify-collect`.
 
 1. **Prepare.** Run
    `supervisor policy classify-prepare <owner>/<repo> <N> [--dir <policy dir>] --out <out dir>` with

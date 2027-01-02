@@ -4,6 +4,9 @@ import type { DiffFile } from './types.js'
 const FIXTURE_PATH =
   /(^|\/)(fixtures?|__fixtures__|testdata|test-data|test-cases|__snapshots__)\/|\.fixtures?\.\w+$|\.snap$/
 
+/** Stored test output: Vitest, Jest, syrupy and insta files, and the folders Playwright writes. */
+const SNAPSHOT_PATH = /(^|\/)__snapshots__\/|[^/]-snapshots\/|\.snap$/
+
 /** Rust test code: an integration test directory, `tests.rs`, or a `*_tests.rs` module. */
 const isRustTest = (path: string) =>
   path.endsWith('.rs') && /(^|\/)tests(\/|\.rs$)|_tests\.rs$/.test(path)
@@ -17,6 +20,11 @@ const inert = (path: string) =>
 /** Whether a path is fixture data or a snapshot, which no rule's tests execute. */
 export function isFixturePath(path: string): boolean {
   return FIXTURE_PATH.test(path)
+}
+
+/** Whether a path is a snapshot: output that a test run stored and later runs compare with. */
+export function isSnapshotPath(path: string): boolean {
+  return SNAPSHOT_PATH.test(path)
 }
 
 /**

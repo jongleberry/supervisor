@@ -7,18 +7,21 @@ interface FileDiff {
   start?: number
   status?: 'added' | 'deleted' | 'renamed'
   from?: string
+  /** An image or another file whose content Git does not show. */
+  binary?: boolean
 }
 
 /** A git unified diff of the given files. */
 export function diffOf(...files: FileDiff[]): string {
   return files
-    .map(({ path, lines = [], start = 1, status, from }) => {
+    .map(({ path, lines = [], start = 1, status, from, binary }) => {
       const old = from ?? path
       const head = [`diff --git a/${old} b/${path}`]
       if (status === 'added') head.push('new file mode 100644')
       if (status === 'deleted') head.push('deleted file mode 100644')
       if (status === 'renamed')
         head.push('similarity index 90%', `rename from ${old}`, `rename to ${path}`)
+      if (binary) head.push(`Binary files a/${old} and b/${path} differ`)
       if (lines.length === 0) return head.join('\n')
       const counted = lines.filter((l) => l[0] !== '\\')
       const [a, b] = [

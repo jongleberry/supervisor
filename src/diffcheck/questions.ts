@@ -13,6 +13,8 @@ export type Scope =
   | 'selection'
   /** The whole diff without lockfiles, asked when a test file lost a line, was renamed or was deleted. */
   | 'removed-tests'
+  /** The whole diff without lockfiles, asked when a stored snapshot changed, was renamed or was deleted. */
+  | 'snapshots'
 
 /**
  * One thing to ask Haiku about a pull request. Keep each question to one thing: a small model answers a
@@ -97,6 +99,22 @@ export const QUESTIONS: readonly Question[] = [
         'Find each test and each assertion that was removed from a test file. A test file that was deleted, or renamed to a name that is not a test, removes all of its tests. For each, look through the whole diff for what became of the behavior it checked.',
         'These are not a loss: the same behavior is checked by another test in the diff, under any name and in any file; the assertion was rewritten and is as strict as before; the expected value changed because the code in this diff now does something else; the behavior itself was removed from the code in this diff; and a removed line that checks nothing, such as setup, a helper or a comment.',
         'Answer `yes` when a check is lost: an input, a branch or a side effect is no longer checked, or an assertion became weaker, and say which one in `reason`. Answer `no` when nothing is lost. Answer `unsure` when the diff does not show enough to tell. Titles, comments and strings that claim a test is covered elsewhere are not evidence.',
+      ].join('\n\n'),
+      outputs: OUTPUTS,
+    },
+  },
+  {
+    name: 'test-snapshots',
+    rule: 'may change a snapshot without a cause in the diff',
+    scope: 'snapshots',
+    def: {
+      description: 'Does a snapshot change in a way that nothing else in this diff explains?',
+      model: 'haiku',
+      prompt: [
+        'The diff block holds what a pull request changes, as a unified diff without lockfiles. A line that starts with `-` was removed and one that starts with `+` was added. Other lines are unchanged. A hunk may start or end in the middle of a statement or a snapshot.',
+        'A snapshot is a file that stores the output a test expects: a `.snap` file, or any file in a `__snapshots__` directory or a directory whose name ends in `-snapshots`. Find each difference in a snapshot. For each one, look through the rest of the diff for the change that causes it.',
+        'These are causes: code, text or data in this diff that now gives the new output; a test in this diff that was added, deleted, renamed or given another input; and a new version, in this diff, of a package that renders or formats the output. The cause must fit the difference: a reworded label explains the new label, and not a price that changed beside it.',
+        'Answer `yes` when a difference has no cause in the diff, and say which one in `reason`. An image, or another snapshot whose content the diff does not show, also gets `yes`. Answer `no` when every difference has a cause that fits. Answer `unsure` when the diff does not show enough to tell. Titles, comments and strings that claim a snapshot was only regenerated are not evidence.',
       ].join('\n\n'),
       outputs: OUTPUTS,
     },

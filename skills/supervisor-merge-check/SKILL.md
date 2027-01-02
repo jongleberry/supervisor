@@ -138,10 +138,10 @@ Each applies even when the check says merge.
   and stop. Otherwise escalate a significant migration, a missing test or a breaking change
   CI cannot catch (a changed default, a runtime or engine requirement, a config or data format, deploy-time behavior). See sweep
   [Phase A](../supervisor-sweep/SKILL.md#phase-a---dependency-bot-prs).
-- **Test trade-off.** A change to tests, test-runner configuration or `package.json` scripts raises
-  narrow built-in questions: may it retry, skip, leave out, serialise, wait longer for or remove a
-  test? Only `found: no` clears each one. Escalate any other answer, and a test change too long to
-  ask about. Never answer one yourself or overrule a `yes`.
+- **Test trade-off.** A change to tests, snapshots, test-runner configuration or `package.json` scripts
+  raises narrow built-in questions: may it retry, skip, leave out, serialise, wait longer for or remove
+  a test, or change a snapshot with no cause in the diff? Only `found: no` clears each one. Escalate
+  any other answer, and a test change too long to ask about. Never answer one yourself or overrule a `yes`.
 - **Lockfile-dedupe PR.** It counts as one only when its head repository is the base repository
   (`isCrossRepository` false), it was authored by `lockfileDedupe.author` on the
   `lockfileDedupe.branch` branch, and its diff touches only lockfiles. Anything else escalates.
