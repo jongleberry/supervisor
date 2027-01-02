@@ -81,7 +81,7 @@ What may merge without a person is written in a [merge policy](docs/merge-policy
 
 ## Library
 
-The commands are also JavaScript functions with types, imported from `@jongleberry/supervisor/diff`, `/diffcheck`, `/policy`, `/config`, `/merge`, `/ci`, `/flake` and `/prepush`. [docs/library.md](docs/library.md) lists each function with its command.
+The commands are also JavaScript functions with types, imported from `@jongleberry/supervisor/diff`, `/diffcheck`, `/policy`, `/config`, `/merge`, `/ci`, `/flake`, `/prepush`, `/state` and `/wait`. [docs/library.md](docs/library.md) lists each function with its command.
 
 ## Development
 

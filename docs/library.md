@@ -219,6 +219,63 @@ const matches = await scanOutgoingCommits(process.cwd(), denylist.entries)
 
 These run `git` themselves, in the directory they are given.
 
+## `@jongleberry/supervisor/state`
+
+Sets and reads the stop switch, and reads the state that a supervisor loop keeps in its state directory.
+
+```ts
+import { loadConfig, requireStateDir } from '@jongleberry/supervisor/config'
+import { refuseWhenStopped, setStop, timestamp } from '@jongleberry/supervisor/state'
+
+const dir = requireStateDir(await loadConfig(process.env, process.cwd()))
+await setStop(dir, timestamp(new Date()), 'releases are frozen')
+await refuseWhenStopped(dir, 'my deploy script') // throws StoppedError
+```
+
+| Function            | Does                                                                             | Command                          |
+| ------------------- | -------------------------------------------------------------------------------- | -------------------------------- |
+| `setStop`           | Sets the stop switch, which stops the loop and every merge                       | `supervisor stop`                |
+| `setLoopStop`       | Sets the switch that stops only the loop                                         | `supervisor stop --loop`         |
+| `readStop`          | Returns the stop switch, or undefined when it is not set                         | `supervisor stop --status`       |
+| `readLoopStop`      | The same for the loop's switch                                                   | `supervisor stop --status`       |
+| `clearStop`         | Clears the stop switch, and returns what it held                                 | `supervisor resume`              |
+| `clearLoopStop`     | The same for the loop's switch                                                   | `supervisor resume --loop`       |
+| `refuseWhenStopped` | Throws `StoppedError` when the switch is set, for a program that is about to act | The check in each acting command |
+| `loadState`         | Reads the whole state                                                            | `supervisor state show <field>`  |
+| `timestamp`         | The same function as in `merge`                                                  | None                             |
+
+A switch that cannot be read counts as set.
+
+## `@jongleberry/supervisor/wait`
+
+Waits until an event of a configured repository needs action.
+
+```ts
+import { loadConfig, requireStateDir } from '@jongleberry/supervisor/config'
+import { runProcess, runWait } from '@jongleberry/supervisor/wait'
+
+const loaded = await loadConfig(process.env, process.cwd())
+const { timeout, updateCheckDelay, advance } = loaded.config.eventWait
+await runWait(
+  {
+    dir: requireStateDir(loaded),
+    loaded,
+    env: process.env,
+    run: runProcess,
+    now: () => new Date(),
+    write: (text) => process.stdout.write(text),
+  },
+  { timeout, updateCheckDelay, advance },
+)
+```
+
+| Function     | Does                                                                               | Command           |
+| ------------ | ---------------------------------------------------------------------------------- | ----------------- |
+| `runWait`    | Waits, gives `write` the summary line and one line per event, and saves the result | `supervisor wait` |
+| `runProcess` | The same function as in `diff`                                                     | None              |
+
+It throws `StoppedError` when a stop switch is set, and `UnadvancedError` when the events of the last wait were not marked as handled with `supervisor state advance-hh`.
+
 ## Not public yet
 
-The modules behind `pr`, `wait` and `state` have no import path yet. [Issue #502](https://github.com/jongleberry/supervisor/issues/502) tracks them.
+The module behind `pr` has no import path yet, and neither do the `supervisor state` subcommands that write records. [Issue #502](https://github.com/jongleberry/supervisor/issues/502) tracks them.
