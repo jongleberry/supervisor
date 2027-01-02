@@ -27,7 +27,10 @@ export type ClassifyDeps = Omit<PullCheckDeps, 'shepherdStatus'>
 export interface PrepareRequest extends PullPolicySource {
   repository: string
   pr: number
-  /** The directory that gets the manifest and one input file per classifier. */
+  /**
+   * The directory that gets the manifest and one input file per classifier. Each classifier function
+   * reads a relative one from the directory the process runs in, not from `cwd`.
+   */
   out: string
 }
 
@@ -70,7 +73,7 @@ export async function prepareClassifiers(
   if ((await readHead(runProcess, repository, pr)) !== head) {
     throw new FactsError(`${repository}#${pr} got a new head while its diff was read`)
   }
-  const out = resolve(cwd, request.out)
+  const out = resolve(request.out)
   await mkdir(out, { recursive: true })
   const classifiers: ManifestEntry[] = []
   for (const found of findClassifiers(policies, classifierRoot(request))) {

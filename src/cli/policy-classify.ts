@@ -1,7 +1,7 @@
 import { resolve } from 'node:path'
 import { PULL_NUMBER, REPOSITORY } from '../lib/gh-api.js'
 import { answerClassifier } from '../policy/classify-answer.js'
-import { collectClassifiers } from '../policy/classify-collect.js'
+import { collectClassifiers, type MissingResult } from '../policy/classify-collect.js'
 import { prepareClassifiers } from '../policy/classify-prepare.js'
 import { resolveRequestedPolicy } from '../policy/resolve.js'
 import { fieldNames, jsonText, OptionError, unknownOption } from './policy-fields.js'
@@ -114,8 +114,8 @@ async function answer(args: ClassifyArgs, io: CliIo): Promise<number | string> {
 async function collect(args: ClassifyArgs, io: CliIo): Promise<number | string> {
   if (hasOther(args, ['--reviewer'])) return 'classify-collect takes only --out and --reviewer.'
   const reviewer = args.values.get('--reviewer')
-  const outcome = await collectClassifiers({ out: args.out, reviewer }, depsOf(io))
-  for (const { key, reason } of outcome.missing) io.stderr(`${key}: no result: ${reason}\n`)
+  const onMissing = ({ key, reason }: MissingResult) => io.stderr(`${key}: no result: ${reason}\n`)
+  const outcome = await collectClassifiers({ out: args.out, reviewer, onMissing }, depsOf(io))
   if ('moved' in outcome) {
     io.stderr(`${outcome.moved}\n`)
     return 1

@@ -89,7 +89,7 @@ console.log(check.nextStep.action, check.blockers)
 | `shepherdStatus`         | Asks pr-shepherd, read-only, whether a pull request is ready                                 | `readiness` in `policy check --json`                                              |
 | `runProcess`             | The same function as in `diff`                                                               | None                                                                              |
 
-The classifier functions write only in the directory they are given, and none of them calls a model: the caller gives each input file to the `model` the manifest names, and passes the reply back.
+The classifier functions write their files only in the directory they are given. `prepareClassifiers` also fetches the pull request's commits, into the checkout or into supervisor's own clone in its cache directory. None of them calls a model: the caller gives each input file to the `model` the manifest names, and passes the reply back.
 
 A merge needs more than a `merge` answer here: record it first with `supervisor merge record`.
 

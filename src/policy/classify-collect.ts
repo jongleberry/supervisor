@@ -19,6 +19,8 @@ export interface CollectRequest {
   out: string
   /** The trusted final reviewer; the supervisor config's `finalReview.reviewer` when not given. */
   reviewer?: string | undefined
+  /** Called with each missing result as it is found, so they are known when a later step throws. */
+  onMissing?: ((missing: MissingResult) => void) | undefined
 }
 
 /** A classifier without a usable answer, and why. */
@@ -89,12 +91,16 @@ export async function collectClassifiers(
 ): Promise<CollectOutcome> {
   const { pull, classifiers, codeReview } = await readManifest(request.out)
   const missing: MissingResult[] = []
+  const miss = (key: string, reason: string): void => {
+    missing.push({ key, reason })
+    request.onMissing?.({ key, reason })
+  }
   const early = await headMoved(pull, deps)
   if (early) return { missing, moved: early }
   const results: Results = {}
   for (const entry of classifiers) {
     const reason = await collectOne(entry, results)
-    if (reason) missing.push({ key: resultKey(entry), reason })
+    if (reason) miss(resultKey(entry), reason)
   }
   if (codeReview === true) {
     const key = 'claude/code_review'
@@ -104,11 +110,10 @@ export async function collectClassifiers(
       const moved = await headMoved(pull, deps)
       if (moved) return { missing, moved }
       const mapped = mapFinalReview(reviews, pull.head, reviewer)
-      if (typeof mapped === 'string') missing.push({ key, reason: mapped })
+      if (typeof mapped === 'string') miss(key, mapped)
       else results[key] = mapped
     } else {
-      const reason = 'no trusted reviewer configured (pass --reviewer or set finalReview.reviewer)'
-      missing.push({ key, reason })
+      miss(key, 'no trusted reviewer configured (pass --reviewer or set finalReview.reviewer)')
     }
   }
   const file = join(request.out, 'classifiers.json')
