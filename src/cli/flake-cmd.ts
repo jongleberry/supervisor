@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util'
-import { LedgerError, ledgerGate, type Ledger } from '../ci/ledger.js'
-import { scanRepository, type ScanResult } from '../ci/scan.js'
+import { LedgerError } from '../ci/ledger.js'
+import { scanRepository } from '../ci/scan.js'
 import {
   DEFAULT_CI_RATE_LIMIT_FLOOR,
   DEFAULT_CI_RETENTION_DAYS,
@@ -8,7 +8,8 @@ import {
 } from '../config/defaults.js'
 import { ConfigAbsentError, ConfigError, loadConfig } from '../config/load.js'
 import { discoverRetries, type RetryDiscovery } from '../flake/discover.js'
-import { flakeStatus, type FlakeStatus } from '../flake/status.js'
+import type { FlakeStatus } from '../flake/status.js'
+import { flakeVerdict } from '../flake/verdict.js'
 import { FactsError, REPOSITORY } from '../lib/gh-api.js'
 import { FLAG, TEXT, TEXTS } from '../state/context.js'
 import { heldNote } from './ci-cmd.js'
@@ -55,25 +56,6 @@ const readNote = (status: { runsRead: number; truncated: boolean; excluded: numb
     `excluded runs: ${status.excluded.length === 0 ? 'none' : status.excluded.join(', ')}`,
     `runs read: ${status.runsRead}${status.truncated ? ' (older runs exist beyond the cap)' : ''}`,
   ].join('\n')
-
-function incompleteReason(
-  scan: ScanResult,
-  ledger: Ledger,
-  now: Date,
-  retentionDays: number,
-  stateless: boolean,
-): string | null {
-  const reason = scan.held
-    ? `the scan was held (${scan.remaining} core calls remain, under ${scan.floor})`
-    : scan.deferred
-      ? 'the scan stopped at its job-read budget; unread runs remain'
-      : scan.truncated
-        ? 'older runs exist beyond the scan page cap'
-        : ledgerGate(ledger, now, retentionDays)
-  // Without a stateDir the next call starts from nothing, so it cannot finish what this one began.
-  const hint = '; set stateDir in the config so the scan can resume and finish'
-  return reason === null || !stateless ? reason : `${reason}${hint}`
-}
 
 function describe(status: FlakeStatus): string {
   const last = status.lastFailure
@@ -153,17 +135,16 @@ async function runStatus(args: string[], io: CliIo): Promise<number> {
       io.stdout(json ? `${JSON.stringify(found)}\n` : describeRetries(found))
       return 0
     }
-    const query = { repository, workflow, job, threshold: limit, exclude }
-    const found = flakeStatus(ledger, query)
-    // A scan that was held, stopped early or cut off may have missed the newest failure.
-    const incomplete = incompleteReason(
-      scan,
-      ledger,
-      io.now(),
-      config.retentionDays,
-      config.dir === undefined,
+    const status = flakeVerdict(
+      {
+        scan,
+        ledger,
+        now: io.now(),
+        retentionDays: config.retentionDays,
+        stateless: config.dir === undefined,
+      },
+      { repository, workflow, job, threshold: limit, exclude },
     )
-    const status = incomplete === null ? found : { ...found, closable: false, incomplete }
     io.stdout(json ? `${JSON.stringify(status)}\n` : describe(status))
     return 0
   } catch (error) {

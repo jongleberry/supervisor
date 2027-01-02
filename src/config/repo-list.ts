@@ -1,8 +1,22 @@
+import type { RunProcess } from '../lib/process.js'
 import { parseRepoList, REPO_LIST_JQ, repoListEndpoint, selectRepos } from './repos.js'
 import type { Scope } from './types.js'
 
 /** Runs one `gh` call and returns its stdout; it throws when `gh` fails. */
 export type GhRead = (args: string[]) => Promise<string>
+
+const TIMEOUT_MS = 120_000
+
+/** Reads GitHub with the `gh` command and its login. */
+export function ghRead(run: RunProcess): GhRead {
+  return async (args) => {
+    const result = await run('gh', args, { timeoutMs: TIMEOUT_MS })
+    if (result.code !== 0) {
+      throw new Error(`gh exited ${result.code}: ${result.stderr.trim().slice(0, 200)}`)
+    }
+    return result.stdout
+  }
+}
 
 /** One owner's live repositories, as the GitHub listing gives them, with the scopes that select. */
 export interface OwnerRepos {

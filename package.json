@@ -25,6 +25,14 @@
   ],
   "type": "module",
   "exports": {
+    "./ci": {
+      "types": "./dist/ci/index.d.ts",
+      "default": "./dist/ci/index.js"
+    },
+    "./config": {
+      "types": "./dist/config/index.d.ts",
+      "default": "./dist/config/index.js"
+    },
     "./diff": {
       "types": "./dist/diff/index.d.ts",
       "default": "./dist/diff/index.js"
@@ -33,9 +41,21 @@
       "types": "./dist/diffcheck/index.d.ts",
       "default": "./dist/diffcheck/index.js"
     },
+    "./flake": {
+      "types": "./dist/flake/index.d.ts",
+      "default": "./dist/flake/index.js"
+    },
+    "./merge": {
+      "types": "./dist/merge/index.d.ts",
+      "default": "./dist/merge/index.js"
+    },
     "./policy": {
       "types": "./dist/policy/index.d.ts",
       "default": "./dist/policy/index.js"
+    },
+    "./prepush": {
+      "types": "./dist/prepush/index.d.ts",
+      "default": "./dist/prepush/index.js"
     },
     "./package.json": "./package.json"
   },

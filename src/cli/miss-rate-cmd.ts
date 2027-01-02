@@ -1,22 +1,7 @@
-import { failuresInPeriod, ledgerGaps, type PeriodFailure } from '../ci/miss-rate.js'
+import { missRateReport, type MissRateReport } from '../ci/miss-rate-report.js'
 import { scanRepository } from '../ci/scan.js'
-import { readVerdicts, type IssueVerdict } from '../ci/verdicts.js'
-import { nextDay } from '../state/miss-rate-guard.js'
 import { ciSettings, heldNote } from './ci-cmd.js'
 import type { CliIo } from './run.js'
-
-export interface MissRateReport {
-  repository: string
-  start: string
-  end: string
-  /** False when the failures or verdicts may be incomplete. */
-  covered: boolean
-  uncoverable: boolean
-  permanentGaps: string[]
-  gaps: string[]
-  failures: PeriodFailure[]
-  verdicts: { missed: number; notMissed: number; unknown: number; issues: IssueVerdict[] }
-}
 
 function coverageStatus(report: MissRateReport): string {
   if (report.covered) return 'covered'
@@ -42,11 +27,7 @@ function describe(report: MissRateReport): string {
   return `${lines.join('\n')}\n`
 }
 
-/**
- * Collect one saved reporting period: every failed default-branch or merge-queue job that
- * completed in it, and every `Test-plan verdict:` written in it, wherever the coordinating issue
- * stands now. A failure that has since cleared and an issue that has since closed still count.
- */
+/** `supervisor ci miss-rate`: scan the repository, then report the period. */
 export async function missRate(
   io: CliIo,
   repository: string,
@@ -55,37 +36,16 @@ export async function missRate(
 ): Promise<void> {
   const { dir, retentionDays, rateLimitFloor } = await ciSettings(io)
   const now = io.now()
-  const { scan, ledger } = await scanRepository({
+  const run = io.runProcess
+  const scanned = await scanRepository({
     dir,
     repository,
-    run: io.runProcess,
+    run,
     now,
     retentionDays,
     floor: rateLimitFloor,
   })
-  if (scan.held) io.stderr(`supervisor ci miss-rate: ${heldNote(scan)}`)
-  const from = `${period.start}T00:00:00Z`
-  const to = `${nextDay(period.end)}T00:00:00Z`
-  const failures = failuresInPeriod(ledger, repository, from, to)
-  const read = await readVerdicts(io.runProcess, repository, from, to)
-  const { temporaryGaps, permanentGaps } = ledgerGaps(ledger, scan, from, now, retentionDays)
-  const gaps = [...temporaryGaps, ...permanentGaps, ...read.gaps]
-  const count = (verdict: IssueVerdict['verdict']) =>
-    read.verdicts.filter((item) => item.verdict === verdict).length
-  const report: MissRateReport = {
-    repository,
-    ...period,
-    covered: gaps.length === 0,
-    uncoverable: permanentGaps.length > 0,
-    permanentGaps,
-    gaps,
-    failures,
-    verdicts: {
-      missed: count('missed'),
-      notMissed: count('not missed'),
-      unknown: count('unknown'),
-      issues: read.verdicts,
-    },
-  }
+  if (scanned.scan.held) io.stderr(`supervisor ci miss-rate: ${heldNote(scanned.scan)}`)
+  const report = await missRateReport(run, { ...scanned, ...period, now, retentionDays })
   io.stdout(json ? `${JSON.stringify(report)}\n` : describe(report))
 }

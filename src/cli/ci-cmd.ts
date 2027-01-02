@@ -1,9 +1,9 @@
 import { parseArgs } from 'node:util'
 import { ingestEvents, IngestError } from '../ci/ingest.js'
 import { LedgerError } from '../ci/ledger.js'
-import { isCalendarDate } from '../state/miss-rate-guard.js'
 import { scanRepository, type ScanResult } from '../ci/scan.js'
 import { ConfigError, loadConfig, requireStateDir } from '../config/load.js'
+import { isPeriod } from '../lib/calendar.js'
 import { FactsError, REPOSITORY } from '../lib/gh-api.js'
 import { FLAG, TEXT } from '../state/context.js'
 import { CI_HELP } from './ci-help.js'
@@ -74,7 +74,7 @@ async function run(subcommand: string | undefined, args: string[], io: CliIo): P
   }
   const { start, end } = values
   if (subcommand === 'miss-rate') {
-    if (!isCalendarDate(start) || !isCalendarDate(end) || start! > end! || values.floor) {
+    if (!isPeriod(start, end) || values.floor) {
       throw new CiUsage(
         'miss-rate needs --start and --end as UTC days (YYYY-MM-DD), start first, and no --floor',
       )
