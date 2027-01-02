@@ -15,13 +15,16 @@ describe('the header of a file', () => {
     expect([file!.oldPath, file!.path]).toEqual(paths)
   })
 
-  it.each(['diff --git', 'diff --git b/a', 'diff --git a/a "b/a', 'diff --git x/a b/a'])(
-    'refuses %s',
-    (line) => {
-      expect(() => parseDiff(line)).toThrow("no 'diff --git' header")
-      expect(sectionsOf(line)).toEqual([])
-    },
-  )
+  it.each([
+    'diff --git',
+    'diff --git b/a',
+    'diff --git a/a "b/a',
+    'diff --git x/a b/a',
+    'diff --git a/AGENTS.md b/AGENTS.md\r',
+  ])('refuses %j', (line) => {
+    expect(() => parseDiff(line)).toThrow("no 'diff --git' header")
+    expect(sectionsOf(line)).toEqual([])
+  })
 
   it('splits a diff into the text of each file', () => {
     const [a, b] = [

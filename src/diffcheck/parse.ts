@@ -13,7 +13,9 @@ const sidePath = (raw: string) => unquotePath(raw.split('\t', 1)[0]!).slice(2)
  * backtracks: the diff is the author's text, and a slow pattern would let one line stall a check.
  */
 function headerPaths(line: string): [string, string] | undefined {
-  if (!line.startsWith(DIFF_HEADER)) return undefined
+  // Git quotes a path that holds a CR, so a bare one is a converted line ending. Kept, it would be
+  // part of the path, and no path rule would match.
+  if (!line.startsWith(DIFF_HEADER) || line.endsWith('\r')) return undefined
   const paths = line.slice(DIFF_HEADER.length)
   const quoted = /^"(?:[^"\\]|\\.)*"(?= )/.exec(paths)?.[0]
   const split = quoted?.length ?? paths.search(/ "?b\/./)
