@@ -276,6 +276,54 @@ await runWait(
 
 It throws `StoppedError` when a stop switch is set, and `UnadvancedError` when the events of the last wait were not marked as handled with `supervisor state advance-hh`.
 
+## `@jongleberry/supervisor/pr`
+
+Checks and writes pull request descriptions with a provenance section, and reports on open pull requests.
+
+```ts
+import {
+  collectSessionIds,
+  createPullRequest,
+  primarySession,
+  runProcess,
+} from '@jongleberry/supervisor/pr'
+
+const ids = collectSessionIds(process.env)
+const pull = await createPullRequest(
+  {
+    repository: 'jongleberry/supervisor',
+    head: 'fix-upload-retry',
+    title: 'Fix the retry on a timed-out upload',
+    body, // needs the sections "## Problem", "## Change" and "## Verification"
+    provenance: {
+      harness: 'claude-code',
+      version: '2.1.0',
+      models: ['claude-opus-5-6'],
+      session: primarySession(ids) ?? 'none',
+      ids,
+      role: 'author',
+    },
+  },
+  { env: process.env, cwd: process.cwd(), runProcess },
+)
+console.log(pull.url)
+```
+
+| Function              | Does                                                                                        | Command                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `validatePullRequest` | Checks a title and description, and with `pr` audits them against that pull request         | `supervisor pr validate --input <file>`                    |
+| `createPullRequest`   | Opens a pull request, and copies its issue's milestone and projects                         | `supervisor pr create --input <file>`                      |
+| `updatePullRequest`   | Rewrites a pull request's title, description or provenance, unless the audit fails          | `supervisor pr update --input <file>`                      |
+| `auditPullRequest`    | Returns the open issues and milestones that a pull request's description leaves out         | `supervisor pr audit <owner>/<repo> <pr>`                  |
+| `listProvenancePulls` | Lists the open pull requests that have a provenance section                                 | `supervisor pr list <owner>/<repo>`                        |
+| `reportOwnership`     | Reports the pull requests whose owner is not a live session, and milestone or project drift | `supervisor pr ownership <owner>/<repo> --sessions <file>` |
+| `parseSessions`       | Reads the live session list that `reportOwnership` takes                                    | `--sessions` in `pr ownership`                             |
+| `collectSessionIds`   | Returns the ids of the session that an environment belongs to                               | `supervisor session-ids`                                   |
+| `primarySession`      | Picks the id to record as `provenance.session`                                              | `session` in `session-ids --json`                          |
+| `runProcess`          | The same function as in `diff`                                                              | None                                                       |
+
+The first three functions take the arguments of the MCP tool of the same name, check each one, and throw `PrToolError` with a `code`. After `pr-partially-written` the pull request exists: finish it with `updatePullRequest`, and do not create it again. When the config lists provenance fields for the repository, set them in `provenance.fields`.
+
 ## Not public yet
 
-The module behind `pr` has no import path yet, and neither do the `supervisor state` subcommands that write records. [Issue #502](https://github.com/jongleberry/supervisor/issues/502) tracks them.
+The `supervisor state` subcommands that write records have no functions yet. [Issue #502](https://github.com/jongleberry/supervisor/issues/502) tracks them.

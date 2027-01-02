@@ -1,7 +1,7 @@
 import { PULL_NUMBER, REPOSITORY } from '../lib/gh-api.js'
-import type { ProvenanceInput } from '../pr/provenance.js'
+import type { ProvenanceInput } from './provenance.js'
 import { isObject } from '../lib/json.js'
-import { invalid, parseFieldsArg, parseIdsArg, requireSingleLine } from './pr-arg-parts.js'
+import { invalid, parseFieldsArg, parseIdsArg, requireSingleLine } from './arg-parts.js'
 
 const VALIDATE_ARGS = new Set([
   'repository',
@@ -91,7 +91,7 @@ export interface PrValidateArgs {
   pr?: number
 }
 
-export function parsePrValidateArgs(raw: Record<string, unknown>): PrValidateArgs {
+export function checkValidateArgs(raw: Record<string, unknown>): PrValidateArgs {
   checkAllowedKeys(raw, VALIDATE_ARGS)
   const repository = requireRepository(raw.repository)
   const pr = raw.pr !== undefined ? requirePositiveInt(raw.pr, 'pr') : undefined
@@ -129,12 +129,13 @@ export interface PrCreateArgs {
   base?: string
   title: string
   body: string
-  draft: boolean
+  /** False when left out. */
+  draft?: boolean
   issue?: number
   provenance: ProvenanceInput
 }
 
-export function parsePrCreateArgs(raw: Record<string, unknown>): PrCreateArgs {
+export function checkCreateArgs(raw: Record<string, unknown>): PrCreateArgs & { draft: boolean } {
   checkAllowedKeys(raw, CREATE_ARGS)
   const repository = requireRepository(raw.repository)
   if (typeof raw.head !== 'string' || raw.head.trim() === '') {
@@ -170,7 +171,7 @@ export interface PrUpdateArgs {
   provenance: ProvenanceInput
 }
 
-export function parsePrUpdateArgs(raw: Record<string, unknown>): PrUpdateArgs {
+export function checkUpdateArgs(raw: Record<string, unknown>): PrUpdateArgs {
   checkAllowedKeys(raw, UPDATE_ARGS)
   const repository = requireRepository(raw.repository)
   const pr = requirePositiveInt(raw.pr, 'pr')

@@ -53,6 +53,10 @@
       "types": "./dist/policy/index.d.ts",
       "default": "./dist/policy/index.js"
     },
+    "./pr": {
+      "types": "./dist/pr/index.d.ts",
+      "default": "./dist/pr/index.js"
+    },
     "./prepush": {
       "types": "./dist/prepush/index.d.ts",
       "default": "./dist/prepush/index.js"

@@ -51,6 +51,10 @@ Commands:
   pr ownership <owner>/<repo> --sessions <f> [--apply-taxonomy --pr <N>...] [--json]
                                        Report PRs whose owner session is stale, unknown or unowned, and
                                        milestone/project drift from the closing issue
+  pr audit <owner>/<repo> <pr> [--json]
+                                       Report open issues and milestones a PR's description leaves out
+  pr validate|create|update --input <file>
+                                       Check or write a PR's title, description and provenance section
   mcp                                  Start the stdio MCP server
 
 Options:

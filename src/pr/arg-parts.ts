@@ -1,5 +1,5 @@
-import { PrToolError } from '../pr/gh-client.js'
-import type { ProvenanceInput } from '../pr/provenance.js'
+import { PrToolError } from './gh-client.js'
+import type { ProvenanceInput } from './provenance.js'
 import {
   MACHINE,
   PANE,
@@ -7,7 +7,7 @@ import {
   collectSessionIds,
   idProblem,
   type SessionIds,
-} from '../pr/session-ids.js'
+} from './session-ids.js'
 import { isObject } from '../lib/json.js'
 
 export function invalid(message: string): PrToolError {
@@ -45,7 +45,7 @@ export function parseIdsArg(raw: unknown): SessionIds | undefined {
 }
 
 /**
- * `provenance` with the herdr pane, workspace and machine of this MCP server's own environment
+ * `provenance` with the herdr pane, workspace and machine of this process's own environment
  * added when the agent passed no pane: they do not change for a session, unlike the harness ids,
  * which a /clear or resume changes and which the agent therefore passes from its shell
  * (`supervisor session-ids`). Anything the agent passed wins.
