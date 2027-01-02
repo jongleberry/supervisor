@@ -48,7 +48,6 @@ export interface PrValidationResult {
 export const MAX_TITLE_LENGTH = 72
 const BARE_ISSUE_RE =
   /^(?:(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+)?(?:[\w.-]+\/[\w.-]+)?#\d+$/i
-const HEADING_RE = /^##\s+(.+?)\s*$/
 
 /** The `##` sections every description needs, as the tool descriptions and errors name them. */
 export const REQUIRED_SECTIONS: ReadonlyArray<{ heading: string; rule: ValidatorRuleId }> = [
@@ -72,9 +71,8 @@ function parseSections(markdown: string): Map<string, string> {
         fenceLen = fence[1]!.length
         continue
       }
-      const match = HEADING_RE.exec(line)
-      if (match) {
-        current = match[1]!.toLowerCase()
+      if (/^##\s+./.test(line)) {
+        current = line.slice('##'.length).trim().toLowerCase()
         if (!sections.has(current)) sections.set(current, [])
         continue
       }

@@ -88,7 +88,9 @@ export function applyProvenanceSection(body: string, section: string): string {
 
 /** One `- <name>: <value>` line of a section's text. */
 export function sectionField(section: string, name: string): string {
-  return new RegExp(`^- ${name}:[ \\t]*(.*?)[ \\t]*$`, 'm').exec(section)?.[1] ?? ''
+  const start = `- ${name}:`
+  const line = section.split('\n').find((text) => text.startsWith(start))
+  return line?.slice(start.length).trim() ?? ''
 }
 
 /** The session a provenance section names as holding the pull request. */

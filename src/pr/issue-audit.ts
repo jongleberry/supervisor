@@ -23,8 +23,9 @@ const CLOSING_RE = new RegExp(`\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\\s+$
 // A `Refs` line may name several issues: `Refs #11, #12 and #13`. One explanation covers them all.
 const REFS_RE = new RegExp(`\\b(?:refs?|part of)\\s+(${REF}(?:\\s*(?:,|&|and)\\s*${REF})*)`, 'gi')
 const REF_RE = new RegExp(KEY, 'g')
-// Other issue references and URLs are not an explanation of the one before them.
-const OTHER_REFS_RE = /https?:\/\/\S*\/(?:issues|pull)\/\d+|(?:[\w.-]+\/[\w.-]+)?#\d+/g
+// Each alternative takes a whole URL or word, so a long one is read once. Of the three, only a word
+// holds neither `:` nor `#`.
+const URL_REF_OR_WORD_RE = /https?:\/\/\S+|(?:[\w.-]+\/[\w.-]+)?#\d+|(?:(?!https?:\/\/)[\w.-])+/g
 // A `Refs` left in the text after a reference is the next reference's introducer, not an explanation.
 const INTRODUCER_RE = /\b(?:refs?|part of)\b/gi
 const MARKER_RE = new RegExp(
@@ -53,10 +54,19 @@ function relatedIssuesSection(text: string): string {
   return lines.join('\n')
 }
 
+/** Other issue references and URLs are not an explanation of the one before them. */
+function withoutOtherRefs(text: string): string {
+  return text.replace(URL_REF_OR_WORD_RE, (found) => {
+    if (!/^https?:/.test(found)) return found.includes('#') ? '' : found
+    const afterRef = found.replace(/^\S*\/(?:issues|pull)\/\d+/, '')
+    return afterRef === found ? found : withoutOtherRefs(afterRef)
+  })
+}
+
 /** True when text follows a `Refs` on its line or on its indented continuation lines. */
 function explained(rest: string, following: string[]): boolean {
   const words = (text: string) =>
-    /[\p{L}\p{N}]/u.test(text.replace(OTHER_REFS_RE, '').replace(INTRODUCER_RE, ''))
+    /[\p{L}\p{N}]/u.test(withoutOtherRefs(text).replace(INTRODUCER_RE, ''))
   if (words(rest)) return true
   for (const line of following) {
     if (!/^[ \t]+\S/.test(line) || /^\s*[-*+]\s/.test(line)) return false
@@ -74,7 +84,8 @@ function explained(rest: string, following: string[]): boolean {
  */
 export function parseDispositions(body: string, repository: string): Dispositions {
   const clean = stripInlineCode(stripCodeFences(body))
-  const visible = clean.replace(/<!--[\s\S]*?-->/g, '')
+  // An unclosed comment is taken whole and put back, so many of them are read once.
+  const visible = clean.replace(/<!--[\s\S]*?(-->|$)/g, (text, end) => (end === '' ? text : ''))
   const closes = new Set<string>()
   for (const m of visible.matchAll(CLOSING_RE)) closes.add(issueKey(repository, m[2]!, m[1]))
   const refs = new Set<string>()

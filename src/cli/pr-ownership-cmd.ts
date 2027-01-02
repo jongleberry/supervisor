@@ -1,10 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { REPOSITORY } from '../lib/gh-api.js'
-import { listOpenPulls } from '../pr/ownership.js'
-import type { PullOwner } from '../pr/provenance-section.js'
-import { matchOwnership, parseSessions, type LiveSession } from '../pr/session-match.js'
-import { pullDrift, type Drift } from '../pr/taxonomy-drift.js'
+import { reportOwnership, type OwnershipFinding } from '../pr/ownership-report.js'
+import { parseSessions, type LiveSession } from '../pr/session-match.js'
 import { FLAG, TEXT, TEXTS, UsageError } from '../state/context.js'
 import type { CliIo } from './run.js'
 
@@ -42,16 +40,6 @@ Options:
   --json              Print one {pulls, warnings} object
   -h, --help          Show help
 `
-
-export interface OwnershipFinding {
-  number: number
-  title: string
-  url: string
-  ownership: 'stale' | 'unknown' | 'unowned' | 'live'
-  owner: PullOwner | null
-  drift: Drift[]
-  applied: { milestone: string | null; projects: string[] } | null
-}
 
 export function formatOwnership(findings: OwnershipFinding[], warnings: string[]): string {
   const lines = findings.flatMap((f) => {
@@ -120,38 +108,8 @@ export async function runOwnership(args: string[], io: CliIo): Promise<number> {
     return 2
   }
   try {
-    const findings: OwnershipFinding[] = []
-    const warnings: string[] = []
-    const { pulls, projectsError } = await listOpenPulls(io.runProcess, repository)
-    if (projectsError !== null) {
-      warnings.push(`project drift is unknown, the projects could not be read: ${projectsError}`)
-    }
-    for (const pull of pulls) {
-      if (projectsError === null && pull.projects === null) {
-        warnings.push(
-          `project drift is unknown for #${pull.number}, it was not on the projects page`,
-        )
-      }
-      const report = await pullDrift(io.runProcess, pull, applyTo.has(pull.number))
-      const ownership = pull.owner === null ? 'unowned' : matchOwnership(pull.owner, live)
-      warnings.push(...report.warnings)
-      if (ownership === 'live' && report.drift.length === 0) continue
-      const { number, title, url, owner } = pull
-      findings.push({
-        number,
-        title,
-        url,
-        ownership,
-        owner,
-        drift: report.drift,
-        applied: report.applied,
-      })
-    }
-    io.stdout(
-      json
-        ? `${JSON.stringify({ pulls: findings, warnings })}\n`
-        : formatOwnership(findings, warnings),
-    )
+    const { pulls, warnings } = await reportOwnership(repository, live, io.runProcess, applyTo)
+    io.stdout(json ? `${JSON.stringify({ pulls, warnings })}\n` : formatOwnership(pulls, warnings))
     return 0
   } catch (error) {
     io.stderr(`supervisor pr ownership: ${(error as Error).message}\n`)

@@ -28,8 +28,9 @@ const TOKEN_PATTERNS: readonly RedactionRule[] = [
     replace: () => REDACTED,
   },
   {
-    pattern: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
-    replace: () => REDACTED,
+    // Takes a run that is no JWT too, and puts it back, so a long one is read once.
+    pattern: /\beyJ[A-Za-z0-9_-]{10,}(\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b)?/g,
+    replace: (match, rest) => (rest === '' ? match! : REDACTED),
   },
   {
     pattern: /\b(Bearer|Basic|Token)([ \t]+)[A-Za-z0-9._~+/=-]{16,}/gi,
@@ -42,12 +43,12 @@ const TOKEN_PATTERNS: readonly RedactionRule[] = [
       `${header}${sep}${scheme ? `${scheme}${space}` : ''}${REDACTED}`,
   },
   {
-    pattern: /([a-z][a-z0-9+.-]*:\/\/)([^/\s:@]+):([^/\s@]+)@/gi,
-    replace: (_match, scheme) => `${scheme}${REDACTED}@`,
+    pattern: /(?<=[a-z][a-z0-9+.-]*:\/\/)[^/\s:@]+:[^/\s@]+@/gi,
+    replace: () => `${REDACTED}@`,
   },
   {
     pattern:
-      /\b((?:[A-Za-z0-9_-]*[_-])?(?:token|secret|api[_-]?key|apikey|password|passwd|private[_-]?key|access[_-]?key|client[_-]?secret))(\s*=\s*)(?:(['"])(?!\[REDACTED\])[^'"\r\n]{8,}\3|(?!\[REDACTED\])[^\s'"\r\n]{8,})/gi,
+      /(?<![A-Za-z0-9])(token|secret|api[_-]?key|apikey|password|passwd|private[_-]?key|access[_-]?key|client[_-]?secret)(\s*=\s*)(?:(['"])(?!\[REDACTED\])[^'"\r\n]{8,}\3|(?!\[REDACTED\])[^\s'"\r\n]{8,})/gi,
     replace: (_match, key, sep, quote) => `${key}${sep}${quote}${REDACTED}${quote}`,
   },
   {
@@ -65,16 +66,13 @@ export interface RedactionResult {
 /** Strips token- and credential-like substrings, replacing them with `[REDACTED]`. */
 export function stripCredentials(input: string): RedactionResult {
   let text = input
-  let redacted = false
   for (const rule of TOKEN_PATTERNS) {
-    const next = text.replace(rule.pattern, (...args: unknown[]) => {
-      redacted = true
+    text = text.replace(rule.pattern, (...args: unknown[]) => {
       const parts = args.slice(0, -2).map((arg) => (typeof arg === 'string' ? arg : ''))
       return rule.replace(...parts)
     })
-    text = next
   }
-  return { text, redacted }
+  return { text, redacted: text !== input }
 }
 
 /** Reports whether `input` contains anything that looks like a token or credential. */
