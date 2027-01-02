@@ -5,13 +5,14 @@ const FIXTURE_PATH =
   /(^|\/)(fixtures?|__fixtures__|testdata|test-data|test-cases|__snapshots__)\/|\.fixtures?\.\w+$|\.snap$/
 
 /** Rust test code: an integration test directory, `tests.rs`, or a `*_tests.rs` module. */
-const RUST_TEST_PATH = /(^|\/)tests\/.+\.rs$|(^|\/)tests\.rs$|_tests\.rs$/
+const isRustTest = (path: string) =>
+  path.endsWith('.rs') && /(^|\/)tests(\/|\.rs$)|_tests\.rs$/.test(path)
 
 /** Cargo binary targets run whatever their file name says, so they are never inert test code. */
 const RUST_BINARY = /(^|\/)src\/(bin\/|main\.rs$)/
 
 const inert = (path: string) =>
-  FIXTURE_PATH.test(path) || (RUST_TEST_PATH.test(path) && !RUST_BINARY.test(path))
+  FIXTURE_PATH.test(path) || (isRustTest(path) && !RUST_BINARY.test(path))
 
 /** Whether a path is fixture data or a snapshot, which no rule's tests execute. */
 export function isFixturePath(path: string): boolean {

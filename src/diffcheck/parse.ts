@@ -1,17 +1,40 @@
 import { unquotePath } from './path.js'
 import type { DiffFile, DiffLine } from './types.js'
 
-const DIFF_HEADER = /^diff --git ("a\/.+"|a\/.+?) ("b\/.+"|b\/.+)$/
+const DIFF_HEADER = 'diff --git '
 const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/
 
 /** A header or `---`/`+++` path: unquoted, without the `a/` or `b/` prefix and the tab Git adds after a space. */
-const sidePath = (raw: string) => unquotePath(raw.replace(/\t.*$/, '')).slice(2)
+const sidePath = (raw: string) => unquotePath(raw.split('\t', 1)[0]!).slice(2)
 
-const SECTION = new RegExp(`^(?=${DIFF_HEADER.source.slice(1)})`, 'm')
+/**
+ * The old and new path of a `diff --git` line, or undefined for any other line. Git quotes a path
+ * that holds a quote, so an unquoted old path ends at the first `b/` after a space. Nothing here
+ * backtracks: the diff is the author's text, and a slow pattern would let one line stall a check.
+ */
+function headerPaths(line: string): [string, string] | undefined {
+  if (!line.startsWith(DIFF_HEADER)) return undefined
+  const paths = line.slice(DIFF_HEADER.length)
+  const quoted = /^"(?:[^"\\]|\\.)*"(?= )/.exec(paths)?.[0]
+  const split = quoted?.length ?? paths.search(/ "?b\/./)
+  const [from, to] = [paths.slice(0, split), paths.slice(split + 1)]
+  const whole = (path: string, side: string) =>
+    path.startsWith(`"${side}/`) ? path.endsWith('"') : path.startsWith(`${side}/`)
+  return split > 0 && whole(from, 'a') && whole(to, 'b')
+    ? [sidePath(from), sidePath(to)]
+    : undefined
+}
 
 /** The text of each file's part of a diff, in the order `parseDiff` gives the files. */
-export const sectionsOf = (diff: string): string[] =>
-  diff.split(SECTION).filter((section) => section.startsWith('diff --git '))
+export function sectionsOf(diff: string): string[] {
+  const starts: number[] = []
+  let at = 0
+  for (const line of diff.split('\n')) {
+    if (headerPaths(line)) starts.push(at)
+    at += line.length + 1
+  }
+  return starts.map((start, index) => diff.slice(start, starts[index + 1]))
+}
 
 /** The lines of one side of a hunk so far, and which of them changed. */
 interface Side {
@@ -53,12 +76,12 @@ export function parseDiff(diff: string): DiffFile[] {
     }
   }
   for (const raw of diff.split('\n')) {
-    const header = DIFF_HEADER.exec(raw)
+    const header = headerPaths(raw)
     if (header) {
       closeHunk()
       file = {
-        path: sidePath(header[2]!),
-        oldPath: sidePath(header[1]!),
+        path: header[1],
+        oldPath: header[0],
         status: 'modified',
         lines: [],
       }
