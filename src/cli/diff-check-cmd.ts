@@ -1,5 +1,4 @@
-import { readFile } from 'node:fs/promises'
-import { alwaysHumanExclusionsFromConfig, checkoutFromConfig } from '../config/policy.js'
+import { alwaysHumanExclusionsFromConfig } from '../config/policy.js'
 import {
   CHECKS,
   formatAnswered,
@@ -8,8 +7,7 @@ import {
   type CheckName,
   type Hit,
 } from '../diffcheck/index.js'
-import { PULL_NUMBER, REPOSITORY } from '../lib/gh-api.js'
-import { readChangedDiff } from '../pulldiff/index.js'
+import { diffTarget, readTarget, type DiffTarget } from './diff-target.js'
 import type { CliIo } from './run.js'
 
 export const DIFF_CHECK_HELP = `Usage:
@@ -42,7 +40,7 @@ Exit codes: 0 no hits, 1 at least one hit, 2 the diff could not be read.
 `
 
 interface Args {
-  target: { repository: string; number: number } | { file: string }
+  target: DiffTarget
   checks: readonly CheckName[]
   json: boolean
 }
@@ -64,26 +62,8 @@ function parseArgs(argv: string[]): Args | string {
     } else if (!arg.startsWith('-')) positionals.push(arg)
     else return `Unknown or incomplete option: ${arg}`
   }
-  if (file !== undefined) {
-    if (positionals.length > 0) return '--diff cannot be combined with <owner>/<repo> <pr>.'
-    return { target: { file }, checks, json }
-  }
-  const [repository, number, ...extra] = positionals
-  if (repository === undefined || number === undefined || extra.length > 0) {
-    return 'Expected <owner>/<repo> <pr>, or --diff <file>.'
-  }
-  if (!REPOSITORY.test(repository)) return `'${repository}' must look like <owner>/<repo>.`
-  if (!PULL_NUMBER.test(number)) return `'${number}' must be a pull request number.`
-  return { target: { repository, number: Number(number) }, checks, json }
-}
-
-async function readTargetDiff(
-  { repository, number }: { repository: string; number: number },
-  io: CliIo,
-): Promise<string> {
-  // The config only says where to read: without it, supervisor's own clone gives the same diff.
-  const repoDir = await checkoutFromConfig(io.env, process.cwd(), repository).catch(() => undefined)
-  return await readChangedDiff(io.runProcess, { repository, pr: number, repoDir, env: io.env })
+  const target = diffTarget(positionals, file)
+  return typeof target === 'string' ? target : { target, checks, json }
 }
 
 export async function runDiffCheck(argv: string[], io: CliIo): Promise<number> {
@@ -94,16 +74,9 @@ export async function runDiffCheck(argv: string[], io: CliIo): Promise<number> {
   }
   let diff: string
   try {
-    diff =
-      'file' in args.target
-        ? await readFile(args.target.file, 'utf8')
-        : await readTargetDiff(args.target, io)
+    diff = await readTarget(args.target, io)
   } catch (err) {
     io.stderr(`${(err as Error).message}\n`)
-    return 2
-  }
-  if ('file' in args.target && diff.trim() === '') {
-    io.stderr(`${args.target.file} is empty, so no diff was checked.\n`)
     return 2
   }
   let hits: Hit[]

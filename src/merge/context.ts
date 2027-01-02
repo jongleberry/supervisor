@@ -1,6 +1,6 @@
 import type { LoadedConfig } from '../config/load.js'
 import type { RunProcess } from '../lib/process.js'
-import type { ShepherdStatus } from '../policy/facts-readiness.js'
+import type { ShepherdStatus } from '../shepherd/types.js'
 import type { ShepherdStack } from '../shepherd/stack.js'
 
 /** What the merge gate works with: where it records, and how it reads GitHub and pr-shepherd. */

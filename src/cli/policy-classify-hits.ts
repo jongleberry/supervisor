@@ -1,10 +1,8 @@
 import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { INPUT_TOO_LARGE, MAX_INPUT_BYTES } from '../policy/classifier-input.js'
-import { hitKey, type ExclusionScope } from '../diffcheck/index.js'
+import { INPUT_TOO_LARGE, MAX_INPUT_BYTES } from '../diffcheck/classifier-input.js'
+import { askedQuestion, type ExclusionScope } from '../diffcheck/index.js'
 import { diffFindings } from '../policy/facts-diff.js'
-import { hitInput } from '../policy/hit-classifier.js'
-import { questionOf } from '../diffcheck/questions.js'
 import type { ManifestEntry } from './policy-classify.js'
 import { REFUSED } from './policy-classify-collect.js'
 
@@ -20,11 +18,10 @@ export async function hitEntries(
 ): Promise<ManifestEntry[]> {
   const entries: ManifestEntry[] = []
   for (const hit of diffFindings(diff, scope).uncertain) {
-    const key = hitKey(hit)
+    const { key, model, outputs, input: text } = askedQuestion(hit)
     const name = key.slice('supervisor/'.length).replace('#', '-')
     const input = join(out, `${name}.md`)
     const answer = join(out, `${name}.answer.json`)
-    const text = hitInput(hit)
     if (Buffer.byteLength(text) > MAX_INPUT_BYTES) {
       entries.push({ name, key, error: INPUT_TOO_LARGE, oversized: true })
       continue
@@ -32,7 +29,6 @@ export async function hitEntries(
     await writeFile(input, text)
     await rm(answer, { force: true })
     await rm(`${answer}${REFUSED}`, { force: true })
-    const { model, outputs } = questionOf(key)!.def
     entries.push({ name, key, input, answer, model, outputs })
   }
   return entries

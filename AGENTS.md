@@ -11,5 +11,6 @@
 
 ## References
 
+- [docs/library.md](docs/library.md): read before changing what a module's `index.ts` exports; each public function is listed there with its command, and a rename is a breaking change.
 - [docs/use-cases.md](docs/use-cases.md): read when designing supervisor features or checking real agent failure modes.
 - [evals/AGENTS.md](evals/AGENTS.md): read when adding, changing, running, or recording eval cases.

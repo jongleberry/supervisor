@@ -1,4 +1,4 @@
-import type { StackHandoff } from '../policy/facts-readiness.js'
+import type { StackHandoff } from './types.js'
 import { triageSummary, type TriageItems } from './triage-summary.js'
 
 /** The part of a pr-shepherd `status` answer that explains a non-merge action. */

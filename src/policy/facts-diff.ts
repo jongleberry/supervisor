@@ -7,7 +7,7 @@ import {
   type Hit,
 } from '../diffcheck/index.js'
 import type { RunProcess } from '../lib/process.js'
-import { readChangedDiff, type PullDiffRequest } from '../pulldiff/index.js'
+import { readChangedDiff, type PullDiffRequest } from '../diff/index.js'
 
 /**
  * What the diff checks found: blockers that escalate, uncertain hits a classifier is asked about,

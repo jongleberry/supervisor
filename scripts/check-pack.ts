@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 
 const REQUIRED_FILES = [
   'package.json',
@@ -25,6 +26,14 @@ const REQUIRED_FILES = [
   '.agents/plugins/marketplace.json',
 ]
 
+const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as {
+  name: string
+  exports: Record<string, string | { types: string; default: string }>
+}
+const PUBLIC_FILES = Object.values(manifest.exports)
+  .flatMap((target) => (typeof target === 'string' ? [target] : [target.types, target.default]))
+  .map((path) => path.slice('./'.length))
+
 const FORBIDDEN_PATTERNS = [
   /^src\//,
   /^test\//,
@@ -50,7 +59,7 @@ if (files.length === 0) {
 }
 
 const fileSet = new Set(files)
-const missing = REQUIRED_FILES.filter((req) => !fileSet.has(req))
+const missing = [...REQUIRED_FILES, ...PUBLIC_FILES].filter((req) => !fileSet.has(req))
 const forbidden = files.filter((file) => FORBIDDEN_PATTERNS.some((re) => re.test(file)))
 
 if (missing.length > 0) {
@@ -62,4 +71,12 @@ if (forbidden.length > 0) {
   process.exit(1)
 }
 
-console.log(`pack:check passed (${files.length} files verified)`)
+// Loads the built files through the package's own name, as a consumer does.
+const importPaths = Object.keys(manifest.exports).filter((path) => path !== './package.json')
+for (const path of importPaths) {
+  await import(path.replace('.', manifest.name))
+}
+
+console.log(
+  `pack:check passed (${files.length} files verified, ${importPaths.length} import paths loaded)`,
+)

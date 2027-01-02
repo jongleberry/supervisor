@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { readPullDiff } from '../src/pulldiff/index.js'
-import { cloneDir } from '../src/pulldiff/git.js'
+import { readPullDiff } from '../src/diff/index.js'
+import { cloneDir } from '../src/diff/git.js'
 import { git, REPO, scratchRepo } from './helpers/scratch-repo.js'
 
 let repo: Awaited<ReturnType<typeof scratchRepo>>

@@ -15,7 +15,7 @@ export async function git(dir: string, ...args: string[]): Promise<string> {
 
 /** A scratch checkout and the local repository that stands in for GitHub. */
 export async function scratchRepo() {
-  const temp = await mkdtemp(join(tmpdir(), 'supervisor-pulldiff-'))
+  const temp = await mkdtemp(join(tmpdir(), 'supervisor-diff-'))
   const origin = join(temp, 'origin.git')
   const work = join(temp, 'work')
   const env = { XDG_CACHE_HOME: join(temp, 'cache') }

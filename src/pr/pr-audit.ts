@@ -3,7 +3,7 @@ import { auditCompletion } from './completion-audit.js'
 import { parseDiffSurfaces } from './diff-surfaces.js'
 import { parseDispositions } from './issue-audit.js'
 import type { RouteParser } from './routes.js'
-import { fixedGit, readPullDiff } from '../pulldiff/index.js'
+import { fixedGit, readPullDiff } from '../diff/index.js'
 import { withRemovedScripts } from './package-scripts.js'
 import { buildSearchTerms, searchIssues, supersessionErrors } from './supersession.js'
 
