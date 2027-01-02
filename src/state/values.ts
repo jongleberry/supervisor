@@ -28,7 +28,7 @@ function parentOf(state: JsonObject, keys: string[], create: boolean): JsonObjec
   return node
 }
 
-/** `mergeRecords` is written only by `supervisor merge record`, which checks what it stores. */
+/** Only `supervisor merge record` and `merge stack` write `mergeRecords`; they check what they store. */
 function checked(keys: string[]): string[] {
   if (keys[0] === 'mergeRecords') {
     throw new StateError(

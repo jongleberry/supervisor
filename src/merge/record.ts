@@ -50,6 +50,12 @@ export async function recordMerge(request: MergeRequest, ctx: MergeContext): Pro
   const command = 'supervisor merge record'
   await refuseWhenStopped(ctx.dir, command)
   const { pr, review, alwaysHuman } = request
+  if (review.trim() === '') {
+    refuse('--review must not be empty')
+  }
+  if (alwaysHuman.trim() === '') {
+    refuse('--always-human must not be empty')
+  }
   const ref = PULL_REF.exec(pr)
   if (!ref) {
     refuse(`--pr '${pr}' must look like owner/repo#N`)

@@ -50,6 +50,9 @@ export async function recordStackMerge(
 ): Promise<StackMerge> {
   await refuseWhenStopped(ctx.dir, command)
   const { pr, alwaysHuman } = request
+  if (alwaysHuman.trim() === '') {
+    refuse('--always-human must not be empty')
+  }
   const ref = PULL_REF.exec(pr)
   if (!ref) {
     refuse(`--pr '${pr}' must look like owner/repo#N`)
