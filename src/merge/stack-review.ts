@@ -1,8 +1,8 @@
 import { reviewerFromConfig } from '../config/policy.js'
 import { readReviews } from '../policy/classify-gh.js'
 import { mapFinalReview } from '../policy/code-review.js'
-import type { StateContext } from './context.js'
-import { StateError } from './store.js'
+import type { MergeContext } from './context.js'
+import { StateError } from '../state/store.js'
 
 interface Layer {
   pr: number
@@ -16,7 +16,7 @@ function refuse(message: string): never {
 /** The trusted reviewer: `--reviewer`, else `finalReview.reviewer`; refused when neither is set. */
 export async function trustedReviewer(
   reviewerArg: string | undefined,
-  ctx: StateContext,
+  ctx: MergeContext,
 ): Promise<string> {
   const reviewer = reviewerArg ?? (await reviewerFromConfig(ctx.env, process.cwd()))
   if (!reviewer) {
@@ -34,7 +34,7 @@ export async function approvedReviews(
   repository: string,
   layers: Layer[],
   reviewer: string,
-  ctx: StateContext,
+  ctx: MergeContext,
 ): Promise<Map<number, string>> {
   const approved = new Map<number, string>()
   const failures: string[] = []

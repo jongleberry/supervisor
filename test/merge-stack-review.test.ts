@@ -4,7 +4,7 @@ import { cleanupLoops, makeLoop, type Loop } from './helpers/loop.js'
 import { ALLOWED, REPO, sha, STACK, WHO, stackReady } from './helpers/merge-stack.js'
 
 const check = vi.hoisted(() => ({ fn: vi.fn() }))
-vi.mock('../src/state/merge-check.js', () => ({ checkedForRecord: check.fn }))
+vi.mock('../src/merge/check.js', () => ({ checkedForRecord: check.fn }))
 
 const read = vi.hoisted(() => ({ fn: vi.fn() }))
 vi.mock('../src/policy/classify-gh.js', () => ({ readReviews: read.fn }))
@@ -22,11 +22,11 @@ const review = (head: string, verdict = 'Approve', state = 'COMMENTED'): PullRev
   body: `<!-- final-review sha=${head} verdict=${verdict} effort=medium -->`,
 })
 
-describe('supervisor state merge-stack review gate', () => {
+describe('supervisor merge stack review gate', () => {
   let loop: Loop
   const byPr = new Map<number, PullReview[]>()
   const run = async (args = WHO) =>
-    await loop.cli(['state', 'merge-stack', '--pr', `${REPO}#8`, ...args], undefined, undefined, {
+    await loop.cli(['merge', 'stack', '--pr', `${REPO}#8`, ...args], undefined, undefined, {
       shepherdStatus: stackReady,
       shepherdStack: async () => ({ repository: REPO, layers: STACK() }),
     })
@@ -98,7 +98,7 @@ describe('supervisor state merge-stack review gate', () => {
       return byPr.get(pr) ?? []
     })
     const refused = await loop.cli(
-      ['state', 'merge-stack', '--pr', `${REPO}#8`, ...WHO],
+      ['merge', 'stack', '--pr', `${REPO}#8`, ...WHO],
       undefined,
       undefined,
       {

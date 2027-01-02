@@ -10,8 +10,8 @@ export const LOG_HELP = `Usage:
                         [--outcome merge|person|blocked|closed|pending|held] [--json]
 
 Prints the merge-policy decision log, <stateDir>/policy-log.jsonl, oldest first: one entry for each
-policy check that ran against a real pull request (policy check, state merge-record, state
-merge-stack), and the stack layers merge-stack held, which <stateDir>/policy-holds.jsonl keeps apart.
+policy check that ran against a real pull request (policy check, merge record, merge
+stack), and the stack layers merge stack held, which <stateDir>/policy-holds.jsonl keeps apart.
 It never reads GitHub. Each file keeps the newest 1000 entries.
 
   --since <iso>     Only entries at or after this time.
@@ -21,7 +21,7 @@ It never reads GitHub. Each file keeps the newest 1000 entries.
                     closed: the pull request was already merged or closed (not a policy decision).
                     person: the policy needs a person. pending: nobody is needed yet (run
                     pr-shepherd, request a review, collect classifiers, or only a shadow rule).
-                    held: merge-stack held a stack layer on a stack readiness check (not a policy
+                    held: merge stack held a stack layer on a stack readiness check (not a policy
                     decision).
   --json            Print a JSON array of the entries.
 

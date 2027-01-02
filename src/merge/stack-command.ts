@@ -1,7 +1,7 @@
 import { access } from 'node:fs/promises'
 import { join } from 'node:path'
 import { dumps } from '../lib/json.js'
-import type { StackLayer } from './merge-stack.js'
+import type { StackLayer } from '../shepherd/stack.js'
 
 /** The layers' identity, to tell whether the stack changed between two reads. */
 export function shape(layers: StackLayer[]): string {

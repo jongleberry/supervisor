@@ -1,6 +1,6 @@
 import { coveringScopes, inReportMode } from '../config/repos.js'
 import type { LoadedConfig } from '../config/load.js'
-import { StateError } from './store.js'
+import { StateError } from '../state/store.js'
 
 /**
  * Refuse a merge in a repository the supervisor may not act on: one no scope covers, or one every

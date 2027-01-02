@@ -17,21 +17,21 @@ const records = [
 
 /** The `head` of each record `state merge-records` prints; a record that is not an object is `-`. */
 async function heads(loop: Loop, args: string[] = []): Promise<string[]> {
-  const listed = await loop.cli(['state', 'merge-records', ...args])
+  const listed = await loop.cli(['merge', 'records', ...args])
   expect(listed).toMatchObject({ code: 0, stderr: '' })
   const lines = listed.stdout.split('\n').filter(Boolean)
   return lines.map((line) => JSON.parse(line).head ?? '-')
 }
 
-describe('supervisor state merge-records', () => {
+describe('supervisor merge records', () => {
   afterEach(cleanupLoops)
 
   it('prints every record, one JSON line each, and nothing when there are none', async () => {
     const loop = await makeLoop()
-    expect(await loop.cli(['state', 'merge-records'])).toEqual({ code: 0, stdout: '', stderr: '' })
+    expect(await loop.cli(['merge', 'records'])).toEqual({ code: 0, stdout: '', stderr: '' })
     await loop.seed({ mergeRecords: records })
     expect(await heads(loop)).toEqual(['a', 'b', 'c', 'd', 'e', 'f', '-'])
-    expect((await loop.cli(['state', 'merge-records'])).stdout.split('\n')[0]).toBe(
+    expect((await loop.cli(['merge', 'records'])).stdout.split('\n')[0]).toBe(
       '{"pr": "example-org/example-repo#1", "head": "a", "rules": ' +
         '[{"purpose": "Docs-only changes merge", "sourceFile": ".claude/approvals.yml"}]}',
     )
@@ -53,12 +53,12 @@ describe('supervisor state merge-records', () => {
 
   it('exits 2 for a malformed repository and 1 for a field that is not a list', async () => {
     const loop = await makeLoop()
-    const usage = await loop.cli(['state', 'merge-records', '--repo', 'example-repo'])
+    const usage = await loop.cli(['merge', 'records', '--repo', 'example-repo'])
     expect(usage.code).toBe(2)
     expect(usage.stderr).toContain("--repo 'example-repo' must look like owner/repo")
-    expect((await loop.cli(['state', 'merge-records', 'extra'])).code).toBe(2)
+    expect((await loop.cli(['merge', 'records', 'extra'])).code).toBe(2)
     await loop.seed({ mergeRecords: {} })
-    expect(await loop.cli(['state', 'merge-records'])).toMatchObject({
+    expect(await loop.cli(['merge', 'records'])).toMatchObject({
       code: 1,
       stderr: 'state.json: mergeRecords must be array, got object\n',
     })
@@ -74,8 +74,7 @@ describe('supervisor state merge-records', () => {
       expect(await loop.cli(['state', ...args])).toEqual({
         code: 1,
         stdout: '',
-        stderr:
-          'supervisor state: mergeRecords is written only by "supervisor state merge-record"\n',
+        stderr: 'supervisor state: mergeRecords is written only by "supervisor merge record"\n',
       })
     }
     expect((await loop.state()).mergeRecords).toHaveLength(1)

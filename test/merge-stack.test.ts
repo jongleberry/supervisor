@@ -1,19 +1,19 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { StackLayer } from '../src/state/merge-stack.js'
+import type { StackLayer } from '../src/shepherd/stack.js'
 import { cleanupLoops, makeLoop, type Loop } from './helpers/loop.js'
 import { ALLOWED, layer, REPO, sha, STACK, WHO, stackReady } from './helpers/merge-stack.js'
 
 const check = vi.hoisted(() => ({ fn: vi.fn() }))
-vi.mock('../src/state/merge-check.js', () => ({
+vi.mock('../src/merge/check.js', () => ({
   checkedForRecord: check.fn,
   refuse: (message: string) => {
     throw new Error(message)
   },
 }))
 
-vi.mock('../src/state/merge-stack-review.js', () => ({
+vi.mock('../src/merge/stack-review.js', () => ({
   trustedReviewer: async (arg: string | undefined) => arg ?? 'reviewer',
   approvedReviews: async (_repository: string, layers: { pr: number }[]) =>
     new Map(layers.map((l) => [l.pr, `reviewer approved ${l.pr}`])),
@@ -22,11 +22,11 @@ vi.mock('../src/state/merge-stack-review.js', () => ({
 const dflt = vi.hoisted(() => ({ fn: vi.fn() }))
 vi.mock('../src/shepherd/stack.js', () => ({ shepherdStack: dflt.fn }))
 
-describe('supervisor state merge-stack', () => {
+describe('supervisor merge stack', () => {
   let loop: Loop
   const reads: StackLayer[][] = []
   const run = async (extra: string[] = [], pr = `${REPO}#8`) =>
-    await loop.cli(['state', 'merge-stack', '--pr', pr, ...WHO, ...extra], undefined, undefined, {
+    await loop.cli(['merge', 'stack', '--pr', pr, ...WHO, ...extra], undefined, undefined, {
       shepherdStatus: stackReady,
       shepherdStack: async () => ({ repository: REPO, layers: reads.shift() ?? STACK() }),
     })
@@ -95,7 +95,7 @@ describe('supervisor state merge-stack', () => {
     await loop.cli(['stop', '--reason', 'pause'])
     const stopped = await run()
     expect(stopped).toMatchObject({ code: 3, stdout: '' })
-    expect(stopped.stderr).toMatch(/^supervisor state merge-stack: stopped by .+ \(pause\); /)
+    expect(stopped.stderr).toMatch(/^supervisor merge stack: stopped by .+ \(pause\); /)
     expect(check.fn).not.toHaveBeenCalled()
   })
 
@@ -139,7 +139,7 @@ describe('supervisor state merge-stack', () => {
   })
 
   it('exits 2 on a missing, empty or malformed argument', async () => {
-    const bare = await loop.cli(['state', 'merge-stack', '--pr', `${REPO}#8`])
+    const bare = await loop.cli(['merge', 'stack', '--pr', `${REPO}#8`])
     expect(bare).toMatchObject({ code: 2 })
     expect(bare.stderr).toContain('--always-human is required')
     const old = await loop.cli([
@@ -152,7 +152,7 @@ describe('supervisor state merge-stack', () => {
       ...WHO,
     ])
     expect(old).toMatchObject({ code: 2 })
-    const empty = await loop.cli(['state', 'merge-stack', '--pr', ' ', ...WHO])
+    const empty = await loop.cli(['merge', 'stack', '--pr', ' ', ...WHO])
     expect(empty.stderr).toContain('--pr must not be empty')
     const bad = await run([], 'nope')
     expect(bad).toMatchObject({ code: 1 })
@@ -161,7 +161,7 @@ describe('supervisor state merge-stack', () => {
 
   it('reads the stack through the default pr-shepherd read when none is given', async () => {
     dflt.fn.mockResolvedValue({ repository: REPO, layers: [layer(7, 1)] })
-    const args = ['state', 'merge-stack', '--pr', `${REPO}#7`, ...WHO]
+    const args = ['merge', 'stack', '--pr', `${REPO}#7`, ...WHO]
     const done = await loop.cli(args, undefined, undefined, { shepherdStatus: stackReady })
     expect(done.code).toBe(0)
     expect(dflt.fn).toHaveBeenCalledWith(`${REPO}#7`, process.cwd())
@@ -171,6 +171,6 @@ describe('supervisor state merge-stack', () => {
     delete loop.env.SUPERVISOR_CONFIG
     const refused = await run()
     expect(refused.code).toBe(1)
-    expect(refused.stderr).toContain('merge-stack runs the policy check itself')
+    expect(refused.stderr).toContain('merge stack runs the policy check itself')
   })
 })

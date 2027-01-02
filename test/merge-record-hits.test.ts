@@ -10,7 +10,7 @@ import { fixture, HEAD, REPO } from './helpers/pull.js'
 const KEY = hitKey(scanDiff(DIFF)[0]!)
 const PULL = { repository: REPO, number: 7, head: HEAD }
 
-describe('supervisor state merge-record and an uncertain diff hit', () => {
+describe('supervisor merge record and an uncertain diff hit', () => {
   afterEach(cleanupLoops)
 
   async function classifiers(loop: Awaited<ReturnType<typeof policyLoop>>, content: object) {

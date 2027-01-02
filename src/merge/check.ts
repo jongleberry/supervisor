@@ -4,10 +4,10 @@ import { reviewerFromConfig } from '../config/policy.js'
 import type { ShepherdAnswer, ShepherdStatus } from '../policy/facts-readiness.js'
 import type { ClassifiersInput } from '../policy/run-check.js'
 import type { PullCheckResult } from '../policy/pull-check.js'
-import type { StateContext } from './context.js'
+import type { MergeContext } from './context.js'
 import { dumps, type Json } from '../lib/json.js'
-import { PULL_REF } from './late-review.js'
-import { StateError } from './store.js'
+import { PULL_REF } from '../state/late-review.js'
+import { StateError } from '../state/store.js'
 import { logCheck, logHold, warnOnStderr } from '../policylog/store.js'
 
 export function refuse(message: string): never {
@@ -85,7 +85,7 @@ export async function checkedForRecord(
   pr: string,
   head: string,
   classifiers: string | undefined,
-  ctx: StateContext,
+  ctx: MergeContext,
   reviewerOverride?: string,
   source: 'merge-record' | 'merge-stack' = 'merge-record',
 ) {

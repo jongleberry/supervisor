@@ -1,20 +1,20 @@
 import { mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { StackLayer } from '../src/state/merge-stack.js'
+import type { StackLayer } from '../src/shepherd/stack.js'
 import { cleanupLoops, makeLoop, type Loop } from './helpers/loop.js'
 import { readAllEntries, readEntries } from '../src/policylog/store.js'
 import { ALLOWED, layer, REPO, sha, STACK, WHO, stackReady } from './helpers/merge-stack.js'
 
 const check = vi.hoisted(() => ({ fn: vi.fn() }))
-vi.mock('../src/state/merge-check.js', () => ({
+vi.mock('../src/merge/check.js', () => ({
   checkedForRecord: check.fn,
   refuse: (message: string) => {
     throw new Error(message)
   },
 }))
 
-vi.mock('../src/state/merge-stack-review.js', () => ({
+vi.mock('../src/merge/stack-review.js', () => ({
   trustedReviewer: async (arg: string | undefined) => arg ?? 'reviewer',
   approvedReviews: async (_repository: string, layers: { pr: number }[]) =>
     new Map(layers.map((l) => [l.pr, `reviewer approved ${l.pr}`])),
@@ -23,11 +23,11 @@ vi.mock('../src/state/merge-stack-review.js', () => ({
 const dflt = vi.hoisted(() => ({ fn: vi.fn() }))
 vi.mock('../src/shepherd/stack.js', () => ({ shepherdStack: dflt.fn }))
 
-describe('supervisor state merge-stack', () => {
+describe('supervisor merge stack', () => {
   let loop: Loop
   const reads: StackLayer[][] = []
   const run = async (extra: string[] = [], pr = `${REPO}#8`) =>
-    await loop.cli(['state', 'merge-stack', '--pr', pr, ...WHO, ...extra], undefined, undefined, {
+    await loop.cli(['merge', 'stack', '--pr', pr, ...WHO, ...extra], undefined, undefined, {
       shepherdStatus: stackReady,
       shepherdStack: async () => ({ repository: REPO, layers: reads.shift() ?? STACK() }),
     })
@@ -110,7 +110,7 @@ describe('supervisor state merge-stack', () => {
       seen.push(cwd)
       return { repository: REPO, layers: STACK() }
     }
-    const args = ['state', 'merge-stack', '--pr', `${REPO}#8`, ...WHO]
+    const args = ['merge', 'stack', '--pr', `${REPO}#8`, ...WHO]
     await scoped.cli(args, undefined, undefined, {
       shepherdStack: read,
       shepherdStatus: stackReady,
@@ -137,7 +137,7 @@ describe('supervisor state merge-stack', () => {
     // The per-layer check is mocked, so this is the only status read: the one at the final read.
     const status = async () => answer
     const refused = await loop.cli(
-      ['state', 'merge-stack', '--pr', `${REPO}#8`, ...WHO],
+      ['merge', 'stack', '--pr', `${REPO}#8`, ...WHO],
       undefined,
       undefined,
       {
@@ -165,7 +165,7 @@ describe('supervisor state merge-stack', () => {
       layers: moved ? [layer(7, 1, { headRefOid: sha('f') }), layer(8, 2), layer(9, 3)] : STACK(),
     })
     const refused = await loop.cli(
-      ['state', 'merge-stack', '--pr', `${REPO}#8`, ...WHO],
+      ['merge', 'stack', '--pr', `${REPO}#8`, ...WHO],
       undefined,
       undefined,
       { shepherdStatus: status, shepherdStack: read },
